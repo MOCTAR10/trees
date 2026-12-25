@@ -105,16 +105,18 @@ interface KpiProps {
   unit?: string;
   label: string;
   hint?: string;
-  first?: boolean;
+  /** Place in the two-by-two grid of the desktop. */
+  right?: boolean;
+  lower?: boolean;
   testID?: string;
 }
 
-function Kpi({ value, unit, label, hint, first, testID }: KpiProps) {
+function Kpi({ value, unit, label, hint, right, lower, testID }: KpiProps) {
   const s = useStyles();
   const desktop = useDesktop();
   return (
-    <View style={[s.kpi, desktop ? s.kpiWide : s.kpiHalf, desktop && first && s.kpiFirst]} testID={testID}>
-      <Txt variant={desktop ? "hero" : "title"} numeric style={s.onBand}>
+    <View style={[s.kpi, desktop ? s.kpiCell : s.kpiHalf, desktop && right && s.kpiRight, desktop && lower && s.kpiLower]} testID={testID}>
+      <Txt variant="title" numeric style={[s.onBand, desktop && s.kpiFigure]}>
         {value}
         {unit ? <Txt variant="small" bold style={s.onBandMuted}>{` ${unit}`}</Txt> : null}
       </Txt>
@@ -252,9 +254,8 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
 
   const figure = (value: number | undefined, show: (n: number) => string = short) => (overview ? show(value ?? 0) : "–");
   const kpis = (
-    <View style={[s.strip, desktop && s.stripWide]} testID={overview ? "ministry-kpis" : "ministry-kpis-loading"}>
+    <View style={desktop ? s.kpiGrid : s.strip} testID={overview ? "ministry-kpis" : "ministry-kpis-loading"}>
       <Kpi
-        first
         testID="kpi-volume"
         value={figure(overview?.harvest?.estimated_volume_m3)}
         unit="m³"
@@ -262,6 +263,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         hint={overview?.harvest?.registry_stems != null ? t.kpiVolumeHint(overview.harvest.registry_stems) : undefined}
       />
       <Kpi
+        right
         testID="kpi-moved"
         value={figure(overview?.transport?.volume_m3)}
         unit="m³"
@@ -269,6 +271,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         hint={overview?.transport?.documents != null ? t.kpiMovedHint(overview.transport.documents) : undefined}
       />
       <Kpi
+        lower
         testID="kpi-revenue"
         value={figure(overview?.taxes?.receipts_amount_fcfa)}
         unit="FCFA"
@@ -276,6 +279,8 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         hint={overview?.taxes?.receipts != null ? t.kpiRevenueHint(overview.taxes.receipts) : undefined}
       />
       <Kpi
+        right
+        lower
         testID="kpi-carbon"
         value={figure((overview?.carbon?.co2e_kg ?? 0) / 1000)}
         unit="t"
@@ -487,12 +492,12 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
               <View style={[s.bandText, wide && s.bandTextWide]}>
                 {intro}
                 {briefing}
+                {kpis}
               </View>
               <View style={s.bandMap}>
                 <ProvinceMap provinces={provinces} unplacedHa={unplaced} focus={focus} onFocus={setFocus} onOpen={onOpenOrgs} height={mapHeight} />
               </View>
             </View>
-            {kpis}
           </View>
         </View>
         <View style={s.body}>
@@ -737,17 +742,25 @@ const useStyles = makeStyles((th) => ({
   briefFigure: { fontSize: 44, lineHeight: 50 },
   spinner: { alignSelf: "flex-start", marginTop: th.space.md },
   strip: { flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" },
-  stripWide: { flexWrap: "nowrap" },
+  kpiGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    borderRadius: th.radius.md,
+    overflow: "hidden",
+  },
   kpi: { gap: 2 },
   kpiHalf: { width: "50%", paddingTop: th.space.md, paddingRight: th.space.sm },
-  kpiWide: {
-    flex: 1,
-    paddingVertical: th.space.lg,
+  kpiCell: {
+    width: "50%",
+    paddingVertical: th.space.md,
     paddingHorizontal: th.space.lg,
-    borderLeftWidth: 1,
-    borderLeftColor: "rgba(255,255,255,0.18)",
+    borderColor: "rgba(255,255,255,0.18)",
   },
-  kpiFirst: { paddingLeft: 0, borderLeftWidth: 0 },
+  kpiRight: { borderLeftWidth: 1 },
+  kpiLower: { borderTopWidth: 1 },
+  kpiFigure: { fontSize: 28, lineHeight: 32 },
   body: {
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH + 2 * th.space.xl,

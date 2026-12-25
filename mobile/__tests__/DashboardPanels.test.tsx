@@ -27,7 +27,8 @@ describe("DashboardPanels", () => {
     const { getByTestId, getByText } = render(
       <DashboardPanels overview={FULL} />,
     );
-    expect(getByTestId("panel-registry")).toBeTruthy();
+    expect(getByTestId("status-titles")).toHaveTextContent(/3 sur 4Titres en vigueur/);
+    expect(getByTestId("status-aac")).toHaveTextContent(/2 sur 6AAC ouvertes/);
     expect(getByText("Okoumé")).toBeTruthy();
     expect(getByTestId("panel-fiscal")).toBeTruthy();
     expect(getByTestId("gauge-panel-fiscal")).toHaveTextContent(/50 %/);

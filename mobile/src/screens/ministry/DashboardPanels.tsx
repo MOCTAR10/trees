@@ -2,7 +2,7 @@ import React from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { DashboardOverview, StatusRollup } from "../../api/client";
-import { BarList, ChartDatum, Donut, Gauge } from "../../design/charts";
+import { BarList, ChartDatum, Gauge } from "../../design/charts";
 import { dec, short } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
@@ -41,7 +41,7 @@ const STATUS_TONE: Record<string, keyof Palette> = {
 function statusData(map: Record<string, StatusRollup> | undefined, labels: Record<string, string>, c: Palette): ChartDatum[] {
   return Object.keys(labels)
     .filter((key) => num(map?.[key]?.count) > 0)
-    .map((key) => ({ label: labels[key], value: num(map?.[key]?.count), color: STATUS_TONE[key] ? c[STATUS_TONE[key]] : undefined }));
+    .map((key) => ({ label: labels[key], value: num(map?.[key]?.count), color: c[STATUS_TONE[key] ?? "muted"] }));
 }
 
 /** Situation of the required pieces: an expired piece keeps the status « valide » in the register. */
@@ -69,12 +69,12 @@ function Section({ title, children, testID, flex }: { title: string; children: R
   );
 }
 
-function Rows({ rows }: { rows: { label: string; value: string; color?: string }[] }) {
+function Rows({ rows, below }: { rows: { label: string; value: string; color?: string }[]; below?: boolean }) {
   const s = useStyles();
   return (
     <View style={s.rows}>
       {rows.map((row) => (
-        <View key={row.label} style={s.row}>
+        <View key={row.label} style={[s.row, below ? s.rowBelow : s.rowAbove]}>
           {row.color ? <View style={[s.swatch, { backgroundColor: row.color }]} /> : null}
           <Txt variant="small" numberOfLines={1} style={s.flex}>
             {row.label}
@@ -95,6 +95,81 @@ function Rate({ title, base, data, testID, flex }: { title: string; base: (total
       <Gauge data={data} label={title} detail={base(data.reduce((sum, row) => sum + row.value, 0))} testID={`gauge-${testID}`} />
       <Rows rows={data.map((row) => ({ label: row.label, value: String(row.value), color: row.color }))} />
     </Section>
+  );
+}
+
+/** A register by status: its two key figures, then the band of statuses and what each one counts. */
+function StatusBlock({
+  title,
+  figure,
+  unit,
+  figureLabel,
+  part,
+  total,
+  partLabel,
+  data,
+  columns,
+  half,
+  testID,
+}: {
+  title: string;
+  figure: string;
+  unit: string;
+  figureLabel: string;
+  part: number;
+  total: number;
+  partLabel: string;
+  data: ChartDatum[];
+  columns: 2 | 3;
+  /** Two blocks side by side share the width equally. */
+  half?: boolean;
+  testID: string;
+}) {
+  const s = useStyles();
+  return (
+    <View style={[s.block, half && s.blockHalf]} testID={testID}>
+      <Txt variant="small" bold numberOfLines={1}>
+        {title}
+      </Txt>
+      <View style={s.figures}>
+        <View style={s.flex}>
+          <Txt variant="title" numeric>
+            {figure}
+            <Txt variant="small" bold tone="muted">{` ${unit}`}</Txt>
+          </Txt>
+          <Txt variant="caption" tone="muted" numberOfLines={1}>
+            {figureLabel}
+          </Txt>
+        </View>
+        <View style={s.flex}>
+          <Txt variant="title" numeric>
+            {String(part)}
+            <Txt variant="small" bold tone="muted">{` ${d.outOfTotal(total)}`}</Txt>
+          </Txt>
+          <Txt variant="caption" tone="muted" numberOfLines={1}>
+            {partLabel}
+          </Txt>
+        </View>
+      </View>
+      <View style={s.band}>
+        {data.map((row) => (
+          <View key={row.label} style={{ flexGrow: row.value, flexBasis: 0, backgroundColor: row.color }} />
+        ))}
+      </View>
+      <View style={s.statuses}>
+        {data.map((row) => (
+          <View key={row.label} style={[s.status, { width: columns === 3 ? "33.33%" : "50%" }]}>
+            <View style={[s.swatch, { backgroundColor: row.color }]} />
+            <Txt variant="caption" numberOfLines={1} style={s.shrink}>
+              {row.label}
+            </Txt>
+            <Txt variant="caption" bold numeric>
+              {String(row.value)}
+            </Txt>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -147,7 +222,7 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
     show("exploitation") && species.length ? (
       <Section title={d.bySpecies} testID="panel-species" flex={wide ? 3 : undefined}>
         <BarList
-          inline={desktop}
+          steady={desktop}
           showShare
           data={species.map((r) => ({
             label: r.common_name ?? r.species,
@@ -164,18 +239,33 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
   const registry = show("registry") ? (
     <Section title={d.registry} testID="panel-registry" flex={wide ? 2 : undefined}>
       <View style={[s.pair, desktop && !wide && s.pairRow]}>
-        <View style={s.half}>
-          <Txt variant="caption" tone="muted" numberOfLines={1}>
-            {d.titlesSurface(short(sumOf(o.titles?.by_status, GRANTED, "surface_ha")))}
-          </Txt>
-          <Donut size={116} thickness={16} data={statusData(o.titles?.by_status, d.titleStatus, c)} centerLabel={d.titlesShort} testID="donut-titles" />
-        </View>
-        <View style={s.half}>
-          <Txt variant="caption" tone="muted" numberOfLines={1}>
-            {d.aacPossibility(short(sumOf(o.aac?.by_status, ["ouvert"], "possibility_m3")))}
-          </Txt>
-          <Donut size={116} thickness={16} data={statusData(o.aac?.by_status, d.aacStatus, c)} centerLabel={d.aacShort} testID="donut-aac" />
-        </View>
+        <StatusBlock
+          testID="status-titles"
+          title={d.titlesName}
+          figure={short(sumOf(o.titles?.by_status, GRANTED, "surface_ha"))}
+          unit="ha"
+          figureLabel={d.areaInForce}
+          part={sumOf(o.titles?.by_status, GRANTED, "count")}
+          total={num(o.titles?.total)}
+          partLabel={d.titlesInForce}
+          data={statusData(o.titles?.by_status, d.titleStatus, c)}
+          columns={wide ? 3 : 2}
+          half={desktop && !wide}
+        />
+        <View style={desktop && !wide ? s.ruleTall : s.rule} />
+        <StatusBlock
+          testID="status-aac"
+          title={d.aacName}
+          figure={short(sumOf(o.aac?.by_status, ["ouvert"], "possibility_m3"))}
+          unit="m³"
+          figureLabel={d.volumeOpen}
+          part={sumOf(o.aac?.by_status, ["ouvert"], "count")}
+          total={num(o.aac?.total)}
+          partLabel={d.aacOpen}
+          data={statusData(o.aac?.by_status, d.aacStatus, c)}
+          columns={wide ? 3 : 2}
+          half={desktop && !wide}
+        />
       </View>
     </Section>
   ) : null;
@@ -184,7 +274,8 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
     show("carbon") && carbon.length ? (
       <Section title={d.carbonByAac} testID="panel-carbon" flex={flex}>
         <BarList
-          inline={wide}
+          steady={desktop}
+          showShare={wide || !desktop}
           limit={4}
           data={carbon.map((r) => ({ label: r.aac_label, value: num(r.co2e_kg), text: `${short(num(r.co2e_kg) / 1000)} t` }))}
           formatValue={(v) => `${short(v / 1000)} t`}
@@ -196,12 +287,13 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
     show("compliance") && schemes.length ? (
       <Section title={d.certs} testID="panel-certs" flex={flex}>
         <BarList
-          inline={wide}
+          steady={desktop}
+          showShare={wide || !desktop}
           limit={4}
           data={schemes.map((r) => ({
             label: r.scheme,
             value: num(r.count),
-            text: num(r.surface_ha) > 0 ? `${r.count} · ${short(num(r.surface_ha))} ha` : String(r.count),
+            sub: num(r.surface_ha) > 0 ? `${short(num(r.surface_ha))} ha` : undefined,
           }))}
           testID="bars-schemes"
         />
@@ -210,6 +302,7 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
   const social = show("social") ? (
     <Section title={d.social} testID="panel-social" flex={flex}>
       <Rows
+        below
         rows={[
           { label: d.agreementsActive, value: d.outOf(num(o.community?.active), num(o.community?.agreements)) },
           { label: d.contribution, value: `${short(num(o.community?.contribution_fcfa))} FCFA` },
@@ -258,11 +351,19 @@ const useStyles = makeStyles((th) => ({
     alignItems: "center",
     gap: th.space.sm,
     minHeight: 38,
-    borderTopWidth: 1,
-    borderTopColor: th.c.line,
   },
+  rowAbove: { borderTopWidth: 1, borderTopColor: th.c.line },
+  rowBelow: { minHeight: 40, borderBottomWidth: 1, borderBottomColor: th.c.line },
   swatch: { width: 10, height: 10, borderRadius: 3 },
-  pair: { flexGrow: 1, justifyContent: "space-around", gap: th.space.lg },
-  pairRow: { flexDirection: "row" },
-  half: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: th.space.sm },
+  pair: { flexGrow: 1, justifyContent: "space-between", gap: th.space.md },
+  pairRow: { flexDirection: "row", gap: th.space.lg },
+  block: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, justifyContent: "space-evenly", gap: th.space.sm },
+  blockHalf: { flexBasis: 0, justifyContent: "flex-start" },
+  figures: { flexDirection: "row", gap: th.space.md },
+  band: { flexDirection: "row", gap: 2, height: 10, borderRadius: 2, overflow: "hidden", backgroundColor: th.c.surface2 },
+  statuses: { flexDirection: "row", flexWrap: "wrap" },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26, paddingRight: th.space.sm },
+  shrink: { flexShrink: 1, minWidth: 0 },
+  rule: { height: 1, backgroundColor: th.c.line },
+  ruleTall: { width: 1, backgroundColor: th.c.line },
 }));

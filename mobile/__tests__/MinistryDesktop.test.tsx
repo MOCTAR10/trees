@@ -1,6 +1,7 @@
-import { act, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 
+import DashboardPanels from "../src/screens/ministry/DashboardPanels";
 import MinistryHomeScreen from "../src/screens/ministry/MinistryHomeScreen";
 
 jest.mock("../src/web/DesktopFrame", () => ({
@@ -36,4 +37,14 @@ it("keeps the same registers whatever the data: every queue, province and contro
   expect(view.getByTestId("alert-documents_expired")).toHaveTextContent("0Pièces expiréesRien à signaler");
   expect(view.getByTestId("alert-anomalies_hard")).toHaveTextContent("8Anomalies gravessur 24 ouvertes");
   expect(view.getByTestId("ministry-summary")).toHaveTextContent(/^3dossiers à traiter/);
+});
+
+it("scrolls the full list of species inside its card instead of stretching the page", () => {
+  const by_species = Array.from({ length: 30 }, (_, i) => ({ species: `Essence ${i + 1}`, stems: 1, volume_m3: 30 - i }));
+  const view = render(<DashboardPanels overview={{ harvest: { by_species } } as any} />);
+  expect(view.getAllByTestId(/^bars-species-item-/)).toHaveLength(8);
+  expect(view.queryByTestId("bars-species-scroll")).toBeNull();
+  fireEvent.press(view.getByTestId("bars-species-more"));
+  expect(view.getAllByTestId(/^bars-species-item-/)).toHaveLength(30);
+  expect(view.getByTestId("bars-species-scroll").props.style).toEqual({ height: 320 });
 });

@@ -7,7 +7,7 @@
  * wrap, and a column chart too narrow for its labels turns into bars.
  */
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Rect } from "react-native-svg";
 
 import { fr } from "../i18n/fr";
@@ -265,8 +265,8 @@ export function Gauge({ data, label, detail, size = 184, testID }: { data: Chart
 }
 
 /**
- * Horizontal bars, one row per item: the label (wrapping, never cut) and its
- * value on top, the bar across the full width below.
+ * Register of figures: one ruled line per item, its value at the end, and its
+ * weight drawn on the rule itself (the longest one is the largest item).
  */
 export function BarList({
   data: all,
@@ -274,13 +274,13 @@ export function BarList({
   limit = DEFAULT_CHART_LIMIT,
   formatValue,
   showShare,
-  inline,
+  steady,
   testID,
 }: {
   data: ChartDatum[];
   color?: string;
-  /** Label, bar and value on one line; the rows share the height of the card. */
-  inline?: boolean;
+  /** The card keeps its height: the full list scrolls inside it. */
+  steady?: boolean;
   /** Always shows the share of each row (otherwise on tap). */
   showShare?: boolean;
   /** Items shown before the rest is folded into « Autres ». */
@@ -292,18 +292,12 @@ export function BarList({
   const t = useTheme();
   const s = useStyles();
   const [selected, toggle] = useSelection();
-  const { shown: data, total, toggle: more } = useCapped(all, limit, formatValue);
+  const { shown: data, total, expanded, toggle: more } = useCapped(all, limit, formatValue);
   const max = Math.max(1, ...data.map((d) => d.value));
   const pick = selected != null && selected < data.length ? selected : null;
-  return (
-    <View style={[s.barList, inline && s.grow]} testID={testID}>
-      {data.map((d, i) => {
+  const [cappedHeight, setCappedHeight] = React.useState(limit * 40);
+  const rows = data.map((d, i) => {
         const fill = d.color ?? color ?? t.c.olive;
-        const bar = (
-          <View style={[s.track, inline && s.flex]}>
-            <View style={[s.fill, { width: `${Math.max(1.5, (d.value / max) * 100)}%`, backgroundColor: fill }]} />
-          </View>
-        );
         return (
           <Pressable
             key={`${d.label}-${i}`}
@@ -311,33 +305,40 @@ export function BarList({
             accessibilityRole="button"
             accessibilityState={{ selected: pick === i }}
             accessibilityLabel={`${d.label} : ${d.text ?? d.value}, ${share(d.value, total)}`}
-            style={[s.barRow, inline && s.barRowInline, pick === i && s.barRowOn, pick != null && pick !== i && s.dim]}
+            style={[s.barRow, pick === i && s.barRowOn, pick != null && pick !== i && s.dim]}
             testID={testID ? `${testID}-item-${i}` : undefined}
           >
-            <View style={[s.barHead, inline && s.barHeadInline]}>
-              <Txt
-                variant={d.sub || inline ? "small" : "caption"}
-                bold={pick === i || !!d.sub}
-                numberOfLines={inline ? 1 : undefined}
-                style={inline ? s.barLabel : s.flex}
-              >
-                {d.label}
-                {d.sub ? <Txt variant="caption" tone="muted">{`  ${d.sub}`}</Txt> : null}
+            <Txt variant="small" bold={pick === i || !!d.sub} numberOfLines={steady ? 1 : undefined} style={s.barLabel}>
+              {d.label}
+              {d.sub ? <Txt variant="caption" tone="muted">{`  ${d.sub}`}</Txt> : null}
+            </Txt>
+            <Txt variant="small" bold numeric>
+              {d.text ?? String(d.value)}
+            </Txt>
+            {pick === i || showShare ? (
+              <Txt variant="caption" tone="muted" numeric style={s.shareCol}>
+                {share(d.value, total)}
               </Txt>
-              {inline ? bar : null}
-              <Txt variant="caption" bold numeric style={inline ? s.barValue : undefined}>
-                {d.text ?? String(d.value)}
-              </Txt>
-              {pick === i || showShare ? (
-                <Txt variant="caption" tone="muted" numeric style={showShare ? s.shareCol : undefined}>
-                  {share(d.value, total)}
-                </Txt>
-              ) : null}
-            </View>
-            {inline ? null : bar}
+            ) : null}
+            <View style={s.barRule} />
+            <View style={[s.barFill, { width: `${Math.max(1, (d.value / max) * 100)}%`, backgroundColor: fill }]} />
           </Pressable>
         );
-      })}
+      });
+  return (
+    <View style={s.barList} testID={testID}>
+      {steady && expanded ? (
+        <ScrollView style={{ height: cappedHeight }} contentContainerStyle={s.scrolled} nestedScrollEnabled testID={testID ? `${testID}-scroll` : undefined}>
+          {rows}
+        </ScrollView>
+      ) : (
+        <View
+          style={s.barList}
+          onLayout={steady ? (e) => setCappedHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
+        >
+          {rows}
+        </View>
+      )}
       <MoreToggle toggle={more} testID={testID ? `${testID}-more` : undefined} />
     </View>
   );
@@ -502,19 +503,23 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.md,
     paddingVertical: th.space.sm,
   },
-  barList: { gap: 2 },
-  more: { alignSelf: "flex-start", minHeight: 36, justifyContent: "center", paddingHorizontal: th.space.xs },
-  barRow: { gap: 4, paddingVertical: 6, paddingHorizontal: th.space.xs, borderRadius: th.radius.sm },
+  barList: { flexGrow: 1 },
+  more: { alignSelf: "flex-start", minHeight: 36, justifyContent: "center" },
+  barRow: {
+    flexGrow: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.md,
+    minHeight: 40,
+    maxHeight: 64,
+    paddingVertical: 6,
+  },
+  barLabel: { flex: 1, minWidth: 0 },
+  barRule: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: th.c.line },
+  barFill: { position: "absolute", left: 0, bottom: 0, height: 3 },
+  scrolled: { paddingRight: th.space.md },
   barRowOn: { backgroundColor: th.c.surface2 },
-  barHead: { flexDirection: "row", alignItems: "flex-start", gap: th.space.sm },
   shareCol: { width: 40, textAlign: "right" },
-  grow: { flexGrow: 1 },
-  barRowInline: { flexGrow: 1, minHeight: 38, justifyContent: "center" },
-  barHeadInline: { alignItems: "center", gap: th.space.md },
-  barLabel: { width: "44%" },
-  barValue: { minWidth: 48, textAlign: "right" },
   gauge: { alignItems: "center", gap: 2, paddingTop: th.space.sm },
   gaugeCenter: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
-  track: { height: 8, borderRadius: 4, backgroundColor: th.c.surface2, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4 },
 }));
