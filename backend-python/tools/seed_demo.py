@@ -161,6 +161,7 @@ SEEDED_ANOMALY_TYPES = frozenset(
         "espece_reservee",
         "aac_fermee",
         "documents_expires",
+        "piece_non_verifiee",
         "taxes_impayees",
         "cites_sans_permis",
         "transport_sans_bordereau",
@@ -471,12 +472,16 @@ async def _insert_doc(
     expires_at: date | None,
     status: str,
     actor: int,
+    submitted_days_ago: int = 0,
 ) -> None:
     await db.execute(
         "INSERT INTO legal_documents"
         " (scope_type, scope_id, doc_type, reference, issued_at, expires_at, status,"
-        "  submitted_by, verified_by, verified_at)"
-        " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, now())",
+        "  submitted_by, verified_by, verified_at, created_at)"
+        " VALUES ($1, $2, $3, $4, $5, $6, $7::text, $8,"
+        "  CASE WHEN $7::text = 'soumis' THEN NULL ELSE $8::int END,"
+        "  CASE WHEN $7::text = 'soumis' THEN NULL ELSE now() END,"
+        "  now() - make_interval(days => $9))",
         scope_type,
         scope_id,
         doc_type,
@@ -485,6 +490,7 @@ async def _insert_doc(
         expires_at,
         status,
         actor,
+        submitted_days_ago,
     )
 
 
@@ -701,6 +707,16 @@ async def seed() -> None:
         TODAY + timedelta(days=900),
         "valide",
         admin_id,
+    )
+    await _insert_doc(
+        "company",
+        company_org,
+        "agrement_vente",
+        "DEMO-AGV-01",
+        TODAY + timedelta(days=300),
+        "soumis",
+        admin_id,
+        submitted_days_ago=45,  # unverified for more than 30 days -> anomaly
     )
 
     # --- Harvest declarations (drive the hard anomalies) --------------------

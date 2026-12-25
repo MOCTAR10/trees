@@ -11,6 +11,8 @@ def test_le_ministere_lit_le_modele_d_import_propose(world):
         world.p.call("mef.dp2", "GET", "/api/inventory/template.xlsx", expect=200)
     ).startswith(b"PK")
     assert world.p.call("mef.dp2", "GET", "/api/inventory/template.csv", expect=200)
+    example = world.p.call("mef.dp2", "GET", "/api/inventory/template.geojson", expect=200)
+    assert example
 
 
 def test_le_ministere_voit_les_imports_sur_la_fiche_de_l_organisation(world):

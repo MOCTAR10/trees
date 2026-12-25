@@ -432,6 +432,8 @@ def test_cites_species_flagged(client, monkeypatch):
             "marking_type": "gps_photo",
             "species_scientific_name": "Pericopsis elata",
             "measured_dbh_cm": 90.0,
+            "latitude": 0.4162,
+            "longitude": 9.4541,
         }
     ]
     resp = client.post(
@@ -912,16 +914,12 @@ def test_declaration_without_title_context_needs_permit(client, monkeypatch):
     assert _declare_with(client, users, payload).status_code == 422
 
 
-def test_stem_without_position_is_flagged_not_blocked(client, monkeypatch):
+def test_stem_without_position_is_blocked(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     payload = _declare_payload()
     payload["lines"][1].pop("latitude")
     payload["lines"][1].pop("longitude")
-    resp = _declare_with(client, users, payload)
-    assert resp.status_code == 200, resp.text
-    flags = {ln["tree_code"]: ln["violations"] for ln in resp.json()["lines_checked"]}
-    assert "missing_position" in flags["GA-2026-0002"]
-    assert "missing_position" not in flags["GA-2026-0001"]
+    assert _blocker(_declare_with(client, users, payload)) == "missing_position"
 
 
 def test_closed_aac_or_title_without_rights_is_blocked(client, monkeypatch):

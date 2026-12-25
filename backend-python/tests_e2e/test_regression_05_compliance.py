@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 
+from tools.pilot_client import sql
 from tools.seed_pilot import AAC_SITES, _square
 
 
@@ -66,6 +67,45 @@ def test_rejet_de_piece_motive_puis_redepot(world):
         expect=(200, 201),
     )
     assert again["status"] == "soumis"
+
+
+def test_complement_demande_puis_redepot_repart_a_zero(world):
+    """Un complément se demande avec un motif lu par l'entreprise ; le redépôt relance le délai de vérification de 30 jours."""
+    piece = {
+        "scope_type": "company",
+        "scope_id": world.org["gte"],
+        "doc_type": "agrement_exploitation",
+        "reference": world.ref("REG-CPL"),
+    }
+    doc = world.p.post("gte.dg", "/api/documents/upload", piece, expect=(200, 201))
+    sql(
+        [
+            (
+                "UPDATE legal_documents SET created_at = now() - INTERVAL '40 days' WHERE id = $1",
+                (doc["id"],),
+            )
+        ]
+    )
+
+    def late() -> bool:
+        found = world.p.get("admin", "/api/anomalies?type=piece_non_verifiee")
+        return any(a["subject_key"] == f"document:{doc['id']}" for a in found)
+
+    assert late()
+    path = f"/api/admin/inbox/documents/{doc['id']}/decision"
+    ask = {"approve": False, "complement": True}
+    world.p.call("admin", "POST", path, json=ask, expect=400)
+    world.p.call("admin", "POST", path, json={**ask, "motif": "Page 2 absente"}, expect=200)
+    assert not late()
+
+    def received() -> dict | None:
+        found = world.p.get("gte.dg", "/api/company/space")["decisions"]
+        return next((d for d in found if d["kind"] == "documents" and d["id"] == doc["id"]), None)
+
+    asked = received()
+    assert asked["outcome"] == "complement" and asked["motif"] == "Page 2 absente"
+    world.p.post("gte.dg", "/api/documents/upload", piece, expect=(200, 201))
+    assert not late() and received() is None
 
 
 def test_echeance_fiscale_reglee_par_quittance(world):

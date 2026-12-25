@@ -52,6 +52,16 @@ async def template_csv(_user: dict = Depends(require_roles("company", "admin")))
     )
 
 
+@router.get("/template.geojson")
+async def template_geojson(_user: dict = Depends(require_roles("company", "admin"))):
+    """GeoJSON example (RFC 7946): one Point per tree, model columns as properties."""
+    return Response(
+        content=inventory_import.template_geojson(),
+        media_type="application/geo+json",
+        headers={"Content-Disposition": 'attachment; filename="modele_inventaire_aac.geojson"'},
+    )
+
+
 async def _checked(aac_id: int, user: dict, file: UploadFile):
     aac = await inventory_import.aac_context(aac_id)
     if aac is None:
@@ -100,8 +110,64 @@ async def confirm_import(
                 "rows": [r for r in result["rows"] if r["level"] == "error"][:200],
             },
         )
-    created = await inventory_import.confirm(aac, user, _company_id(user), result, rows)
+    [created] = await inventory_import.confirm_all([(aac, result, rows)], user, _company_id(user))
     return {**result, "import": created}
+
+
+async def _checked_multi(user: dict, file: UploadFile):
+    content = await file.read(model.MAX_FILE_BYTES + 1)
+    try:
+        return await inventory_import.analyse_multi(
+            user.get("organization_id"), file.filename or "inventaire", content
+        )
+    except inventory_import.ImportFileError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+@router.post("/preview")
+async def preview_import_multi(
+    file: UploadFile = File(...),
+    user: dict = Depends(require_roles("company")),
+):
+    """Dry run over several AACs of one UFA (reference_aac per row); nothing written."""
+    result, _grouped = await _checked_multi(user, file)
+    return result
+
+
+@router.post("/import", status_code=201)
+async def confirm_import_multi(
+    file: UploadFile = File(...),
+    user: dict = Depends(require_roles("company")),
+):
+    """Enter every stem, AAC by AAC — refused (nothing written) while any row is in error."""
+    result, grouped = await _checked_multi(user, file)
+    if not result["can_confirm"]:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": f"Import refusé — {result['summary']['errors']} ligne(s) en erreur",
+                "summary": result["summary"],
+                "groups": result["groups"],
+                "rows": [r for r in result["rows"] if r["level"] == "error"][:200],
+            },
+        )
+    batches = [(aac, gp, grows) for (aac, grows), gp in zip(grouped, result["groups"], strict=True)]
+    created = await inventory_import.confirm_all(batches, user, _company_id(user))
+    return {**result, "imports": created}
+
+
+@router.post("/error-report")
+async def error_report(
+    file: UploadFile = File(...),
+    user: dict = Depends(require_roles("company")),
+):
+    """Downloadable workbook of the erroneous rows (line, columns, reason)."""
+    result, _grouped = await _checked_multi(user, file)
+    return Response(
+        content=inventory_import.error_report_xlsx(result["rows"]),
+        media_type=XLSX_TYPE,
+        headers={"Content-Disposition": 'attachment; filename="rapport_erreurs_inventaire.xlsx"'},
+    )
 
 
 @router.get("/imports")

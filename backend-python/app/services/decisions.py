@@ -24,7 +24,7 @@ CODE_LABELS = {
     "cites_without_permit": "Espèce CITES sans permis d'exportation",
     "in_protected_area": "Dans une aire protégée",
     "outside_concession": "Hors concession forestière",
-    "missing_position": "Pied sans position GPS (contrôle hors AAC non fait)",
+    "missing_position": "Pied sans position GPS (bloqué : arbre intraçable)",
     "aac_closed": "AAC fermée",
     "title_not_exploitable": "Titre sans droit d'exploiter",
     "logbook_not_kept": "Carnet de chantier (DF10) non tenu",
@@ -356,15 +356,20 @@ async def detail(kind: str, item_id: int) -> dict:
         "checks": checks,
         "items": items,
         "approve_label": APPROVE_LABEL[kind],
+        "can_complement": kind == "documents",
         "blocking": any(c["level"] == "ko" for c in checks),
     }
 
 
-async def decide(kind: str, item_id: int, approve: bool, motif: str | None, admin: dict) -> dict:
+async def decide(
+    kind: str, item_id: int, approve: bool, motif: str | None, admin: dict, complement: bool = False
+) -> dict:
     """Apply the decision through the domain endpoint (its rules, its checks)."""
     from app.api import certifications, controls, documents, eudr, felling, titles
 
     motif = (motif or "").strip() or None
+    if complement and kind != "documents":
+        raise HTTPException(status_code=400, detail="Complément uniquement pour les pièces")
     if not approve and not motif:
         raise HTTPException(status_code=400, detail="Motif obligatoire pour rejeter")
     await _base(kind, item_id)
@@ -372,7 +377,8 @@ async def decide(kind: str, item_id: int, approve: bool, motif: str | None, admi
         body = felling.DecisionIn(decision="autorisee" if approve else "rejetee", motif=motif)
         return await felling.decide(item_id, body, user=admin)
     if kind == "documents":
-        body = documents.VerificationIn(status="valide" if approve else "rejete", notes=motif)
+        status = "complement" if complement else "valide" if approve else "rejete"
+        body = documents.VerificationIn(status=status, notes=motif)
         return await documents.verify(item_id, body, admin=admin)
     if kind == "authorizations":
         body = titles.AuthorizationDecisionIn(

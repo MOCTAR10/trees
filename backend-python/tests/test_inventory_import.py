@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+from contextlib import asynccontextmanager
 
 import pytest
 from fastapi.testclient import TestClient
@@ -249,6 +250,149 @@ def test_csv_template_uses_semicolon_bom_and_decimal_comma(fake_rules):
     result = _analyse(content)
     assert result["summary"]["rows"] == len(inventory_import.EXAMPLE_ROWS)
     assert result["summary"]["kept"] == 3
+
+
+def test_geojson_points_checked_like_spreadsheet(fake_rules):
+    import json
+
+    data = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [13.64, -0.77]},
+                "properties": {
+                    "reference_aac": "AAC 2026-2",
+                    "numero_arbre": "412",
+                    "essence": "Okoumé",
+                    "diametre_cm": 96,
+                    "a_abattre": True,
+                },
+            },
+            {
+                "type": "Feature",
+                "geometry": None,
+                "properties": {
+                    "reference_aac": "AAC 2026-2",
+                    "numero_arbre": "413",
+                    "essence": "Okoumé",
+                    "diametre_cm": 96,
+                    "a_abattre": "oui",
+                },
+            },
+        ],
+    }
+    result = _analyse(json.dumps(data).encode(), name="inv.geojson")
+    assert result["format"] == "geojson"
+    assert _codes(result)[0] == []
+    assert _codes(result)[1] == ["missing_position"]
+    assert not result["can_confirm"]
+
+
+def test_template_geojson_is_a_readable_example(fake_rules):
+    import json
+
+    data = json.loads(inventory_import.template_geojson())
+    assert data["type"] == "FeatureCollection" and len(data["features"]) == 2
+    assert data["features"][0]["geometry"]["coordinates"] == [13.2145, -0.6912]
+
+
+AAC2 = {**AAC, "id": 8, "label": "PILOTE-AAC 2026-3"}
+
+
+def _multi_setup(monkeypatch, contexts):
+    async def fake_org(_org_id):
+        return contexts
+
+    async def no_gate(_aac_id, _org_id):
+        return None
+
+    monkeypatch.setattr(inventory_import, "aacs_for_org", fake_org)
+    monkeypatch.setattr(compliance, "inventory_gate", no_gate)
+
+
+def test_multi_aac_same_ufa_grouped(fake_rules, monkeypatch):
+    _multi_setup(monkeypatch, [AAC, AAC2])
+    content = _csv(_line("1"), _line("2", aac="AAC 2026-3"))
+    result, grouped = asyncio.run(inventory_import.analyse_multi(10, "inv.csv", content))
+    assert [g["aac"]["label"] for g in result["groups"]] == [AAC["label"], AAC2["label"]]
+    assert result["summary"] == {
+        "rows": 2,
+        "ok": 2,
+        "warnings": 0,
+        "errors": 0,
+        "to_fell": 2,
+        "kept": 0,
+        "aacs": 2,
+    }
+    assert result["can_confirm"] and len(grouped) == 2
+
+
+def test_multi_aac_mixed_ufa_not_confirmable(fake_rules, monkeypatch):
+    _multi_setup(monkeypatch, [AAC, {**AAC2, "ufa_id": 99}])
+    content = _csv(_line("1"), _line("2", aac="AAC 2026-3"))
+    result, _grouped = asyncio.run(inventory_import.analyse_multi(10, "inv.csv", content))
+    assert not result["can_confirm"]
+    assert any(i["code"] == "mixed_ufa" for i in result["file_issues"])
+
+
+def test_multi_aac_unknown_reference_is_row_error(fake_rules, monkeypatch):
+    _multi_setup(monkeypatch, [AAC])
+    content = _csv(_line("1"), _line("2", aac="AAC INCONNUE"))
+    result, _grouped = asyncio.run(inventory_import.analyse_multi(10, "inv.csv", content))
+    assert _codes(result)[1] == ["unknown_aac"]
+    assert not result["can_confirm"]
+
+
+def test_multi_aac_import_is_one_transaction(monkeypatch):
+    state = {"opened": 0, "committed": 0, "imports": 0}
+
+    class Conn:
+        async def fetchrow(self, _sql, *args):
+            state["imports"] += 1
+            if args[1] == AAC2["id"]:
+                raise RuntimeError("second AAC refused")
+            return {"id": state["imports"], "created_at": None}
+
+        async def fetch(self, _sql, *_args):
+            return [{"tree_code": "GA-I1-00001"}]
+
+    @asynccontextmanager
+    async def transaction():
+        state["opened"] += 1
+        yield Conn()
+        state["committed"] += 1
+
+    monkeypatch.setattr(db, "transaction", transaction)
+    result = {
+        "file_name": "inv.csv",
+        "format": "csv",
+        "summary": {"rows": 0, "to_fell": 0, "kept": 0, "warnings": 0},
+    }
+    user = {"id": 1, "organization_id": 10}
+    with pytest.raises(RuntimeError):
+        asyncio.run(
+            inventory_import.confirm_all([(AAC, result, []), (AAC2, result, [])], user, None)
+        )
+    assert state == {"opened": 1, "committed": 0, "imports": 2}
+    [done] = asyncio.run(inventory_import.confirm_all([(AAC, result, [])], user, None))
+    assert done["stems_created"] == 1 and state["committed"] == 1
+
+
+def test_error_report_lists_only_error_rows(fake_rules):
+    result = _analyse(_csv(_line("1"), _line("2", lat="")))
+    wb = load_workbook(io.BytesIO(inventory_import.error_report_xlsx(result["rows"])))
+    rows = list(wb.active.iter_rows(values_only=True))
+    assert rows[0] == (
+        "ligne",
+        "reference_aac",
+        "numero_arbre",
+        "essence",
+        "diametre_cm",
+        "destination",
+        "motif",
+    )
+    assert len(rows) == 2 and rows[1][0] == 3 and "Position GPS manquante" in rows[1][6]
 
 
 ROLE_IDS = {"admin": 1, "company": 2, "operator": 4, "cooperative": 6}

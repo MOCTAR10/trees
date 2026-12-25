@@ -1,5 +1,8 @@
 """Async PostgreSQL access (asyncpg) with PostGIS helpers."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import asyncpg
 
 from app.config import get_settings
@@ -35,6 +38,14 @@ async def fetch_all(sql: str, *args) -> list[asyncpg.Record]:
 async def execute(sql: str, *args) -> str:
     pool = await get_pool()
     return await pool.execute(sql, *args)
+
+
+@asynccontextmanager
+async def transaction() -> AsyncIterator[asyncpg.Connection]:
+    """One connection, one transaction: any exception rolls everything back."""
+    pool = await get_pool()
+    async with pool.acquire() as conn, conn.transaction():
+        yield conn
 
 
 async def find_cooperatives_near(

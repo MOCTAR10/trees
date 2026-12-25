@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import db
+from app.services import db, decisions
 
 
 def _pw(password: str) -> str:
@@ -333,6 +333,31 @@ def _setup(monkeypatch):
                 "amount_fcfa": args[4],
                 "status": args[7],
             }
+        if "update legal_documents" in s and "file_url" in s:
+            row = state["legal_documents"].get(args[6])
+            if row is None:
+                return None
+            row.update(
+                {
+                    "reference": args[0],
+                    "authority": args[1],
+                    "issued_at": args[2],
+                    "expires_at": args[3],
+                    "file_url": args[4],
+                    "submitted_by": args[5],
+                    "status": "soumis",
+                    "notes": None,
+                    "verified_by": None,
+                    "verified_at": None,
+                }
+            )
+            return {
+                "id": row["id"],
+                "scope_type": row["scope_type"],
+                "scope_id": row["scope_id"],
+                "doc_type": row["doc_type"],
+                "status": row["status"],
+            }
         if "update legal_documents set status" in s:
             row = state["legal_documents"].get(args[3])
             if row is None:
@@ -542,6 +567,117 @@ def test_company_uploads_document_and_admin_verifies(client, monkeypatch):
         ).status_code
         == 403
     )
+
+
+def test_document_complement_requires_motif_and_reupload_resets_verification(client, monkeypatch):
+    users, state, _ = _setup(monkeypatch)
+    co = _token(users[2])
+    admin = _token(users[1])
+    upload = client.post(
+        "/api/documents/upload",
+        json={
+            "scope_type": "company",
+            "scope_id": 10,
+            "doc_type": "agrement_exploitation",
+            "reference": "AGR-2026/02",
+            "issued_at": "2026-01-01",
+            "expires_at": "2025-01-01",
+        },
+        headers={"Authorization": f"Bearer {co}"},
+    )
+    assert upload.status_code == 400
+
+    upload = client.post(
+        "/api/documents/upload",
+        json={
+            "scope_type": "company",
+            "scope_id": 10,
+            "doc_type": "agrement_exploitation",
+            "reference": "AGR-2026/02",
+            "issued_at": "2026-01-01",
+            "expires_at": "2028-01-01",
+        },
+        headers={"Authorization": f"Bearer {co}"},
+    )
+    assert upload.status_code == 200
+    doc_id = upload.json()["id"]
+
+    no_motif = client.patch(
+        f"/api/documents/{doc_id}",
+        json={"status": "complement"},
+        headers={"Authorization": f"Bearer {admin}"},
+    )
+    assert no_motif.status_code == 400
+
+    asked = client.patch(
+        f"/api/documents/{doc_id}",
+        json={"status": "complement", "notes": "Scan illisible : déposer l'original"},
+        headers={"Authorization": f"Bearer {admin}"},
+    )
+    assert asked.status_code == 200 and asked.json()["status"] == "complement"
+
+    validated = client.patch(
+        f"/api/documents/{doc_id}",
+        json={"status": "valide"},
+        headers={"Authorization": f"Bearer {admin}"},
+    )
+    assert validated.status_code == 200 and validated.json()["status"] == "valide"
+    assert state["legal_documents"][doc_id]["verified_by"] is not None
+
+    again = client.post(
+        "/api/documents/upload",
+        json={
+            "scope_type": "company",
+            "scope_id": 10,
+            "doc_type": "agrement_exploitation",
+            "reference": "AGR-2026/02-v2",
+        },
+        headers={"Authorization": f"Bearer {co}"},
+    )
+    assert again.status_code == 200 and again.json()["status"] == "soumis"
+    row = state["legal_documents"][doc_id]
+    assert row["verified_by"] is None and row.get("verified_at") is None and row["notes"] is None
+
+
+def test_decision_complement_for_documents_only(client, monkeypatch):
+    import asyncio
+
+    from fastapi import HTTPException
+
+    users, state, _ = _setup(monkeypatch)
+    co = _token(users[2])
+    admin_user = users[1]
+    upload = client.post(
+        "/api/documents/upload",
+        json={
+            "scope_type": "company",
+            "scope_id": 10,
+            "doc_type": "agrement_exploitation",
+            "reference": "AGR-2026/03",
+        },
+        headers={"Authorization": f"Bearer {co}"},
+    )
+    assert upload.status_code == 200
+    doc_id = upload.json()["id"]
+
+    async def fake_base(kind, item_id):
+        return {"id": item_id}
+
+    monkeypatch.setattr(decisions, "_base", fake_base)
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(decisions.decide("documents", doc_id, False, None, admin_user, complement=True))
+    assert exc.value.status_code == 400
+
+    out = asyncio.run(
+        decisions.decide("documents", doc_id, False, "Scan illisible", admin_user, complement=True)
+    )
+    assert out["status"] == "complement"
+    assert state["legal_documents"][doc_id]["status"] == "complement"
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(decisions.decide("declarations", 1, False, "x", admin_user, complement=True))
+    assert exc.value.status_code == 400
 
 
 def test_company_cannot_upload_for_other_org(client, monkeypatch):

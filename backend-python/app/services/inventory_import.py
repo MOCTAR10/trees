@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 import re
 import unicodedata
@@ -91,6 +92,8 @@ def file_format(file_name: str, content: bytes) -> str:
         raise ImportFileError(
             "Format non pris en charge : enregistrez le tableau en .xlsx ou .csv", 415
         )
+    if name.endswith((".geojson", ".json")) or content.lstrip()[:1] in (b"{", b"["):
+        return "geojson"
     return "csv"
 
 
@@ -123,6 +126,53 @@ def _xlsx_rows(content: bytes) -> list[list[object]]:
         wb.close()
 
 
+def _geojson_table(content: bytes) -> list[list[object]]:
+    """GeoJSON FeatureCollection of Point features -> table keyed by model columns.
+
+    Coordinates are [longitude, latitude] (RFC 7946); properties are matched
+    by column key or alias, exactly like spreadsheet headers.
+    """
+    try:
+        data = json.loads(content.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ImportFileError("GeoJSON illisible : fichier JSON invalide") from exc
+    features = data.get("features") if isinstance(data, dict) else None
+    if not isinstance(features, list):
+        raise ImportFileError("GeoJSON illisible : FeatureCollection de points attendue (.geojson)")
+    lookup: dict[str, str] = {}
+    for col in model.COLUMNS:
+        lookup[col.key] = col.key
+        for alias in col.aliases:
+            lookup[normalise(alias)] = col.key
+    table: list[list[object]] = [[c.key for c in model.COLUMNS]]
+    for feature in features:
+        if not isinstance(feature, dict):
+            continue
+        values: dict[str, object] = {}
+        props = feature.get("properties") or {}
+        if isinstance(props, dict):
+            for prop, val in props.items():
+                key = lookup.get(normalise(prop)) or lookup.get(
+                    re.sub(r"_(cm|m)$", "", normalise(prop))
+                )
+                if key is not None and key not in values:
+                    if key == "a_abattre" and isinstance(val, bool):
+                        val = "oui" if val else "non"
+                    values[key] = val
+        geom = feature.get("geometry") or {}
+        coords = geom.get("coordinates") if isinstance(geom, dict) else None
+        if (
+            isinstance(geom, dict)
+            and geom.get("type") == "Point"
+            and isinstance(coords, list)
+            and len(coords) >= 2
+            and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in coords[:2])
+        ):
+            values["longitude"], values["latitude"] = coords[0], coords[1]
+        table.append([values.get(c.key) for c in model.COLUMNS])
+    return table
+
+
 def read_table(file_name: str, content: bytes) -> tuple[str, list[str], list[Row]]:
     """Parse the file into rows keyed by model column. Returns (format, ignored, rows)."""
     if not content:
@@ -132,7 +182,12 @@ def read_table(file_name: str, content: bytes) -> tuple[str, list[str], list[Row
             f"Fichier trop volumineux (au plus {model.MAX_FILE_BYTES // (1024 * 1024)} Mo)", 413
         )
     fmt = file_format(file_name, content)
-    table = _xlsx_rows(content) if fmt == "xlsx" else _csv_rows(content)
+    if fmt == "xlsx":
+        table = _xlsx_rows(content)
+    elif fmt == "geojson":
+        table = _geojson_table(content)
+    else:
+        table = _csv_rows(content)
     filled = [(i, r) for i, r in enumerate(table, start=1) if any(_blank(v) is False for v in r)]
     if not filled:
         raise ImportFileError("Aucune ligne d'en-tête trouvée")
@@ -264,6 +319,26 @@ async def aac_context(aac_id: int) -> dict | None:
     return dict(row) if row is not None else None
 
 
+async def aacs_for_org(org_id: int | None) -> list[dict]:
+    """Every AAC context of an organisation's titles (multi-AAC import)."""
+    if org_id is None:
+        return []
+    rows = await db.fetch_all(
+        """
+        SELECT b.id, b.label, b.status, b.ufa_id, b.geom IS NOT NULL AS has_geom,
+               u.label AS ufa_label, t.id AS title_id, t.reference AS title_reference,
+               t.holder_org_id
+        FROM annual_cut_blocks b
+        JOIN management_units u ON u.id = b.ufa_id
+        JOIN forest_titles t ON t.id = u.title_id
+        WHERE t.holder_org_id = $1
+        ORDER BY b.id
+        """,
+        org_id,
+    )
+    return [dict(r) for r in rows]
+
+
 async def check_rows(aac: dict, rows: list[Row]) -> list[dict]:
     """Registry rules over the whole file; returns the file-level warnings."""
     file_issues: list[dict] = []
@@ -384,12 +459,152 @@ async def analyse(aac: dict, file_name: str, content: bytes) -> tuple[dict, list
     return preview(aac, file_name, fmt, ignored, rows, file_issues), rows
 
 
-async def confirm(
-    aac: dict, user: dict, company_id: int | None, result: dict, rows: list[Row]
+async def analyse_multi(
+    org_id: int | None, file_name: str, content: bytes
+) -> tuple[dict, list[tuple[dict, list[Row]]]]:
+    """Preview a file spanning several AACs of one UFA (all-or-nothing import)."""
+    fmt, ignored, rows = read_table(file_name, content)
+    for row in rows:
+        check_values(row)
+    contexts = await aacs_for_org(org_id)
+    grouped: dict[int, tuple[dict, list[Row]]] = {}
+    for row in rows:
+        reference = row.values.get("reference_aac")
+        match = next((c for c in contexts if same_aac(reference, c["label"])), None)
+        if match is None:
+            row.issue("error", "unknown_aac", "reference_aac")
+        else:
+            grouped.setdefault(match["id"], (match, []))[1].append(row)
+    file_issues: list[dict] = []
+    if len({c["ufa_id"] for c, _ in grouped.values()}) > 1:
+        file_issues.append(_file_issue("mixed_ufa"))
+    group_previews: list[dict] = []
+    grouped_list: list[tuple[dict, list[Row]]] = []
+    for aac, grows in grouped.values():
+        group_issues = await check_rows(aac, grows)
+        gp = preview(aac, file_name, fmt, ignored if not grouped_list else [], grows, group_issues)
+        gp["gate"] = await compliance.inventory_gate(aac["id"], org_id)
+        if gp["gate"]:
+            gp["can_confirm"] = False
+        group_previews.append(gp)
+        grouped_list.append((aac, grows))
+    merged_rows = [
+        {
+            "line": r.line,
+            "reference_aac": r.values.get("reference_aac"),
+            "numero_arbre": r.values.get("numero_arbre"),
+            "essence": r.values.get("essence"),
+            "scientific_name": r.values.get("scientific_name"),
+            "diametre_cm": r.values.get("diametre_cm"),
+            "dme_cm": r.values.get("dme_cm"),
+            "destination": r.values.get("destination"),
+            "level": "error" if r.errors else "warning" if r.warnings else "ok",
+            "issues": [{**e, "level": "error"} for e in r.errors]
+            + [{**w, "level": "warning"} for w in r.warnings],
+        }
+        for r in sorted(rows, key=lambda x: x.line)
+    ]
+    summary = {
+        "rows": len(merged_rows),
+        "ok": sum(1 for r in merged_rows if r["level"] == "ok"),
+        "warnings": sum(1 for r in merged_rows if r["level"] == "warning"),
+        "errors": sum(1 for r in merged_rows if r["level"] == "error"),
+        "to_fell": sum(1 for r in rows if r.values.get("destination") == "abattre"),
+        "kept": sum(1 for r in rows if r.values.get("destination") in model.KEPT_DESTINATIONS),
+        "aacs": len(grouped_list),
+    }
+    result = {
+        "file_name": file_name,
+        "format": fmt,
+        "model_version": model.MODEL_VERSION,
+        "summary": summary,
+        "file_issues": file_issues,
+        "groups": group_previews,
+        "can_confirm": bool(grouped_list)
+        and all(gp["can_confirm"] for gp in group_previews)
+        and summary["errors"] == 0
+        and not file_issues,
+        "rows": merged_rows,
+    }
+    return result, grouped_list
+
+
+def error_report_xlsx(out_rows: list[dict]) -> bytes:
+    """Workbook of the erroneous preview rows (downloadable correction list)."""
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Erreurs"
+    ws.append(
+        ["ligne", "reference_aac", "numero_arbre", "essence", "diametre_cm", "destination", "motif"]
+    )
+    for r in out_rows:
+        if r.get("level") != "error":
+            continue
+        motif = "; ".join(
+            str(i.get("label") or i.get("code"))
+            for i in r.get("issues", [])
+            if i.get("level") == "error"
+        )
+        ws.append(
+            [
+                r.get("line"),
+                r.get("reference_aac"),
+                r.get("numero_arbre"),
+                r.get("essence"),
+                r.get("diametre_cm"),
+                r.get("destination"),
+                motif,
+            ]
+        )
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def template_geojson() -> bytes:
+    """Example GeoJSON (RFC 7946): one Point per tree, model columns as properties."""
+
+    def feat(ref, number, species, lon, lat, dbh, fell):
+        return {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            "properties": {
+                "reference_aac": ref,
+                "numero_arbre": number,
+                "essence": species,
+                "diametre_cm": dbh,
+                "a_abattre": fell,
+            },
+        }
+
+    data = {
+        "type": "FeatureCollection",
+        "features": [
+            feat("AAC 2026-2", "412", "Okoumé", 13.2145, -0.6912, 87, "oui"),
+            feat("AAC 2026-2", "413", "Moabi", 13.2201, -0.688, 120, "non"),
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+async def confirm_all(
+    batches: list[tuple[dict, dict, list[Row]]], user: dict, company_id: int | None
+) -> list[dict]:
+    """Enter every (AAC, preview, rows) batch in one transaction: all AACs or none."""
+    async with db.transaction() as conn:
+        return [
+            await _enter(conn, aac, user, company_id, result, rows) for aac, result, rows in batches
+        ]
+
+
+async def _enter(
+    conn, aac: dict, user: dict, company_id: int | None, result: dict, rows: list[Row]
 ) -> dict:
-    """Record the import and enter every stem in the registry (one statement)."""
+    """Record the import and enter every stem in the registry."""
     summary = result["summary"]
-    header = await db.fetch_one(
+    header = await conn.fetchrow(
         """
         INSERT INTO inventory_imports
             (organization_id, aac_id, title_id, imported_by, file_name, file_format,
@@ -413,41 +628,37 @@ async def confirm(
     def col(key: str) -> list:
         return [r.values.get(key) for r in rows]
 
-    try:
-        created = await db.fetch_all(
-            """
-            INSERT INTO tree_registry
-                (tree_code, marking_type, geom, species_scientific_name, measured_dbh_cm,
-                 company_id, status, permit_number, aac_label, aac_id, title_id,
-                 custodian_org_id, inventory_destination, inventory_import_id, painted_number,
-                 inventory_notes)
-            SELECT 'GA-I' || $1::int || '-' || lpad(r.ord::text, 5, '0'),
-                   'qr', ST_SetSRID(ST_MakePoint(r.lon, r.lat), 4326), r.species, r.dbh,
-                   $2, 'inventorie', $3, $4, $5, $6, $7, r.dest, $1, r.number, r.notes
-            FROM unnest($8::float8[], $9::float8[], $10::text[], $11::float8[], $12::text[],
-                        $13::text[], $14::text[])
-                 WITH ORDINALITY AS r(lon, lat, species, dbh, dest, number, notes, ord)
-            ORDER BY r.ord
-            RETURNING tree_code
-            """,
-            header["id"],
-            company_id,
-            aac["title_reference"],
-            aac["label"],
-            aac["id"],
-            aac["title_id"],
-            user.get("organization_id"),
-            col("longitude"),
-            col("latitude"),
-            [r.values.get("scientific_name") or r.values.get("essence") for r in rows],
-            col("diametre_cm"),
-            col("destination"),
-            col("numero_arbre"),
-            col("observations"),
-        )
-    except Exception:
-        await db.execute("DELETE FROM inventory_imports WHERE id = $1", header["id"])
-        raise
+    created = await conn.fetch(
+        """
+        INSERT INTO tree_registry
+            (tree_code, marking_type, geom, species_scientific_name, measured_dbh_cm,
+             company_id, status, permit_number, aac_label, aac_id, title_id,
+             custodian_org_id, inventory_destination, inventory_import_id, painted_number,
+             inventory_notes)
+        SELECT 'GA-I' || $1::int || '-' || lpad(r.ord::text, 5, '0'),
+               'qr', ST_SetSRID(ST_MakePoint(r.lon, r.lat), 4326), r.species, r.dbh,
+               $2, 'inventorie', $3, $4, $5, $6, $7, r.dest, $1, r.number, r.notes
+        FROM unnest($8::float8[], $9::float8[], $10::text[], $11::float8[], $12::text[],
+                    $13::text[], $14::text[])
+             WITH ORDINALITY AS r(lon, lat, species, dbh, dest, number, notes, ord)
+        ORDER BY r.ord
+        RETURNING tree_code
+        """,
+        header["id"],
+        company_id,
+        aac["title_reference"],
+        aac["label"],
+        aac["id"],
+        aac["title_id"],
+        user.get("organization_id"),
+        col("longitude"),
+        col("latitude"),
+        [r.values.get("scientific_name") or r.values.get("essence") for r in rows],
+        col("diametre_cm"),
+        col("destination"),
+        col("numero_arbre"),
+        col("observations"),
+    )
     return {
         "id": header["id"],
         "created_at": header["created_at"],

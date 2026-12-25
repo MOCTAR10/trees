@@ -131,13 +131,17 @@ ISSUE_LABELS = {
     "ignored_column": "Colonne non reconnue, ignorée",
     "aac_without_geometry": "AAC sans contour : position non vérifiée",
     "aac_open": "AAC déjà autorisée : l'inventaire doit précéder le PAO (art. 62)",
+    "unknown_aac": "Référence d'AAC inconnue des titres de l'entreprise",
+    "mixed_ufa": "Plusieurs UFA dans le fichier : une seule UFA par import",
 }
 
 HELP_TEXT = (
     "Une ligne par tige de l'AAC (art. 60), arbres à abattre et arbres à préserver "
     "(art. 122). Sept colonnes : la référence de l'AAC au plan d'aménagement, le numéro "
     "de l'arbre, l'essence, la latitude, la longitude, le diamètre et « à abattre » "
-    "(oui ou non). Le fichier est vérifié ligne par ligne ; l'import n'est confirmé que "
+    "(oui ou non). Formats acceptés : Excel (.xlsx), CSV et GeoJSON (.geojson, points "
+    "[longitude, latitude]). Un fichier peut contenir plusieurs AAC d'une même UFA. "
+    "Le fichier est vérifié ligne par ligne ; l'import n'est confirmé que "
     "lorsque toutes les lignes sont conformes (les avertissements n'empêchent pas l'import)."
 )
 

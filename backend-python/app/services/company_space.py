@@ -278,7 +278,7 @@ SELECT * FROM (
     SELECT 'documents', ld.id, COALESCE(dt.label, ld.doc_type), ld.status, ld.notes, ld.verified_at
     FROM legal_documents ld
     LEFT JOIN document_types dt ON dt.code = ld.doc_type
-    WHERE ld.status IN ('valide', 'rejete') AND ld.verified_at IS NOT NULL
+    WHERE ld.status IN ('valide', 'rejete', 'complement') AND ld.verified_at IS NOT NULL
       AND ((ld.scope_type = 'company' AND ld.scope_id = $1)
         OR (ld.scope_type = 'title' AND ld.scope_id IN
             (SELECT id FROM forest_titles WHERE holder_org_id = $1)))
@@ -335,7 +335,10 @@ async def decisions(org_id: int) -> list[dict]:
     for r in rows:
         item = dict(r)
         item["decided_at"] = _iso(item.get("decided_at"))
-        item["outcome"] = "rejet" if item["status"] in _REJECTED else "accord"
+        if item["status"] == "complement":
+            item["outcome"] = "complement"
+        else:
+            item["outcome"] = "rejet" if item["status"] in _REJECTED else "accord"
         if item["kind"] == "authorizations":
             item["label"] = fr_format.with_authorization_label(item["label"])
         item.update(authorities.competence(_QUEUE_AUTHORITY.get(item["kind"])))

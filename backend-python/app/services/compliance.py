@@ -2,7 +2,7 @@
 
 Hard blockers make submission impossible (no authorization to exploit the AAC
 — art. 14 —, AAC closed, title without exploitation rights, duplicate code, missing measurement, tree below DME, tree outside
-the AAC, reserved species). Warnings let the file through; the Ministry decides
+the AAC, tree without GPS position, reserved species). Warnings let the file through; the Ministry decides
 at instruction time (missing documents, unpaid taxes, CITES without permit).
 """
 
@@ -20,17 +20,14 @@ HARD_LINE_VIOLATIONS = frozenset(
         "outside_aac",
         "reserved_species",
         "kept_tree",
+        "missing_position",
     }
 )
 #: ``in_protected_area`` / ``outside_concession`` come from the GFW layers
 #: imported for Gabon (parks, logging concessions): warnings — the Ministry
 #: decides (frozen decision 6); whether felling inside a park must become a
 #: hard block is an open point for the métier.
-#: ``missing_position``: a stem without GPS cannot be checked against the AAC
-#: polygon — flagged so the Ministry knows the spatial check was not made.
-WARNING_LINE_VIOLATIONS = frozenset(
-    {"cites_listed", "in_protected_area", "outside_concession", "missing_position"}
-)
+WARNING_LINE_VIOLATIONS = frozenset({"cites_listed", "in_protected_area", "outside_concession"})
 
 _AAC_OPEN_STATUSES = ("autorise", "ouvert")
 #: Title statuses that confer exploitation rights (provisional convention or
@@ -57,6 +54,15 @@ AUTHORIZATION_BLOCKERS = frozenset(
 DOC_STATUS_SQL = (
     "CASE WHEN status = 'valide' AND expires_at IS NOT NULL AND expires_at < CURRENT_DATE"
     " THEN 'expire' ELSE status END"
+)
+
+#: Declared vs verified (control tower): a proof only counts once verified.
+PROOF_STATE_SQL = (
+    "CASE WHEN status = 'valide' AND expires_at IS NOT NULL AND expires_at < CURRENT_DATE"
+    " THEN 'expiree' WHEN status = 'valide' THEN 'verifiee'"
+    " WHEN status = 'complement' THEN 'complement_demande'"
+    " WHEN status = 'rejete' THEN 'rejetee' WHEN status = 'expire' THEN 'expiree'"
+    " ELSE 'non_verifiee' END"
 )
 
 #: The exploitation inventory comes before the PAO and the authorization

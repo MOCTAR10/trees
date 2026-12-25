@@ -112,6 +112,21 @@ def _setup(monkeypatch):
                 "authority": "DGF",
             }
         ],
+        "unverified": [
+            {
+                "id": 22,
+                "doc_type": "agrement_exploitation",
+                "status": "soumis",
+                "expires_at": None,
+                "created_at": "2026-01-01T08:00:00+00:00",
+                "scope_type": "company",
+                "scope_id": 10,
+                "doc_label": "Agrément d'exploitation",
+                "authority": "DGF",
+                "org_id": 10,
+                "org_name": "Bois SA",
+            }
+        ],
         "dues": [
             {
                 "id": 33,
@@ -170,6 +185,8 @@ def _setup(monkeypatch):
             return state["lines"].get(code, [])
         if "from felling_declarations d" in s and "annual_cut_blocks a" in s:
             return state["closed_aac_decls"]
+        if "from legal_documents ld" in s and "ld.status = 'soumis'" in s:
+            return state["unverified"]
         if "from legal_documents ld" in s:
             return state["documents"]
         if "from tax_dues td" in s:
@@ -198,6 +215,20 @@ def _auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_piece_non_verifiee_reported(client, monkeypatch):
+    users, _ = _setup(monkeypatch)
+    admin = _token(users[1])
+
+    resp = client.get("/api/anomalies?type=piece_non_verifiee", headers=_auth(admin))
+    assert resp.status_code == 200
+    items = resp.json()
+    assert len(items) == 1
+    assert items[0]["subject_key"] == "document:22"
+    assert items[0]["severity"] == "warning"
+    assert "non vérifiée" in items[0]["detail"]
+    assert items[0]["document"]["proof_state"] == "non_verifiee"
+
+
 def test_sweep_reports_every_family(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     admin = _token(users[1])
@@ -212,6 +243,7 @@ def test_sweep_reports_every_family(client, monkeypatch):
         "cites_sans_permis",
         "documents_expires",
         "felled_without_authorization",
+        "piece_non_verifiee",
         "taxes_impayees",
         "transport_sans_bordereau",
     ]
@@ -227,12 +259,13 @@ def test_summary_counts_by_severity(client, monkeypatch):
     admin = _token(users[1])
 
     body = client.get("/api/anomalies/summary", headers=_auth(admin)).json()
-    assert body["total"] == 8
+    assert body["total"] == 9
     assert body["hard"] == 4
-    assert body["warning"] == 4
-    assert body["ouvertes"] == 8
+    assert body["warning"] == 5
+    assert body["ouvertes"] == 9
     by_type = {e["type"]: e["count"] for e in body["by_type"]}
     assert by_type["below_dme"] == 1
+    assert by_type["piece_non_verifiee"] == 1
     # Hard anomalies rank first.
     assert body["by_type"][0]["severity"] == "hard"
 
@@ -253,7 +286,7 @@ def test_filters_by_type_and_severity(client, monkeypatch):
     }
 
     warnings = client.get("/api/anomalies?severity=warning", headers=_auth(admin)).json()
-    assert len(warnings) == 4
+    assert len(warnings) == 5
 
 
 def test_review_requires_motif_when_dismissed(client, monkeypatch):

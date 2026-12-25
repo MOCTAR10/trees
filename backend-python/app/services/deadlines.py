@@ -115,10 +115,12 @@ async def documents_expiring(org_id: int, today: date | None = None) -> list[dic
     today = today or date.today()
     rows = await db.fetch_all(
         """
-        SELECT ld.id, ld.doc_type, COALESCE(dt.label, ld.doc_type) AS label, ld.expires_at
+        SELECT ld.id, ld.doc_type, COALESCE(dt.label, ld.doc_type) AS label, ld.expires_at,
+               ld.status
         FROM legal_documents ld
         LEFT JOIN document_types dt ON dt.code = ld.doc_type
-        WHERE ld.scope_type = 'company' AND ld.scope_id = $1 AND ld.status = 'valide'
+        WHERE ld.scope_type = 'company' AND ld.scope_id = $1
+          AND ld.status IN ('valide', 'soumis', 'complement')
           AND ld.expires_at IS NOT NULL AND ld.expires_at BETWEEN $2 AND $3
         """,
         org_id,

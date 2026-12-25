@@ -68,10 +68,12 @@ def test_titre_repris_de_l_aac(world):
     assert mine[out["id"]]["title_id"] == world.title["hob"]
 
 
-def test_pied_sans_position_signale(world):
-    """Un pied déclaré sans position GPS est signalé (contrôle hors AAC non fait) sans bloquer."""
-    out = declare(world, [line(world, "Aucoumea klaineana", 96, latitude=None, longitude=None)])
-    assert "missing_position" in out["lines_checked"][0]["violations"]
+def test_pied_sans_position_bloque(world):
+    """Un pied déclaré sans position GPS est bloqué : un arbre intraçable ne se déclare pas."""
+    r = declare(
+        world, [line(world, "Aucoumea klaineana", 96, latitude=None, longitude=None)], expect=422
+    )
+    assert "missing_position" in _blockers(r)
 
 
 def test_essence_cites_signalee_sans_bloquer(world):

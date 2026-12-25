@@ -29,6 +29,7 @@ TYPES: dict[str, str] = {
     "espece_reservee": HARD,
     "aac_fermee": HARD,
     "documents_expires": WARNING,
+    "piece_non_verifiee": WARNING,
     "taxes_impayees": WARNING,
     "cites_sans_permis": WARNING,
     "transport_sans_bordereau": WARNING,
@@ -46,6 +47,7 @@ LABELS: dict[str, str] = {
     "espece_reservee": "Essence protégée abattue",
     "aac_fermee": "Exploitation dans une AAC fermée / non ouverte",
     "documents_expires": "Document requis expiré",
+    "piece_non_verifiee": "Pièce téléversée non vérifiée depuis plus de 30 jours",
     "taxes_impayees": "Échéance fiscale impayée",
     "cites_sans_permis": "Essence CITES sans permis d'exportation",
     "transport_sans_bordereau": "Transport sans bordereau / feuille de route",
@@ -273,6 +275,53 @@ async def _documents_expires() -> list[dict]:
     return items
 
 
+async def _pieces_non_verifiees() -> list[dict]:
+    rows = await db.fetch_all(
+        """
+        SELECT ld.id, ld.doc_type, ld.status, ld.expires_at, ld.created_at,
+               dt.label AS doc_label, dt.authority, o.id AS org_id, o.name AS org_name
+        FROM legal_documents ld
+        LEFT JOIN document_types dt ON dt.code = ld.doc_type
+        LEFT JOIN annual_cut_blocks ac ON ld.scope_type = 'aac' AND ac.id = ld.scope_id
+        LEFT JOIN management_units mu
+            ON mu.id = CASE WHEN ld.scope_type = 'ufa' THEN ld.scope_id ELSE ac.ufa_id END
+        LEFT JOIN forest_titles ft
+            ON ft.id = CASE WHEN ld.scope_type = 'title' THEN ld.scope_id ELSE mu.title_id END
+        LEFT JOIN organizations o
+            ON o.id = CASE WHEN ld.scope_type = 'company' THEN ld.scope_id ELSE ft.holder_org_id END
+        WHERE ld.status = 'soumis'
+          AND ld.created_at < CURRENT_DATE - INTERVAL '30 days'
+        ORDER BY ld.created_at LIMIT 200
+        """
+    )
+    items: list[dict] = []
+    for r in rows:
+        label = r.get("doc_label") or r.get("doc_type") or "Document"
+        detail = (
+            f"{label} — téléversée le {fr_format.fr_date(r.get('created_at')) or 'inconnue'}"
+            " (non vérifiée)"
+        )
+        item = _item(
+            "piece_non_verifiee",
+            f"document:{r['id']}",
+            label,
+            detail,
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
+            detected_at=r.get("created_at"),
+        )
+        item["document"] = {
+            "id": r.get("id"),
+            "doc_type": r.get("doc_type"),
+            "label": r.get("doc_label"),
+            "status": r.get("status"),
+            "expires_at": _iso(r.get("expires_at")),
+            "proof_state": "non_verifiee",
+        }
+        items.append(item)
+    return items
+
+
 async def _taxes_impayees() -> list[dict]:
     rows = await db.fetch_all(
         """
@@ -475,6 +524,7 @@ _DETECTORS = (
     _espece_reservee,
     _aac_fermee,
     _documents_expires,
+    _pieces_non_verifiees,
     _taxes_impayees,
     _cites_sans_permis,
     _transport_sans_bordereau,

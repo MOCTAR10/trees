@@ -227,6 +227,7 @@ async def provinces(_admin: dict = Depends(require_roles("admin"))):
 class DecisionRequest(BaseModel):
     approve: bool
     motif: str | None = None
+    complement: bool = False
 
 
 @router.get("/inbox/{kind}/{item_id}")
@@ -240,4 +241,6 @@ async def inbox_decision(
     kind: str, item_id: int, body: DecisionRequest, admin: dict = Depends(require_roles("admin"))
 ):
     """Approve or reject (reason required) through the domain's own rules."""
-    return await decisions.decide(kind, item_id, body.approve, body.motif, admin)
+    return await decisions.decide(
+        kind, item_id, body.approve, body.motif, admin, complement=body.complement
+    )

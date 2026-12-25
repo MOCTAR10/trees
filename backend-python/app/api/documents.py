@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from app.api.organizations import require_org
 from app.core.deps import require_roles
 from app.services import db
-from app.services.compliance import DOC_STATUS_SQL
+from app.services.compliance import DOC_STATUS_SQL, PROOF_STATE_SQL
 
 router = APIRouter()
 
@@ -28,7 +28,7 @@ class DocumentIn(BaseModel):
 
 
 class VerificationIn(BaseModel):
-    status: Literal["valide", "rejete"]
+    status: Literal["valide", "rejete", "complement"]
     notes: str | None = None
 
 
@@ -76,6 +76,11 @@ async def upload(body: DocumentIn, user: dict = Depends(require_roles("company",
     if doc_type is None:
         raise HTTPException(status_code=400, detail=f"Type de document inconnu: {body.doc_type}")
     await _owns_scope(user, body.scope_type, body.scope_id)
+    if body.issued_at and body.expires_at and body.expires_at < body.issued_at:
+        raise HTTPException(
+            status_code=400,
+            detail="Dates incohérentes : l'expiration précède la délivrance",
+        )
 
     existing = await db.fetch_one(
         "SELECT id FROM legal_documents WHERE scope_type = $1 AND scope_id = $2 AND doc_type = $3",
@@ -107,7 +112,8 @@ async def upload(body: DocumentIn, user: dict = Depends(require_roles("company",
             """
             UPDATE legal_documents
             SET reference = $1, authority = $2, issued_at = $3, expires_at = $4,
-                file_url = $5, status = 'soumis', submitted_by = $6, notes = NULL
+                file_url = $5, status = 'soumis', submitted_by = $6, notes = NULL,
+                verified_by = NULL, verified_at = NULL, created_at = now()
             WHERE id = $7
             RETURNING id, scope_type, scope_id, doc_type, status
             """,
@@ -132,7 +138,7 @@ async def company_checklist(
     if scope_type in ("company", "product", "social"):
         rows = await db.fetch_all(
             "SELECT id, scope_type, scope_id, doc_type, authority, reference,"
-            f" issued_at, expires_at, {DOC_STATUS_SQL} AS status, created_at"
+            f" issued_at, expires_at, {DOC_STATUS_SQL} AS status, {PROOF_STATE_SQL} AS proof_state, created_at"
             " FROM legal_documents WHERE scope_type = $1 AND scope_id = $2"
             " ORDER BY created_at DESC",
             scope_type,
@@ -144,7 +150,7 @@ async def company_checklist(
     await _owns_scope(user, scope_type, scope_id)
     rows = await db.fetch_all(
         "SELECT id, scope_type, scope_id, doc_type, authority, reference,"
-        f" issued_at, expires_at, {DOC_STATUS_SQL} AS status, created_at"
+        f" issued_at, expires_at, {DOC_STATUS_SQL} AS status, {PROOF_STATE_SQL} AS proof_state, created_at"
         " FROM legal_documents WHERE scope_type = $1 AND scope_id = $2"
         " ORDER BY created_at DESC",
         scope_type,
@@ -183,7 +189,8 @@ async def list_documents(
     where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
     rows = await db.fetch_all(
         "SELECT id, scope_type, scope_id, doc_type, authority, reference,"
-        f" issued_at, expires_at, {DOC_STATUS_SQL} AS status, submitted_by, verified_by,"
+        f" issued_at, expires_at, {DOC_STATUS_SQL} AS status, {PROOF_STATE_SQL} AS proof_state,"
+        " submitted_by, verified_by,"
         " verified_at, notes, created_at"
         f" FROM legal_documents{where} ORDER BY created_at DESC LIMIT 500",
         *values,
@@ -197,8 +204,11 @@ async def verify(
     body: VerificationIn,
     admin: dict = Depends(require_roles("admin")),
 ):
-    if body.status == "rejete" and not (body.notes or "").strip():
-        raise HTTPException(status_code=400, detail="Motif obligatoire pour rejeter une pièce")
+    if body.status in ("rejete", "complement") and not (body.notes or "").strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Motif obligatoire pour rejeter une pièce ou demander un complément",
+        )
     row = await db.fetch_one(
         "UPDATE legal_documents SET status = $1, notes = $2, verified_by = $3, verified_at = now()"
         " WHERE id = $4 RETURNING id, scope_type, scope_id, doc_type, status, verified_by",
