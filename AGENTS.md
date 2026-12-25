@@ -330,6 +330,16 @@ when a Ministry screen changes (view only on production, no personal data in the
   as fallback position). Header rank stripes: Ministry 2, company/cooperative 1,
   field agent 0. **Desktop web (Slice 32)**: a new list or sheet uses `design/layout.tsx` — `CardGrid` for card lists, `DataTable` for tabular lists (desktop only; keep the phone rendering beside it), `SplitPane` for a side panel, `useDialog()` on every bottom-sheet `Modal` — and charts come from `design/charts.tsx` (react-native-svg; no chart library needing a native module, which would force a new APK). Each primitive renders the old single column on phones, so phone tests stay valid; desktop paths are tested by mocking `useDesktop` (`__tests__/ResponsiveLayout.test.tsx`). Reference mockups: `docs/design/maquette_design_v1.html`
   (operator) and `docs/design/maquette_admin_v2.html` (Ministry). 
+- **Ministry dashboard** (`MinistryHomeScreen`): full-width forest band (`useDesktopBleed`) with the national summary and the map of
+  titled area per province — `components/gabon/GabonMap.web.tsx` (Three.js, web only, loaded on demand, draws only when something
+  moves) over `GabonFlatMap` (SVG: phone app, loading, no WebGL). Outlines in `src/data/gabonProvinces.ts` (geoBoundaries,
+  CC BY-SA 3.0: keep the credit on screen). Keep `three` out of native files. `ProvinceMap` switches the figure
+  (area, AAC, organisations — `/api/admin/provinces`; only granted titles count as area). « Pièces en
+  règle » = valid and not expired over every required piece. Side menu counters: `web/useInboxBadges.ts`.
+  Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
+  one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
+  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (nine queues, nine provinces, five
+  controls, zeros shown) so the layout never moves with the data. « À traiter » counts files to decide (`pendingFiles`), not anomalies.
 - **Ministry space** (`mobile/src/screens/ministry/`): bottom bar Tableau de bord ·
   À traiter · Carte · Organisations · Menu (`ADMIN_TABS`). Every pending file shows
   its competent authority and province (display only — a single `admin` role still
