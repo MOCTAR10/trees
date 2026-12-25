@@ -105,10 +105,20 @@ doc update — as separate logical commits. The full history lives in
 - **Inventory import**: GeoJSON beside Excel / CSV, several AACs of **one** UFA in one file (`/api/inventory/preview`,
   `/import`, `/error-report`, `/template.geojson`), saved in one transaction (`db.transaction()`): all AACs or none.
   Guide for GIS providers: `docs/cartographie/IMPORT_GEOJSON_GUIDE.md`.
+- **Verification of uploaded documents (25 Dec 2026)** — migration `037_proof_files.sql` (`proof_files`, view `v_document_owner`).
+  **The app issues nothing**: administrations deliver their documents outside it, the company uploads them, the Ministry opens
+  them and concludes « Conforme » / « Non conforme » / « Complément ». **No other administration gets a space** (they are not
+  digitised nor interoperable yet): one Ministry app follows everything; never write « phase pilote » or « interface à venir ».
+  Files (PDF, JPEG, PNG, 10 MB, type read from the content) are stored in PostgreSQL, so the nightly dump covers them:
+  `services/proofs.py`, `/api/proofs/{record_type}/{id}` (document, authorization, pao, study, certification, title).
+  `proofs.require_file` refuses (409) any favourable outcome without a file; a replaced file stays readable.
+  Every type of `document_types` can be uploaded on the organisation, a title, a UFA or an AAC (`OtherDocuments`, `/api/documents/mine`).
+  `ProofFiles` is the one component showing or attaching a file. Use `v_document_owner` to know whose document it is.
+  Phone: a photo of the document; PDF from the web app (a PDF picker on the phone would need a new APK).
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 594** · **`tests_e2e` 256** · role coverage 100 %
-(admin 107, company 112, operator 36, cooperative 36) · **`jest` 287 / 73 suites** (`ScreenAudit` failed in the full run
+Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 602** (one needs 3 GB of memory) · **`tests_e2e` 267** · role coverage 100 %
+(admin 109, company 116, operator 36, cooperative 39) · **`jest` 293 / 74 suites** (`ScreenAudit` failed in the full run
 on a loaded machine and passed alone) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
 by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
@@ -119,10 +129,8 @@ These are the §5 gap-table rows still **not** fully covered, plus the
 "à brancher" integrations. Pick the next one **with the user**; do not start a
 slice unprompted.
 
-- **Multi-autorités** (§5 row 221, §7.3, §10 pt 3) — `admin` is still a single
-  monolithic Ministère role. Target: distinguish **DGF / DGFAP / DGE / ANPN /
-  DGICBVPF / Douanes** as roles or scoped attributes (provincial/central).
-  **Frozen decision so far: keep `admin` monolithic for now** and split later.
+- **Multi-autorités** — **decided 25 Dec 2026: no**. One Ministry app, one `admin` role; the other
+  administrations only appear as the issuer of a document (`services/authorities.py`, « Autorités compétentes »).
 - **Done in Slice 31**: inventory of an AAC imported from a spreadsheet — a **proposal**; the Ministry may give its own
   model (§10 open point 21): change `app/core/inventory_model.py` only. The file is sent from the **web** app (no native
   file picker on the phone, so no new APK).
@@ -339,7 +347,8 @@ when a Ministry screen changes (view only on production, no personal data in the
   Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
   Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (nine queues, nine provinces, five
-  controls, zeros shown) so the layout never moves with the data. « À traiter » counts files to decide (`pendingFiles`), not anomalies.
+  controls, zeros shown) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
+  (`BarList steady`), proportions are drawn on the rule under each row, statuses as a slim band (`StatusBlock`). « À traiter » counts files to decide (`pendingFiles`), not anomalies.
 - **Ministry space** (`mobile/src/screens/ministry/`): bottom bar Tableau de bord ·
   À traiter · Carte · Organisations · Menu (`ADMIN_TABS`). Every pending file shows
   its competent authority and province (display only — a single `admin` role still
@@ -491,10 +500,11 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   first are linked when the manager is created), a `cooperative` gets `cooperative_id` =
   the organisation's community cooperative (created once, `community_cooperatives.organization_id`).
   New code should scope by `organization_id`, not by these legacy links.
-- Pilot authority model: the Ministère des Eaux et Forêts (`admin`) performs every
-  administrative action; each one carries `acting_authority` + `competent_codes` +
-  `competence_note` from `services/authorities.py`. Keep that on any new Ministry action
-  (queues, decisions, controls) — the UI shows it as the pilot's compass.
+- Authority model: the Ministère des Eaux et Forêts (`admin`) verifies every file; each one carries
+  `acting_authority` + `competent_codes` + `competence_note` from `services/authorities.py`. Keep that on any
+  new Ministry action. « Autorités compétentes » lists, per administration, the documents it delivers and their legal basis.
+- `Pilot.call` (`tools/pilot_client.py`) uploads a sample PDF after each submission, as the app does; pass `proof=False`
+  to test a submission without its document. Unit tests skip the file rule unless marked `real_proofs`.
 - `tools.seed_pilot` goes through the API and asserts each status: when a workflow rule
   changes, update the pilot story and `tests_e2e/` with it. Raw SQL there is only for
   what the API cannot do (AAC polygons, field scans, reset). Under Git Bash prefix
