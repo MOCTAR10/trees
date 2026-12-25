@@ -202,10 +202,16 @@ async def inbox(_admin: dict = Depends(require_roles("admin"))):
 
 @router.get("/authorities")
 async def authority_compass(_admin: dict = Depends(require_roles("admin"))):
-    """Stakeholders the Ministry acts for during the pilot, with pending files."""
+    """Legal compass: documents each administration delivers and files to verify."""
     data = await ministry.inbox()
     pending = {q["key"]: q["count"] for q in data["queues"]}
-    return {"acting_authority": authorities.ACTING, "authorities": authorities.compass(pending)}
+    types = await db.fetch_all(
+        "SELECT code, label, authority, legal_ref, validity_months FROM document_types ORDER BY label"
+    )
+    return {
+        "acting_authority": authorities.ACTING,
+        "authorities": authorities.compass(pending, types),
+    }
 
 
 @router.get("/inbox/items")

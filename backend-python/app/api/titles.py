@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import db, dme, pdf_report
+from app.services import db, dme, pdf_report, proofs
 
 router = APIRouter()
 
@@ -366,6 +366,8 @@ async def decide_title(
         )
     if body.decision in ("rejete", "retire") and not (body.motif or "").strip():
         raise HTTPException(status_code=400, detail="Motif obligatoire pour un rejet ou un retrait")
+    if body.decision == "exploration":
+        await proofs.require_file("title", title_id)
 
     today = date.today()
     sets = ["status = $1", "decided_by = $2", "decided_at = now()", "decision_motif = $3"]
@@ -554,7 +556,8 @@ async def act_on_aac(
             aac_id,
         )
     elif body.action == "autoriser":
-        reference = body.reference or f"PAO-{aac_id}"
+        await proofs.require_file("pao", aac_id)
+        reference = body.reference or aac.get("pao_reference") or f"PAO-{aac_id}"
         valid_to = body.valid_to or (date.today() + timedelta(days=365))
         row = await db.fetch_one(
             "UPDATE annual_cut_blocks SET status = 'autorise' WHERE id = $1 RETURNING id, status",
@@ -573,6 +576,7 @@ async def act_on_aac(
         )
         return {"id": row["id"], "status": row["status"], "authorization": reference}
     elif body.action == "rejeter":
+        await proofs.supersede("pao", aac_id)
         row = await db.fetch_one(
             "UPDATE annual_cut_blocks SET status = 'prepare', pao_reference = NULL"
             " WHERE id = $1 RETURNING id, status",
@@ -667,6 +671,8 @@ async def decide_authorization(
     current = await db.fetch_one(f"{_AUTH_SELECT} WHERE aa.id = $1", auth_id)
     if current is None:
         raise HTTPException(status_code=404, detail="Autorisation introuvable")
+    if body.decision == "delivre":
+        await proofs.require_file("authorization", auth_id)
     issued_by = admin["id"] if body.decision == "delivre" else current["issued_by"]
     issued_at = date.today() if body.decision == "delivre" else current["issued_at"]
     row = await db.fetch_one(
@@ -697,7 +703,7 @@ async def notify_startup(
     if auth["status"] != "delivre":
         raise HTTPException(
             status_code=409,
-            detail="L'autorisation doit être délivrée avant de notifier le démarrage",
+            detail="L'autorisation doit être vérifiée par le Ministère avant de notifier le démarrage",
         )
     if auth["startup_notified_at"] is not None:
         raise HTTPException(status_code=409, detail="Démarrage des activités déjà notifié")
@@ -987,6 +993,8 @@ async def decide_study(
     current = await _owner_of_study(title_id, study_id)
     if current is None:
         raise HTTPException(status_code=404, detail="Étude introuvable")
+    if body.decision == "valide":
+        await proofs.require_file("study", study_id)
     row = await db.fetch_one(
         "UPDATE environmental_studies SET status = $1, decision_motif = $2,"
         " decided_by = $3, decided_at = now() WHERE id = $4"

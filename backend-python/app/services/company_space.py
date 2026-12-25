@@ -278,10 +278,9 @@ SELECT * FROM (
     SELECT 'documents', ld.id, COALESCE(dt.label, ld.doc_type), ld.status, ld.notes, ld.verified_at
     FROM legal_documents ld
     LEFT JOIN document_types dt ON dt.code = ld.doc_type
+    JOIN v_document_owner x ON x.document_id = ld.id
     WHERE ld.status IN ('valide', 'rejete', 'complement') AND ld.verified_at IS NOT NULL
-      AND ((ld.scope_type = 'company' AND ld.scope_id = $1)
-        OR (ld.scope_type = 'title' AND ld.scope_id IN
-            (SELECT id FROM forest_titles WHERE holder_org_id = $1)))
+      AND x.org_id = $1
   UNION ALL
     SELECT 'authorizations', a.id, a.authorization_type || ' · ' || b.label, a.status,
            a.decision_motif, a.issued_at

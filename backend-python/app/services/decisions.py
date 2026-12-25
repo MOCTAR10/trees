@@ -1,5 +1,7 @@
 """One decision page for every Ministry queue: facts, automatic checks, items,
-then approve / reject (reason required) dispatched to the domain's own rules.
+then compliant / not compliant (reason required) dispatched to the domain's own
+rules. The application issues nothing: the Ministry verifies the document the
+company uploaded (``services/proofs.py``).
 
 Checks use three levels, as on the Ministry guide: ``ok`` (✓), ``ko`` (✗,
 illicit or blocking) and ``warn`` (!, the authority decides).
@@ -10,7 +12,7 @@ from datetime import date, datetime
 from fastapi import HTTPException
 
 from app.core import fr_format
-from app.services import compliance, db, ministry
+from app.services import compliance, db, ministry, proofs
 
 #: Readable labels for compliance codes (Loi 016/01 · RDUE).
 CODE_LABELS = {
@@ -32,6 +34,16 @@ CODE_LABELS = {
     "tax": "Taxe impayée (art. 283)",
     "title": "Titre non actif",
     "aac": "AAC non ouverte",
+}
+
+
+SCOPE_LABELS = {
+    "company": "Organisation",
+    "title": "Titre forestier",
+    "ufa": "UFA",
+    "aac": "AAC",
+    "product": "Produit",
+    "social": "Volet social",
 }
 
 
@@ -143,18 +155,17 @@ async def _document(item_id: int) -> tuple[list, list, list]:
     facts = _facts(
         ("Pièce", d.get("type_label") or d["doc_type"]),
         ("Référence", d.get("reference")),
-        ("Portée", d["scope_type"]),
+        ("Portée", SCOPE_LABELS.get(d["scope_type"], d["scope_type"])),
         ("Délivrée le", d.get("issued_at")),
         ("Expire le", d.get("expires_at")),
         ("Base légale", d.get("legal_ref")),
     )
     checks = [
-        _check("ok", "Fichier joint")
-        if d.get("file_url")
-        else _check("warn", "Aucun fichier joint"),
         _check("ko", "Pièce déjà expirée")
         if _expired(d.get("expires_at"))
-        else _check("ok", "Validité en cours"),
+        else _check("ok", "Validité en cours")
+        if d.get("expires_at")
+        else _check("warn", "Date d'expiration non renseignée"),
     ]
     return facts, checks, []
 
@@ -331,18 +342,20 @@ _DETAIL = {
     "followups": _followup,
 }
 
-#: What "approve" means for each queue (verb shown on the button).
-APPROVE_LABEL = {
-    "declarations": "Autoriser",
-    "documents": "Valider",
-    "authorizations": "Délivrer",
-    "pao": "Autoriser le PAO",
-    "studies": "Valider",
-    "certifications": "Activer",
-    "eudr": "Valider",
-    "titles": "Autoriser l'exploration",
-    "followups": "Accepter la contestation",
+#: Text the Ministry verifies each queue against (documents carry their own).
+LEGAL_BASIS = {
+    "declarations": "Loi 016/01 art. 14, 124 et 130",
+    "authorizations": "Loi 016/01 art. 14 et 121",
+    "pao": "Loi 016/01 art. 45",
+    "studies": "Loi 016/01 · Loi 007/2014",
+    "certifications": "Référentiel de certification du certificat",
+    "eudr": "Règlement (UE) 2023/1115 (RDUE)",
+    "titles": "Loi 016/01 art. 106",
+    "followups": "Loi 016/01 art. 15",
 }
+
+#: Label of the favourable outcome: a verification, never a delivery.
+APPROVE_LABEL = dict.fromkeys(_DETAIL, "Conforme") | {"followups": "Accepter la contestation"}
 
 
 async def detail(kind: str, item_id: int) -> dict:
@@ -350,8 +363,23 @@ async def detail(kind: str, item_id: int) -> dict:
         raise HTTPException(status_code=404, detail="Type de dossier inconnu")
     base = await _base(kind, item_id)
     facts, checks, items = await _DETAIL[kind](item_id)
+    proof = None
+    if kind in proofs.QUEUE_RECORD:
+        record_type = proofs.QUEUE_RECORD[kind]
+        files = await proofs.list_files(record_type, item_id)
+        attached = any(f["superseded_at"] is None for f in files)
+        checks.insert(
+            0,
+            _check("ok", "Document joint")
+            if attached
+            else _check("ko", "Aucun document joint : vérification impossible"),
+        )
+        proof = {"record_type": record_type, "record_id": item_id, "files": files}
+    if kind in LEGAL_BASIS:
+        facts.append({"label": "Base légale", "value": LEGAL_BASIS[kind]})
     return {
         **base,
+        "proof": proof,
         "facts": facts,
         "checks": checks,
         "items": items,

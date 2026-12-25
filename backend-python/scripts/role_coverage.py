@@ -49,6 +49,7 @@ DOMAIN_OF = [
     ("/api/felling", "Déclarations, registre et chaîne de garde"),
     ("/api/compliance", "Déclarations, registre et chaîne de garde"),
     ("/api/documents", "Pièces légales"),
+    ("/api/proofs", "Pièces légales"),
     ("/api/taxes", "Fiscalité"),
     ("/api/community", "Social (CCC / FDL)"),
     ("/api/certifications", "Certifications"),

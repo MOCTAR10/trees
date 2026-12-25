@@ -237,7 +237,7 @@ def test_decision_detail_and_reason_required(client, fake, monkeypatch):
     monkeypatch.setattr(ministry, "inbox_items", inbox_items)
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     d = client.get("/api/admin/inbox/eudr/7", headers=_auth()).json()
-    assert d["approve_label"] == "Valider" and d["province_name"] == "Ogooué-Ivindo"
+    assert d["approve_label"] == "Conforme" and d["province_name"] == "Ogooué-Ivindo"
     assert [c["level"] for c in d["checks"]] == ["ok", "warn", "warn"] and d["blocking"] is False
     assert client.get("/api/admin/inbox/eudr/8", headers=_auth()).status_code == 404
     assert client.get("/api/admin/inbox/nope/7", headers=_auth()).status_code == 404

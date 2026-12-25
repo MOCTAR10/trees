@@ -31,15 +31,8 @@ QUEUES: dict[str, dict] = {
                    ld.created_at, x.title_id, COALESCE(ld.authority, dt.authority) AS authority
             FROM legal_documents ld
             LEFT JOIN document_types dt ON dt.code = ld.doc_type
-            LEFT JOIN forest_titles tt ON ld.scope_type = 'title' AND tt.id = ld.scope_id
-            LEFT JOIN management_units uu ON ld.scope_type = 'ufa' AND uu.id = ld.scope_id
-            LEFT JOIN annual_cut_blocks bb ON ld.scope_type = 'aac' AND bb.id = ld.scope_id
-            LEFT JOIN management_units ub ON ub.id = bb.ufa_id
-            CROSS JOIN LATERAL (SELECT COALESCE(tt.id, uu.title_id, ub.title_id) AS title_id) x
-            LEFT JOIN organizations o ON o.id = COALESCE(
-                CASE WHEN ld.scope_type = 'company' THEN ld.scope_id END,
-                (SELECT ft.holder_org_id FROM forest_titles ft WHERE ft.id = x.title_id)
-            )
+            JOIN v_document_owner x ON x.document_id = ld.id
+            LEFT JOIN organizations o ON o.id = x.org_id
             WHERE ld.status = 'soumis'
         """,
     },
@@ -129,7 +122,7 @@ QUEUES: dict[str, dict] = {
         """,
     },
     "titles": {
-        "label": "Demandes de titre",
+        "label": "Titres forestiers",
         "authority": "DGF",
         "sql": """
             SELECT t.id, t.title_type || ' · ' || COALESCE(t.reference, 'sans référence') AS label,

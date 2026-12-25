@@ -541,7 +541,7 @@ EUDR_STATUS_LABEL = {
 AUTHORIZATION_TYPE_LABEL = dict(fr_format.AUTHORIZATION_TYPE_LABEL)
 AUTHORIZATION_STATUS_LABEL = {
     "soumis": "Soumis",
-    "delivre": "Délivré",
+    "delivre": "Vérifiée conforme",
     "rejete": "Rejeté",
 }
 CONVENTION_TYPE_LABEL = {
@@ -929,6 +929,13 @@ def render_diligence_pdf(doc: dict, org_name: str | None = None) -> bytes:
     return _build(story, "Déclaration de diligence raisonnée (RDUE)")
 
 
+#: The application issues nothing: said on every verification sheet.
+NOT_ISSUED = (
+    "Fiche de suivi de la vérification de conformité. Elle ne remplace pas le document original"
+    " délivré par l'administration compétente."
+)
+
+
 def render_authorization_pdf(doc: dict, org_name: str | None = None) -> bytes:
     """Harvest authorization (assiette / PAO / vente de coupe / CAE) -> PDF.
 
@@ -947,7 +954,10 @@ def render_authorization_pdf(doc: dict, org_name: str | None = None) -> bytes:
 
     story: list = [
         Paragraph(
-            _safe(AUTHORIZATION_TYPE_LABEL.get(auth_type, "Autorisation d'exploiter")),
+            _safe(
+                "Fiche de vérification — "
+                + AUTHORIZATION_TYPE_LABEL.get(auth_type, "Autorisation d'exploiter")
+            ),
             S_TITLE,
         ),
         Paragraph(_safe(TAGLINE), S_SUB),
@@ -995,7 +1005,8 @@ def render_authorization_pdf(doc: dict, org_name: str | None = None) -> bytes:
             ]
         ),
     ]
-    return _build(story, "Autorisation d'exploiter")
+    story.append(Paragraph(_safe(NOT_ISSUED), S_SMALL))
+    return _build(story, "Fiche de vérification")
 
 
 def render_certification_pdf(doc: dict, org_name: str | None = None) -> bytes:
@@ -1015,7 +1026,7 @@ def render_certification_pdf(doc: dict, org_name: str | None = None) -> bytes:
     validity = " → ".join(p for p in (validity_from, validity_to) if p) or "—"
 
     story: list = [
-        Paragraph("Attestation de certification", S_TITLE),
+        Paragraph("Fiche de vérification — certification", S_TITLE),
         Paragraph(_safe(TAGLINE), S_SUB),
         Spacer(1, 6 * mm),
         _kv_table(
@@ -1547,8 +1558,8 @@ def render_control_pdf(control: dict) -> bytes:
         Spacer(1, 4 * mm),
         Paragraph(
             _safe(
-                f"Phase pilote : contrôle réalisé par le {c.get('acting_authority') or 'Ministère des Eaux et Forêts'}"
-                f" pour le compte de : {competent}. Modèle de procès-verbal à valider par le Ministère"
+                f"Contrôle réalisé par le {c.get('acting_authority') or 'Ministère des Eaux et Forêts'}."
+                f" Autorité compétente : {competent}. Modèle de procès-verbal à valider par le Ministère"
                 " (numérotation, mentions obligatoires, suites — art. 15)."
             ),
             S_SMALL,

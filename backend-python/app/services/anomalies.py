@@ -236,13 +236,8 @@ async def _documents_expires() -> list[dict]:
                dt.label AS doc_label, dt.authority, o.id AS org_id, o.name AS org_name
         FROM legal_documents ld
         LEFT JOIN document_types dt ON dt.code = ld.doc_type
-        LEFT JOIN annual_cut_blocks ac ON ld.scope_type = 'aac' AND ac.id = ld.scope_id
-        LEFT JOIN management_units mu
-            ON mu.id = CASE WHEN ld.scope_type = 'ufa' THEN ld.scope_id ELSE ac.ufa_id END
-        LEFT JOIN forest_titles ft
-            ON ft.id = CASE WHEN ld.scope_type = 'title' THEN ld.scope_id ELSE mu.title_id END
-        LEFT JOIN organizations o
-            ON o.id = CASE WHEN ld.scope_type = 'company' THEN ld.scope_id ELSE ft.holder_org_id END
+        JOIN v_document_owner x ON x.document_id = ld.id
+        LEFT JOIN organizations o ON o.id = x.org_id
         WHERE ld.status = 'expire'
            OR (ld.status <> 'rejete' AND ld.expires_at IS NOT NULL
                AND ld.expires_at < CURRENT_DATE)
@@ -282,13 +277,8 @@ async def _pieces_non_verifiees() -> list[dict]:
                dt.label AS doc_label, dt.authority, o.id AS org_id, o.name AS org_name
         FROM legal_documents ld
         LEFT JOIN document_types dt ON dt.code = ld.doc_type
-        LEFT JOIN annual_cut_blocks ac ON ld.scope_type = 'aac' AND ac.id = ld.scope_id
-        LEFT JOIN management_units mu
-            ON mu.id = CASE WHEN ld.scope_type = 'ufa' THEN ld.scope_id ELSE ac.ufa_id END
-        LEFT JOIN forest_titles ft
-            ON ft.id = CASE WHEN ld.scope_type = 'title' THEN ld.scope_id ELSE mu.title_id END
-        LEFT JOIN organizations o
-            ON o.id = CASE WHEN ld.scope_type = 'company' THEN ld.scope_id ELSE ft.holder_org_id END
+        JOIN v_document_owner x ON x.document_id = ld.id
+        LEFT JOIN organizations o ON o.id = x.org_id
         WHERE ld.status = 'soumis'
           AND ld.created_at < CURRENT_DATE - INTERVAL '30 days'
         ORDER BY ld.created_at LIMIT 200

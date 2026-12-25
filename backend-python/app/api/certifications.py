@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import db, pdf_report
+from app.services import db, pdf_report, proofs
 
 router = APIRouter()
 
@@ -164,6 +164,8 @@ async def decide_certification(
     current = await _owner_of_certification(cert_id)
     if current is None:
         raise HTTPException(status_code=404, detail="Certification introuvable")
+    if body.decision == "actif":
+        await proofs.require_file("certification", cert_id)
     row = await db.fetch_one(
         "UPDATE certifications SET status = $1, decision_motif = $2,"
         " verified_by = $3, verified_at = now()"

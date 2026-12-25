@@ -119,7 +119,8 @@ async def documents_expiring(org_id: int, today: date | None = None) -> list[dic
                ld.status
         FROM legal_documents ld
         LEFT JOIN document_types dt ON dt.code = ld.doc_type
-        WHERE ld.scope_type = 'company' AND ld.scope_id = $1
+        JOIN v_document_owner x ON x.document_id = ld.id
+        WHERE x.org_id = $1
           AND ld.status IN ('valide', 'soumis', 'complement')
           AND ld.expires_at IS NOT NULL AND ld.expires_at BETWEEN $2 AND $3
         """,

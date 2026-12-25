@@ -61,16 +61,19 @@ def test_competence_says_the_ministry_acts_for_the_competent_authority():
     c = authorities.competence("DGFAP / DGE")
     assert c["acting_authority"] == "Ministère des Eaux et Forêts"
     assert c["competent_codes"] == ["DGFAP", "DGE"]
-    assert "pour le compte de : DGFAP / DGE" in c["competence_note"]
-    assert "après la phase pilote" in c["competence_note"]
+    assert "Autorité compétente : DGFAP / DGE" in c["competence_note"]
+    assert "vérifie la conformité" in c["competence_note"]
 
 
 def test_compass_lists_every_stakeholder_with_pending_files():
-    rows = authorities.compass({"studies": 2, "titles": 1, "eudr": 3})
+    rows = authorities.compass(
+        {"studies": 2, "titles": 1, "eudr": 3},
+        [{"code": "eie", "label": "EIE", "authority": "DGE", "legal_ref": "Loi 007/2014"}],
+    )
     by = {r["code"]: r for r in rows}
     assert set(by) >= {"DGF", "DP", "DGFAP", "DGE", "ANPN", "DGICBVPF", "DGI", "DOUANES"}
     assert by["DGF"]["pending"] == 4 and by["DGFAP"]["pending"] == 2
-    assert all(r["interface"] == "a_venir" for r in rows)
+    assert [d["label"] for d in by["DGE"]["documents"]] == ["EIE"] and not by["DGF"]["documents"]
 
 
 @pytest.fixture

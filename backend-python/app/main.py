@@ -28,6 +28,7 @@ from app.api import (
     mill,
     organizations,
     projects,
+    proofs,
     species,
     taxes,
     titles,
@@ -125,6 +126,7 @@ app.include_router(felling.router, prefix="/api/felling", tags=["felling"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(organizations.router, prefix="/api/organizations", tags=["organizations"])
 app.include_router(documents.router, prefix="/api/documents", tags=["documents"])
+app.include_router(proofs.router, prefix="/api/proofs", tags=["documents"])
 app.include_router(titles.router, prefix="/api/titles", tags=["titles"])
 app.include_router(taxes.router, prefix="/api/taxes", tags=["taxes"])
 app.include_router(compliance.router, prefix="/api/compliance", tags=["compliance"])

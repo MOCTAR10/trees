@@ -106,7 +106,7 @@ def test_ministry_inbox_shows_pending_files_with_competence(world, p):
         assert queue in by_type, f"file « {queue} » vide pour {world.ns}"
     for queue, rows in by_type.items():
         detail = p.get("admin", f"/api/admin/inbox/{queue}/{rows[0]['id']}")
-        assert detail["competence_note"].startswith("Action réalisée par le Ministère")
+        assert detail["competence_note"].startswith("Autorité compétente")
         assert detail["checks"], queue
     decl = by_type["declarations"][0]
     assert decl["province_name"] in ("Haut-Ogooué", "Nyanga")
@@ -117,7 +117,7 @@ def test_authority_compass_counts_pending_files(world, p):
     compass = p.get("admin", "/api/admin/authorities")
     by = {a["code"]: a for a in compass["authorities"]}
     assert by["DGF"]["pending"] >= 2 and by["DP"]["pending"] >= 3
-    assert all(a["interface"] == "a_venir" for a in compass["authorities"])
+    assert all("interface" not in a for a in compass["authorities"])
 
 
 def test_anomaly_register_covers_the_pilot_irregularities(world, p):

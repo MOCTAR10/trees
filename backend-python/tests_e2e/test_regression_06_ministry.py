@@ -128,7 +128,7 @@ def test_boussole_des_autorites(world):
         "DGI",
         "DOUANES",
     }
-    assert all(r["interface"] == "a_venir" for r in rows)
+    assert all(r["documents"] for r in rows if r["code"] in ("DGF", "DP", "DGE", "DGICBVPF"))
 
 
 def test_chaque_dossier_porte_sa_competence(world):

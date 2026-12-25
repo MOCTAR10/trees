@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import db
+from app.services import db, proofs
 from app.services.compliance import DOC_STATUS_SQL, PROOF_STATE_SQL
 
 router = APIRouter()
@@ -34,7 +34,7 @@ class VerificationIn(BaseModel):
 
 async def _owns_scope(user: dict, scope_type: str, scope_id: int) -> None:
     org_id = require_org(user)
-    if scope_type == "company":
+    if scope_type in ("company", "product", "social"):
         if scope_id != org_id:
             raise HTTPException(status_code=403, detail="Document d'une autre organisation")
         return
@@ -125,6 +125,7 @@ async def upload(body: DocumentIn, user: dict = Depends(require_roles("company",
             user["id"],
             existing["id"],
         )
+        await proofs.supersede("document", existing["id"])
     return dict(row)
 
 
@@ -157,6 +158,38 @@ async def company_checklist(
         scope_id,
     )
     return [dict(r) for r in rows]
+
+
+@router.get("/mine")
+async def my_documents(user: dict = Depends(require_roles("company"))):
+    """Every document of the organisation, whatever it proves, and where one can be filed."""
+    org_id = require_org(user)
+    targets = await db.fetch_all(
+        """
+        SELECT 'title' AS scope_type, t.id, t.title_type || ' ' || COALESCE(t.reference, '') AS label
+        FROM forest_titles t WHERE t.holder_org_id = $1
+        UNION ALL
+        SELECT 'ufa', u.id, u.label FROM management_units u
+        JOIN forest_titles t ON t.id = u.title_id WHERE t.holder_org_id = $1
+        UNION ALL
+        SELECT 'aac', b.id, b.label FROM annual_cut_blocks b
+        JOIN management_units u ON u.id = b.ufa_id
+        JOIN forest_titles t ON t.id = u.title_id WHERE t.holder_org_id = $1
+        ORDER BY 1, 3
+        """,
+        org_id,
+    )
+    rows = await db.fetch_all(
+        "SELECT d.id, d.scope_type, d.scope_id, d.doc_type, d.reference, d.issued_at, d.expires_at,"
+        " d.status, d.proof_state, d.notes, d.created_at, dt.label, dt.authority, dt.legal_ref"
+        f" FROM (SELECT *, {PROOF_STATE_SQL} AS proof_state FROM legal_documents) d"
+        " LEFT JOIN document_types dt ON dt.code = d.doc_type"
+        " JOIN v_document_owner x ON x.document_id = d.id"
+        " WHERE d.status <> 'manquant' AND x.org_id = $1"
+        " ORDER BY d.created_at DESC LIMIT 500",
+        org_id,
+    )
+    return {"documents": [dict(r) for r in rows], "targets": [dict(t) for t in targets]}
 
 
 @router.get("/types")
@@ -209,6 +242,8 @@ async def verify(
             status_code=400,
             detail="Motif obligatoire pour rejeter une pièce ou demander un complément",
         )
+    if body.status == "valide":
+        await proofs.require_file("document", doc_id)
     row = await db.fetch_one(
         "UPDATE legal_documents SET status = $1, notes = $2, verified_by = $3, verified_at = now()"
         " WHERE id = $4 RETURNING id, scope_type, scope_id, doc_type, status, verified_by",

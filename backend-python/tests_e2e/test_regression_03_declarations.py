@@ -133,4 +133,4 @@ def test_page_de_decision_presente_les_verifications(world):
     out = declare(world, [line(world, "Aucoumea klaineana", 95)])
     d = world.p.get("admin", f"/api/admin/inbox/declarations/{out['id']}")
     assert d["checks"] and d["facts"] and d["approve_label"]
-    assert "pour le compte de" in d["competence_note"]
+    assert "vérifie la conformité" in d["competence_note"]

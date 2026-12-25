@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -19,6 +20,19 @@ import asyncpg
 import httpx
 
 from app.config import get_settings
+
+#: A one-page document, as a company would upload it.
+SAMPLE_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+
+#: Submissions that carry a document: (method, path, record type, record from the path).
+_SUBMISSIONS = (
+    ("POST", re.compile(r"/api/documents/upload"), "document"),
+    ("POST", re.compile(r"/api/titles/aacs/\d+/authorizations"), "authorization"),
+    ("POST", re.compile(r"/api/titles/\d+/studies"), "study"),
+    ("POST", re.compile(r"/api/certifications"), "certification"),
+    ("POST", re.compile(r"/api/titles"), "title"),
+    ("PATCH", re.compile(r"/api/titles/aacs/\d+"), "pao"),
+)
 
 
 class ScenarioError(AssertionError):
@@ -82,6 +96,7 @@ class Pilot:
         expect: int | tuple[int, ...] = (200, 201),
         note: str = "",
         files: Any = None,
+        proof: bool = True,
     ) -> Any:
         headers = {"Authorization": f"Bearer {self.tokens[actor]}"} if actor in self.tokens else {}
         started = time.perf_counter()
@@ -107,9 +122,32 @@ class Pilot:
                 f" (attendu {expected}) {r.text[:300]}"
             )
         try:
-            return r.json()
+            body = r.json()
         except ValueError:
             return r.content
+        if proof and r.status_code < 300 and isinstance(body, dict):
+            self._attach_submission(actor, method, path, json, body)
+        return body
+
+    def _attach_submission(self, actor: str, method: str, path: str, sent: Any, body: dict) -> None:
+        for verb, pattern, record_type in _SUBMISSIONS:
+            if verb != method or not pattern.fullmatch(path):
+                continue
+            if record_type == "pao" and (sent or {}).get("action") != "soumettre_pao":
+                return
+            self.attach(actor, record_type, body["id"])
+            return
+
+    def attach(self, actor: str, record_type: str, record_id: int, **kw) -> Any:
+        """Upload the document proving a record (the Ministry verifies nothing without it)."""
+        return self.call(
+            actor,
+            "POST",
+            f"/api/proofs/{record_type}/{record_id}",
+            files={"file": (f"{record_type}-{record_id}.pdf", SAMPLE_PDF, "application/pdf")},
+            note=kw.pop("note", "Document téléversé"),
+            **kw,
+        )
 
     def get(self, actor: str, path: str, **kw) -> Any:
         return self.call(actor, "GET", path, expect=kw.pop("expect", 200), **kw)

@@ -204,7 +204,8 @@ def reset(ns: str) -> None:
                 (users, f"%[{ns}]%"),
             ),
             (
-                "DELETE FROM legal_documents WHERE (scope_type = 'company' AND scope_id = ANY($1::int[]))"
+                "DELETE FROM legal_documents WHERE (scope_type IN ('company', 'product', 'social')"
+                " AND scope_id = ANY($1::int[]))"
                 " OR (scope_type = 'title' AND scope_id = ANY($2::int[]))"
                 " OR (scope_type = 'ufa' AND scope_id IN"
                 "     (SELECT id FROM management_units WHERE title_id = ANY($2::int[])))"
@@ -851,7 +852,7 @@ def declarations(ctx: Ctx) -> None:
         "rejet sans motif",
     )
     detail = p.get("admin", f"/api/admin/inbox/declarations/{ctx.decl['d1']}")
-    assert detail["competence_note"].startswith("Action réalisée par le Ministère"), detail
+    assert detail["competence_note"].startswith("Autorité compétente"), detail
     p.post(
         "mef.dp2",
         f"/api/admin/inbox/declarations/{ctx.decl['d1']}/decision",

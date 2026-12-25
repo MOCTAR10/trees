@@ -1,36 +1,33 @@
-"""Authority compass for the pilot phase.
+"""Legal compass: who delivers each document, and on which legal basis.
 
-During the pilot the **Ministère des Eaux et Forêts** is the single acting
-administration (role ``admin``): every decision is taken in its interface. Each
-action still names the authority that is competent under the law (DGF, DGFAP,
-DGE…), so the Ministry sees who will take it over once that stakeholder gets its
-own interface. Attributions are indicative — *à valider par le métier*.
+The application issues nothing and gives no space to the other administrations:
+they deliver their documents outside it, the companies upload them, and the
+**Ministère des Eaux et Forêts** (role ``admin``) verifies, follows and monitors
+everything here. Attributions are indicative — *à valider par le métier*.
 """
 
 ACTING = "Ministère des Eaux et Forêts"
 
-#: code -> name, mission and the actions the Ministry performs on its behalf today.
+#: code -> name, mission and what the Ministry checks on the documents it delivers.
 AUTHORITIES: dict[str, dict] = {
     "DGF": {
         "name": "Direction Générale des Forêts",
         "mission": "Titres forestiers, aménagement, exploitation, contrôle forestier.",
         "actions": [
-            "Instruire et décider les demandes de titre",
-            "Statuer sur les diligences RDUE",
-            "Vérifier les certifications",
-            "Contrôles en route et suites des contrôles",
+            "Titre en cours de validité et au nom de l'organisation",
+            "Diligence RDUE : parcelle et grumes géolocalisées",
+            "Certifications tierces : référentiel, surface et validité",
         ],
         "queues": ["titles", "eudr", "certifications"],
         "controls": ["route"],
     },
     "DP": {
         "name": "Directions Provinciales des Eaux et Forêts",
-        "mission": "Instruction locale : AAC, PAO, autorisations d'exploiter, déclarations,"
-        " marquage et carnet DF10.",
+        "mission": "AAC, PAO, autorisations d'exploiter, marquage et carnet DF10.",
         "actions": [
-            "Approuver les déclarations d'abattage",
-            "Approuver les PAO et délivrer les autorisations d'exploiter (art. 14)",
-            "Contrôle du marquage et visa du carnet DF10",
+            "PAO et autorisation d'exploiter de l'AAC (art. 14)",
+            "Déclarations d'abattage : DME, AAC, position des pieds",
+            "Marquage et carnet DF10 tenus à jour",
         ],
         "queues": ["declarations", "pao", "authorizations"],
         "controls": ["marquage", "visa_df10"],
@@ -38,21 +35,21 @@ AUTHORITIES: dict[str, dict] = {
     "DGFAP": {
         "name": "Direction Générale de la Faune et des Aires Protégées",
         "mission": "Plans de protection de la faune (PPF), espèces protégées.",
-        "actions": ["Valider les PPF et délivrer le certificat de conformité"],
+        "actions": ["PPF en cours de validité et rattaché au bon titre"],
         "queues": ["studies"],
         "controls": [],
     },
     "DGE": {
         "name": "Direction Générale de l'Environnement",
         "mission": "Études d'impact environnemental (EIE, Loi 007/2014).",
-        "actions": ["Valider les EIE et délivrer le certificat de conformité"],
+        "actions": ["EIE en cours de validité et rattachée au bon titre"],
         "queues": ["studies"],
         "controls": [],
     },
     "ANPN": {
         "name": "Agence Nationale des Parcs Nationaux",
-        "mission": "Parcs nationaux et leurs zones tampons.",
-        "actions": ["Avis sur les abattages signalés en aire protégée"],
+        "mission": "Parcs nationaux et leurs zones tampons, permis CITES.",
+        "actions": ["Abattages signalés en aire protégée", "Permis CITES à l'exportation"],
         "queues": [],
         "controls": [],
     },
@@ -60,21 +57,21 @@ AUTHORITIES: dict[str, dict] = {
         "name": "Direction Générale des Industries, du Commerce du Bois"
         " et de la Valorisation des Produits Forestiers",
         "mission": "Agrément professionnel, transformation, commerce du bois.",
-        "actions": ["Vérifier l'agrément professionnel", "Contrôle de transformation"],
+        "actions": ["Agrément professionnel adapté à l'activité", "Registre de transformation"],
         "queues": [],
         "controls": ["transformation"],
     },
     "DGI": {
         "name": "Direction Générale des Impôts",
-        "mission": "Fiscalité forestière (télédéclaration à brancher).",
-        "actions": ["Suivi des quittances et des échéances fiscales"],
+        "mission": "Fiscalité forestière.",
+        "actions": ["Quittances et échéances fiscales de l'année"],
         "queues": [],
         "controls": [],
     },
     "DOUANES": {
         "name": "Direction Générale des Douanes",
-        "mission": "Spécifications d'export, permis CITES aux frontières.",
-        "actions": ["Contrôle des spécifications et des exportations"],
+        "mission": "Spécifications et taxes à l'exportation.",
+        "actions": ["Quittances d'exportation et spécifications"],
         "queues": [],
         "controls": [],
     },
@@ -113,7 +110,7 @@ def codes_from(raw: str | None) -> list[str]:
 
 
 def competence(raw: str | None) -> dict:
-    """What the Ministry does today and who is competent tomorrow."""
+    """Who is competent for a file, and what the Ministry does with it here."""
     codes = codes_from(raw)
     names = [AUTHORITIES[c]["name"] for c in codes]
     who = " / ".join(codes) if codes else (raw or "l'administration compétente")
@@ -121,25 +118,34 @@ def competence(raw: str | None) -> dict:
         "acting_authority": ACTING,
         "competent_codes": codes,
         "competent_names": names,
-        "competence_note": f"Action réalisée par le {ACTING} pour le compte de : {who}."
-        " Interface dédiée prévue après la phase pilote.",
+        "competence_note": f"Autorité compétente : {who}. Le {ACTING} vérifie la conformité"
+        " du dossier au regard des textes.",
     }
 
 
-def compass(pending: dict[str, int]) -> list[dict]:
-    """Every stakeholder with what the Ministry handles for it and what is pending."""
-    out = []
-    for code, a in AUTHORITIES.items():
-        out.append(
-            {
-                "code": code,
-                "name": a["name"],
-                "mission": a["mission"],
-                "actions": a["actions"],
-                "controls": a["controls"],
-                "pending": sum(pending.get(q, 0) for q in a["queues"]),
-                "interface": "a_venir",
-                "acting_authority": ACTING,
-            }
-        )
-    return out
+def compass(pending: dict[str, int], doc_types: list[dict]) -> list[dict]:
+    """Each administration: the documents it delivers, their legal basis, what to verify."""
+    issued: dict[str, list[dict]] = {code: [] for code in AUTHORITIES}
+    for d in doc_types:
+        for code in codes_from(d.get("authority")):
+            issued[code].append(
+                {
+                    "code": d["code"],
+                    "label": d["label"],
+                    "legal_ref": d.get("legal_ref"),
+                    "validity_months": d.get("validity_months"),
+                }
+            )
+    return [
+        {
+            "code": code,
+            "name": a["name"],
+            "mission": a["mission"],
+            "actions": a["actions"],
+            "controls": a["controls"],
+            "documents": issued[code],
+            "pending": sum(pending.get(q, 0) for q in a["queues"]),
+            "acting_authority": ACTING,
+        }
+        for code, a in AUTHORITIES.items()
+    ]

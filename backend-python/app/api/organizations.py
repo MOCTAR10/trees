@@ -507,11 +507,12 @@ async def _org_detail(org_id: int, _user: dict) -> dict:
     if row is None:
         raise HTTPException(status_code=404, detail="Organisation introuvable")
     docs = await db.fetch_all(
-        f"SELECT doc_type, {DOC_STATUS_SQL} AS status FROM legal_documents"
+        f"SELECT id, doc_type, {DOC_STATUS_SQL} AS status FROM legal_documents"
         " WHERE scope_type = 'company' AND scope_id = $1",
         org_id,
     )
     checklist = {r["doc_type"]: r["status"] for r in docs}
+    ids = {r["doc_type"]: r.get("id") for r in docs}
     required = []
     if row["profile_code"]:
         profile_row = await db.fetch_one(
@@ -524,6 +525,7 @@ async def _org_detail(org_id: int, _user: dict) -> dict:
                 "doc_type": code,
                 "label": labels.get(code, code),
                 "status": checklist.get(code, "manquant"),
+                "document_id": ids.get(code) if checklist.get(code) != "manquant" else None,
             }
             for code in codes
         ]
