@@ -14,7 +14,6 @@ import {
   createStudy,
   decideStudy,
   EnvironmentalStudy,
-  issueStudyCertificate,
   listStudies,
   StudyType,
 } from "../api/client";
@@ -22,6 +21,7 @@ import { fr } from "../i18n/fr";
 import { exportStudyPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { DocumentModal } from "./OrgDocuments";
 import ProofFiles from "./ProofFiles";
 import Badge, { studyTone } from "./Badge";
 import { frDate, shown } from "../design/format";
@@ -31,8 +31,8 @@ import { frDate, shown } from "../design/format";
  *
  * Company: declares a PPF (DGFAP) — Plan de Protection de la Faune — or an EIE
  * (DGE) — Étude d'Impact Environnemental — and exports the PDF. Ministry:
- * validates or rejects the study (motivated) and issues the certificat de
- * conformité once validated. Shared by CompanyTitles and AdminTitles.
+ * verifies the study. Once it is compliant, the company uploads the certificat
+ * de conformité it received; verifying that document records it on the study. Shared by CompanyTitles and AdminTitles.
  */
 export default function TitleStudies({
   titleId,
@@ -81,21 +81,6 @@ export default function TitleStudies({
       await load();
     } catch (err) {
       console.error("study decision failed", err);
-      setMessage(fr.titles.study.error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const certify = async (study: EnvironmentalStudy, reference: string) => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await issueStudyCertificate(titleId, study.id, reference);
-      setMessage(fr.titles.study.certified);
-      await load();
-    } catch (err) {
-      console.error("certificate failed", err);
       setMessage(fr.titles.study.error);
     } finally {
       setBusy(false);
@@ -170,7 +155,7 @@ export default function TitleStudies({
             ) : null}
             {study.valid_from || study.valid_to ? (
               <Text style={styles.meta}>
-                {`${fr.titles.study.validity} : ${study.valid_from ?? "—"} → ${study.valid_to ?? "—"}`}
+                {`${fr.titles.study.validity} : ${study.valid_from ? frDate(study.valid_from) : "—"} → ${study.valid_to ? frDate(study.valid_to) : "—"}`}
               </Text>
             ) : null}
             {study.certificate_ref ? (
@@ -180,6 +165,9 @@ export default function TitleStudies({
                   ? ` (${frDate(study.certificate_issued_at)})`
                   : ""}
               </Text>
+            ) : null}
+            {study.certificate_document_id ? (
+              <ProofFiles type="document" id={study.certificate_document_id} />
             ) : null}
             {study.decision_motif ? <Text style={styles.meta}>{study.decision_motif}</Text> : null}
 
@@ -212,17 +200,16 @@ export default function TitleStudies({
                   </TouchableOpacity>
                 </>
               ) : null}
-              {mode === "admin" && study.status === "valide" && !study.certificate_ref ? (
+              {mode === "company" && study.status === "valide" && !study.certificate_ref ? (
                 <TouchableOpacity
-                  style={[styles.smallBtn, styles.approve]}
-                  disabled={busy}
+                  style={styles.smallBtn}
                   onPress={() => {
                     setMessage(null);
                     setCertifying(study);
                   }}
                   testID={`study-certify-${study.id}`}
                 >
-                  <Text style={styles.smallBtnText}>{fr.titles.study.issueCertificate}</Text>
+                  <Text style={styles.smallBtnText}>{fr.titles.study.uploadCertificate}</Text>
                 </TouchableOpacity>
               ) : null}
               <TouchableOpacity
@@ -258,12 +245,23 @@ export default function TitleStudies({
         }}
       />
 
-      <CertificateModal
-        target={certifying}
+      <DocumentModal
+        item={
+          certifying
+            ? {
+                doc_type: `certificat_conformite_${certifying.study_type}`,
+                label: `${fr.titles.study.certificate} · ${fr.titles.study.short[certifying.study_type]}`,
+                status: "manquant",
+              }
+            : null
+        }
+        orgId={titleId}
+        scopeType="title"
         onClose={() => setCertifying(null)}
-        onConfirm={(study, reference) => {
+        onSaved={() => {
           setCertifying(null);
-          void certify(study, reference);
+          setMessage(fr.titles.study.certificateUploaded);
+          void load();
         }}
       />
     </View>
@@ -453,68 +451,6 @@ function RejectModal({
             </TouchableOpacity>
             <TouchableOpacity style={styles.submitBtn} onPress={confirm} testID="study-reject-submit">
               <Text style={styles.submitText}>{fr.titles.study.reject}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-function CertificateModal({
-  target,
-  onClose,
-  onConfirm,
-}: {
-  target: EnvironmentalStudy | null;
-  onClose: () => void;
-  onConfirm: (study: EnvironmentalStudy, reference: string) => void;
-}) {
-  const dialog = useDialog();
-  const th = useTheme();
-  const styles = useStyles();
-  const [reference, setReference] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setReference("");
-    setError(null);
-  }, [target]);
-
-  const confirm = () => {
-    if (target == null) return;
-    if (!reference.trim()) {
-      setError(fr.titles.study.certificateRequired);
-      return;
-    }
-    onConfirm(target, reference.trim());
-  };
-
-  return (
-    <Modal visible={target != null} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>{fr.titles.study.issueCertificate}</Text>
-          <TextInput
-            style={styles.input}
-            placeholder={fr.titles.study.certificateRef}
-            placeholderTextColor={th.c.muted}
-            value={reference}
-            onChangeText={setReference}
-            autoCapitalize="characters"
-            testID="study-cert-ref"
-          />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <View style={styles.actions}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
-              <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.submitBtn}
-              onPress={confirm}
-              testID="study-cert-submit"
-            >
-              <Text style={styles.submitText}>{fr.titles.study.issueCertificate}</Text>
             </TouchableOpacity>
           </View>
         </View>

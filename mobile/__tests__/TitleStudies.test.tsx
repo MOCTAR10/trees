@@ -125,24 +125,27 @@ describe("TitleStudies", () => {
     );
   });
 
-  it("lets the Ministry issue the certificat de conformité once validated", async () => {
-    mocked.listStudies.mockResolvedValue([valide]);
-    mocked.issueStudyCertificate.mockResolvedValue({
-      id: 702,
-      title_id: 30,
-      certificate_ref: "CERT-CONF-01",
-      certificate_issued_at: "2026-06-01",
-    });
+  it("lets the company upload the certificate of a compliant study, never the Ministry", async () => {
+    mocked.listStudies.mockResolvedValue([soumis, valide]);
+    const company = render(<TitleStudies titleId={30} mode="company" />);
+    await waitFor(() => expect(company.getByTestId("study-certify-702")).toBeTruthy());
+    expect(company.queryByTestId("study-certify-701")).toBeNull();
+    fireEvent.press(company.getByTestId("study-certify-702"));
+    await waitFor(() => expect(company.getByText("Certificat de conformité · EIE")).toBeTruthy());
+    company.unmount();
 
-    const { getByTestId } = render(<TitleStudies titleId={30} mode="admin" />);
-    await waitFor(() => expect(getByTestId("study-certify-702")).toBeTruthy());
+    const ministry = render(<TitleStudies titleId={30} mode="admin" />);
+    await waitFor(() => expect(ministry.getByTestId("study-702")).toBeTruthy());
+    expect(ministry.queryByTestId("study-certify-702")).toBeNull();
+  });
 
-    fireEvent.press(getByTestId("study-certify-702"));
-    fireEvent.changeText(getByTestId("study-cert-ref"), "CERT-CONF-01");
-    fireEvent.press(getByTestId("study-cert-submit"));
-
-    await waitFor(() =>
-      expect(mocked.issueStudyCertificate).toHaveBeenCalledWith(30, 702, "CERT-CONF-01"),
-    );
+  it("opens the verified certificate behind the study", async () => {
+    mocked.listProofFiles.mockResolvedValue([]);
+    mocked.listStudies.mockResolvedValue([
+      { ...valide, certificate_ref: "CERT-1", certificate_document_id: 81 },
+    ]);
+    const view = render(<TitleStudies titleId={30} mode="company" />);
+    await waitFor(() => expect(view.getByTestId("proof-document-81")).toBeTruthy());
+    expect(view.queryByTestId("study-certify-702")).toBeNull();
   });
 });

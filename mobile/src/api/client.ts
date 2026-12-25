@@ -2243,6 +2243,7 @@ export interface EnvironmentalStudy {
   certificate_ref: string | null;
   certificate_issued_at: string | null;
   certificate_issued_by?: number | null;
+  certificate_document_id?: number | null;
   decision_motif?: string | null;
   created_at: string;
   title_ref?: string | null;
@@ -2289,24 +2290,6 @@ export async function decideStudy(
     body: JSON.stringify({ decision, motif: motif ?? null }),
   });
   if (!resp.ok) throw new Error(`Study ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export async function issueStudyCertificate(
-  titleId: number,
-  studyId: number,
-  reference: string,
-): Promise<{
-  id: number;
-  title_id: number;
-  certificate_ref: string | null;
-  certificate_issued_at: string | null;
-}> {
-  const resp = await timedFetch(
-    `${API_BASE}/api/titles/${titleId}/studies/${studyId}/certificate`,
-    { method: "POST", headers: headers(true), body: JSON.stringify({ reference }) },
-  );
-  if (!resp.ok) throw new Error(`Certificate ${resp.status}: ${await resp.text()}`);
   return resp.json();
 }
 
