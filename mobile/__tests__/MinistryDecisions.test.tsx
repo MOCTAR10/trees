@@ -123,8 +123,37 @@ describe("Ministry decisions and field controls", () => {
     fireEvent.changeText(view.getByTestId("decision-motif"), "Tiges sous le DME");
     fireEvent.press(view.getByTestId("decision-reject"));
     await flush();
-    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, false, "Tiges sous le DME");
+    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, false, "Tiges sous le DME", false);
     expect(onDecided).toHaveBeenCalled();
+  });
+
+  it("asks for a complement on documents, with a reason", async () => {
+    mocked.getInboxDetail.mockResolvedValueOnce({
+      id: 5,
+      type: "documents",
+      label: "Agrément d'exploitation",
+      org_name: "SFD",
+      province_name: "Ogooué-Ivindo",
+      authority: "DGF",
+      created_at: "2026-10-04T08:00:00Z",
+      facts: [{ label: "Référence", value: "AGR-2026/03" }],
+      checks: [{ level: "warn", label: "Pièce non valide" }],
+      items: [],
+      approve_label: "Valider",
+      can_complement: true,
+      blocking: false,
+    } as never);
+    const view = render(<DecisionScreen type="documents" id={5} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
+    await flush();
+
+    fireEvent.press(view.getByTestId("decision-complement"));
+    await flush();
+    expect(mocked.decideInbox).not.toHaveBeenCalled();
+
+    fireEvent.changeText(view.getByTestId("decision-motif"), "Scan illisible");
+    fireEvent.press(view.getByTestId("decision-complement"));
+    await flush();
+    expect(mocked.decideInbox).toHaveBeenCalledWith("documents", 5, false, "Scan illisible", true);
   });
 
   it("approves with the domain label and surfaces server refusals", async () => {
@@ -135,7 +164,7 @@ describe("Ministry decisions and field controls", () => {
     expect(view.getByTestId("decision-approve")).toHaveTextContent("Approuver");
     fireEvent.press(view.getByTestId("decision-approve"));
     await flush();
-    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, true, null);
+    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, true, null, false);
     expect(view.getByTestId("decision-error")).toHaveTextContent("Autorisation manquante");
     expect(onDecided).not.toHaveBeenCalled();
   });

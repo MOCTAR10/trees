@@ -116,7 +116,7 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
         keyboardShouldPersistTaps="handled"
       >
         <View style={s.titleRow}>
-          <Txt variant="title" style={s.flex}>{`${t.orgsTitle} · ${orgs.length}`}</Txt>
+          <Txt variant="title" style={s.titleText} numberOfLines={1}>{`${t.orgsTitle} · ${orgs.length}`}</Txt>
           <Button
             testID="org-new"
             label={t.newOrg}
@@ -403,7 +403,8 @@ const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
+  titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
+  titleText: { flexGrow: 1, flexShrink: 0 },
   search: {
     minHeight: 44,
     borderRadius: th.radius.md,

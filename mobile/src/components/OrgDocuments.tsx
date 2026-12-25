@@ -102,7 +102,7 @@ export default function OrgDocuments() {
             <View key={item.doc_type} style={styles.card}>
               <View style={styles.cardTop}>
                 <Text style={styles.docLabel}>{item.label}</Text>
-                <Badge label={fr.docs.status[item.status] ?? item.status} tone={docTone(item.status)} />
+                <Badge label={fr.docs.status[item.proof_state ?? item.status] ?? item.status} tone={docTone(item.status)} />
               </View>
               <TouchableOpacity
                 style={styles.action}

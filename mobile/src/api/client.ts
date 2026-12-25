@@ -855,15 +855,17 @@ export interface InventoryPreviewRow {
 }
 
 export interface InventoryPreview {
-  aac: { id: number; label: string; status: string; ufa_label: string | null; title_reference: string | null };
+  aac?: { id: number; label: string; status: string; ufa_label: string | null; title_reference: string | null };
   file_name: string;
-  format: "xlsx" | "csv";
+  format: "xlsx" | "csv" | "geojson";
   model_version: string;
-  summary: { rows: number; ok: number; warnings: number; errors: number; to_fell: number; kept: number };
+  summary: { rows: number; ok: number; warnings: number; errors: number; to_fell: number; kept: number; aacs?: number };
   file_issues: { code: string; label: string; detail: string | null }[];
   can_confirm: boolean;
   rows: InventoryPreviewRow[];
+  groups?: InventoryPreview[];
   import?: { id: number; created_at: string; stems_created: number; tree_codes: string[] };
+  imports?: { id: number; created_at: string; stems_created: number; tree_codes: string[] }[];
 }
 
 export interface InventoryImportRecord {
@@ -877,7 +879,7 @@ export interface InventoryImportRecord {
   imported_by_name: string | null;
   imported_by_email: string | null;
   file_name: string;
-  file_format: "xlsx" | "csv";
+  file_format: "xlsx" | "csv" | "geojson";
   model_version: string;
   rows_total: number;
   stems_created: number;
@@ -915,11 +917,12 @@ export class InventoryRefusal extends Error {
   }
 }
 
-async function postInventory(aacId: number, step: "preview" | "import", file: InventoryFile): Promise<InventoryPreview> {
+async function postInventory(aacId: number | null, step: "preview" | "import", file: InventoryFile): Promise<InventoryPreview> {
   const form = new FormData();
   form.append("file", file.blob, file.name);
+  const path = aacId != null ? `/aacs/${aacId}/${step}` : `/${step}`;
   const resp = await timedFetch(
-    `${API_BASE}/api/inventory/aacs/${aacId}/${step}`,
+    `${API_BASE}/api/inventory${path}`,
     { method: "POST", body: form, headers: headers() },
     UPLOAD_TIMEOUT_MS,
   );
@@ -941,12 +944,33 @@ async function postInventory(aacId: number, step: "preview" | "import", file: In
   return resp.json();
 }
 
-export function previewInventory(aacId: number, file: InventoryFile): Promise<InventoryPreview> {
+export function previewInventory(aacId: number | null, file: InventoryFile): Promise<InventoryPreview> {
   return postInventory(aacId, "preview", file);
 }
 
-export function confirmInventory(aacId: number, file: InventoryFile): Promise<InventoryPreview> {
+export function confirmInventory(aacId: number | null, file: InventoryFile): Promise<InventoryPreview> {
   return postInventory(aacId, "import", file);
+}
+
+/** Downloadable workbook of the erroneous rows of the picked file (web). */
+export async function downloadInventoryErrorReport(file: InventoryFile): Promise<void> {
+  const form = new FormData();
+  form.append("file", file.blob, file.name);
+  const resp = await timedFetch(
+    `${API_BASE}/api/inventory/error-report`,
+    { method: "POST", body: form, headers: headers() },
+    UPLOAD_TIMEOUT_MS,
+  );
+  if (!resp.ok) throw new Error(`Inventory error report ${resp.status}`);
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "rapport_erreurs_inventaire.xlsx";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function listInventoryImports(organizationId?: number): Promise<InventoryImportRecord[]> {
@@ -1638,6 +1662,7 @@ export interface ChecklistItem {
   doc_type: string;
   label: string;
   status: DocStatus;
+  proof_state?: string;
 }
 
 export interface OrganizationDetail {
@@ -1665,6 +1690,7 @@ export interface LegalDocument {
   issued_at: string | null;
   expires_at: string | null;
   status: DocStatus;
+  proof_state?: string;
   submitted_by?: number | null;
   verified_by?: number | null;
   verified_at?: string | null;
@@ -1792,7 +1818,7 @@ export async function listDocuments(
 
 export async function verifyDocument(
   id: number,
-  status: "valide" | "rejete",
+  status: "valide" | "rejete" | "complement",
   notes?: string | null,
 ): Promise<LegalDocument> {
   const resp = await timedFetch(`${API_BASE}/api/documents/${id}`, {
@@ -3276,14 +3302,25 @@ export interface InboxDetail extends InboxItem {
   checks: { level: CheckLevel; label: string }[];
   items: { label: string; detail: string; flags: string[] }[];
   approve_label: string;
+  can_complement?: boolean;
   blocking: boolean;
 }
 
 export const getInboxDetail = (type: InboxQueueKey, id: number) =>
   getLabeled<InboxDetail>(`/api/admin/inbox/${type}/${id}`, "Inbox detail");
 
-export function decideInbox(type: InboxQueueKey, id: number, approve: boolean, motif?: string | null): Promise<unknown> {
-  return postJson(`/api/admin/inbox/${type}/${id}/decision`, { approve, motif: motif ?? null }, "Decision");
+export function decideInbox(
+  type: InboxQueueKey,
+  id: number,
+  approve: boolean,
+  motif?: string | null,
+  complement = false,
+): Promise<unknown> {
+  return postJson(
+    `/api/admin/inbox/${type}/${id}/decision`,
+    { approve, motif: motif ?? null, ...(complement ? { complement: true } : {}) },
+    "Decision",
+  );
 }
 
 export type ControlType = "marquage" | "visa_df10" | "route" | "transformation";
@@ -3374,7 +3411,7 @@ export interface CompanyDecision extends Competence {
   id: number;
   label: string;
   status: string;
-  outcome: "accord" | "rejet";
+  outcome: "accord" | "rejet" | "complement";
   motif: string | null;
   decided_at: string | null;
 }

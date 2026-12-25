@@ -160,10 +160,11 @@ export async function exportInventoryPlatesPdf(importId: number): Promise<string
 export const INVENTORY_TEMPLATE_TYPES = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   csv: "text/csv",
+  geojson: "application/geo+json",
 } as const;
 
-/** The inventory template (Excel or CSV), cached like a PDF. */
-export async function exportInventoryTemplate(format: "xlsx" | "csv"): Promise<string> {
+/** The inventory template (Excel, CSV or GeoJSON example), cached like a PDF. */
+export async function exportInventoryTemplate(format: "xlsx" | "csv" | "geojson"): Promise<string> {
   return getPdfToCache(`/api/inventory/template.${format}`, `modele_inventaire_aac.${format}`);
 }
 

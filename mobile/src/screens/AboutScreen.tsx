@@ -1,9 +1,9 @@
 import Constants from "expo-constants";
-import { ChevronDown, ChevronUp, Globe, Phone } from "lucide-react-native";
+import { ArrowLeftRight, ChevronDown, ChevronUp, Globe, Phone } from "lucide-react-native";
 import React, { useState } from "react";
 import { Image, Linking, Pressable, ScrollView, View } from "react-native";
 
-import { ABOUT_SECTIONS, FAQ } from "../data/about";
+import { ABOUT_SECTIONS, FAQ, SNTBG_SYNERGY } from "../data/about";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Card, ScreenHeader, Segmented, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
@@ -45,6 +45,42 @@ export default function AboutScreen({ onBack }: { onBack: () => void }) {
               <Txt variant="title">{fr.appTitle}</Txt>
               <Txt variant="small" tone="muted">
                 {t.version(Constants.expoConfig?.version ?? "—")}
+              </Txt>
+            </Card>
+            <Card raised style={s.synergy} testID="about-sntbg">
+              <View style={s.synergyHead}>
+                <ArrowLeftRight size={18} color={theme.c.goldInk} />
+                <Txt variant="heading" style={s.flex}>
+                  {SNTBG_SYNERGY.title}
+                </Txt>
+              </View>
+              <Txt tone="muted">{SNTBG_SYNERGY.intro}</Txt>
+              <View style={s.sides}>
+                {SNTBG_SYNERGY.sides.map((side) => (
+                  <View key={side.label} style={s.side}>
+                    <Txt variant="label" tone="gold">
+                      {side.label}
+                    </Txt>
+                    <Txt variant="small">{side.body}</Txt>
+                  </View>
+                ))}
+              </View>
+              {SNTBG_SYNERGY.points.map((point) => (
+                <View key={point.label} style={s.point}>
+                  <View style={s.pointMark} />
+                  <View style={s.flex}>
+                    <Txt bold>{point.label}</Txt>
+                    <Txt variant="small" tone="muted">
+                      {point.body}
+                    </Txt>
+                  </View>
+                </View>
+              ))}
+              <Txt variant="small" tone="muted">
+                {SNTBG_SYNERGY.bridge}
+              </Txt>
+              <Txt variant="caption" tone="olive" bold>
+                {SNTBG_SYNERGY.pilot}
               </Txt>
             </Card>
             <Card raised style={s.maker} testID="about-maker">
@@ -198,5 +234,11 @@ const useStyles = makeStyles((th) => ({
   },
   phoneText: { color: th.c.forest },
   question: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
+  synergy: { gap: th.space.sm, borderColor: th.c.gold, borderWidth: 1.5 },
+  synergyHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
+  sides: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
+  side: { flexGrow: 1, flexBasis: 240, gap: 4, backgroundColor: th.c.surface2, borderRadius: th.radius.md, padding: th.space.md },
+  point: { flexDirection: "row", gap: th.space.sm },
+  pointMark: { width: 4, borderRadius: 2, backgroundColor: th.c.gold },
   flex: { flex: 1 },
 }));

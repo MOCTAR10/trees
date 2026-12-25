@@ -122,6 +122,10 @@ export default function DeclareScreen({ onDone, onBack }: Props) {
       setError(t.atLeastOneTree);
       return;
     }
+    if (clean.some((l) => l.latitude == null || l.longitude == null)) {
+      setError(t.violation.missing_position);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

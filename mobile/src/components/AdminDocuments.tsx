@@ -79,9 +79,9 @@ export default function AdminDocuments() {
       ? orgName(doc.scope_id)
       : fr.docs.target(fr.docs.scope[doc.scope_type] ?? doc.scope_type, doc.scope_id);
 
-  const decide = async (doc: LegalDocument, status: "valide" | "rejete") => {
+  const decide = async (doc: LegalDocument, status: "valide" | "rejete" | "complement") => {
     const note = (notes[doc.id] ?? "").trim();
-    if (status === "rejete" && !note) return;
+    if (status !== "valide" && !note) return;
     setBusyId(doc.id);
     try {
       await verifyDocument(doc.id, status, note || null);
@@ -137,7 +137,7 @@ export default function AdminDocuments() {
               <View key={doc.id} style={styles.card}>
                 <View style={styles.cardTop}>
                   <Text style={styles.title}>{types[doc.doc_type] ?? doc.doc_type}</Text>
-                  <Badge label={fr.docs.status[doc.status] ?? doc.status} tone={docTone(doc.status)} />
+                  <Badge label={fr.docs.status[doc.proof_state ?? doc.status] ?? doc.status} tone={docTone(doc.status)} />
                 </View>
                 <Text style={styles.meta}>{scopeLabel(doc)}</Text>
                 {doc.reference ? <Text style={styles.meta}>{doc.reference}</Text> : null}
@@ -174,6 +174,14 @@ export default function AdminDocuments() {
                         testID={`doc-reject-${doc.id}`}
                       >
                         <Text style={styles.actionText}>{fr.docs.reject}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.action, styles.complement]}
+                        disabled={busyId === doc.id}
+                        onPress={() => void decide(doc, "complement")}
+                        testID={`doc-complement-${doc.id}`}
+                      >
+                        <Text style={styles.actionText}>{fr.docs.complement}</Text>
                       </TouchableOpacity>
                     </View>
                   </>
@@ -256,5 +264,6 @@ const useStyles = makeStyles((th) => ({
   action: { flex: 1, borderRadius: 8, paddingVertical: th.space.sm, alignItems: "center" },
   approve: { backgroundColor: th.c.ok },
   reject: { backgroundColor: th.c.risk },
+  complement: { backgroundColor: th.c.warn },
   actionText: { color: "#FFFFFF", fontSize: 12, fontFamily: th.fonts.bodyBold },
 }));

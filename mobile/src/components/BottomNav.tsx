@@ -119,7 +119,9 @@ function TabItem({
       ) : (
         <View style={s.iconSlot}>
           <Animated.View style={[s.pill, pillStyle]} pointerEvents="none" />
-          <Icon size={22} color={isActive ? t.c.olive : t.c.muted} strokeWidth={isActive ? 2.3 : 1.8} />
+          <View>
+            <Icon size={22} color={isActive ? t.c.olive : t.c.muted} strokeWidth={isActive ? 2.3 : 1.8} />
+          </View>
         </View>
       )}
       <Text

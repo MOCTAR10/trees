@@ -46,6 +46,19 @@ jest.mock("../src/api/client", () => ({
         competent_names: [],
         competence_note: "…",
       },
+      {
+        kind: "documents",
+        id: 22,
+        label: "Agrément professionnel",
+        status: "complement",
+        outcome: "complement",
+        motif: "Page 2 absente",
+        decided_at: "2026-12-21T08:00:00Z",
+        acting_authority: "Ministère des Eaux et Forêts",
+        competent_codes: [],
+        competent_names: [],
+        competence_note: "…",
+      },
     ],
     anomalies: [
       { type: "below_dme", severity: "hard", label: "Arbre abattu sous le diamètre minimum (DME)", subject: "GA-DEMO-001", detail: "55 cm < 70 cm", aac_label: null, detected_at: null },
@@ -87,6 +100,8 @@ describe("Company space and authority compass", () => {
     expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Réalisé par le Ministère des Eaux et Forêts · DP/);
     expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Refusé/);
     expect(view.getByTestId("decision-studies-3")).toHaveTextContent(/Accordé/);
+    expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/À compléter/);
+    expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/Motif : Page 2 absente/);
     expect(view.getByTestId("company-anomalies")).toHaveTextContent(/GA-DEMO-001/);
     expect(view.getByTestId("company-control-2")).toHaveTextContent(/PV PV-DEMO-002/);
     fireEvent.press(view.getByTestId("company-control-pdf-2"));

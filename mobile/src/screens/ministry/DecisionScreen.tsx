@@ -46,7 +46,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
   const [error, setError] = useState(false);
   const [motif, setMotif] = useState("");
   const [motifError, setMotifError] = useState(false);
-  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
+  const [busy, setBusy] = useState<"approve" | "reject" | "complement" | null>(null);
   const [decideError, setDecideError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -65,15 +65,15 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
     void load();
   }, [load]);
 
-  const decide = async (approve: boolean) => {
-    if (!approve && !motif.trim()) {
+  const decide = async (approve: boolean, complement = false) => {
+    if ((!approve || complement) && !motif.trim()) {
       setMotifError(true);
       return;
     }
-    setBusy(approve ? "approve" : "reject");
+    setBusy(complement ? "complement" : approve ? "approve" : "reject");
     setDecideError(null);
     try {
-      await decideInbox(type, id, approve, motif.trim() || null);
+      await decideInbox(type, id, approve, motif.trim() || null, complement);
       onDecided();
     } catch (err) {
       setDecideError(err instanceof Error && err.message ? err.message : t.decideError);
@@ -144,6 +144,17 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
           onPress={() => void decide(false)}
           style={s.flex}
         />
+        {data.can_complement ? (
+          <Button
+            testID="decision-complement"
+            label={fr.docs.complement}
+            variant="secondary"
+            loading={busy === "complement"}
+            disabled={busy != null}
+            onPress={() => void decide(false, true)}
+            style={s.flex}
+          />
+        ) : null}
         <Button
           testID="decision-approve"
           label={data.approve_label}

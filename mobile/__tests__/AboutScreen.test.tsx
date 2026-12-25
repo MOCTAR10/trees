@@ -17,6 +17,19 @@ describe("AboutScreen", () => {
   });
 });
 
+describe("AboutScreen — SNTBG", () => {
+  it("presents Foresterie Numérique as a complement to the SNTBG, by API and QR code", () => {
+    const { getByTestId, getByText, getAllByText } = render(<AboutScreen onBack={jest.fn()} />);
+    expect(getByTestId("about-sntbg")).toBeTruthy();
+    expect(getByText("En synergie avec le SNTBG")).toBeTruthy();
+    expect(getByText("Échange par API")).toBeTruthy();
+    expect(getByText("Code QR")).toBeTruthy();
+    expect(getAllByText(/ne le remplace pas/).length).toBeGreaterThan(0);
+    fireEvent.press(getByText("Questions fréquentes"));
+    expect(getByText("Foresterie Numérique remplace-t-elle le SNTBG ?")).toBeTruthy();
+  });
+});
+
 describe("AboutScreen — Green Leaves", () => {
   it("credits Green Leaves Gabon and offers a call to each contact", () => {
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);

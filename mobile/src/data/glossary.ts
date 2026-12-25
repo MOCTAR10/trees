@@ -156,6 +156,7 @@ export const GLOSSARY: GlossarySection[] = [
       { term: "EIE", definition: "Étude d'Impact Environnemental (loi 007/2014)." },
       { term: "PPF", definition: "Plan de Protection de la Faune, obligatoire en concession." },
       { term: "PV", definition: "Procès-verbal de contrôle." },
+      { term: "SNTBG", definition: "Système National de Traçabilité du Bois du Gabon, obligatoire (arrêté n° 001/MEFPECCHF/CAB-M du 3 octobre 2023)." },
       { term: "art.", definition: "Article du Code forestier, loi n° 016/01 du 31 décembre 2001." },
     ],
   },

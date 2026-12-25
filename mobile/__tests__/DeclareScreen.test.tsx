@@ -58,6 +58,14 @@ describe("DeclareScreen", () => {
     fireEvent.changeText(codeFields[1], "GA-2026-0002");
 
     fireEvent.press(getByTestId("submit-declaration"));
+    expect(getByText(/Position GPS manquante/)).toBeTruthy();
+    expect(createDeclaration).not.toHaveBeenCalled();
+
+    fireEvent.press(getByTestId("locate-0"));
+    fireEvent.press(getByTestId("locate-1"));
+    await waitFor(() => expect(getAllByText(/Position : -0,71234, 13,61234/).length).toBe(2));
+
+    fireEvent.press(getByTestId("submit-declaration"));
 
     await waitFor(() => expect(createDeclaration).toHaveBeenCalledTimes(1));
     const payload = (createDeclaration as jest.Mock).mock.calls[0][0];

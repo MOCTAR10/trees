@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, CircleCheck, CircleX, ClipboardList, Info, ShieldAlert } from "lucide-react-native";
+import { AlertTriangle, ChevronRight, CircleAlert, CircleCheck, CircleX, ClipboardList, Info, ShieldAlert } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
@@ -247,6 +247,8 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
                     <View style={s.decision}>
                       {d.outcome === "rejet" ? (
                         <CircleX size={18} color={theme.c.risk} />
+                      ) : d.outcome === "complement" ? (
+                        <CircleAlert size={18} color={theme.c.warn} />
                       ) : (
                         <CircleCheck size={18} color={theme.c.ok} />
                       )}
@@ -255,7 +257,7 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
                           {`${t.kinds[d.kind] ?? d.kind} · ${d.label}`}
                         </Txt>
                         {d.motif ? (
-                          <Txt variant="caption" tone={d.outcome === "rejet" ? "risk" : "muted"}>
+                          <Txt variant="caption" tone={d.outcome === "rejet" ? "risk" : d.outcome === "complement" ? "warn" : "muted"}>
                             {t.motif(d.motif)}
                           </Txt>
                         ) : null}
@@ -265,7 +267,7 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
                             .join(" · ")}
                         </Txt>
                       </View>
-                      <Pill tone={d.outcome === "rejet" ? "risk" : "ok"} label={d.outcome === "rejet" ? t.rejet : t.accord} />
+                      <Pill tone={d.outcome === "rejet" ? "risk" : d.outcome === "complement" ? "warn" : "ok"} label={t[d.outcome]} />
                     </View>
                   </View>
                 ))

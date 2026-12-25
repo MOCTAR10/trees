@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, View } from "react-
 
 import {
   confirmInventory,
+  downloadInventoryErrorReport,
   FellingAacOption,
   getInventoryModel,
   InventoryFile,
@@ -45,7 +46,7 @@ function browserPick(): Promise<InventoryFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    input.accept = ".xlsx,.csv,.geojson,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     input.onchange = () => {
       const file = input.files?.[0];
       resolve(file ? { name: file.name, blob: file } : null);
@@ -60,12 +61,13 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
   const canUpload = Platform.OS === "web" || pickFile != null;
   const [aacOptions, setAacOptions] = React.useState<FellingAacOption[] | null>(null);
   const [aacId, setAacId] = React.useState<number | null>(initialAacId ?? null);
+  const [multi, setMulti] = React.useState(false);
   const [model, setModel] = React.useState<InventoryModel | null>(null);
   const [guideOpen, setGuideOpen] = React.useState(false);
   const [file, setFile] = React.useState<InventoryFile | null>(null);
   const [preview, setPreview] = React.useState<InventoryPreview | null>(null);
   const [done, setDone] = React.useState<InventoryPreview | null>(null);
-  const [busy, setBusy] = React.useState<"preview" | "import" | "plates" | "xlsx" | "csv" | null>(null);
+  const [busy, setBusy] = React.useState<"preview" | "import" | "plates" | "xlsx" | "csv" | "geojson" | "report" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [shown, setShown] = React.useState(PAGE);
   const [history, setHistory] = React.useState<InventoryImportRecord[]>([]);
@@ -98,14 +100,14 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
   };
 
   const check = async (picked: InventoryFile) => {
-    if (!selected) return;
+    if (!multi && !selected) return;
     setBusy("preview");
     setError(null);
     setPreview(null);
     setDone(null);
     setShown(PAGE);
     try {
-      setPreview(await previewInventory(selected.id, picked));
+      setPreview(await previewInventory(multi ? null : selected!.id, picked));
     } catch (err) {
       console.error("inventory preview failed", err);
       setError(err instanceof InventoryRefusal ? err.message : t.error);
@@ -122,11 +124,11 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
   };
 
   const confirm = async () => {
-    if (!selected || !file) return;
+    if ((!multi && !selected) || !file) return;
     setBusy("import");
     setError(null);
     try {
-      setDone(await confirmInventory(selected.id, file));
+      setDone(await confirmInventory(multi ? null : selected!.id, file));
       setPreview(null);
       loadHistory();
     } catch (err) {
@@ -149,12 +151,25 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
     }
   };
 
-  const template = async (format: "xlsx" | "csv") => {
+  const template = async (format: "xlsx" | "csv" | "geojson") => {
     setBusy(format);
     try {
       await shareFile(await exportInventoryTemplate(format), INVENTORY_TEMPLATE_TYPES[format]);
     } catch (err) {
       console.error("inventory template failed", err);
+      setError(t.error);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const errorReport = async () => {
+    if (!file) return;
+    setBusy("report");
+    try {
+      await downloadInventoryErrorReport(file);
+    } catch (err) {
+      console.error("inventory error report failed", err);
       setError(t.error);
     } finally {
       setBusy(null);
@@ -183,6 +198,23 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
           <EmptyState message={t.aacNone} />
         ) : (
           <View style={s.grid}>
+            <Pressable
+              testID="inventory-aac-multi"
+              onPress={() => {
+                setMulti(true);
+                setAacId(null);
+                reset();
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: multi }}
+              style={[s.option, multi && s.optionOn]}
+            >
+              <View style={s.rowBetween}>
+                <Txt variant="body" bold style={s.flex1}>{t.multiAac}</Txt>
+                <Pill label={t.aacReady} tone="ok" />
+              </View>
+              <Txt variant="small" tone="muted">{t.multiHint}</Txt>
+            </Pressable>
             {aacOptions.map((a) => {
               const on = a.id === aacId;
               const blocked = a.blocker && IMPORT_BLOCKERS.has(a.blocker);
@@ -191,6 +223,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                   key={a.id}
                   testID={`inventory-aac-${a.id}`}
                   onPress={() => {
+                    setMulti(false);
                     setAacId(a.id);
                     reset();
                   }}
@@ -248,6 +281,14 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               onPress={() => void template("csv")}
               testID="inventory-template-csv"
             />
+            <Button
+              compact
+              variant="secondary"
+              label={busy === "geojson" ? t.templateBusy : t.templateGeojson}
+              loading={busy === "geojson"}
+              onPress={() => void template("geojson")}
+              testID="inventory-template-geojson"
+            />
             {model ? (
               <Button
                 compact
@@ -293,7 +334,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
             label={file ? t.changeFile : t.pickFile}
             variant={file ? "secondary" : "primary"}
             icon={<Upload size={18} color={file ? theme.c.olive : theme.c.onOlive} />}
-            disabled={!selected || !!blocker || busy != null}
+            disabled={(!selected && !multi) || !!blocker || busy != null}
             loading={busy === "preview"}
             onPress={() => void choose()}
             testID="inventory-pick"
@@ -313,7 +354,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
         {preview ? (
           <View style={s.section} testID="inventory-preview">
             <Txt variant="small" tone="muted">
-              {`${preview.file_name} · ${preview.aac.label}`}
+              {`${preview.file_name} · ${preview.aac?.label ?? `${preview.summary.aacs ?? preview.groups?.length ?? 0} AAC`}`}
             </Txt>
             <View style={s.stats}>
               <Stat compact value={String(preview.summary.rows)} label={t.summaryRows} />
@@ -323,6 +364,15 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               <Stat compact value={String(preview.summary.to_fell)} label={t.summaryToFell} />
               <Stat compact value={String(preview.summary.kept)} label={t.summaryKept} />
             </View>
+            {preview.groups?.length ? (
+              <View>
+                {preview.groups.map((g) => (
+                  <Txt key={g.aac?.id} variant="small" tone="muted" testID={`inventory-group-${g.aac?.id}`}>
+                    {`${g.aac?.label} · ${g.summary.rows} · ${t.summaryErrors} ${g.summary.errors}`}
+                  </Txt>
+                ))}
+              </View>
+            ) : null}
             {preview.file_issues.length ? (
               <Card>
                 <Txt variant="label" tone="olive">
@@ -400,30 +450,44 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                 />
               </>
             ) : (
-              <Txt variant="body" tone="risk" testID="inventory-blocked">
-                {t.errorsBlock(preview.summary.errors)}
-              </Txt>
+              <>
+                <Txt variant="body" tone="risk" testID="inventory-blocked">
+                  {t.errorsBlock(preview.summary.errors)}
+                </Txt>
+                <Button
+                  compact
+                  variant="secondary"
+                  label={busy === "report" ? t.templateBusy : t.downloadErrors}
+                  loading={busy === "report"}
+                  disabled={busy != null}
+                  onPress={() => void errorReport()}
+                  testID="inventory-error-report"
+                />
+              </>
             )}
           </View>
         ) : null}
 
-        {done?.import ? (
+        {done?.import || done?.imports?.length ? (
           <Card testID="inventory-done">
             <Txt variant="heading" tone="ok">
-              {t.confirmed(done.import.stems_created)}
+              {t.confirmed(done.imports ? done.imports.reduce((n, i) => n + i.stems_created, 0) : done.import!.stems_created)}
             </Txt>
             <Txt variant="small" tone="muted">
               {t.confirmedHint}
             </Txt>
             <View style={s.actions}>
-              <Button
-                compact
-                label={busy === "plates" ? t.platesBusy : t.plates}
-                loading={busy === "plates"}
-                icon={<Printer size={18} color={theme.c.onOlive} />}
-                onPress={() => void plates(done.import!.id)}
-                testID="inventory-plates"
-              />
+              {(done.imports ?? [done.import!]).map((imp) => (
+                <Button
+                  key={imp.id}
+                  compact
+                  label={busy === "plates" ? t.platesBusy : t.plates}
+                  loading={busy === "plates"}
+                  icon={<Printer size={18} color={theme.c.onOlive} />}
+                  onPress={() => void plates(imp.id)}
+                  testID={done.imports ? `inventory-plates-${imp.id}` : "inventory-plates"}
+                />
+              ))}
               <Button compact variant="secondary" label={t.another} onPress={reset} testID="inventory-another" />
             </View>
           </Card>
