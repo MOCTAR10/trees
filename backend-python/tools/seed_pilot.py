@@ -31,6 +31,7 @@ from datetime import date, timedelta
 
 from app.config import get_settings
 from app.services.biomass_engine import living_carbon
+from tools import specimen
 from tools.pilot_client import Pilot, ScenarioError, sql
 
 PASSWORD = "Pilote2026!"
@@ -1779,6 +1780,117 @@ def cooperative_members(ctx: Ctx) -> None:
     )
 
 
+# --- 14. Verification pipeline: every document, in the order of the texts -----
+#: (account, scope, key, document type, issued, expires, outcome, reason, days waiting)
+DOSSIERS: list[tuple] = [
+    # Bois du Haut-Ogooué: a granted concession, complete chain (art. 106 to 121)
+    ("hob.dg", "title", "hob", "autorisation_exploration", -1600, -1235, "valide", None, 0),
+    ("hob.dg", "title", "hob", "cpaet", -900, 195, "valide", None, 0),
+    ("hob.dg", "title", "hob", "plan_amenagement", -300, 10650, "valide", None, 0),
+    ("hob.dg", "title", "hob", "convention_definitive", -120, 5355, "valide", None, 0),
+    ("hob.dg", "title", "hob", "attestation_conformite", -100, None, "valide", None, 0),
+    ("hob.dg", "title", "hob", "cahier_charges_contractuelles_ccc", -150, None, "valide", None, 0),
+    ("hob.dg", "ufa", "hob", "plan_gestion", -250, None, "valide", None, 0),
+    ("hob.dg", "aac", "hob1", "certificat_annuel_assiette_coupe", -90, 275, "valide", None, 0),
+    ("hob.dg", "product", "hob", "carnet_chantier_df10", -80, None, "valide", None, 0),
+    ("hob.dg", "social", "hob", "pv_consultation_parties_prenantes", -160, None, "soumis", None, 4),
+    # Compagnie de la Nyanga: provisional convention, file under completion
+    ("cfn.dg", "title", "cfn", "autorisation_exploration", -700, -335, "valide", None, 0),
+    ("cfn.dg", "title", "cfn", "cpaet", -200, 880, "valide", None, 0),
+    (
+        "cfn.dg",
+        "title",
+        "cfn",
+        "plan_amenagement",
+        -40,
+        None,
+        "complement",
+        "Joindre la carte des séries d'aménagement et l'inventaire d'aménagement",
+        0,
+    ),
+    ("cfn.dg", "ufa", "cfn", "plan_gestion", -25, None, "soumis", None, 12),
+    # Scierie de Lambaréné: approval to process and to sell
+    ("sdl.dg", "company", "sdl", "agrement_transformation", -400, None, "valide", None, 0),
+    ("sdl.dg", "company", "sdl", "agrement_vente", -30, None, "soumis", None, 35),
+    # Gabon Timber Export: trade and export
+    ("gte.dg", "company", "gte", "agrement_vente", -300, None, "valide", None, 0),
+    ("gte.dg", "company", "gte", "quittance_taxe_superficie", -60, 305, "soumis", None, 7),
+    (
+        "gte.dg",
+        "product",
+        "gte",
+        "permis_cites_export",
+        -15,
+        165,
+        "rejete",
+        "Le permis ne mentionne pas l'essence exportée",
+        0,
+    ),
+    # Communauté de Massaha: community forest chain (arrêté 0004/2020)
+    (
+        "mas.chef",
+        "title",
+        "mas",
+        "convention_provisoire_gestion_fc",
+        -1900,
+        -1535,
+        "valide",
+        None,
+        0,
+    ),
+    ("mas.chef", "aac", "mas1", "pv_materialisation_limites", -1700, None, "valide", None, 0),
+    ("mas.chef", "title", "mas", "plan_simple_gestion", -1600, None, "valide", None, 0),
+    ("mas.chef", "title", "mas", "convention_gestion_fc", -1500, 7600, "valide", None, 0),
+]
+
+
+def verification_pipeline(ctx: Ctx) -> None:
+    """Companies upload each document, the Ministry opens it and concludes."""
+    p = ctx.p
+    scopes = {"title": ctx.title, "ufa": ctx.ufa, "aac": ctx.aac}
+    counts: dict[str, int] = {}
+    ages = []
+    for actor, scope, key, code, issued, expires, outcome, reason, waiting in DOSSIERS:
+        doc = p.post(
+            actor,
+            "/api/documents/upload",
+            {
+                "scope_type": scope,
+                "scope_id": scopes.get(scope, ctx.org)[key],
+                "doc_type": code,
+                "reference": ctx.ref(f"{key.upper()}-{code}")[:60],
+                "issued_at": _d(issued),
+                "expires_at": _d(expires) if expires is not None else None,
+            },
+            expect=(200, 201),
+        )
+        counts[outcome] = counts.get(outcome, 0) + 1
+        if outcome == "soumis":
+            ages.append((doc["id"], waiting))
+            continue
+        p.patch(
+            "mef.dp2",
+            f"/api/documents/{doc['id']}",
+            {"status": outcome, "notes": reason},
+            expect=200,
+        )
+    sql(
+        [
+            (
+                "UPDATE legal_documents SET created_at = now() - make_interval(days => $2)"
+                " WHERE id = $1",
+                age,
+            )
+            for age in ages
+        ]
+    )
+    for actor, code in (("mas.chef", "convention_gestion_fc"), ("hob.dg", "plan_gestion")):
+        mine = p.get(actor, "/api/documents/mine")["documents"]
+        links = next(d["links"] for d in mine if d["doc_type"] == code)
+        assert links["requires"] and all(r["satisfied"] for r in links["requires"]), links
+    ctx.note("vérification : " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
+
+
 STAGES = [
     people,
     titles,
@@ -1794,6 +1906,7 @@ STAGES = [
     team_mill_followups,
     inventory_import,
     cooperative_members,
+    verification_pipeline,
 ]
 
 
@@ -1824,6 +1937,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     p = Pilot.connect(args.base_url)
     try:
+        admin_login(p)
+        p.document = specimen.builder(p.get("admin", "/api/documents/types"))
         ctx = build(p, ns)
     except ScenarioError as err:
         print(f"ÉCHEC du scénario : {err}", file=sys.stderr)

@@ -1,0 +1,89 @@
+"""Readable sample documents for the pilot dataset, always marked as specimens."""
+
+from __future__ import annotations
+
+from io import BytesIO
+
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import simpleSplit
+from reportlab.pdfgen import canvas
+
+FOREST = HexColor("#16331F")
+GREY = HexColor("#5B6257")
+
+RECORD_LABELS = {
+    "authorization": "Autorisation d'exploiter une assiette annuelle de coupe",
+    "study": "Étude environnementale",
+    "certification": "Certificat de certification tierce",
+    "title": "Dossier de demande de titre forestier",
+    "pao": "Plan Annuel d'Opération (PAO)",
+}
+
+
+def _french(day: str | None) -> str:
+    return "/".join(reversed(day[:10].split("-"))) if day else "—"
+
+
+def render(label: str, rows: list[tuple[str, str]]) -> bytes:
+    out = BytesIO()
+    width, height = A4
+    c = canvas.Canvas(out, pagesize=A4, invariant=1)
+    c.setTitle(f"Spécimen — {label}")
+    c.setFillColor(FOREST)
+    c.rect(0, height - 70, width, 70, stroke=0, fill=1)
+    c.setFillColor(HexColor("#FFFFFF"))
+    c.setFont("Helvetica-Bold", 15)
+    c.drawString(48, height - 43, "SPÉCIMEN — Document de démonstration, sans valeur juridique")
+    c.saveState()
+    c.setFillColor(HexColor("#E9EBE4"))
+    c.translate(width / 2, height / 2 - 60)
+    c.rotate(45)
+    c.setFont("Helvetica-Bold", 96)
+    c.drawCentredString(0, 0, "SPÉCIMEN")
+    c.restoreState()
+    y = height - 125
+    c.setFillColor(FOREST)
+    for line in simpleSplit(label, "Helvetica-Bold", 19, width - 96):
+        c.setFont("Helvetica-Bold", 19)
+        c.drawString(48, y, line)
+        y -= 25
+    y -= 15
+    for name, value in rows:
+        c.setFillColor(GREY)
+        c.setFont("Helvetica", 10)
+        c.drawString(48, y, name)
+        c.setFillColor(FOREST)
+        for line in simpleSplit(value, "Helvetica-Bold", 11, width - 268):
+            c.setFont("Helvetica-Bold", 11)
+            c.drawString(220, y, line)
+            y -= 15
+        y -= 11
+    c.showPage()
+    c.save()
+    return out.getvalue()
+
+
+def builder(types: list[dict]):
+    """``Pilot.document`` hook: the sample document of each submission."""
+    catalogue = {t["code"]: t for t in types}
+
+    def document(record_type: str, sent: dict) -> bytes:
+        code = sent.get("doc_type") or sent.get("authorization_type")
+        known = catalogue.get(code, {})
+        label = known.get("label") or RECORD_LABELS.get(record_type, "Document")
+        reference = (
+            sent.get("reference") or sent.get("pao_reference") or sent.get("certificate_ref")
+        )
+        return render(
+            label,
+            [
+                ("Référence", reference or "—"),
+                ("Administration émettrice", known.get("authority") or "—"),
+                ("Base légale", known.get("legal_ref") or "—"),
+                ("Date d'émission", _french(sent.get("issued_at") or sent.get("valid_from"))),
+                ("Date d'expiration", _french(sent.get("expires_at") or sent.get("valid_to"))),
+            ],
+        )
+
+    return document

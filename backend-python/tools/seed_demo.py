@@ -990,16 +990,39 @@ async def seed() -> None:
     )
 
 
-async def run() -> None:
+async def clear() -> None:
+    """Remove everything this tool created, accounts and organisations included."""
+    orgs = [
+        r["id"]
+        for r in await db.fetch_all(
+            "SELECT id FROM organizations WHERE name = ANY($1::text[])",
+            [COMPANY_NAME, COMMUNITY_NAME],
+        )
+    ]
+    company = await _one("SELECT id FROM users WHERE email = $1", COMPANY_EMAIL)
+    await _reset(company["id"] if company else 0, orgs)
+    await db.execute(
+        "DELETE FROM projects WHERE title = ANY($1::text[])", [CHANTIER_TITLE, OPEN_PROJECT_TITLE]
+    )
+    await db.execute("DELETE FROM anomaly_reviews WHERE org_id = ANY($1::int[])", orgs)
+    await db.execute(
+        "DELETE FROM users WHERE email = ANY($1::text[])", [COMPANY_EMAIL, AGENT_EMAIL]
+    )
+    await db.execute("DELETE FROM organizations WHERE id = ANY($1::int[])", orgs)
+    print("Demo dataset removed.")
+
+
+async def run(only_reset: bool = False) -> None:
     try:
-        await seed()
+        await (clear() if only_reset else seed())
     finally:
         await db.close_pool()
 
 
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__).parse_args()
-    asyncio.run(run())
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--only-reset", action="store_true", help="remove the demo dataset")
+    asyncio.run(run(ap.parse_args().only_reset))
 
 
 if __name__ == "__main__":

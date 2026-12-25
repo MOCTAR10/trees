@@ -13,6 +13,7 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -56,6 +57,7 @@ class Pilot:
     http: Any
     tokens: dict[str, str] = field(default_factory=dict)
     steps: list[Step] = field(default_factory=list)
+    document: Callable[[str, dict], bytes] | None = None
 
     @classmethod
     def connect(cls, base_url: str | None = None) -> Pilot:
@@ -135,16 +137,19 @@ class Pilot:
                 continue
             if record_type == "pao" and (sent or {}).get("action") != "soumettre_pao":
                 return
-            self.attach(actor, record_type, body["id"])
+            content = self.document(record_type, sent or {}) if self.document else SAMPLE_PDF
+            self.attach(actor, record_type, body["id"], content=content)
             return
 
-    def attach(self, actor: str, record_type: str, record_id: int, **kw) -> Any:
+    def attach(
+        self, actor: str, record_type: str, record_id: int, content: bytes = SAMPLE_PDF, **kw
+    ) -> Any:
         """Upload the document proving a record (the Ministry verifies nothing without it)."""
         return self.call(
             actor,
             "POST",
             f"/api/proofs/{record_type}/{record_id}",
-            files={"file": (f"{record_type}-{record_id}.pdf", SAMPLE_PDF, "application/pdf")},
+            files={"file": (f"{record_type}-{record_id}.pdf", content, "application/pdf")},
             note=kw.pop("note", "Document téléversé"),
             **kw,
         )
