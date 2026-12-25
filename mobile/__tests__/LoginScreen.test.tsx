@@ -38,7 +38,6 @@ describe("LoginScreen", () => {
       display_name: "Administrateur",
       role: "admin",
       is_active: true,
-      cooperative_id: null,
       company_id: null,
     });
 

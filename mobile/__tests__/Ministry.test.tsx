@@ -37,10 +37,10 @@ jest.mock("../src/api/client", () => ({
   getOrganisationDirectory: jest.fn(async () => [
     { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_code: "integre", profile_label: "Exploitant intégré", is_active: true, tax_id: null, email: null, phone: null, titles: 2, surface_ha: 64000, provinces: ["GA-6"], accounts: 6, documents_missing: 0, documents_pending: 0, taxes_overdue: 0 },
     { id: 11, org_type: "communaute", name: "Communauté de Mikongo", profile_code: "foret_communautaire", profile_label: "Forêt communautaire", is_active: true, tax_id: null, email: null, phone: null, titles: 1, surface_ha: 5000, provinces: ["GA-7"], accounts: 0, documents_missing: 0, documents_pending: 0, taxes_overdue: 1 },
-    { id: 13, org_type: "cooperative", name: "Coop Demo", profile_code: null, profile_label: null, is_active: true, tax_id: null, email: null, phone: null, titles: 0, surface_ha: 0, provinces: [], accounts: 1, documents_missing: 0, documents_pending: 0, taxes_overdue: 0 },
+    { id: 13, org_type: "entreprise", name: "Scierie Démo", profile_code: null, profile_label: null, is_active: true, tax_id: null, email: null, phone: null, titles: 0, surface_ha: 0, provinces: [], accounts: 1, documents_missing: 0, documents_pending: 0, taxes_overdue: 0 },
   ]),
   listOrgProfiles: jest.fn(async () => [{ code: "integre", label: "Exploitant intégré", org_type: "entreprise" }]),
-  createOrganisation: jest.fn(async () => ({ organization: { id: 40, org_type: "cooperative", profile_code: null } })),
+  createOrganisation: jest.fn(async () => ({ organization: { id: 40, org_type: "entreprise", profile_code: "integre" } })),
   getOrganisationSheet: jest.fn(async () => ({
     entry: { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_label: "Exploitant intégré", surface_ha: 64000, provinces: ["GA-6"] },
     titles: [{ id: 5, title_type: "CFAD", reference: "CFAD-01", status: "actif", zone: "permanent", surface_ha: 64000, province_code: "GA-6", province_source: "geometrie", province_name: "Ogooué-Ivindo" }],
@@ -50,11 +50,6 @@ jest.mock("../src/api/client", () => ({
       { id: 3, organization_id: 10, organization_name: "Société Forestière Démo", aac_id: 29, aac_label: "AAC 2026-2", title_id: 5, title_reference: "CFAD-01", imported_by: 14, imported_by_name: "SFD", imported_by_email: "co@x", file_name: "inventaire_AAC.csv", file_format: "csv", model_version: "proposition-2026-10", rows_total: 6, stems_created: 6, to_fell_count: 3, kept_count: 3, warnings_count: 0, created_at: "2026-10-18T09:00:00Z" },
     ],
     warnings: [{ kind: "tax", tax_type: "superficie", period_year: 2026 }],
-    cooperative: null,
-    memberships: [
-      { id: 7, cooperative_org_id: 13, cooperative_name: "Coop Demo", status: "active", joined_on: "2026-09-01", left_on: null },
-      { id: 8, cooperative_org_id: 14, cooperative_name: "Coop Ancienne", status: "sortie", joined_on: "2025-01-01", left_on: "2026-01-01" },
-    ],
   })),
   registerTitle: jest.fn(async () => ({ id: 6, status: "actif", province_code: "GA-7" })),
   createOrganisationAccount: jest.fn(async () => ({ id: 30, email: "agent@x", display_name: "Nzé Obiang" })),
@@ -176,7 +171,7 @@ describe("Ministry space", () => {
     expect(view.getByTestId("inbox-item-studies-3")).toBeTruthy();
   });
 
-  it("Organisations filters by type, province and search, and creates a cooperative", async () => {
+  it("Organisations filters by type, province and search, and creates an organisation", async () => {
     const onOpen = jest.fn();
     const view = render(<OrganisationsScreen onOpen={onOpen} />);
     await flush();
@@ -196,12 +191,12 @@ describe("Ministry space", () => {
 
     fireEvent.press(view.getByTestId("org-new"));
     await flush();
-    fireEvent.changeText(view.getByTestId("org-create-name"), "Coop Ngounié");
-    fireEvent.press(view.getByTestId("org-create-cooperative"));
+    fireEvent.changeText(view.getByTestId("org-create-name"), "Bois de la Ngounié");
+    fireEvent.press(view.getByTestId("org-create-profile-integre"));
     fireEvent.press(view.getByTestId("org-create-submit"));
     await flush();
     expect(mocked.createOrganisation).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Coop Ngounié", org_type: "cooperative", profile_code: null }),
+      expect.objectContaining({ name: "Bois de la Ngounié", profile_code: "integre" }),
     );
   });
 
@@ -210,8 +205,6 @@ describe("Ministry space", () => {
     await flush();
     expect(view.getByTestId("org-title-5")).toHaveTextContent(/Ogooué-Ivindo \(déduite de la géométrie\)/);
     expect(view.getByTestId("org-compliance")).toHaveTextContent(/Taxe superficie 2026 en retard/);
-    expect(view.getByTestId("org-member-of")).toHaveTextContent("Membre de : Coop Demo");
-    expect(view.queryByTestId("org-coop-members")).toBeNull();
     expect(view.getByTestId("org-inventory-import-3")).toHaveTextContent(/inventaire_AAC\.csv · 18\/10\/2026/);
     expect(view.getByTestId("org-inventory-import-3")).toHaveTextContent(/AAC 2026-2 · 6 tiges dont 3 à préserver/);
 

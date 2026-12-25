@@ -14,9 +14,9 @@ import { useDesktop } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { ScreenHeader } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import DocumentCompassScreen from "../DocumentCompassScreen";
 import SpeciesDetailScreen from "../SpeciesDetailScreen";
 import SpeciesScreen from "../SpeciesScreen";
-import AuthoritiesScreen from "./AuthoritiesScreen";
 import ControlsScreen from "./ControlsScreen";
 import { DomainKey } from "./shared";
 
@@ -75,7 +75,7 @@ export default function DomainScreen({ domain, onBack }: Props) {
       case "controles":
         return <ControlsScreen />;
       case "autorites":
-        return <AuthoritiesScreen />;
+        return <DocumentCompassScreen administrations />;
       default:
         return null;
     }

@@ -298,7 +298,7 @@ export function SectionTitle({ eyebrow, title }: { eyebrow?: string; title: stri
 
 /**
  * Role marker taken from the uniform: two command stripes for the Ministry,
- * one for companies / cooperatives, none for field agents.
+ * one for companies, none for field agents.
  */
 export function RankStripes({ count, color, testID }: { count: 0 | 1 | 2; color: string; testID?: string }) {
   return (

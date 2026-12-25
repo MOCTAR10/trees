@@ -13,7 +13,6 @@ function user(role: AuthUser["role"]): AuthUser {
     display_name: "Test",
     role,
     is_active: true,
-    cooperative_id: null,
     company_id: null,
   };
 }
@@ -50,14 +49,6 @@ describe("BottomNav", () => {
         expect(view.getByLabelText(t.label)).toBeTruthy();
       }
       expect(view.queryByLabelText("Scan")).toBeNull();
-    }
-  });
-
-  it("renders four tabs for a cooperative", () => {
-    const { view } = renderNav("cooperative");
-    expect(tabsForRole("cooperative")).toHaveLength(4);
-    for (const t of tabsForRole("cooperative")) {
-      expect(view.getByLabelText(t.label)).toBeTruthy();
     }
   });
 

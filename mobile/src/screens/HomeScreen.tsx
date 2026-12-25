@@ -289,7 +289,7 @@ export default function HomeScreen({
             </View>
             <View style={s.rowText}>
               <Txt variant="label" tone="muted">
-                {group.type === "cooperative" ? t.groupCoop : t.groupCompany}
+                {t.groupCompany}
               </Txt>
               <Txt variant="heading" testID="home-group-name">
                 {group.name ?? "—"}

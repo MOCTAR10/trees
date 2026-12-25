@@ -96,10 +96,8 @@ describe("RoleHeader labels", () => {
     expect(getByText("RÔLE")).toBeTruthy();
     expect(getByText("ENTREPRISE")).toBeTruthy();
     expect(getByText("POSITION")).toBeTruthy();
-    rerender(<RoleHeader title="T" roleLabel="Coopérative" role="cooperative" orgName="Coopérative des Artisans de Ntoum" />);
-    expect(getByText("COOPÉRATIVE")).toBeTruthy();
-    expect(queryByText("POSITION")).toBeNull();
     rerender(<RoleHeader title="T" roleLabel="Ministère" role="admin" orgName="Paul Nguema" />);
     expect(getByText("NOM")).toBeTruthy();
+    expect(queryByText("POSITION")).toBeNull();
   });
 });

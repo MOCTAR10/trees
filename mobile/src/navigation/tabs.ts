@@ -9,7 +9,7 @@ export interface TabDef {
   centerFor?: Role[];
 }
 
-const ALL_ROLES: Role[] = ["operator", "company", "cooperative", "admin"];
+const ALL_ROLES: Role[] = ["operator", "company", "admin"];
 
 export const TABS: TabDef[] = [
   { key: "home", label: "Accueil", roles: ALL_ROLES },

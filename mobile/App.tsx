@@ -22,10 +22,9 @@ import { EmptyState } from './src/design/ui';
 import { fr } from './src/i18n/fr';
 import { colors, spacing, type } from './src/theme';
 import { sharePdf, exportPlanPdf, exportReportPdf } from './src/pdf';
-import { acceptProjectInvitation, AuthUser, companyProfile, cooperativeProfile, declineProjectInvitation, getHomeSummary, getMe, HomeProject, HomeSummary, InboxQueueKey, joinProject, pingGateway, processScanV1, processScanV2, setUnauthorizedHandler, V1Report, V2Response } from './src/api/client';
+import { acceptProjectInvitation, AuthUser, companyProfile, declineProjectInvitation, getHomeSummary, getMe, HomeProject, HomeSummary, InboxQueueKey, joinProject, pingGateway, processScanV1, processScanV2, setUnauthorizedHandler, V1Report, V2Response } from './src/api/client';
 import type { CaptureResult } from './src/screens/CaptureScreen';
 import CompanyScreen from './src/screens/CompanyScreen';
-import CooperativeScreen from './src/screens/CooperativeScreen';
 import GlossaryScreen from './src/screens/GlossaryScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
@@ -174,9 +173,6 @@ export default function App() {
     try {
       if (u.role === "company" || u.role === "operator") {
         const p = await companyProfile();
-        setOrgName(p.organization);
-      } else if (u.role === "cooperative") {
-        const p = await cooperativeProfile();
         setOrgName(p.organization);
       } else {
         setOrgName(null);
@@ -626,13 +622,13 @@ export default function App() {
     );
   }
 
-  if (Platform.OS === "web" && (user.role === "operator" || user.role === "cooperative")) {
+  if (Platform.OS === "web" && user.role === "operator") {
     // Field work stays on the phone: live photo, GPS and time at the tree (decision 16).
     return <WebFieldNotice role={user.role} onLogout={handleLogout} />;
   }
 
   const roleLabel = fr.roles[user.role] ?? user.role;
-  // Server-resolved company/cooperative name wins; while offline (or for
+  // Server-resolved company name wins; while offline (or for
   // admins) fall back to the display name minus any role-word repeat.
   const headerOrg = orgName ?? (() => {
     const name = user.display_name?.trim();
@@ -743,8 +739,6 @@ export default function App() {
             desktop={desktop}
           />
         );
-      case "cooperative":
-        return <CooperativeScreen user={user} onLogout={handleLogout} showHeader={false} />;
       default:
         return (
           <MinistryHomeScreen
@@ -978,7 +972,6 @@ export default function App() {
         <Suspense fallback={<RouteLoader message={fr.common.openingPlan} />}>
           <ValorizationScreen
             data={valorization}
-            origin={coords}
             exporting={exporting === "plan"}
             onExportPdf={exportPlan}
             onBack={returnTarget}

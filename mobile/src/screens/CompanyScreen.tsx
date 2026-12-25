@@ -2,22 +2,17 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
     Text,
   TouchableOpacity,
   View,
 } from "react-native";
 
 import {
-  allocateResidue,
   AuthUser,
   CompanyResidue,
-  Cooperation,
   companyResidues,
   Declaration,
-  listCooperatives,
   listDeclarations,
-  releaseResidue,
 } from "../api/client";
 import RoleHeader from "../components/RoleHeader";
 import { fr } from "../i18n/fr";
@@ -33,9 +28,9 @@ import CompanyNav, { CompanyTab } from "../components/CompanyNav";
 import MillRegister from "../components/MillRegister";
 import CompanyHomeScreen from "./CompanyHomeScreen";
 import CustodyScreen from "./CustodyScreen";
+import DocumentCompassScreen from "./DocumentCompassScreen";
 import DeclareScreen from "./DeclareScreen";
 import InventoryImportScreen from "./InventoryImportScreen";
-import { useSystemInsets } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, Pill, PillTone, Txt } from "../design/ui";
 
@@ -54,13 +49,10 @@ interface Props {
 
 export default function CompanyScreen({ user, onLogout, showHeader = true, tab: controlledTab, onTabChange, desktop }: Props) {
   const styles = useStyles();
-  const insets = useSystemInsets();
   const theme = useTheme();
   const [residues, setResidues] = useState<CompanyResidue[]>([]);
-  const [cooperatives, setCooperatives] = useState<Cooperation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [picking, setPicking] = useState<CompanyResidue | null>(null);
   const [ownTab, setOwnTab] = useState<CompanyTab>("accueil");
   const tab = controlledTab ?? ownTab;
   const setTab = onTabChange ?? setOwnTab;
@@ -103,12 +95,7 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
     setLoading(true);
     setError(null);
     try {
-      const [residuesData, coopsData] = await Promise.all([
-        companyResidues(),
-        listCooperatives(),
-      ]);
-      setResidues(residuesData);
-      setCooperatives(coopsData);
+      setResidues(await companyResidues());
     } catch (err) {
       console.error("company load failed", err);
       setError(fr.company.error);
@@ -121,40 +108,6 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
     load();
   }, [load]);
 
-  const startPicking = async (residue: CompanyResidue) => {
-    setPicking(residue);
-    try {
-      setCooperatives(await listCooperatives(residue.id));
-    } catch (err) {
-      console.error("load scored cooperatives failed", err);
-    }
-  };
-
-  const allocate = async (cooperativeId: number) => {
-    if (!picking) return;
-    try {
-      await allocateResidue(picking.id, cooperativeId);
-      setPicking(null);
-      await load();
-    } catch (err) {
-      console.error("allocate failed", err);
-      setPicking(null);
-      setError(fr.company.error);
-    }
-  };
-
-  const release = async (residueId: number) => {
-    try {
-      await releaseResidue(residueId);
-      await load();
-    } catch (err) {
-      console.error("release failed", err);
-      setError(fr.company.error);
-    }
-  };
-
-  const coopName = (id: number | null) => cooperatives.find((c) => c.id === id)?.cooperative_name;
-
   const LABELS: Record<CompanyTab, string> = {
     accueil: fr.companySpace.groups.accueil,
     equipe: fr.companySpace.tabTeam,
@@ -165,6 +118,7 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
     documents: fr.docs.tab,
     titres: fr.titles.tab,
     cert: fr.cert.tab,
+    boussole: fr.companySpace.tabCompass,
     taxes: fr.taxes.tab,
     fiscal: fr.fiscal.tab,
     residues: fr.felling.tabResidues,
@@ -196,6 +150,8 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
         <CompanyFiscal />
       ) : tab === "cert" ? (
         <CompanyCertifications />
+      ) : tab === "boussole" ? (
+        <DocumentCompassScreen />
       ) : tab === "abattage" ? (
         importing ? (
           <InventoryImportScreen onBack={() => setImporting(false)} />
@@ -299,74 +255,10 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
                 {fr.company.biomass(item.residue_biomass_kg ?? 0)} · {fr.company.status[item.status]}
                 {item.tree_code ? ` · 🌳 ${item.tree_code}` : ""}
               </Text>
-              {item.assigned_community_cooperative_id ? (
-                <Text style={styles.assigned}>
-                  {fr.company.allocatedTo(
-                    coopName(item.assigned_community_cooperative_id) ??
-                      `#${item.assigned_community_cooperative_id}`,
-                  )}
-                </Text>
-              ) : null}
-              {item.status === "allocated" ? (
-                <View style={styles.actionsRow}>
-                  <TouchableOpacity
-                    style={[styles.action, styles.actionSecondary]}
-                    onPress={() => startPicking(item)}
-                  >
-                    <Text style={styles.actionText}>{fr.company.reassign}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.action, styles.actionDanger]}
-                    onPress={() => release(item.id)}
-                  >
-                    <Text style={styles.actionText}>{fr.company.release}</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : item.status === "available" ? (
-                <TouchableOpacity style={styles.action} onPress={() => startPicking(item)}>
-                  <Text style={styles.actionText}>{fr.company.allocate}</Text>
-                </TouchableOpacity>
-              ) : null}
             </View>
           )}
         />
       )}
-
-      <Modal
-        visible={!!picking}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPicking(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, insets.bottom > 0 && { paddingBottom: theme.space.xl + insets.bottom }]}>
-            <Text style={styles.modalTitle}>{fr.company.chooseCoop}</Text>
-            <FlatList
-              data={cooperatives}
-              keyExtractor={(item) => String(item.id)}
-              style={styles.modalList}
-              renderItem={({ item }) => (
-                <TouchableOpacity style={styles.coopRow} onPress={() => allocate(item.id)}>
-                  <Text style={styles.coopName}>{item.cooperative_name}</Text>
-                  <Text style={styles.coopMeta}>
-                    {item.profile_type}
-                    {item.is_certified ? " · 🌿 certifiée" : ""}
-                  </Text>
-                  {item.match_score != null ? (
-                    <Text style={styles.coopAffinity}>
-                      {fr.company.relevant(item.relevant_mass_kg ?? 0)} ·{" "}
-                      {fr.company.match(item.match_score)}
-                    </Text>
-                  ) : null}
-                </TouchableOpacity>
-              )}
-            />
-            <TouchableOpacity onPress={() => setPicking(null)} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>{fr.company.cancel}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -400,50 +292,4 @@ const useStyles = makeStyles((th) => ({
   },
   species: { color: th.c.ink, fontSize: 15, fontStyle: "italic", fontFamily: th.fonts.bodyBold },
   meta: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body },
-  assigned: { color: th.c.ok, fontSize: 12, fontFamily: th.fonts.bodyBold },
-  actionsRow: {
-    flexDirection: "row",
-    gap: th.space.sm,
-    marginTop: th.space.sm,
-  },
-  action: {
-    backgroundColor: th.c.olive,
-    borderRadius: 8,
-    paddingVertical: th.space.sm,
-    paddingHorizontal: th.space.xl,
-    alignItems: "center",
-    alignSelf: "flex-start",
-  },
-  actionSecondary: {
-    backgroundColor: th.c.surface2,
-    borderWidth: 1,
-    borderColor: th.c.line,
-  },
-  actionDanger: { backgroundColor: th.c.risk },
-  actionText: { color: th.c.onOlive, fontSize: 12, fontFamily: th.fonts.bodyBold },
-  coopAffinity: { color: th.c.ok, fontSize: 12, marginTop: th.space.xs, fontFamily: th.fonts.bodyBold },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(14,21,18,0.8)",
-    justifyContent: "flex-end",
-  },
-  modalCard: {
-    backgroundColor: th.c.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: th.space.xl,
-    gap: th.space.sm,
-    maxHeight: "70%",
-  },
-  modalTitle: { color: th.c.ink, fontSize: 20, fontFamily: th.fonts.display },
-  modalList: { flexGrow: 0 },
-  coopRow: {
-    paddingVertical: th.space.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: th.c.line,
-  },
-  coopName: { color: th.c.ink, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  coopMeta: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body },
-  cancelBtn: { alignItems: "center", paddingVertical: th.space.lg },
-  cancelText: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
 }));

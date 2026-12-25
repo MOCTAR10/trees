@@ -69,8 +69,6 @@ export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] =
     intro: "Les résidus de l'exploitation deviennent des revenus locaux.",
     steps: [
       { label: "Résidus", who: "Entreprise", detail: "Chutes, branches, sciure déclarées avec leur position." },
-      { label: "Réservation", who: "Coopérative", detail: "Les lots proches sont proposés et réservés." },
-      { label: "Collecte", who: "Coopérative", detail: "Enregistrée dans l'application." },
       { label: "Valorisation", who: "Artisans", detail: "Mobilier, briquettes, biochar." },
     ],
   },
@@ -178,7 +176,7 @@ export const GLOSSARY: GlossarySection[] = [
       { term: "Plaque QR", definition: "Porte uniquement le code national de l'arbre ; la fiche s'ouvre dans l'application." },
       { term: "Chantier", definition: "Site officiel d'une AAC, sur invitation, avec les tiges du registre à mesurer." },
       { term: "Projet ouvert", definition: "Campagne participative que chacun peut rejoindre en un geste." },
-      { term: "Groupe", definition: "Votre entreprise ou votre coopérative : le travail de l'équipe, mis à jour en direct." },
+      { term: "Groupe", definition: "Votre entreprise : le travail de l'équipe, mis à jour en direct." },
       { term: "Détenteur", definition: "L'organisation qui a la grume entre les mains à cette étape." },
       { term: "Anomalie", definition: "Écart détecté automatiquement : avertissement ou bloquant." },
       { term: "GFW · RADD", definition: "Global Forest Watch · alertes de déforestation détectées par radar." },

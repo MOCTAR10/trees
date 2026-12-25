@@ -25,18 +25,15 @@ describe("AdminUsers", () => {
         display_name: "Field",
         role: "operator",
         is_active: true,
-        cooperative_id: null,
         company_id: 2,
       },
     ]);
-    mocked.adminCooperatives.mockResolvedValue([]);
     mocked.setUserActive.mockResolvedValue({
       id: 4,
       email: "field@x",
       display_name: "Field",
       role: "operator",
       is_active: false,
-      cooperative_id: null,
       company_id: 2,
     });
 
@@ -53,14 +50,12 @@ describe("AdminUsers", () => {
 
   it("creates a field agent with first name, last name and matricule", async () => {
     mocked.listUsers.mockResolvedValue([]);
-    mocked.adminCooperatives.mockResolvedValue([]);
     mocked.createUser.mockResolvedValue({
       id: 20,
       email: "agent@x",
       display_name: "Nzé Obiang",
       role: "operator",
       is_active: true,
-      cooperative_id: null,
       company_id: null,
     });
     const view = render(<AdminUsers />);

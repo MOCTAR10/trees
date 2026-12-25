@@ -62,7 +62,6 @@ const ACCOUNTS: Record<string, string> = {
   company: "hob.dg@pilote.ga",
   sawmill: "sdl.dg@pilote.ga",
   agent: "hob.agent1@pilote.ga",
-  cooperative: "can.pres@pilote.ga",
 };
 
 type Recorded = { status: number; body: unknown };
@@ -281,7 +280,6 @@ describe("Audit des écrans avec données réelles", () => {
     const Menu = require("../src/screens/ministry/MenuScreen").default;
     const Domain = require("../src/screens/ministry/DomainScreen").default;
     const Company = require("../src/screens/CompanyScreen").default;
-    const Cooperative = require("../src/screens/CooperativeScreen").default;
     const Home = require("../src/screens/HomeScreen").default;
     const Chantier = require("../src/screens/ChantierScreen").default;
     const Projets = require("../src/screens/ProjetsScreen").default;
@@ -335,11 +333,11 @@ describe("Audit des écrans avec données réelles", () => {
       await signIn(who);
       const me = await client.getMe();
       const label = who === "company" ? "Entreprise" : "Scierie";
-      const tabs = ["accueil", "equipe", "abattage", "grumes", "tracabilite", "usine", "documents", "titres", "cert", "taxes", "fiscal", "residues"];
+      const tabs = ["accueil", "equipe", "abattage", "grumes", "tracabilite", "usine", "documents", "titres", "cert", "boussole", "taxes", "fiscal", "residues"];
       for (const tab of tabs) {
         await audit(`${label} · onglet ${tab}`, wrap(<Company user={me} onLogout={noop} showHeader={false} />, true), async (view) => {
           const groups: Record<string, string> = { equipe: "accueil", usine: "exploitation", abattage: "exploitation", grumes: "exploitation", tracabilite: "exploitation",
-            documents: "conformite", titres: "conformite", cert: "conformite", taxes: "finances", fiscal: "finances", residues: "circulaire" };
+            documents: "conformite", titres: "conformite", cert: "conformite", boussole: "conformite", taxes: "finances", fiscal: "finances", residues: "circulaire" };
           if (groups[tab]) fireEvent.press(view.getByTestId(`company-group-${groups[tab]}`));
           await flush();
           const sub = view.queryByTestId(`company-tab-${tab}`);
@@ -352,20 +350,6 @@ describe("Audit des écrans avec données réelles", () => {
         await audit("Entreprise · Projets", wrap(<Projets user={me} onOpenProject={noop} onCreateProject={noop} onBack={noop} />));
         await audit("Entreprise · Nouveau chantier", wrap(<CreateProject onDone={noop} onBack={noop} />));
       }
-    }
-
-    // ---- Coopérative -----------------------------------------------------
-    await signIn("cooperative");
-    const coop = await client.getMe();
-    for (const tab of ["Synthèse", "Membres", "Conformité", "Résidus"]) {
-      await audit(`Coopérative · ${tab}`, wrap(<Cooperative user={coop} onLogout={noop} showHeader={false} />, true), async (view) => {
-        fireEvent.press(view.getByText(tab));
-      });
-    }
-    const coopSpace = await client.getCooperativeSpace();
-    const CoopMemberDetail = require("../src/screens/cooperative/CoopMemberDetail").default;
-    for (const m of coopSpace.members.slice(0, 2)) {
-      await audit(`Coopérative · Membre ${m.member_name}`, wrap(<CoopMemberDetail membershipId={m.id} onBack={noop} />));
     }
 
     // ---- Agent de terrain ------------------------------------------------

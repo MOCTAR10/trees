@@ -8,7 +8,7 @@ import { fr } from "../i18n/fr";
 
 const APK_URL = "https://greenleaves.ga/app/foresterie.apk";
 
-/** Web app opened with a field account (agent, cooperative): the work is done on the phone. */
+/** Web app opened with a field account (agent): the work is done on the phone. */
 export default function WebFieldNotice({ role, onLogout }: { role: string; onLogout: () => void }) {
   const t = useTheme();
   const s = useStyles();

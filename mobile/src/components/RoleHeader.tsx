@@ -18,10 +18,10 @@ export interface HeaderCoords {
   longitude: number;
 }
 
-/** Uniform rank: Ministry two stripes, companies / cooperatives one, field agents none. */
+/** Uniform rank: Ministry two stripes, companies one, field agents none. */
 export function rankForRole(role: Role | null | undefined): 0 | 1 | 2 {
   if (role === "admin") return 2;
-  if (role === "company" || role === "cooperative") return 1;
+  if (role === "company") return 1;
   return 0;
 }
 
@@ -61,7 +61,7 @@ export default function RoleHeader({
   const compact = useWindowDimensions().width < 430;
   const labelled = !!roleLabel;
   const orgLabel =
-    role === "admin" ? fr.header.labelName : role === "cooperative" ? fr.header.labelCooperative : fr.header.labelCompany;
+    role === "admin" ? fr.header.labelName : fr.header.labelCompany;
   const label = (text: string) => (
     <Text style={s.kvLabel} numberOfLines={1}>
       {text.toUpperCase()}

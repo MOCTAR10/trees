@@ -13,9 +13,7 @@ import {
 } from "react-native";
 
 import {
-  adminCooperatives,
   AdminUser,
-  Cooperation,
   createUser,
   listUsers,
   Role,
@@ -26,7 +24,7 @@ import { DataTable, useDesktop, useDialog } from "../design/layout";
 import { Txt } from "../design/ui";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 
-const ROLES: Role[] = ["operator", "company", "cooperative", "admin"];
+const ROLES: Role[] = ["operator", "company", "admin"];
 
 const roleLabel = (role: Role) => fr.roles[role];
 
@@ -35,7 +33,6 @@ export default function AdminUsers() {
   const styles = useStyles();
   const desktop = useDesktop();
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [coops, setCoops] = useState<Cooperation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -44,9 +41,7 @@ export default function AdminUsers() {
     setLoading(true);
     setError(null);
     try {
-      const [u, c] = await Promise.all([listUsers(), adminCooperatives()]);
-      setUsers(u);
-      setCoops(c);
+      setUsers(await listUsers());
     } catch (err) {
       console.error("admin users load failed", err);
       setError(fr.admin.error);
@@ -177,7 +172,6 @@ export default function AdminUsers() {
 
       <CreateUserModal
         visible={creating}
-        coops={coops}
         onClose={() => setCreating(false)}
         onCreated={async () => {
           setCreating(false);
@@ -190,12 +184,10 @@ export default function AdminUsers() {
 
 function CreateUserModal({
   visible,
-  coops,
   onClose,
   onCreated,
 }: {
   visible: boolean;
-  coops: Cooperation[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -209,7 +201,6 @@ function CreateUserModal({
   const [matricule, setMatricule] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("operator");
-  const [coopId, setCoopId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -221,7 +212,6 @@ function CreateUserModal({
     setMatricule("");
     setPassword("");
     setRole("operator");
-    setCoopId(null);
     setError(null);
   };
 
@@ -231,10 +221,6 @@ function CreateUserModal({
     if (!email.trim() || !password) return;
     if (person ? !firstName.trim() || !lastName.trim() : !name.trim()) {
       setError(person ? fr.admin.personNameRequired : fr.admin.nameField);
-      return;
-    }
-    if (role === "cooperative" && coopId == null) {
-      setError(fr.admin.cooperativeField);
       return;
     }
     setBusy(true);
@@ -247,7 +233,6 @@ function CreateUserModal({
           : { display_name: name.trim() }),
         password,
         role,
-        cooperative_id: role === "cooperative" ? coopId : null,
       });
       reset();
       onCreated();
@@ -336,28 +321,6 @@ function CreateUserModal({
                 </TouchableOpacity>
               ))}
             </View>
-
-            {role === "cooperative" ? (
-              <>
-                <Text style={styles.fieldLabel}>{fr.admin.cooperativeField}</Text>
-                <ScrollView style={styles.coopList} nestedScrollEnabled>
-                  {coops.map((c) => (
-                    <TouchableOpacity
-                      key={c.id}
-                      style={styles.coopRow}
-                      onPress={() => setCoopId(c.id)}
-                    >
-                      <Text
-                        style={[styles.coopName, coopId === c.id && styles.coopNameActive]}
-                      >
-                        {coopId === c.id ? "● " : "○ "}
-                        {c.cooperative_name}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </>
-            ) : null}
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -456,10 +419,6 @@ const useStyles = makeStyles((th) => ({
   roleChipActive: { backgroundColor: th.c.olive, borderColor: th.c.olive },
   roleChipText: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.bodyBold },
   roleChipTextActive: { color: th.c.onOlive },
-  coopList: { maxHeight: 160, marginBottom: th.space.sm },
-  coopRow: { paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
-  coopName: { color: th.c.ink, fontSize: 12, fontFamily: th.fonts.body },
-  coopNameActive: { color: th.c.olive, fontFamily: th.fonts.bodyBold },
   actions: { flexDirection: "row", gap: th.space.sm, marginTop: th.space.sm },
   cancelBtn: {
     flex: 1,

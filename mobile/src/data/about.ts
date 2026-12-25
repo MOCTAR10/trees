@@ -5,7 +5,7 @@ export const ABOUT_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Pour qui",
-    body: "Le Ministère instruit, décide et contrôle ; l'entreprise déclare, transporte, transforme et paie ; l'agent de terrain mesure et suit les arbres ; la coopérative valorise les résidus de bois.",
+    body: "Le Ministère instruit, décide et contrôle ; l'entreprise déclare, transporte, transforme et paie ; l'agent de terrain mesure et suit les arbres.",
   },
   {
     title: "Ce que fait l'application",

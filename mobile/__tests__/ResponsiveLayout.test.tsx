@@ -104,7 +104,7 @@ describe("Responsive layout", () => {
     const rows = [
       { id: "1", name: "Bois", n: 3 },
       { id: "2", name: "Azobé", n: 10 },
-      { id: "3", name: "Coop", n: 1 },
+      { id: "3", name: "Cèdre", n: 1 },
     ];
     const view = render(
       <DataTable

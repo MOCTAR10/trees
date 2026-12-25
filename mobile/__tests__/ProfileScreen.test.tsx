@@ -17,7 +17,6 @@ const user: client.AuthUser = {
   display_name: "Operateur Terrain",
   role: "operator",
   is_active: true,
-  cooperative_id: null,
   company_id: 14,
   first_name: null,
   last_name: null,

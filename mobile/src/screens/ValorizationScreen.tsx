@@ -3,17 +3,15 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 
 import { V2Response } from "../api/client";
-import CoopMap from "../components/CoopMap";
 import { dec } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
-import { Bullet, Button, Card, KeyValue, Pill, ScreenHeader, Stat, Txt } from "../design/ui";
+import { Bullet, Button, Card, ScreenHeader, Stat, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 
 const t = fr.valorization;
 
 interface Props {
   data: V2Response;
-  origin?: { latitude: number; longitude: number } | null;
   exporting?: boolean;
   onExportPdf?: () => void;
   onBack: () => void;
@@ -53,7 +51,7 @@ function Residue({
   );
 }
 
-export default function ValorizationScreen({ data, origin, exporting, onExportPdf, onBack }: Props) {
+export default function ValorizationScreen({ data, exporting, onExportPdf, onBack }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const plan = data.valorization_plan;
@@ -61,11 +59,6 @@ export default function ValorizationScreen({ data, origin, exporting, onExportPd
   const csr = plan.win_win_synergy_plan.logging_company_csr_benefits;
   const impact = plan.win_win_synergy_plan.community_impact_plan;
   const carbon = plan.carbon_offset_metadata.avoided_methane_emissions_co2eq_kg;
-  const firstCoop = data.matched_cooperatives[0];
-  const mapTarget =
-    firstCoop?.latitude != null && firstCoop.longitude != null
-      ? { latitude: firstCoop.latitude, longitude: firstCoop.longitude, name: firstCoop.name }
-      : null;
 
   return (
     <View style={s.screen}>
@@ -108,28 +101,7 @@ export default function ValorizationScreen({ data, origin, exporting, onExportPd
           <Txt variant="label" tone="gold" style={s.subLabel}>
             {t.community}
           </Txt>
-          <KeyValue label={t.coop} value={impact.target_cooperative_name ?? fr.report.unknown} />
-          {impact.logistical_distance_km != null ? (
-            <KeyValue label={t.distance} value={`${dec(impact.logistical_distance_km)} km`} />
-          ) : null}
           <Txt>{impact.local_economic_value_creation_estimate}</Txt>
-        </Card>
-
-        {origin && mapTarget ? <CoopMap origin={origin} target={mapTarget} /> : null}
-
-        <Card>
-          <Txt variant="heading">{t.matchedCoops}</Txt>
-          {data.matched_cooperatives.map((c) => (
-            <View key={c.id} style={s.coopRow}>
-              <View style={s.coopText}>
-                <Txt bold numberOfLines={1}>
-                  {c.name}
-                </Txt>
-                <Txt variant="caption" tone="muted">{`${dec(c.distance_km)} km`}</Txt>
-              </View>
-              <Pill tone={c.is_certified ? "ok" : "warn"} label={c.is_certified ? t.certified : t.nonCertified} />
-            </View>
-          ))}
         </Card>
 
         {plan.references && plan.references.length > 0 ? (
@@ -171,14 +143,5 @@ const useStyles = makeStyles((th) => ({
   residueHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: th.space.sm },
   residueTitle: { flex: 1 },
   subLabel: { marginTop: th.space.sm },
-  coopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.md,
-    paddingVertical: th.space.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: th.c.line,
-  },
-  coopText: { flex: 1, minWidth: 0 },
   actions: { gap: th.space.md },
 }));

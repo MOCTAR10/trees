@@ -189,12 +189,6 @@ export interface ValorizationPlan {
       fire_hazard_reduction_index: string;
     };
     community_impact_plan: {
-      target_cooperative_id: number | null;
-      target_cooperative_name: string | null;
-      profile_type: string | null;
-      logistical_distance_km: number | null;
-      target_cooperative_latitude: number | null;
-      target_cooperative_longitude: number | null;
       local_economic_value_creation_estimate: string;
     };
   };
@@ -204,21 +198,8 @@ export interface ValorizationPlan {
   references?: string[] | null;
 }
 
-export interface MatchedCooperative {
-  id: string;
-  name: string;
-  profile_type: string;
-  distance_km: number;
-  is_certified: boolean;
-  latitude: number | null;
-  longitude: number | null;
-  relevant_mass_kg?: number;
-  match_score?: number;
-}
-
 export interface V2Response {
   valorization_plan: ValorizationPlan;
-  matched_cooperatives: MatchedCooperative[];
 }
 
 export interface CapturedImage {
@@ -410,7 +391,7 @@ export async function processScanV2(params: {
   return resp.json();
 }
 
-export type Role = "operator" | "company" | "cooperative" | "admin";
+export type Role = "operator" | "company" | "admin";
 
 export interface LoginResponse {
   access_token: string;
@@ -426,7 +407,6 @@ export interface AuthUser {
   display_name: string;
   role: Role;
   is_active: boolean;
-  cooperative_id: number | null;
   company_id: number | null;
   organization_id?: number | null;
   first_name?: string | null;
@@ -448,7 +428,7 @@ export interface EmailCheckResponse {
   role: Role;
   display_name: string;
   organization: string | null;
-  organization_type: "company" | "cooperative" | null;
+  organization_type: "company" | null;
 }
 
 export async function checkEmail(email: string): Promise<EmailCheckResponse> {
@@ -467,25 +447,6 @@ export async function getMe(): Promise<AuthUser> {
   return resp.json();
 }
 
-export interface Cooperation {
-  id: number;
-  cooperative_name: string;
-  profile_type: string;
-  capacity_kg_per_day: number | null;
-  is_certified: boolean;
-  latitude: number | null;
-  longitude: number | null;
-  relevant_mass_kg?: number;
-  match_score?: number;
-}
-
-export async function listCooperatives(residueId?: number): Promise<Cooperation[]> {
-  const suffix = residueId != null ? `?residue_id=${residueId}` : "";
-  const resp = await timedFetch(`${API_BASE}/api/company/cooperatives${suffix}`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Cooperatives ${resp.status}`);
-  return resp.json();
-}
-
 export interface CompanyResidue {
   id: number;
   species_scientific_name: string | null;
@@ -493,7 +454,6 @@ export interface CompanyResidue {
   estimated_height_m: number | null;
   residue_biomass_kg: number | null;
   status: "available" | "allocated" | "collected";
-  assigned_community_cooperative_id: number | null;
   tree_code?: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -506,87 +466,15 @@ export async function companyResidues(): Promise<CompanyResidue[]> {
   return resp.json();
 }
 
-export async function allocateResidue(
-  residueId: number,
-  cooperativeId: number,
-): Promise<{ id: number; status: string }> {
-  const resp = await timedFetch(`${API_BASE}/api/company/residues/${residueId}/allocate`, {
-    method: "POST",
-    headers: headers(true),
-    body: JSON.stringify({ cooperative_id: cooperativeId }),
-  });
-  if (!resp.ok) throw new Error(`Allocate ${resp.status}`);
-  return resp.json();
-}
-
-export async function releaseResidue(
-  residueId: number,
-): Promise<{ id: number; status: string }> {
-  const resp = await timedFetch(`${API_BASE}/api/company/residues/${residueId}/release`, {
-    method: "POST",
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Release ${resp.status}`);
-  return resp.json();
-}
-
-export interface NearbyResidue extends CompanyResidue {
-  relevant_mass_kg: number;
-  match_score: number;
-  distance_km: number;
-  assigned_to_me: boolean;
-}
-
-export interface NearbyResiduesResponse {
-  profile_type: string | null;
-  count: number;
-  residues: NearbyResidue[];
-}
-
-export async function cooperativeResidues(
-  latitude: number,
-  longitude: number,
-  options: { radiusKm?: number; onlyMatching?: boolean } = {},
-): Promise<NearbyResiduesResponse> {
-  const params = new URLSearchParams({
-    latitude: String(latitude),
-    longitude: String(longitude),
-  });
-  if (options.radiusKm != null) params.set("radius_km", String(options.radiusKm));
-  if (options.onlyMatching) params.set("only_matching", "true");
-  const resp = await timedFetch(`${API_BASE}/api/cooperative/residues?${params.toString()}`, {
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Cooperative residues ${resp.status}`);
-  return resp.json();
-}
-
-export async function collectResidue(residueId: number): Promise<{ id: number; status: string }> {
-  const resp = await timedFetch(`${API_BASE}/api/cooperative/residues/${residueId}/collect`, {
-    method: "POST",
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Collect ${resp.status}`);
-  return resp.json();
-}
-
 export interface OrgProfile {
   organization: string | null;
-  organization_type: "company" | "cooperative" | null;
-  profile_type?: string | null;
+  organization_type: "company" | null;
 }
 
 /** Company backing the header (own row, or inherited for operators). */
 export async function companyProfile(): Promise<OrgProfile> {
   const resp = await timedFetch(`${API_BASE}/api/company/profile`, { headers: headers() });
   if (!resp.ok) throw new Error(`Company profile ${resp.status}`);
-  return resp.json();
-}
-
-/** Cooperative backing the header. */
-export async function cooperativeProfile(): Promise<OrgProfile> {
-  const resp = await timedFetch(`${API_BASE}/api/cooperative/profile`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Cooperative profile ${resp.status}`);
   return resp.json();
 }
 
@@ -991,7 +879,6 @@ export async function listAnomalies(): Promise<{
 
 export interface AdminStats {
   users: number;
-  cooperatives: number;
   scans: number;
   residues: number;
   residues_available: number;
@@ -1012,7 +899,6 @@ export interface AdminUser {
   display_name: string;
   role: Role;
   is_active: boolean;
-  cooperative_id: number | null;
   company_id: number | null;
   created_at?: string;
   first_name?: string | null;
@@ -1034,7 +920,6 @@ export interface CreateUserPayload {
   matricule?: string;
   password: string;
   role: Role;
-  cooperative_id?: number | null;
   company_id?: number | null;
 }
 
@@ -1045,12 +930,6 @@ export async function createUser(payload: CreateUserPayload): Promise<AdminUser>
     body: JSON.stringify(payload),
   });
   if (!resp.ok) throw new Error(`Create user ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export async function adminCooperatives(): Promise<Cooperation[]> {
-  const resp = await timedFetch(`${API_BASE}/api/admin/cooperatives`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Admin cooperatives ${resp.status}`);
   return resp.json();
 }
 
@@ -1524,7 +1403,7 @@ export interface HomeSummary {
     periods?: Record<HomePeriod, { count: number; species: number; co2e_kg: number; for_projects: number }>;
   };
   group: {
-    type: "company" | "cooperative";
+    type: "company";
     name: string | null;
     members: number;
     trees: number;
@@ -1625,7 +1504,7 @@ export async function getChantier(id: number): Promise<ChantierView> {
 // Governance (Loi 016/01): organizations, document vault, titles/UFA/AAC, taxes
 // ---------------------------------------------------------------------------
 
-export type OrgType = "entreprise" | "communaute" | "cooperative";
+export type OrgType = "entreprise" | "communaute";
 
 export interface OrgProfileDefinition {
   code: string;
@@ -1743,13 +1622,13 @@ export interface OrphanAccount {
   id: number;
   email: string | null;
   display_name: string;
-  role: "company" | "cooperative";
+  role: "company";
   created_at: string;
 }
 
 export interface LegacyOrganization {
   id: number;
-  org_type: "entreprise" | "cooperative";
+  org_type: "entreprise";
   name: string;
   legacy_user_id: number;
 }
@@ -1767,7 +1646,7 @@ export interface OrgBackfillResult {
   linked_count: number;
 }
 
-/** Legacy accounts (Slice 13): company/cooperative without an organization. */
+/** Legacy accounts (Slice 13): company accounts without an organization. */
 export async function listOrphanAccounts(): Promise<OrphanAccount[]> {
   const resp = await timedFetch(`${API_BASE}/api/organizations/orphans`, { headers: headers() });
   if (!resp.ok) throw new Error(`Orphans ${resp.status}`);
@@ -3166,10 +3045,6 @@ export interface OrganisationSheetFull {
   certifications: { id: number; scheme: string; cert_type: string; status: string; valid_to: string | null }[];
   inventoryImports: InventoryImportRecord[];
   warnings: { kind: string; doc_type?: string; status?: string; tax_type?: string; period_year?: number; label?: string }[];
-  /** Members and aggregated volumes when the organisation is a cooperative. */
-  cooperative: CoopMembersBlock | null;
-  /** Cooperatives the organisation belongs (or belonged) to. */
-  memberships: MembershipRef[];
 }
 
 async function getLabeled<T>(path: string, label: string): Promise<T> {
@@ -3225,11 +3100,9 @@ export async function getOrganisationSheet(id: number): Promise<OrganisationShee
       certifications: OrganisationSheetFull["certifications"];
       inventory_imports?: InventoryImportRecord[];
       warnings: OrganisationSheetFull["warnings"];
-      cooperative?: CoopMembersBlock | null;
-      memberships?: MembershipRef[];
     }
   >(`/api/organizations/${id}/sheet`, "Sheet");
-  const { titles, accounts, certifications, inventory_imports, warnings, cooperative, memberships, ...entry } = raw;
+  const { titles, accounts, certifications, inventory_imports, warnings, ...entry } = raw;
   return {
     entry: { ...(entry as unknown as OrganisationEntry), titles: titles.length, accounts: accounts.length },
     titles,
@@ -3237,15 +3110,12 @@ export async function getOrganisationSheet(id: number): Promise<OrganisationShee
     certifications,
     inventoryImports: inventory_imports ?? [],
     warnings,
-    cooperative: cooperative ?? null,
-    memberships: memberships ?? [],
   };
 }
 
 export function createOrganisation(input: {
   name: string;
-  profile_code?: string | null;
-  org_type?: OrgType | null;
+  profile_code: string | null;
   tax_id?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -3258,7 +3128,7 @@ export function createOrganisationAccount(
   input: {
     email: string;
     password: string;
-    role: "company" | "operator" | "cooperative";
+    role: "company" | "operator";
     first_name?: string;
     last_name?: string;
     matricule?: string;
@@ -3450,7 +3320,6 @@ export interface CompanySpace {
   anomalies: CompanyAnomaly[];
   controls: (FieldControl & Partial<Competence>)[];
   acting_authority?: string;
-  cooperatives?: MembershipRef[];
 }
 
 export const getCompanySpace = () => getLabeled<CompanySpace>("/api/company/space", "Space");
@@ -3468,6 +3337,55 @@ export interface AuthorityEntry {
 
 export const getAuthorityCompass = () =>
   getLabeled<{ acting_authority: string; authorities: AuthorityEntry[] }>("/api/admin/authorities", "Authorities");
+
+export interface CompassLink {
+  code: string;
+  label: string;
+  legal_ref: string;
+  title_types: string[] | null;
+  optional: boolean;
+}
+
+export interface CompassDocument {
+  code: string;
+  label: string;
+  scope_type: string;
+  authority: string | null;
+  competent_codes: string[];
+  legal_ref: string | null;
+  validity_months: number | null;
+  requires: CompassLink[];
+  required_by: CompassLink[];
+  actors: string[];
+}
+
+export interface CompassNeed {
+  code: string;
+  kind: "requis" | "cas" | "fournisseur";
+  note: string | null;
+  in_checklist: boolean;
+}
+
+export interface CompassStage {
+  key: string;
+  title: string;
+  documents: CompassNeed[];
+  acts: { text: string; legal_ref: string | null }[];
+}
+
+export interface DocumentCompass {
+  own_profile: string | null;
+  own_title_types: string[];
+  actors: {
+    code: string;
+    label: string;
+    description: string | null;
+    circuits: { title_type: string | null; stages: CompassStage[] }[];
+  }[];
+  documents: CompassDocument[];
+}
+
+export const getDocumentCompass = () => getLabeled<DocumentCompass>("/api/documents/compass", "Compass");
 
 export interface StatementFiling {
   id: number;
@@ -3655,136 +3573,3 @@ export async function sendClientLog(entry: ClientLogEntry): Promise<void> {
     // diagnostics must never disturb the user
   }
 }
-
-// --- Cooperative space (Slice 33): member organisations, aggregated volumes ---
-
-export type MembershipStatus = "active" | "suspendue" | "sortie";
-
-export interface CoopAggregate {
-  titles: { total: number; by_type: Record<string, number>; by_status: Record<string, number> };
-  aac: { total: number; by_status: Record<string, number> };
-  volumes: {
-    declared_m3: number;
-    authorized_m3: number;
-    felled_m3: number;
-    declared_stems: number;
-    felled_stems: number;
-  };
-  logs: { total: number; by_status: Record<string, number> };
-  documents: { total: number; by_status: Record<string, number> };
-  taxes: { by_status: Record<string, number>; amount_fcfa: Record<string, number> };
-}
-
-export interface CoopMembership {
-  id: number;
-  cooperative_org_id: number;
-  member_org_id: number;
-  status: MembershipStatus;
-  joined_on: string;
-  left_on: string | null;
-  status_reason: string | null;
-  notes: string | null;
-  added_via: "cooperative" | "ministere";
-  member_name: string;
-  member_org_type: OrgType;
-  member_profile_label: string | null;
-  member_provinces: string[] | null;
-  aggregate?: CoopAggregate | null;
-}
-
-export interface CoopMembersBlock {
-  members: CoopMembership[];
-  counts: Record<MembershipStatus, number>;
-  totals: CoopAggregate;
-  members_note: string;
-}
-
-export interface CooperativeSpace extends CoopMembersBlock {
-  organization: {
-    id: number;
-    name: string;
-    profile_code: string | null;
-    profile_label: string | null;
-    profile_description: string | null;
-  };
-  checklist: { doc_type: string; label: string; status: string; document_id?: number | null }[];
-  profile_note: string;
-  warnings: OrganisationSheetFull["warnings"];
-}
-
-export interface CoopCandidate {
-  id: number;
-  name: string;
-  org_type: OrgType;
-  provinces: string[] | null;
-}
-
-export interface CoopMemberDetail {
-  membership: CoopMembership;
-  aggregate: CoopAggregate;
-  titles: { id: number; title_type: string; reference: string | null; status: string; surface_ha: number | null; province_name: string | null }[];
-  aacs: { id: number; label: string; status: string; campaign_year: number | null; title_ref: string | null }[];
-  felled_by_species: { species: string; stems: number; volume_m3: number }[];
-  members_note: string;
-}
-
-export interface MembershipRef {
-  id: number;
-  cooperative_org_id: number;
-  cooperative_name: string;
-  status: MembershipStatus;
-  joined_on: string;
-  left_on: string | null;
-}
-
-export interface MemberInput {
-  member_org_id: number;
-  joined_on?: string | null;
-  notes?: string | null;
-}
-
-export interface MemberChange {
-  status: MembershipStatus;
-  reason?: string | null;
-  left_on?: string | null;
-}
-
-async function patchJson<T>(path: string, body: unknown, label: string): Promise<T> {
-  const resp = await timedFetch(`${API_BASE}${path}`, {
-    method: "PATCH",
-    headers: headers(true),
-    body: JSON.stringify(body),
-  });
-  if (!resp.ok) {
-    let detail = "";
-    try {
-      const data = await resp.json();
-      detail = typeof data?.detail === "string" ? data.detail : "";
-    } catch {
-      detail = "";
-    }
-    throw new Error(detail || `${label} ${resp.status}`);
-  }
-  return resp.json();
-}
-
-export const getCooperativeSpace = () => getLabeled<CooperativeSpace>("/api/cooperative/space", "Cooperative space");
-
-export const getCoopMember = (membershipId: number) =>
-  getLabeled<CoopMemberDetail>(`/api/cooperative/members/${membershipId}`, "Member");
-
-export const searchCoopCandidates = (q: string) =>
-  getLabeled<CoopCandidate[]>(`/api/cooperative/members/candidates?q=${encodeURIComponent(q)}`, "Candidates");
-
-export const addCoopMember = (input: MemberInput) =>
-  postJson<CoopMembership>("/api/cooperative/members", input, "Add member");
-
-export const updateCoopMember = (membershipId: number, change: MemberChange) =>
-  patchJson<CoopMembership>(`/api/cooperative/members/${membershipId}`, change, "Member");
-
-/** Ministry: add a member organisation to a cooperative. */
-export const addOrgMember = (cooperativeOrgId: number, input: MemberInput) =>
-  postJson<CoopMembership>(`/api/organizations/${cooperativeOrgId}/members`, input, "Add member");
-
-export const updateOrgMember = (cooperativeOrgId: number, membershipId: number, change: MemberChange) =>
-  patchJson<CoopMembership>(`/api/organizations/${cooperativeOrgId}/members/${membershipId}`, change, "Member");

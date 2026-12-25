@@ -11,7 +11,6 @@ const admin = {
   display_name: "Paul Nguema",
   role: "admin" as const,
   is_active: true,
-  cooperative_id: null,
   company_id: null,
   first_name: "Paul",
   last_name: "Nguema",

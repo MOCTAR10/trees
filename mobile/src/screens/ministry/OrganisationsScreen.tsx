@@ -18,7 +18,7 @@ import { Button, EmptyState, Pill, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 
 const t = fr.ministry;
-const TYPES: OrgType[] = ["entreprise", "communaute", "cooperative"];
+const TYPES: OrgType[] = ["entreprise", "communaute"];
 
 interface Props {
   initialProvince?: string | null;
@@ -48,7 +48,7 @@ function initials(name: string): string {
   return (words.slice(0, 3).map((w) => w[0]).join("") || name.slice(0, 2)).toUpperCase();
 }
 
-/** Legal entities (companies, communities, cooperatives) by province and type. */
+/** Legal entities (companies, communities) by province and type. */
 export default function OrganisationsScreen({ initialProvince, onOpen }: Props) {
   const theme = useTheme();
   const s = useStyles();
@@ -300,7 +300,6 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
   const [profiles, setProfiles] = useState<OrgProfileDefinition[]>([]);
   const [name, setName] = useState("");
   const [profile, setProfile] = useState<string | null>(null);
-  const [cooperative, setCooperative] = useState(false);
   const [taxId, setTaxId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -309,7 +308,6 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
     if (!visible) return;
     setName("");
     setProfile(null);
-    setCooperative(false);
     setTaxId("");
     setError(null);
     listOrgProfiles()
@@ -318,7 +316,7 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
   }, [visible]);
 
   const submit = async () => {
-    if (!name.trim() || (!profile && !cooperative)) {
+    if (!name.trim() || !profile) {
       setError(t.required);
       return;
     }
@@ -327,8 +325,7 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
     try {
       await createOrganisation({
         name: name.trim(),
-        profile_code: cooperative ? null : profile,
-        org_type: cooperative ? "cooperative" : null,
+        profile_code: profile,
         tax_id: taxId.trim() || null,
       });
       onCreated();
@@ -362,22 +359,10 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
                   key={p.code}
                   testID={`org-create-profile-${p.code}`}
                   label={p.label}
-                  on={!cooperative && profile === p.code}
-                  onPress={() => {
-                    setCooperative(false);
-                    setProfile(p.code);
-                  }}
+                  on={profile === p.code}
+                  onPress={() => setProfile(p.code)}
                 />
               ))}
-              <Chip
-                testID="org-create-cooperative"
-                label={t.orgTypeOne.cooperative}
-                on={cooperative}
-                onPress={() => {
-                  setCooperative(true);
-                  setProfile(null);
-                }}
-              />
             </View>
             <Txt variant="caption" tone="muted">
               {t.taxId}

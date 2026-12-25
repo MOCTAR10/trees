@@ -17,7 +17,7 @@ interface Props {
   onUserUpdate?: (user: AuthUser) => void;
   onOpenGlossary?: () => void;
   onOpenAbout?: () => void;
-  /** Company, cooperative or Ministry the account belongs to. */
+  /** Company or Ministry the account belongs to. */
   orgName?: string | null;
 }
 
