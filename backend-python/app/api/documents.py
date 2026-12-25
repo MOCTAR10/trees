@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import conventions, db, links, proofs
+from app.services import conventions, db, links, proofs, studies
 from app.services.compliance import DOC_STATUS_SQL, PROOF_STATE_SQL
 
 router = APIRouter()
@@ -250,10 +250,11 @@ async def verify(
             status_code=400,
             detail="Motif obligatoire pour rejeter une pièce ou demander un complément",
         )
-    act = None
+    act = certificate = None
     if body.status == "valide":
         await proofs.require_file("document", doc_id)
         act = await conventions.check(doc_id)
+        certificate = await studies.check(doc_id)
     row = await db.fetch_one(
         "UPDATE legal_documents SET status = $1, notes = $2, verified_by = $3, verified_at = now()"
         " WHERE id = $4 RETURNING id, scope_type, scope_id, doc_type, status, verified_by",
@@ -267,4 +268,8 @@ async def verify(
     result = dict(row)
     if act is not None:
         result["title_status"] = await conventions.apply(act, admin["id"])
+    if certificate is not None:
+        result["study_id"] = await studies.apply(certificate, admin["id"])
+    elif body.status != "valide" and row["doc_type"] in studies.CERTIFICATE_OF:
+        await studies.withdraw(doc_id)
     return result

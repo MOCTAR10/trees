@@ -115,11 +115,6 @@ class StudyDecisionIn(BaseModel):
     motif: str | None = None
 
 
-class StudyCertificateIn(BaseModel):
-    reference: str = Field(..., min_length=1)
-    issued_at: date | None = None
-
-
 # An environmental study whose validity has lapsed is shown as expired
 # without mutating the stored row (same read-time derivation as certifications).
 _STUDY_STATUS_EXPR = (
@@ -130,7 +125,7 @@ _STUDY_STATUS_EXPR = (
 _STUDY_SELECT = (
     "SELECT s.id, s.title_id, s.study_type, s.reference, s.authority, s.conducted_at,"
     " s.valid_from, s.valid_to, s.certificate_ref, s.certificate_issued_at,"
-    " s.certificate_issued_by, s.decision_motif, s.submitted_by, s.decided_by, s.decided_at,"
+    " s.certificate_issued_by, s.certificate_document_id, s.decision_motif, s.submitted_by, s.decided_by, s.decided_at,"
     f" {_STUDY_STATUS_EXPR} AS status,"
     " t.title_type, t.reference AS title_ref, t.holder_org_id, o.name AS org_name"
     " FROM environmental_studies s"
@@ -885,35 +880,6 @@ async def decide_study(
         " RETURNING id, title_id, study_type, status, decision_motif, decided_at",
         body.decision,
         body.motif,
-        admin["id"],
-        study_id,
-    )
-    return dict(row)
-
-
-@router.post("/{title_id}/studies/{study_id}/certificate")
-async def issue_study_certificate(
-    title_id: int,
-    study_id: int,
-    body: StudyCertificateIn,
-    admin: dict = Depends(require_roles("admin")),
-):
-    current = await _owner_of_study(title_id, study_id)
-    if current is None:
-        raise HTTPException(status_code=404, detail="Étude introuvable")
-    if current["status"] != "valide":
-        raise HTTPException(
-            status_code=409,
-            detail="L'étude doit être validée pour délivrer le certificat de conformité",
-        )
-    if current["certificate_ref"]:
-        raise HTTPException(status_code=409, detail="Certificat de conformité déjà délivré")
-    row = await db.fetch_one(
-        "UPDATE environmental_studies SET certificate_ref = $1, certificate_issued_at = $2,"
-        " certificate_issued_by = $3 WHERE id = $4"
-        " RETURNING id, title_id, certificate_ref, certificate_issued_at",
-        body.reference,
-        body.issued_at or date.today(),
         admin["id"],
         study_id,
     )

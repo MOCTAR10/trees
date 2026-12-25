@@ -196,3 +196,31 @@ def test_options_d_aac_signalent_le_blocage(world):
     opts = {o["id"]: o for o in world.p.get("hob.dg", "/api/felling/aac-options")}
     assert world.aac["hob1"] in opts
     assert not (opts[world.aac["hob1"]].get("blocker") or opts[world.aac["hob1"]].get("gate"))
+
+
+def test_certificat_d_etude_inscrit_par_la_verification(world):
+    """Le certificat PPF/EIE est téléversé par l'entreprise ; il exige une étude vérifiée conforme."""
+    tid = _new_title(world, "CFAD")
+    study = world.p.post(
+        "cfn.dg",
+        f"/api/titles/{tid}/studies",
+        {"study_type": "eie", "reference": world.ref(f"EIE-{tid}"), "authority": "DGE"},
+        expect=201,
+    )
+    code = "certificat_conformite_eie"
+    file_act(world, tid, code, f"CERT-A-{tid}", "cfn.dg", expect=409)
+    world.p.patch("admin", f"/api/titles/{tid}/studies/{study['id']}", {"decision": "valide"})
+    out = file_act(world, tid, code, f"CERT-B-{tid}", "cfn.dg")
+    assert out["study_id"] == study["id"]
+    row = world.p.get("cfn.dg", f"/api/titles/{tid}/studies")[0]
+    assert row["certificate_ref"] == world.ref(f"CERT-B-{tid}")
+    assert row["certificate_document_id"] == out["id"]
+    again = file_act(world, tid, code, f"CERT-C-{tid}", "cfn.dg")
+    assert again["id"] == out["id"]
+    world.p.patch(
+        "admin",
+        f"/api/documents/{out['id']}",
+        {"status": "rejete", "notes": "Certificat illisible"},
+    )
+    row = world.p.get("cfn.dg", f"/api/titles/{tid}/studies")[0]
+    assert row["certificate_ref"] is None

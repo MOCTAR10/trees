@@ -1176,12 +1176,7 @@ def finances_and_compliance(ctx: Ctx) -> None:
         {"decision": "valide"},
         expect=200,
     )
-    p.post(
-        "admin",
-        f"/api/titles/{ctx.title['hob']}/studies/{ppf['id']}/certificate",
-        {"reference": ctx.ref("CERT-PPF-2026")},
-        expect=(200, 201),
-    )
+    file_act(ctx, "hob", "certificat_conformite_ppf", "CERT-PPF-2026", -30, None)
     p.post(
         "hob.dg",
         f"/api/titles/{ctx.title['hob']}/studies",

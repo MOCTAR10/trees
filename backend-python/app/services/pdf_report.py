@@ -1158,7 +1158,7 @@ def render_environmental_study_pdf(doc: dict, org_name: str | None = None) -> by
     Materialises the environmental assessment attached to a forest title
     (Loi 016/01; Loi 007/2014): the Plan de Protection de la Faune (PPF,
     DGFAP) and the Étude d'Impact Environnemental (EIE, DGE), together with
-    the certificat de conformité the administration issues on validation.
+    the certificat de conformité uploaded by the company and verified.
     """
     doc = doc or {}
     title_ref = doc.get("title_ref") or (f"#{doc.get('title_id')}" if doc.get("title_id") else None)
@@ -1172,7 +1172,7 @@ def render_environmental_study_pdf(doc: dict, org_name: str | None = None) -> by
         issued = _fmt_date(doc.get("certificate_issued_at"))
         certificate = doc["certificate_ref"] + (f" — {issued}" if issued else "")
     else:
-        certificate = "Non délivré"
+        certificate = "Non téléversé ou non vérifié"
 
     story: list = [
         Paragraph(

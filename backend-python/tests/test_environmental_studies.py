@@ -133,6 +133,7 @@ def _install_fake_db(monkeypatch, users, state):
             "certificate_ref": None,
             "certificate_issued_at": None,
             "certificate_issued_by": None,
+            "certificate_document_id": None,
             "decision_motif": None,
             "submitted_by": args[7],
             "decided_by": None,
@@ -180,17 +181,13 @@ def _install_fake_db(monkeypatch, users, state):
                 "decision_motif": study["decision_motif"],
                 "decided_at": "now",
             }
-        if "update environmental_studies set certificate_ref" in s:
-            study = state["studies"][args[3]]
-            study["certificate_ref"] = args[0]
-            study["certificate_issued_at"] = args[1]
-            study["certificate_issued_by"] = args[2]
-            return {
-                "id": study["id"],
-                "title_id": study["title_id"],
-                "certificate_ref": study["certificate_ref"],
-                "certificate_issued_at": study["certificate_issued_at"],
-            }
+        if "from legal_documents where id" in s:
+            doc = state["documents"].get(args[0])
+            return dict(doc) if doc else None
+        if "update legal_documents set status" in s:
+            doc = state["documents"][args[3]]
+            doc.update(status=args[0], verified_by=args[2])
+            return dict(doc)
         if "from environmental_studies s" in s:
             study = state["studies"].get(args[0])
             if study is None or study["title_id"] != args[1]:
@@ -209,10 +206,27 @@ def _install_fake_db(monkeypatch, users, state):
                 for study in state["studies"].values()
                 if study["title_id"] == args[0]
             ]
+        if "from environmental_studies where" in s:
+            return [
+                dict(study)
+                for study in reversed(state["studies"].values())
+                if (study["title_id"], study["study_type"], study["status"]) == (*args, "valide")
+            ]
         return []
 
     async def execute(sql, *args):
-        return None
+        s = " ".join(sql.split()).lower()
+        if "certificate_ref = $1" in s:
+            state["studies"][args[4]].update(
+                certificate_ref=args[0],
+                certificate_issued_at=args[1],
+                certificate_issued_by=args[2],
+                certificate_document_id=args[3],
+            )
+        elif "certificate_ref = null" in s:
+            for study in state["studies"].values():
+                if study["certificate_document_id"] == args[0]:
+                    study.update(certificate_ref=None, certificate_document_id=None)
 
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     monkeypatch.setattr(db, "fetch_all", fetch_all)
@@ -228,6 +242,23 @@ def _deposit(client, token: str, **overrides):
     body = {"study_type": "eie", "reference": "EIE-2026-01"}
     body.update(overrides)
     return client.post("/api/titles/30/studies", json=body, headers=_auth(token))
+
+
+def _certificate(client, state, token, code="certificat_conformite_eie", reference="CERT-01"):
+    """A certificate uploaded on title 30, then declared compliant by the Ministry."""
+    docs = state.setdefault("documents", {})
+    doc_id = len(docs) + 1
+    docs[doc_id] = {
+        "id": doc_id,
+        "scope_type": "title",
+        "scope_id": 30,
+        "doc_type": code,
+        "reference": reference,
+        "issued_at": date(2026, 4, 1),
+        "expires_at": None,
+        "status": "soumis",
+    }
+    return client.patch(f"/api/documents/{doc_id}", json={"status": "valide"}, headers=_auth(token))
 
 
 def test_company_deposits_a_study(client, monkeypatch):
@@ -249,37 +280,29 @@ def test_company_cannot_deposit_on_a_foreign_title(client, monkeypatch):
     assert resp.status_code == 403
 
 
-def test_admin_validates_then_issues_a_single_certificate(client, monkeypatch):
+def test_verified_certificate_is_recorded_on_its_study_once(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     admin = _token(users[1])
     study_id = _deposit(client, _token(users[2])).json()["id"]
-
     validated = client.patch(
-        f"/api/titles/30/studies/{study_id}",
-        json={"decision": "valide"},
-        headers=_auth(admin),
+        f"/api/titles/30/studies/{study_id}", json={"decision": "valide"}, headers=_auth(admin)
     )
-    assert validated.status_code == 200
     assert validated.json()["status"] == "valide"
-    assert state["studies"][study_id]["decided_by"] == 1
 
-    issued = client.post(
-        f"/api/titles/30/studies/{study_id}/certificate",
-        json={"reference": "CERT-CONF-01"},
-        headers=_auth(admin),
-    )
-    assert issued.status_code == 200
-    assert issued.json()["certificate_ref"] == "CERT-CONF-01"
-    assert issued.json()["certificate_issued_at"] is not None
-    assert state["studies"][study_id]["certificate_issued_by"] == 1
+    resp = _certificate(client, state, admin)
+    assert resp.status_code == 200 and resp.json()["study_id"] == study_id
+    study = state["studies"][study_id]
+    assert study["certificate_ref"] == "CERT-01" and study["certificate_document_id"] == 1
+    assert study["certificate_issued_at"] == date(2026, 4, 1)
 
-    twice = client.post(
-        f"/api/titles/30/studies/{study_id}/certificate",
-        json={"reference": "CERT-CONF-02"},
-        headers=_auth(admin),
+    twice = _certificate(client, state, admin, reference="CERT-02")
+    assert twice.status_code == 409 and "déjà" in twice.json()["detail"]
+
+    client.patch(
+        "/api/documents/1", json={"status": "rejete", "notes": "Illisible"}, headers=_auth(admin)
     )
-    assert twice.status_code == 409
+    assert study["certificate_ref"] is None
 
 
 def test_reject_requires_a_motif(client, monkeypatch):
@@ -304,19 +327,21 @@ def test_reject_requires_a_motif(client, monkeypatch):
     assert rejected.json()["decision_motif"] == "Inventaire faunique incomplet"
 
 
-def test_certificate_requires_a_validated_study(client, monkeypatch):
+def test_certificate_requires_a_validated_study_of_its_type(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     admin = _token(users[1])
     study_id = _deposit(client, _token(users[2])).json()["id"]
+    early = _certificate(client, state, admin)
+    assert early.status_code == 409 and "vérifiée" in early.json()["detail"]
+    assert state["documents"][1]["status"] == "soumis"
 
-    resp = client.post(
-        f"/api/titles/30/studies/{study_id}/certificate",
-        json={"reference": "CERT-CONF-01"},
-        headers=_auth(admin),
+    client.patch(
+        f"/api/titles/30/studies/{study_id}", json={"decision": "valide"}, headers=_auth(admin)
     )
-    assert resp.status_code == 409
-    assert "validée" in resp.json()["detail"]
+    other = _certificate(client, state, admin, code="certificat_conformite_ppf")
+    assert other.status_code == 409 and "PPF" in other.json()["detail"]
+    assert _certificate(client, state, admin, reference=None).status_code == 409
 
 
 def test_company_reads_own_and_forbidden_on_foreign(client, monkeypatch):
@@ -333,7 +358,7 @@ def test_company_reads_own_and_forbidden_on_foreign(client, monkeypatch):
     assert denied.status_code == 403
 
 
-def test_company_cannot_decide_or_certify(client, monkeypatch):
+def test_company_cannot_decide(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     co = _auth(_token(users[2]))
@@ -344,12 +369,6 @@ def test_company_cannot_decide_or_certify(client, monkeypatch):
         headers=co,
     )
     assert patch.status_code == 403
-    cert = client.post(
-        f"/api/titles/30/studies/{study_id}/certificate",
-        json={"reference": "X"},
-        headers=co,
-    )
-    assert cert.status_code == 403
 
 
 def test_unknown_title_is_404(client, monkeypatch):
