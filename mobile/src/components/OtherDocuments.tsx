@@ -17,6 +17,7 @@ import { Button, Card, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import Badge, { docTone } from "./Badge";
 import { DocumentModal } from "./OrgDocuments";
+import LinkedDocuments from "./LinkedDocuments";
 import ProofFiles from "./ProofFiles";
 
 const t = fr.proofs;
@@ -108,6 +109,7 @@ export default function OtherDocuments({ orgId, required }: Props) {
               canAttach={d.status === "soumis" || d.status === "complement"}
               onAttached={() => void load()}
             />
+            <LinkedDocuments links={d.links} />
           </Card>
         ))}
       </CardGrid>
@@ -155,6 +157,11 @@ export default function OtherDocuments({ orgId, required }: Props) {
                           <Txt variant="caption" tone="muted">
                             {[x.authority ? t.issuedBy(x.authority) : null, x.legal_ref].filter(Boolean).join(" · ")}
                           </Txt>
+                          {x.requires?.length ? (
+                            <Txt variant="caption" tone="warn" testID={`other-before-${x.code}`}>
+                              {t.linksBefore(x.requires.join(", "))}
+                            </Txt>
+                          ) : null}
                         </Pressable>
                       ))}
                     </View>

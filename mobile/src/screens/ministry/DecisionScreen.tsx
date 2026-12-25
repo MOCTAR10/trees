@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
 
 import { CheckLevel, decideInbox, getInboxDetail, InboxDetail, InboxQueueKey } from "../../api/client";
+import LinkedDocuments from "../../components/LinkedDocuments";
 import ProofFiles from "../../components/ProofFiles";
 import { CardGrid, useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
@@ -195,14 +196,21 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
               ))}
             </Card>
 
-            <Card testID="decision-checks">
-              <Txt variant="label" tone="muted">
-                {t.checksTitle}
-              </Txt>
-              {data.checks.map((c, i) => (
-                <CheckRow key={`${c.label}-${i}`} level={c.level} label={c.label} />
-              ))}
-            </Card>
+            <View style={s.stack}>
+              {data.links ? (
+                <Card testID="decision-links">
+                  <LinkedDocuments links={data.links} />
+                </Card>
+              ) : null}
+              <Card testID="decision-checks">
+                <Txt variant="label" tone="muted">
+                  {t.checksTitle}
+                </Txt>
+                {data.checks.map((c, i) => (
+                  <CheckRow key={`${c.label}-${i}`} level={c.level} label={c.label} />
+                ))}
+              </Card>
+            </View>
           </CardGrid>
 
           {data.items.length ? (
@@ -255,6 +263,7 @@ const useStyles = makeStyles((th) => ({
   loader: { flex: 1 },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xl },
   flex: { flex: 1 },
+  stack: { gap: th.space.md },
   desk: { flex: 1, flexDirection: "row" },
   side: { width: 400, paddingTop: th.space.lg, paddingRight: th.space.lg },
   sidePanel: { gap: th.space.sm },

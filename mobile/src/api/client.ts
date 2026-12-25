@@ -1679,6 +1679,22 @@ export interface DocumentType {
   validity_months: number | null;
   default_blocking: boolean;
   legal_ref: string | null;
+  requires?: string[];
+}
+
+export interface LinkedDocument {
+  code: string;
+  label: string;
+  legal_ref: string;
+  status: DocStatus;
+  reference: string | null;
+  optional?: boolean;
+  satisfied?: boolean;
+}
+
+export interface DocumentLinks {
+  requires: LinkedDocument[];
+  required_by: LinkedDocument[];
 }
 
 export interface LegalDocument {
@@ -1843,6 +1859,7 @@ export interface FilingTarget {
 }
 
 export interface FiledDocument extends LegalDocument {
+  links?: DocumentLinks | null;
   label: string | null;
   legal_ref: string | null;
 }
@@ -3354,6 +3371,7 @@ export interface InboxDetail extends InboxItem {
   approve_label: string;
   can_complement?: boolean;
   blocking: boolean;
+  links?: DocumentLinks | null;
   proof?: { record_type: ProofRecordType; record_id: number; files: ProofFile[] } | null;
 }
 

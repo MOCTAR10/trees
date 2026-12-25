@@ -138,7 +138,7 @@ export const GLOSSARY: GlossarySection[] = [
       { term: "UFA / UFG", definition: "Unité Forestière d'Aménagement / de Gestion." },
       { term: "PA / PG", definition: "Plan d'Aménagement / Plan de Gestion." },
       { term: "PAO", definition: "Plan Annuel d'Opérations : la récolte de l'année (art. 45 et 121)." },
-      { term: "AAC", definition: "Assiette Annuelle de Coupe : la parcelle de l'année, ouverte 3 ans (art. 121)." },
+      { term: "AAC", definition: "Assiette Annuelle de Coupe : la parcelle de l'année, ouverte 3 ans au plus (décret 689/2004, art. 41)." },
     ],
   },
   {

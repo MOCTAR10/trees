@@ -26,7 +26,7 @@
       {
        "code": "autorisation_exploration",
        "label": "Autorisation d'exploration",
-       "legal_ref": "Loi 016/01 art. 106",
+       "legal_ref": "Loi 016/01 art. 106 et 107",
        "validity_months": 12
       },
       {
@@ -44,7 +44,7 @@
       {
        "code": "certificat_annuel_exploitation_cae",
        "label": "Certificat Annuel d'Exploitation (CAE)",
-       "legal_ref": "Loi 016/01 art. 160",
+       "legal_ref": "Loi 016/01 art. 158 — à valider par le métier",
        "validity_months": 12
       },
       {
@@ -56,19 +56,25 @@
       {
        "code": "convention_gestion_fc",
        "label": "Convention de gestion de la forêt communautaire",
-       "legal_ref": "Loi 016/01 art. 160",
+       "legal_ref": "Arrêté 0004/2020 art. 22 et 23",
        "validity_months": 300
       },
       {
        "code": "cpaet",
        "label": "Convention Provisoire d'Aménagement - Exploitation - Transformation",
-       "legal_ref": "Loi 016/01 art. 109",
+       "legal_ref": "Loi 016/01 art. 108 et 109",
        "validity_months": 36
+      },
+      {
+       "code": "convention_provisoire_gestion_fc",
+       "label": "Convention provisoire de gestion (forêt communautaire)",
+       "legal_ref": "Arrêté 0004/2020 art. 15",
+       "validity_months": 12
       },
       {
        "code": "convention_provisoire",
        "label": "Convention provisoire d'exploitation",
-       "legal_ref": "Loi 016/01 art. 108",
+       "legal_ref": "Loi 016/01 art. 108 et 109",
        "validity_months": 36
       },
       {
@@ -80,7 +86,7 @@
       {
        "code": "plan_amenagement",
        "label": "Plan d'Aménagement",
-       "legal_ref": "Loi 016/01 art. 20",
+       "legal_ref": "Loi 016/01 art. 20 à 23",
        "validity_months": 360
       },
       {
@@ -92,7 +98,7 @@
       {
        "code": "specification",
        "label": "Spécification (feuille de spécification)",
-       "legal_ref": "Loi 016/01 art. 138",
+       "legal_ref": "Loi 016/01 art. 138 et 234",
        "validity_months": null
       }
      ],
@@ -152,19 +158,19 @@
       {
        "code": "plan_annuel_operation",
        "label": "Plan Annuel d'Opération (PAO)",
-       "legal_ref": "Loi 016/01 art. 45",
+       "legal_ref": "Loi 016/01 art. 45 et 121",
        "validity_months": 12
       },
       {
        "code": "pv_materialisation_limites",
        "label": "PV de vérification de la matérialisation des limites",
-       "legal_ref": "Décret FC 2004/2013",
+       "legal_ref": "Arrêté 0004/2020 art. 16",
        "validity_months": null
       },
       {
        "code": "specification",
        "label": "Spécification (feuille de spécification)",
-       "legal_ref": "Loi 016/01 art. 138",
+       "legal_ref": "Loi 016/01 art. 138 et 234",
        "validity_months": null
       }
      ],
@@ -262,7 +268,7 @@
       {
        "code": "certificat_conformite_pi",
        "label": "Certificat de conformité du Plan d'Industrialisation",
-       "legal_ref": "Loi 016/01 art. 226",
+       "legal_ref": "Loi 016/01 art. 23 et 226",
        "validity_months": null
       },
       {
@@ -655,6 +661,7 @@
     "record_id": 503,
     "files": []
    },
+   "links": null,
    "facts": [
     {
      "label": "Autorisation",
@@ -722,6 +729,7 @@
     "record_id": 275,
     "files": []
    },
+   "links": null,
    "facts": [
     {
      "label": "Référentiel",
@@ -781,6 +789,7 @@
    ],
    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
    "proof": null,
+   "links": null,
    "facts": [
     {
      "label": "Permis",
@@ -851,6 +860,7 @@
     "record_id": 1491,
     "files": []
    },
+   "links": null,
    "facts": [
     {
      "label": "Pièce",
@@ -914,6 +924,7 @@
    ],
    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
    "proof": null,
+   "links": null,
    "facts": [
     {
      "label": "Parcelle",
@@ -1235,6 +1246,20 @@
     "record_id": 449,
     "files": []
    },
+   "links": {
+    "requires": [
+     {
+      "code": "plan_gestion",
+      "label": "Plan de Gestion",
+      "legal_ref": "Loi 016/01 art. 45",
+      "status": "manquant",
+      "reference": null,
+      "optional": false,
+      "satisfied": false
+     }
+    ],
+    "required_by": []
+   },
    "facts": [
     {
      "label": "AAC",
@@ -1266,7 +1291,7 @@
     },
     {
      "label": "Base légale",
-     "value": "Loi 016/01 art. 45"
+     "value": "Loi 016/01 art. 45 et 121"
     }
    ],
    "checks": [
@@ -1285,6 +1310,10 @@
     {
      "level": "ok",
      "label": "DME fixés pour l'UFA"
+    },
+    {
+     "level": "warn",
+     "label": "Documents liés à régulariser : 1"
     }
    ],
    "items": [],
@@ -1319,6 +1348,18 @@
     "record_type": "study",
     "record_id": 257,
     "files": []
+   },
+   "links": {
+    "requires": [],
+    "required_by": [
+     {
+      "code": "certificat_conformite_pi",
+      "label": "Certificat de conformité du Plan d'Industrialisation",
+      "legal_ref": "Loi 016/01 art. 226",
+      "status": "valide",
+      "reference": "PILOTE-DOC-certificat_conformite_pi"
+     }
+    ]
    },
    "facts": [
     {
@@ -1383,6 +1424,7 @@
     "record_id": 541,
     "files": []
    },
+   "links": null,
    "facts": [
     {
      "label": "Titre",
@@ -1402,7 +1444,7 @@
     },
     {
      "label": "Base légale",
-     "value": "Loi 016/01 art. 106"
+     "value": "Loi 016/01 art. 106 à 110"
     }
    ],
    "checks": [
@@ -2194,7 +2236,7 @@
    {
     "type": "aac_ouverture_depassee",
     "severity": "warning",
-    "label": "AAC ouverte au-delà de 3 ans (art. 121)",
+    "label": "AAC ouverte au-delà de 3 ans (décret 689/2004, art. 41)",
     "subject_key": "aac:452",
     "subject": "PILOTE-AAC FC 2026",
     "detail": "Ouverte le 30/09/2023 · limite 30/09/2026",
@@ -2212,7 +2254,7 @@
    {
     "type": "aac_ouverture_depassee",
     "severity": "warning",
-    "label": "AAC ouverte au-delà de 3 ans (art. 121)",
+    "label": "AAC ouverte au-delà de 3 ans (décret 689/2004, art. 41)",
     "subject_key": "aac:479",
     "subject": "DEMO-AAC-2026-01",
     "detail": "Ouverte le 26/11/2023 · limite 26/11/2026",
@@ -2438,7 +2480,7 @@
     },
     {
      "type": "aac_ouverture_depassee",
-     "label": "AAC ouverte au-delà de 3 ans (art. 121)",
+     "label": "AAC ouverte au-delà de 3 ans (décret 689/2004, art. 41)",
      "severity": "warning",
      "count": 2,
      "ouvertes": 2
@@ -2902,7 +2944,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-25T16:28:37.868415+00:00",
+   "generated_at": "2026-12-25T16:55:38.269638+00:00",
    "harvest": {
     "registry_stems": 35,
     "stems_felled": 20,
@@ -3666,7 +3708,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "attestation_expertise_inventaire",
@@ -3675,7 +3718,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_annuel_assiette_coupe",
@@ -3684,7 +3728,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": [
+     "Convention Provisoire d'Aménagement - Exploitation - Transformation",
+     "Plan Annuel d'Opération (PAO)"
+    ]
    },
    {
     "code": "certificat_annuel_exploitation_cae",
@@ -3693,7 +3741,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 160"
+    "legal_ref": "Loi 016/01 art. 158 — à valider par le métier",
+    "requires": [
+     "Convention de gestion de la forêt communautaire",
+     "Plan Simple de Gestion (forêt communautaire)"
+    ]
    },
    {
     "code": "certificat_conformite_inventaire",
@@ -3702,7 +3754,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_materialisation_limites",
@@ -3711,7 +3764,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_vente_coupe",
@@ -3720,7 +3774,8 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": []
    },
    {
     "code": "permis_annuel_operations",
@@ -3729,7 +3784,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": [
+     "Plan Annuel d'Opération (PAO)",
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "plan_annuel_operation",
@@ -3738,7 +3797,10 @@
     "authority": "Direction Provinciale",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 45"
+    "legal_ref": "Loi 016/01 art. 45 et 121",
+    "requires": [
+     "Plan de Gestion"
+    ]
    },
    {
     "code": "pv_materialisation_limites",
@@ -3747,7 +3809,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Arrêté 0004/2020 art. 16",
+    "requires": []
    },
    {
     "code": "agrement_exploitation",
@@ -3756,7 +3819,8 @@
     "authority": "DGF",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "agrement_transformation",
@@ -3765,7 +3829,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "agrement_vente",
@@ -3774,7 +3839,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "certificat_conformite_pdi",
@@ -3783,7 +3849,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 226"
+    "legal_ref": "Loi 016/01 art. 226",
+    "requires": []
    },
    {
     "code": "certificat_conformite_pi",
@@ -3792,7 +3859,11 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 226"
+    "legal_ref": "Loi 016/01 art. 23 et 226",
+    "requires": [
+     "Agrément professionnel — transformation",
+     "Étude d'Impact Environnemental (EIE)"
+    ]
    },
    {
     "code": "immatriculation_rscoop",
@@ -3801,7 +3872,8 @@
     "authority": "Greffe / registre des sociétés coopératives",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "pv_ag_constitutive",
@@ -3810,7 +3882,8 @@
     "authority": "Coopérative",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "quittance_taxe_superficie",
@@ -3819,7 +3892,8 @@
     "authority": "DGI",
     "validity_months": 12,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 244"
+    "legal_ref": "Loi 016/01 art. 244",
+    "requires": []
    },
    {
     "code": "registre_membres_cooperative",
@@ -3828,7 +3902,8 @@
     "authority": "Coopérative",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "statuts_cooperative",
@@ -3837,7 +3912,8 @@
     "authority": "Assemblée générale constitutive",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "bordereau_roulage",
@@ -3846,7 +3922,10 @@
     "authority": "Autorité forestière provinciale",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 135"
+    "legal_ref": "Loi 016/01 art. 135",
+    "requires": [
+     "Carnet de chantier (DF10)"
+    ]
    },
    {
     "code": "carnet_chantier_df10",
@@ -3855,7 +3934,8 @@
     "authority": "Direction Provinciale / Cantonnement",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 130"
+    "legal_ref": "Loi 016/01 art. 130",
+    "requires": []
    },
    {
     "code": "permis_cites_export",
@@ -3864,7 +3944,8 @@
     "authority": "ANPN / DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "CITES annexe II"
+    "legal_ref": "CITES annexe II",
+    "requires": []
    },
    {
     "code": "quittance_taxe_abattage_export",
@@ -3873,7 +3954,8 @@
     "authority": "Douanes",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 244"
+    "legal_ref": "Loi 016/01 art. 244",
+    "requires": []
    },
    {
     "code": "specification",
@@ -3882,7 +3964,10 @@
     "authority": "Autorités forestières ports / provinciales",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 138"
+    "legal_ref": "Loi 016/01 art. 138 et 234",
+    "requires": [
+     "Quittance de la taxe de superficie"
+    ]
    },
    {
     "code": "copie_plan_amenagement_psg",
@@ -3891,7 +3976,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "RDUE (EUDR)"
+    "legal_ref": "RDUE (EUDR)",
+    "requires": []
    },
    {
     "code": "pv_consultation_parties_prenantes",
@@ -3900,7 +3986,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 252-261"
+    "legal_ref": "Loi 016/01 art. 252-261",
+    "requires": []
    },
    {
     "code": "pv_cgsp",
@@ -3909,7 +3996,10 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 251"
+    "legal_ref": "Loi 016/01 art. 251",
+    "requires": [
+     "Cahier des Charges Contractuelles (CCC)"
+    ]
    },
    {
     "code": "suivi_griefs",
@@ -3918,7 +4008,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "RDUE (EUDR)"
+    "legal_ref": "RDUE (EUDR)",
+    "requires": []
    },
    {
     "code": "attestation_conformite",
@@ -3927,7 +4018,8 @@
     "authority": "MEFME",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108"
+    "legal_ref": "Loi 016/01 art. 108",
+    "requires": []
    },
    {
     "code": "autorisation_exploration",
@@ -3936,7 +4028,8 @@
     "authority": "MEFME / DGF",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 106"
+    "legal_ref": "Loi 016/01 art. 106 et 107",
+    "requires": []
    },
    {
     "code": "cahier_charges_contractuelles_ccc",
@@ -3945,7 +4038,8 @@
     "authority": "Concessionnaire / communautés",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 251"
+    "legal_ref": "Loi 016/01 art. 251",
+    "requires": []
    },
    {
     "code": "convention_definitive",
@@ -3954,7 +4048,11 @@
     "authority": "Ministère (décret PM)",
     "validity_months": 180,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 110"
+    "legal_ref": "Loi 016/01 art. 110",
+    "requires": [
+     "Certificat de conformité du Plan d'Industrialisation",
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "convention_gestion_fc",
@@ -3963,7 +4061,10 @@
     "authority": "Administration forestière / communauté",
     "validity_months": 300,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 160"
+    "legal_ref": "Arrêté 0004/2020 art. 22 et 23",
+    "requires": [
+     "Plan Simple de Gestion (forêt communautaire)"
+    ]
    },
    {
     "code": "cpaet",
@@ -3972,7 +4073,18 @@
     "authority": "MEFME / DGF",
     "validity_months": 36,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 109"
+    "legal_ref": "Loi 016/01 art. 108 et 109",
+    "requires": []
+   },
+   {
+    "code": "convention_provisoire_gestion_fc",
+    "label": "Convention provisoire de gestion (forêt communautaire)",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Arrêté 0004/2020 art. 15",
+    "requires": []
    },
    {
     "code": "convention_provisoire",
@@ -3981,7 +4093,8 @@
     "authority": "MEFME / DGF",
     "validity_months": 36,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108"
+    "legal_ref": "Loi 016/01 art. 108 et 109",
+    "requires": []
    },
    {
     "code": "plan_amenagement",
@@ -3990,7 +4103,11 @@
     "authority": "Ministre / DGF",
     "validity_months": 360,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 20"
+    "legal_ref": "Loi 016/01 art. 20 à 23",
+    "requires": [
+     "Certificat de conformité du Plan d'Industrialisation",
+     "Convention Provisoire d'Aménagement - Exploitation - Transformation"
+    ]
    },
    {
     "code": "plan_simple_gestion",
@@ -3999,7 +4116,11 @@
     "authority": "MEFME / communauté",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 158"
+    "legal_ref": "Loi 016/01 art. 158 · Arrêté 0004/2020 art. 18",
+    "requires": [
+     "Convention provisoire de gestion (forêt communautaire)",
+     "PV de vérification de la matérialisation des limites"
+    ]
    },
    {
     "code": "etude_impact_environnemental",
@@ -4008,7 +4129,8 @@
     "authority": "DGE",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 007/2014"
+    "legal_ref": "Loi 007/2014",
+    "requires": []
    },
    {
     "code": "plan_gestion",
@@ -4017,7 +4139,10 @@
     "authority": "DGF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 28"
+    "legal_ref": "Loi 016/01 art. 28",
+    "requires": [
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "plan_protection_faune",
@@ -4026,7 +4151,8 @@
     "authority": "DGFAP",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01"
+    "legal_ref": "Loi 016/01",
+    "requires": []
    },
    {
     "code": "quittance_redevance_surveillance",
@@ -4035,7 +4161,8 @@
     "authority": "AGEOS / Trésor",
     "validity_months": 12,
     "default_blocking": true,
-    "legal_ref": "Loi de finances 2018"
+    "legal_ref": "Loi de finances 2018",
+    "requires": []
    }
   ]
  },
@@ -4258,5681 +4385,6 @@
     "line_count": 7
    }
   ]
- },
- "admin GET /api/map/layers?zoom=5.9&bbox=5.6000,-6.7000,17.6000,5.3000&layers=aac,protected_areas": {
-  "status": 200,
-  "body": {
-   "labels": {
-    "aac": "Assiettes annuelles de coupe (AAC)",
-    "protected_areas": "Aires protégées (WDPA)",
-    "logging_concessions": "Concessions forestières",
-    "mining_concessions": "Concessions minières"
-   },
-   "counts": {
-    "logging_concessions": 70,
-    "mining_concessions": 36,
-    "protected_areas": 61
-   },
-   "tolerance": 0.02,
-   "layers": {
-    "aac": {
-     "type": "FeatureCollection",
-     "features": [
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.6,
-           -0.78
-          ],
-          [
-           13.62,
-           -0.78
-          ],
-          [
-           13.62,
-           -0.76
-          ],
-          [
-           13.6,
-           -0.76
-          ],
-          [
-           13.6,
-           -0.78
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 448,
-        "name": "PILOTE-AAC 2026-1",
-        "subtitle": "ouvert",
-        "title_ref": "PILOTE-CFAD-HO-01",
-        "holder": "Bois du Haut-Ogooué",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.57,
-           -0.78
-          ],
-          [
-           13.59,
-           -0.78
-          ],
-          [
-           13.59,
-           -0.76
-          ],
-          [
-           13.57,
-           -0.76
-          ],
-          [
-           13.57,
-           -0.78
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 450,
-        "name": "PILOTE-AAC 2025-1",
-        "subtitle": "ferme",
-        "title_ref": "PILOTE-CFAD-HO-01",
-        "holder": "Bois du Haut-Ogooué",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.63,
-           -0.78
-          ],
-          [
-           13.65,
-           -0.78
-          ],
-          [
-           13.65,
-           -0.76
-          ],
-          [
-           13.63,
-           -0.76
-          ],
-          [
-           13.63,
-           -0.78
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 449,
-        "name": "PILOTE-AAC 2026-2",
-        "subtitle": "soumis",
-        "title_ref": "PILOTE-CFAD-HO-01",
-        "holder": "Bois du Haut-Ogooué",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.25,
-           -2.78
-          ],
-          [
-           11.27,
-           -2.78
-          ],
-          [
-           11.27,
-           -2.76
-          ],
-          [
-           11.25,
-           -2.76
-          ],
-          [
-           11.25,
-           -2.78
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 451,
-        "name": "PILOTE-AAC CPAET 2026",
-        "subtitle": "ouvert",
-        "title_ref": "PILOTE-CFAD-NY-07",
-        "holder": "Compagnie Forestière de la Nyanga",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.7,
-           0.42
-          ],
-          [
-           12.72,
-           0.42
-          ],
-          [
-           12.72,
-           0.44
-          ],
-          [
-           12.7,
-           0.44
-          ],
-          [
-           12.7,
-           0.42
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 452,
-        "name": "PILOTE-AAC FC 2026",
-        "subtitle": "ouvert",
-        "title_ref": "PILOTE-FC-OI-03",
-        "holder": "Communauté de Massaha",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.65,
-           -0.1
-          ],
-          [
-           11.75,
-           -0.1
-          ],
-          [
-           11.75,
-           0
-          ],
-          [
-           11.65,
-           0
-          ],
-          [
-           11.65,
-           -0.1
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 480,
-        "name": "DEMO-AAC-2026-02",
-        "subtitle": "ferme",
-        "title_ref": "DEMO-CFAD-01",
-        "holder": "Société Forestière Démo (CFAD)",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.43,
-           -0.27
-          ],
-          [
-           11.57,
-           -0.27
-          ],
-          [
-           11.57,
-           -0.17
-          ],
-          [
-           11.43,
-           -0.17
-          ],
-          [
-           11.43,
-           -0.27
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 479,
-        "name": "DEMO-AAC-2026-01",
-        "subtitle": "ouvert",
-        "title_ref": "DEMO-CFAD-01",
-        "holder": "Société Forestière Démo (CFAD)",
-        "layer": "aac"
-       }
-      }
-     ]
-    },
-    "protected_areas": {
-     "type": "FeatureCollection",
-     "features": [
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.48923,
-           -3.85137
-          ],
-          [
-           10.36897,
-           -3.73974
-          ],
-          [
-           10.50845,
-           -3.58909
-          ],
-          [
-           10.61373,
-           -3.7059
-          ],
-          [
-           10.77626,
-           -3.53691
-          ],
-          [
-           10.81193,
-           -3.5667
-          ],
-          [
-           10.7195,
-           -3.66209
-          ],
-          [
-           10.8603,
-           -3.796
-          ],
-          [
-           10.91445,
-           -3.90922
-          ],
-          [
-           11.07371,
-           -4.04719
-          ],
-          [
-           9.04213,
-           -6.62171
-          ],
-          [
-           8.9143,
-           -6.4346
-          ],
-          [
-           8.50267,
-           -6.01939
-          ],
-          [
-           10.48923,
-           -3.85137
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 7,
-        "name": "Reserve aquatique du Grand Sud du Gabon",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.26767,
-           -0.85263
-          ],
-          [
-           9.40812,
-           -0.72175
-          ],
-          [
-           9.49617,
-           -0.73245
-          ],
-          [
-           9.49854,
-           -0.81454
-          ],
-          [
-           9.54257,
-           -0.73126
-          ],
-          [
-           9.64132,
-           -0.71699
-          ],
-          [
-           9.68912,
-           -0.74174
-          ],
-          [
-           9.69209,
-           -0.71172
-          ],
-          [
-           9.69535,
-           -0.75712
-          ],
-          [
-           9.72798,
-           -0.72387
-          ],
-          [
-           9.75149,
-           -0.75019
-          ],
-          [
-           9.80376,
-           -0.71717
-          ],
-          [
-           9.80747,
-           -0.66702
-          ],
-          [
-           9.86438,
-           -0.67325
-          ],
-          [
-           9.89561,
-           -0.62917
-          ],
-          [
-           9.98381,
-           -0.60893
-          ],
-          [
-           10.01235,
-           -0.54606
-          ],
-          [
-           9.92178,
-           -0.48806
-          ],
-          [
-           9.87419,
-           -0.36874
-          ],
-          [
-           9.84428,
-           -0.35935
-          ],
-          [
-           9.88406,
-           -0.29875
-          ],
-          [
-           9.98056,
-           -0.3294
-          ],
-          [
-           9.99148,
-           -0.42465
-          ],
-          [
-           10.1094,
-           -0.37585
-          ],
-          [
-           10.25158,
-           -0.29163
-          ],
-          [
-           10.27156,
-           -0.24807
-          ],
-          [
-           10.35525,
-           -0.23133
-          ],
-          [
-           10.40852,
-           -0.09011
-          ],
-          [
-           10.58448,
-           0.03484
-          ],
-          [
-           10.84712,
-           -0.05435
-          ],
-          [
-           11.09289,
-           -0.40857
-          ],
-          [
-           11.04533,
-           -0.38271
-          ],
-          [
-           10.98396,
-           -0.43059
-          ],
-          [
-           10.92165,
-           -0.41669
-          ],
-          [
-           10.92165,
-           -0.45404
-          ],
-          [
-           10.78323,
-           -0.50669
-          ],
-          [
-           10.72281,
-           -0.57802
-          ],
-          [
-           10.69948,
-           -0.66994
-          ],
-          [
-           10.61148,
-           -0.70774
-          ],
-          [
-           10.60243,
-           -0.75035
-          ],
-          [
-           10.52584,
-           -0.79581
-          ],
-          [
-           10.52296,
-           -0.88869
-          ],
-          [
-           10.41779,
-           -1.00402
-          ],
-          [
-           10.44014,
-           -1.02653
-          ],
-          [
-           10.36016,
-           -1.17059
-          ],
-          [
-           10.32974,
-           -1.13849
-          ],
-          [
-           10.20846,
-           -1.13986
-          ],
-          [
-           10.06333,
-           -1.26373
-          ],
-          [
-           9.95065,
-           -1.23589
-          ],
-          [
-           9.93502,
-           -1.15164
-          ],
-          [
-           9.88409,
-           -1.22291
-          ],
-          [
-           9.82132,
-           -1.23099
-          ],
-          [
-           9.7913,
-           -1.30419
-          ],
-          [
-           9.36731,
-           -1.23297
-          ],
-          [
-           9.26767,
-           -0.85263
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 40,
-        "name": "Bas Ogooue",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           8.70682,
-           -0.60397
-          ],
-          [
-           8.48387,
-           -1.17634
-          ],
-          [
-           7.49928,
-           -0.8059
-          ],
-          [
-           7.62833,
-           -0.42917
-          ],
-          [
-           7.7749,
-           -0.12884
-          ],
-          [
-           8.813,
-           -0.46
-          ],
-          [
-           8.70682,
-           -0.60397
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 5,
-        "name": "Reserve aquatique de Canyons du Cap Lopez",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.50022,
-           1.82741
-          ],
-          [
-           12.50113,
-           1.89172
-          ],
-          [
-           12.42128,
-           1.96136
-          ],
-          [
-           12.54149,
-           1.95738
-          ],
-          [
-           12.60638,
-           2.00124
-          ],
-          [
-           13.00001,
-           2.00145
-          ],
-          [
-           13.00001,
-           2.24963
-          ],
-          [
-           13.08452,
-           2.24144
-          ],
-          [
-           13.15767,
-           2.28676
-          ],
-          [
-           13.24697,
-           2.27436
-          ],
-          [
-           13.29981,
-           2.22793
-          ],
-          [
-           13.2887,
-           2.04069
-          ],
-          [
-           13.20813,
-           1.98354
-          ],
-          [
-           13.21435,
-           1.94577
-          ],
-          [
-           13.15437,
-           1.88819
-          ],
-          [
-           13.20302,
-           1.85233
-          ],
-          [
-           13.19838,
-           1.79953
-          ],
-          [
-           13.13585,
-           1.70248
-          ],
-          [
-           13.14302,
-           1.54907
-          ],
-          [
-           13.1032,
-           1.51631
-          ],
-          [
-           13.07555,
-           1.40667
-          ],
-          [
-           13.02425,
-           1.41657
-          ],
-          [
-           12.83487,
-           1.72945
-          ],
-          [
-           12.77224,
-           1.77826
-          ],
-          [
-           12.71139,
-           1.72968
-          ],
-          [
-           12.80785,
-           1.58087
-          ],
-          [
-           12.81174,
-           1.45312
-          ],
-          [
-           12.96657,
-           1.30106
-          ],
-          [
-           12.70168,
-           1.29923
-          ],
-          [
-           12.7,
-           1.16398
-          ],
-          [
-           12.3316,
-           1.16402
-          ],
-          [
-           12.21464,
-           1.25306
-          ],
-          [
-           12.21337,
-           1.29852
-          ],
-          [
-           12.31764,
-           1.29744
-          ],
-          [
-           12.31867,
-           1.67082
-          ],
-          [
-           12.42024,
-           1.69391
-          ],
-          [
-           12.3057,
-           1.92346
-          ],
-          [
-           12.3476,
-           1.92092
-          ],
-          [
-           12.42296,
-           1.84002
-          ],
-          [
-           12.50022,
-           1.82741
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 50,
-        "name": "Parc national de Minkébé",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           7.22295,
-           -3.6785
-          ],
-          [
-           7.28699,
-           -3.22
-          ],
-          [
-           8.5,
-           -3.22
-          ],
-          [
-           8.5,
-           -3.68
-          ],
-          [
-           7.22295,
-           -3.6785
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 19,
-        "name": "Rerserve aquatique de l'Abysse Bleu",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.30878,
-           -0.56394
-          ],
-          [
-           11.26794,
-           -0.46617
-          ],
-          [
-           11.30511,
-           -0.45994
-          ],
-          [
-           11.26544,
-           -0.38549
-          ],
-          [
-           11.30814,
-           -0.27322
-          ],
-          [
-           11.27821,
-           -0.24081
-          ],
-          [
-           11.30749,
-           -0.14196
-          ],
-          [
-           11.28977,
-           -0.10647
-          ],
-          [
-           11.45081,
-           -0.1148
-          ],
-          [
-           11.53895,
-           -0.0687
-          ],
-          [
-           11.57574,
-           -0.11326
-          ],
-          [
-           11.60503,
-           -0.06556
-          ],
-          [
-           11.66295,
-           -0.057
-          ],
-          [
-           11.72473,
-           -0.10195
-          ],
-          [
-           11.77086,
-           -0.09567
-          ],
-          [
-           11.74807,
-           -0.26204
-          ],
-          [
-           11.7589,
-           -0.36877
-          ],
-          [
-           11.79475,
-           -0.37322
-          ],
-          [
-           11.76574,
-           -0.41943
-          ],
-          [
-           11.85761,
-           -0.48785
-          ],
-          [
-           11.80354,
-           -0.51191
-          ],
-          [
-           11.81291,
-           -0.60896
-          ],
-          [
-           11.72611,
-           -0.67373
-          ],
-          [
-           11.73757,
-           -0.74486
-          ],
-          [
-           11.68136,
-           -0.80599
-          ],
-          [
-           11.75113,
-           -0.9328
-          ],
-          [
-           11.70709,
-           -0.96703
-          ],
-          [
-           11.66416,
-           -0.95342
-          ],
-          [
-           11.65098,
-           -1.05475
-          ],
-          [
-           11.56821,
-           -1.0851
-          ],
-          [
-           11.41016,
-           -1.01604
-          ],
-          [
-           11.37041,
-           -1.03565
-          ],
-          [
-           11.39579,
-           -0.95165
-          ],
-          [
-           11.37206,
-           -0.76988
-          ],
-          [
-           11.40549,
-           -0.73739
-          ],
-          [
-           11.35385,
-           -0.68472
-          ],
-          [
-           11.34876,
-           -0.6093
-          ],
-          [
-           11.31374,
-           -0.57902
-          ],
-          [
-           11.3097,
-           -0.57317
-          ],
-          [
-           11.31164,
-           -0.56838
-          ],
-          [
-           11.30768,
-           -0.56536
-          ],
-          [
-           11.30742,
-           -0.56356
-          ],
-          [
-           11.30878,
-           -0.56394
-          ]
-         ],
-         [
-          [
-           11.28683,
-           -0.44038
-          ],
-          [
-           11.28682,
-           -0.44041
-          ],
-          [
-           11.28683,
-           -0.44039
-          ],
-          [
-           11.28683,
-           -0.44038
-          ]
-         ],
-         [
-          [
-           11.30883,
-           -0.56396
-          ],
-          [
-           11.30878,
-           -0.56395
-          ],
-          [
-           11.30842,
-           -0.56436
-          ],
-          [
-           11.30883,
-           -0.56396
-          ]
-         ],
-         [
-          [
-           11.30794,
-           -0.56445
-          ],
-          [
-           11.30842,
-           -0.56436
-          ],
-          [
-           11.30792,
-           -0.56445
-          ],
-          [
-           11.30794,
-           -0.56445
-          ]
-         ],
-         [
-          [
-           11.30789,
-           -0.56446
-          ],
-          [
-           11.30792,
-           -0.56445
-          ],
-          [
-           11.3079,
-           -0.56446
-          ],
-          [
-           11.30789,
-           -0.56446
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 41,
-        "name": "Parc national de la Lopé",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.66698,
-           -0.05724
-          ],
-          [
-           11.72287,
-           -0.1013
-          ],
-          [
-           11.77273,
-           -0.09881
-          ],
-          [
-           11.74546,
-           -0.13972
-          ],
-          [
-           11.76802,
-           -0.24458
-          ],
-          [
-           11.74807,
-           -0.26204
-          ],
-          [
-           11.7589,
-           -0.36877
-          ],
-          [
-           11.79475,
-           -0.37322
-          ],
-          [
-           11.76574,
-           -0.41943
-          ],
-          [
-           11.85761,
-           -0.48785
-          ],
-          [
-           11.80726,
-           -0.50421
-          ],
-          [
-           11.81291,
-           -0.60896
-          ],
-          [
-           11.72611,
-           -0.67373
-          ],
-          [
-           11.73757,
-           -0.74486
-          ],
-          [
-           11.68182,
-           -0.79895
-          ],
-          [
-           11.74965,
-           -0.93893
-          ],
-          [
-           11.70709,
-           -0.96703
-          ],
-          [
-           11.66416,
-           -0.95342
-          ],
-          [
-           11.65098,
-           -1.05475
-          ],
-          [
-           11.56821,
-           -1.0851
-          ],
-          [
-           11.41016,
-           -1.01604
-          ],
-          [
-           11.37041,
-           -1.03565
-          ],
-          [
-           11.38989,
-           -0.75507
-          ],
-          [
-           11.35462,
-           -0.60563
-          ],
-          [
-           11.27185,
-           -0.4926
-          ],
-          [
-           11.27436,
-           -0.45835
-          ],
-          [
-           11.30511,
-           -0.45994
-          ],
-          [
-           11.26624,
-           -0.39548
-          ],
-          [
-           11.30814,
-           -0.27322
-          ],
-          [
-           11.27669,
-           -0.21339
-          ],
-          [
-           11.29987,
-           -0.20194
-          ],
-          [
-           11.29757,
-           -0.09989
-          ],
-          [
-           11.44467,
-           -0.11546
-          ],
-          [
-           11.53454,
-           -0.06861
-          ],
-          [
-           11.57592,
-           -0.11221
-          ],
-          [
-           11.59981,
-           -0.06899
-          ],
-          [
-           11.66698,
-           -0.05724
-          ]
-         ],
-         [
-          [
-           11.28683,
-           -0.44038
-          ],
-          [
-           11.28682,
-           -0.44041
-          ],
-          [
-           11.28683,
-           -0.44039
-          ],
-          [
-           11.28683,
-           -0.44038
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 59,
-        "name": "Ecosystème et paysage culturel relique de Lopé-Okanda",
-        "subtitle": "Site du Patrimoine Mondial (naturel ou mixte)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.45669,
-           -1.96765
-          ],
-          [
-           10.4982,
-           -2.20512
-          ],
-          [
-           10.59823,
-           -2.35084
-          ],
-          [
-           10.5565,
-           -2.38352
-          ],
-          [
-           10.56276,
-           -2.45237
-          ],
-          [
-           10.6717,
-           -2.53985
-          ],
-          [
-           10.6947,
-           -2.64739
-          ],
-          [
-           10.76857,
-           -2.74919
-          ],
-          [
-           10.62498,
-           -2.87442
-          ],
-          [
-           10.62498,
-           -2.98273
-          ],
-          [
-           10.50622,
-           -2.97594
-          ],
-          [
-           10.56527,
-           -3.01633
-          ],
-          [
-           10.55504,
-           -3.12656
-          ],
-          [
-           10.59741,
-           -3.16389
-          ],
-          [
-           10.54574,
-           -3.21035
-          ],
-          [
-           10.41604,
-           -3.05079
-          ],
-          [
-           10.30693,
-           -2.96948
-          ],
-          [
-           10.36258,
-           -2.93697
-          ],
-          [
-           10.39793,
-           -2.97473
-          ],
-          [
-           10.37624,
-           -2.99643
-          ],
-          [
-           10.46021,
-           -3.00888
-          ],
-          [
-           10.51123,
-           -2.87349
-          ],
-          [
-           10.56394,
-           -2.82421
-          ],
-          [
-           10.56197,
-           -2.75627
-          ],
-          [
-           10.52456,
-           -2.75627
-          ],
-          [
-           10.49182,
-           -2.67252
-          ],
-          [
-           10.38474,
-           -2.73166
-          ],
-          [
-           10.32771,
-           -2.70512
-          ],
-          [
-           10.31358,
-           -2.68263
-          ],
-          [
-           10.34831,
-           -2.65486
-          ],
-          [
-           10.30724,
-           -2.6221
-          ],
-          [
-           10.22143,
-           -2.63659
-          ],
-          [
-           10.1949,
-           -2.60768
-          ],
-          [
-           10.22044,
-           -2.60987
-          ],
-          [
-           10.2251,
-           -2.59232
-          ],
-          [
-           10.18977,
-           -2.59435
-          ],
-          [
-           10.15748,
-           -2.54941
-          ],
-          [
-           10.12972,
-           -2.56262
-          ],
-          [
-           10.14443,
-           -2.51808
-          ],
-          [
-           10.1199,
-           -2.50336
-          ],
-          [
-           10.2066,
-           -2.20525
-          ],
-          [
-           10.1704,
-           -1.96277
-          ],
-          [
-           10.22469,
-           -1.89455
-          ],
-          [
-           10.29345,
-           -1.92158
-          ],
-          [
-           10.30983,
-           -1.88686
-          ],
-          [
-           10.45669,
-           -1.96765
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 42,
-        "name": "Parc national de  Moukalaba - Doudou",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.64445,
-           -0.35291
-          ],
-          [
-           9.6298,
-           -0.38008
-          ],
-          [
-           9.71902,
-           -0.34532
-          ],
-          [
-           9.76304,
-           -0.37268
-          ],
-          [
-           9.8581,
-           -0.35334
-          ],
-          [
-           9.92178,
-           -0.48806
-          ],
-          [
-           10.01235,
-           -0.54606
-          ],
-          [
-           9.98504,
-           -0.60795
-          ],
-          [
-           9.89561,
-           -0.62917
-          ],
-          [
-           9.86438,
-           -0.67325
-          ],
-          [
-           9.80747,
-           -0.66702
-          ],
-          [
-           9.80376,
-           -0.71717
-          ],
-          [
-           9.75149,
-           -0.75019
-          ],
-          [
-           9.72798,
-           -0.72387
-          ],
-          [
-           9.69535,
-           -0.75712
-          ],
-          [
-           9.70202,
-           -0.72501
-          ],
-          [
-           9.69209,
-           -0.71172
-          ],
-          [
-           9.68912,
-           -0.74174
-          ],
-          [
-           9.64132,
-           -0.71699
-          ],
-          [
-           9.54257,
-           -0.73126
-          ],
-          [
-           9.49854,
-           -0.81454
-          ],
-          [
-           9.49617,
-           -0.73245
-          ],
-          [
-           9.40812,
-           -0.72175
-          ],
-          [
-           9.25821,
-           -0.86094
-          ],
-          [
-           9.14429,
-           -0.84996
-          ],
-          [
-           9.16281,
-           -0.79514
-          ],
-          [
-           9.10575,
-           -0.63918
-          ],
-          [
-           9.28109,
-           -0.41822
-          ],
-          [
-           9.32238,
-           -0.16696
-          ],
-          [
-           9.65604,
-           -0.2167
-          ],
-          [
-           9.64445,
-           -0.35291
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 46,
-        "name": "Reserve Présidentielle Wonga Wongué",
-        "subtitle": "Reserve presidentielle",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           8.63417,
-           -1.59833
-          ],
-          [
-           8.47667,
-           -1.15611
-          ],
-          [
-           8.68617,
-           -0.64561
-          ],
-          [
-           8.81969,
-           -0.9019
-          ],
-          [
-           8.79246,
-           -0.92122
-          ],
-          [
-           8.81736,
-           -1.01402
-          ],
-          [
-           8.87646,
-           -1.09164
-          ],
-          [
-           8.90476,
-           -1.07377
-          ],
-          [
-           8.97206,
-           -1.1752
-          ],
-          [
-           8.94248,
-           -1.19059
-          ],
-          [
-           9.0041,
-           -1.38238
-          ],
-          [
-           9.03369,
-           -1.36593
-          ],
-          [
-           9.21172,
-           -1.59833
-          ],
-          [
-           8.63417,
-           -1.59833
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 13,
-        "name": "Reserve aquatique de Mandji-Etimboue",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.47666,
-           -0.24455
-          ],
-          [
-           9.47765,
-           -0.35417
-          ],
-          [
-           9.63017,
-           -0.35293
-          ],
-          [
-           9.6298,
-           -0.38008
-          ],
-          [
-           9.71902,
-           -0.34532
-          ],
-          [
-           9.76304,
-           -0.37268
-          ],
-          [
-           9.8581,
-           -0.35334
-          ],
-          [
-           9.89644,
-           -0.45529
-          ],
-          [
-           10.01054,
-           -0.56186
-          ],
-          [
-           9.98504,
-           -0.60795
-          ],
-          [
-           9.89561,
-           -0.62917
-          ],
-          [
-           9.87582,
-           -0.66889
-          ],
-          [
-           9.80747,
-           -0.66702
-          ],
-          [
-           9.80376,
-           -0.71717
-          ],
-          [
-           9.75149,
-           -0.75019
-          ],
-          [
-           9.72798,
-           -0.72387
-          ],
-          [
-           9.69535,
-           -0.75712
-          ],
-          [
-           9.70202,
-           -0.72501
-          ],
-          [
-           9.69209,
-           -0.71172
-          ],
-          [
-           9.68912,
-           -0.74174
-          ],
-          [
-           9.64132,
-           -0.71699
-          ],
-          [
-           9.54257,
-           -0.73126
-          ],
-          [
-           9.49854,
-           -0.81454
-          ],
-          [
-           9.49617,
-           -0.73245
-          ],
-          [
-           9.40812,
-           -0.72175
-          ],
-          [
-           9.29866,
-           -0.7967
-          ],
-          [
-           9.26059,
-           -0.85975
-          ],
-          [
-           9.15588,
-           -0.86094
-          ],
-          [
-           9.16281,
-           -0.79514
-          ],
-          [
-           9.10575,
-           -0.63917
-          ],
-          [
-           9.28109,
-           -0.41822
-          ],
-          [
-           9.32239,
-           -0.16713
-          ],
-          [
-           9.5447,
-           -0.19947
-          ],
-          [
-           9.53527,
-           -0.23753
-          ],
-          [
-           9.47666,
-           -0.24455
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 37,
-        "name": "Wonga-Wongué",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.83041,
-           0.23063
-          ],
-          [
-           12.81623,
-           0.16826
-          ],
-          [
-           12.99229,
-           0.0513
-          ],
-          [
-           12.97125,
-           -0.01488
-          ],
-          [
-           12.92677,
-           0.01239
-          ],
-          [
-           12.83573,
-           -0.04523
-          ],
-          [
-           12.7912,
-           -0.0009
-          ],
-          [
-           12.73807,
-           -0.00224
-          ],
-          [
-           12.70774,
-           -0.03947
-          ],
-          [
-           12.66849,
-           -0.01307
-          ],
-          [
-           12.68074,
-           -0.11681
-          ],
-          [
-           12.72927,
-           -0.15284
-          ],
-          [
-           12.67494,
-           -0.21638
-          ],
-          [
-           12.69156,
-           -0.24065
-          ],
-          [
-           12.62432,
-           -0.28583
-          ],
-          [
-           12.46826,
-           -0.28013
-          ],
-          [
-           12.3963,
-           -0.20778
-          ],
-          [
-           12.46409,
-           -0.16347
-          ],
-          [
-           12.39513,
-           -0.06738
-          ],
-          [
-           12.477,
-           0.08309
-          ],
-          [
-           12.52356,
-           0.09365
-          ],
-          [
-           12.52754,
-           0.1481
-          ],
-          [
-           12.46376,
-           0.19154
-          ],
-          [
-           12.41795,
-           0.13389
-          ],
-          [
-           12.36811,
-           0.15149
-          ],
-          [
-           12.33886,
-           0.27256
-          ],
-          [
-           12.47208,
-           0.282
-          ],
-          [
-           12.51599,
-           0.322
-          ],
-          [
-           12.55861,
-           0.29697
-          ],
-          [
-           12.59389,
-           0.38391
-          ],
-          [
-           12.71022,
-           0.43548
-          ],
-          [
-           12.71177,
-           0.49519
-          ],
-          [
-           12.75794,
-           0.53736
-          ],
-          [
-           12.81885,
-           0.49222
-          ],
-          [
-           12.72602,
-           0.36867
-          ],
-          [
-           12.82338,
-           0.2847
-          ],
-          [
-           12.83041,
-           0.23063
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 56,
-        "name": "Parc national de l'Ivindo",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.75665,
-           0.53754
-          ],
-          [
-           12.80834,
-           0.51371
-          ],
-          [
-           12.81778,
-           0.4682
-          ],
-          [
-           12.77015,
-           0.4473
-          ],
-          [
-           12.72508,
-           0.37038
-          ],
-          [
-           12.83113,
-           0.2689
-          ],
-          [
-           12.81234,
-           0.16904
-          ],
-          [
-           12.89944,
-           0.12493
-          ],
-          [
-           12.98738,
-           0.02504
-          ],
-          [
-           12.96479,
-           -0.01612
-          ],
-          [
-           12.92427,
-           0.01298
-          ],
-          [
-           12.83265,
-           -0.04384
-          ],
-          [
-           12.78834,
-           0.00172
-          ],
-          [
-           12.73486,
-           -0.00081
-          ],
-          [
-           12.70488,
-           -0.0391
-          ],
-          [
-           12.66622,
-           -0.01177
-          ],
-          [
-           12.69569,
-           -0.07617
-          ],
-          [
-           12.67856,
-           -0.11662
-          ],
-          [
-           12.72669,
-           -0.15307
-          ],
-          [
-           12.67177,
-           -0.21578
-          ],
-          [
-           12.68858,
-           -0.24073
-          ],
-          [
-           12.62361,
-           -0.28564
-          ],
-          [
-           12.4724,
-           -0.2824
-          ],
-          [
-           12.39652,
-           -0.20702
-          ],
-          [
-           12.46361,
-           -0.16324
-          ],
-          [
-           12.39497,
-           -0.06926
-          ],
-          [
-           12.47509,
-           0.08354
-          ],
-          [
-           12.52239,
-           0.09443
-          ],
-          [
-           12.52524,
-           0.14831
-          ],
-          [
-           12.46421,
-           0.19338
-          ],
-          [
-           12.41657,
-           0.13547
-          ],
-          [
-           12.36811,
-           0.15149
-          ],
-          [
-           12.33898,
-           0.27241
-          ],
-          [
-           12.47332,
-           0.28417
-          ],
-          [
-           12.51508,
-           0.32252
-          ],
-          [
-           12.55434,
-           0.29708
-          ],
-          [
-           12.59707,
-           0.39017
-          ],
-          [
-           12.70782,
-           0.43598
-          ],
-          [
-           12.7097,
-           0.49333
-          ],
-          [
-           12.75665,
-           0.53754
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 1,
-        "name": "Ivindo National Park",
-        "subtitle": "World Heritage Site (natural or mixed)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.14976,
-           -1.88774
-          ],
-          [
-           10.2279,
-           -1.89348
-          ],
-          [
-           10.16191,
-           -1.98759
-          ],
-          [
-           10.2066,
-           -2.20525
-          ],
-          [
-           10.18308,
-           -2.33359
-          ],
-          [
-           10.12633,
-           -2.4315
-          ],
-          [
-           10.1199,
-           -2.50336
-          ],
-          [
-           10.14443,
-           -2.51808
-          ],
-          [
-           10.13026,
-           -2.56372
-          ],
-          [
-           10.1119,
-           -2.51997
-          ],
-          [
-           10.07555,
-           -2.5134
-          ],
-          [
-           10.14738,
-           -2.62388
-          ],
-          [
-           10.0873,
-           -2.60903
-          ],
-          [
-           10.08605,
-           -2.57321
-          ],
-          [
-           10.05325,
-           -2.55763
-          ],
-          [
-           10.06141,
-           -2.59067
-          ],
-          [
-           10.01383,
-           -2.599
-          ],
-          [
-           10.02361,
-           -2.61452
-          ],
-          [
-           10.01455,
-           -2.62825
-          ],
-          [
-           9.97934,
-           -2.56252
-          ],
-          [
-           9.99222,
-           -2.54308
-          ],
-          [
-           10.01401,
-           -2.56873
-          ],
-          [
-           10.01591,
-           -2.53676
-          ],
-          [
-           9.96613,
-           -2.4932
-          ],
-          [
-           9.95657,
-           -2.52006
-          ],
-          [
-           9.91643,
-           -2.48427
-          ],
-          [
-           9.92038,
-           -2.49704
-          ],
-          [
-           9.90977,
-           -2.48641
-          ],
-          [
-           9.91206,
-           -2.49535
-          ],
-          [
-           9.90048,
-           -2.49342
-          ],
-          [
-           9.90194,
-           -2.51034
-          ],
-          [
-           9.89934,
-           -2.51439
-          ],
-          [
-           9.89609,
-           -2.51374
-          ],
-          [
-           9.89704,
-           -2.42255
-          ],
-          [
-           9.87831,
-           -2.45772
-          ],
-          [
-           9.82032,
-           -2.4539
-          ],
-          [
-           9.78246,
-           -2.51763
-          ],
-          [
-           9.72704,
-           -2.48946
-          ],
-          [
-           9.75897,
-           -2.43124
-          ],
-          [
-           9.75897,
-           -2.30611
-          ],
-          [
-           9.68103,
-           -2.21943
-          ],
-          [
-           9.78418,
-           -2.15874
-          ],
-          [
-           9.84951,
-           -2.07229
-          ],
-          [
-           9.89937,
-           -2.06108
-          ],
-          [
-           9.93518,
-           -2.00292
-          ],
-          [
-           9.9821,
-           -2.00521
-          ],
-          [
-           10.08645,
-           -1.87416
-          ],
-          [
-           10.14976,
-           -1.88774
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 48,
-        "name": "Domaine de chasse de Ngove-Ndogo",
-        "subtitle": "Domaine de Chasse",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "MultiPolygon",
-        "coordinates": [
-         [
-          [
-           [
-            9.72364,
-            -2.48284
-           ],
-           [
-            9.78246,
-            -2.51763
-           ],
-           [
-            9.82032,
-            -2.4539
-           ],
-           [
-            9.87831,
-            -2.45772
-           ],
-           [
-            9.89703,
-            -2.42255
-           ],
-           [
-            9.89609,
-            -2.51374
-           ],
-           [
-            9.91643,
-            -2.48427
-           ],
-           [
-            9.95657,
-            -2.52006
-           ],
-           [
-            9.96613,
-            -2.4932
-           ],
-           [
-            10.01591,
-            -2.53676
-           ],
-           [
-            10.0156,
-            -2.56761
-           ],
-           [
-            9.99222,
-            -2.54308
-           ],
-           [
-            9.97934,
-            -2.56252
-           ],
-           [
-            10.01455,
-            -2.62825
-           ],
-           [
-            10.01383,
-            -2.599
-           ],
-           [
-            10.06141,
-            -2.59067
-           ],
-           [
-            10.05049,
-            -2.56312
-           ],
-           [
-            10.05581,
-            -2.55755
-           ],
-           [
-            10.0873,
-            -2.60903
-           ],
-           [
-            10.14729,
-            -2.62433
-           ],
-           [
-            10.11791,
-            -2.54855
-           ],
-           [
-            10.07772,
-            -2.54219
-           ],
-           [
-            10.08301,
-            -2.50639
-           ],
-           [
-            10.12851,
-            -2.53841
-           ],
-           [
-            10.12868,
-            -2.56364
-           ],
-           [
-            10.14403,
-            -2.54532
-           ],
-           [
-            10.2251,
-            -2.59232
-           ],
-           [
-            10.19507,
-            -2.61312
-           ],
-           [
-            10.23049,
-            -2.6415
-           ],
-           [
-            10.31282,
-            -2.62501
-           ],
-           [
-            10.34962,
-            -2.6613
-           ],
-           [
-            10.31503,
-            -2.67917
-           ],
-           [
-            10.32627,
-            -2.7031
-           ],
-           [
-            10.38531,
-            -2.73031
-           ],
-           [
-            10.50715,
-            -2.68227
-           ],
-           [
-            10.52507,
-            -2.75753
-           ],
-           [
-            10.56409,
-            -2.75753
-           ],
-           [
-            10.56373,
-            -2.82462
-           ],
-           [
-            10.51123,
-            -2.87349
-           ],
-           [
-            10.46021,
-            -3.00888
-           ],
-           [
-            10.37624,
-            -2.99643
-           ],
-           [
-            10.39793,
-            -2.97473
-           ],
-           [
-            10.36258,
-            -2.93697
-           ],
-           [
-            10.28524,
-            -2.98191
-           ],
-           [
-            9.89829,
-            -2.70317
-           ],
-           [
-            9.64574,
-            -2.41945
-           ],
-           [
-            9.72364,
-            -2.48284
-           ]
-          ]
-         ],
-         [
-          [
-           [
-            10.26848,
-            -2.97784
-           ],
-           [
-            10.26777,
-            -2.9774
-           ],
-           [
-            10.26848,
-            -2.97784
-           ],
-           [
-            10.26848,
-            -2.97784
-           ]
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 39,
-        "name": "Setté Cama",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.88295,
-           -2.42162
-          ],
-          [
-           9.91369,
-           -2.46122
-          ],
-          [
-           9.89041,
-           -2.49555
-          ],
-          [
-           9.89609,
-           -2.51374
-          ],
-          [
-           9.91643,
-           -2.48427
-          ],
-          [
-           9.95657,
-           -2.52006
-          ],
-          [
-           9.96613,
-           -2.4932
-          ],
-          [
-           10.01591,
-           -2.53676
-          ],
-          [
-           10.01401,
-           -2.56873
-          ],
-          [
-           9.99222,
-           -2.54308
-          ],
-          [
-           9.97934,
-           -2.56252
-          ],
-          [
-           10.01455,
-           -2.62825
-          ],
-          [
-           10.01383,
-           -2.599
-          ],
-          [
-           10.06141,
-           -2.59067
-          ],
-          [
-           10.05049,
-           -2.56312
-          ],
-          [
-           10.05582,
-           -2.55755
-          ],
-          [
-           10.0873,
-           -2.60903
-          ],
-          [
-           10.14729,
-           -2.62433
-          ],
-          [
-           10.11791,
-           -2.54855
-          ],
-          [
-           10.07772,
-           -2.54219
-          ],
-          [
-           10.08063,
-           -2.50591
-          ],
-          [
-           10.12851,
-           -2.53841
-          ],
-          [
-           10.12868,
-           -2.56364
-          ],
-          [
-           10.14403,
-           -2.54532
-          ],
-          [
-           10.2251,
-           -2.59232
-          ],
-          [
-           10.19507,
-           -2.61312
-          ],
-          [
-           10.23049,
-           -2.6415
-          ],
-          [
-           10.31282,
-           -2.62501
-          ],
-          [
-           10.34962,
-           -2.6613
-          ],
-          [
-           10.31503,
-           -2.67918
-          ],
-          [
-           10.32627,
-           -2.7031
-          ],
-          [
-           10.38531,
-           -2.73031
-          ],
-          [
-           10.45836,
-           -2.68227
-          ],
-          [
-           10.51087,
-           -2.68553
-          ],
-          [
-           10.52507,
-           -2.75753
-          ],
-          [
-           10.56409,
-           -2.75753
-          ],
-          [
-           10.56373,
-           -2.82462
-          ],
-          [
-           10.51123,
-           -2.87349
-          ],
-          [
-           10.46021,
-           -3.00888
-          ],
-          [
-           10.37624,
-           -2.99643
-          ],
-          [
-           10.39793,
-           -2.97473
-          ],
-          [
-           10.36258,
-           -2.93697
-          ],
-          [
-           10.32802,
-           -2.94098
-          ],
-          [
-           10.31345,
-           -2.98211
-          ],
-          [
-           10.25991,
-           -2.96842
-          ],
-          [
-           9.89657,
-           -2.70152
-          ],
-          [
-           9.72264,
-           -2.49179
-          ],
-          [
-           9.78246,
-           -2.51763
-          ],
-          [
-           9.83341,
-           -2.44515
-          ],
-          [
-           9.87858,
-           -2.4575
-          ],
-          [
-           9.88295,
-           -2.42162
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 35,
-        "name": "Domaine de chasse de Sette-Cama",
-        "subtitle": "Domaine de Chasse",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.78432,
-           -2.07249
-          ],
-          [
-           13.90545,
-           -2.12621
-          ],
-          [
-           13.9053,
-           -2.06466
-          ],
-          [
-           13.99159,
-           -1.96442
-          ],
-          [
-           14.14935,
-           -2.04401
-          ],
-          [
-           14.28676,
-           -1.92911
-          ],
-          [
-           14.30007,
-           -1.9689
-          ],
-          [
-           14.24135,
-           -2.01656
-          ],
-          [
-           14.27068,
-           -2.05214
-          ],
-          [
-           14.26677,
-           -2.13017
-          ],
-          [
-           14.22502,
-           -2.1518
-          ],
-          [
-           14.22696,
-           -2.19318
-          ],
-          [
-           14.15158,
-           -2.2323
-          ],
-          [
-           14.25953,
-           -2.34103
-          ],
-          [
-           14.1537,
-           -2.3904
-          ],
-          [
-           14.10178,
-           -2.51161
-          ],
-          [
-           14.05811,
-           -2.47292
-          ],
-          [
-           14.002,
-           -2.50012
-          ],
-          [
-           13.98167,
-           -2.46179
-          ],
-          [
-           13.91992,
-           -2.49218
-          ],
-          [
-           13.87588,
-           -2.47784
-          ],
-          [
-           13.8711,
-           -2.40731
-          ],
-          [
-           13.93616,
-           -2.34894
-          ],
-          [
-           13.87828,
-           -2.31443
-          ],
-          [
-           13.77072,
-           -2.10878
-          ],
-          [
-           13.75974,
-           -2.07198
-          ],
-          [
-           13.78432,
-           -2.07249
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 53,
-        "name": "Parc national des Plateaux Batéké",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.35799,
-           -1.99081
-          ],
-          [
-           9.27326,
-           -1.88248
-          ],
-          [
-           9.29499,
-           -1.85656
-          ],
-          [
-           9.32675,
-           -1.8559
-          ],
-          [
-           9.30954,
-           -1.91624
-          ],
-          [
-           9.36088,
-           -1.92043
-          ],
-          [
-           9.34128,
-           -1.93833
-          ],
-          [
-           9.35829,
-           -1.95645
-          ],
-          [
-           9.38334,
-           -1.91404
-          ],
-          [
-           9.39015,
-           -1.94335
-          ],
-          [
-           9.37938,
-           -1.94469
-          ],
-          [
-           9.38707,
-           -1.95764
-          ],
-          [
-           9.38126,
-           -1.96083
-          ],
-          [
-           9.38417,
-           -1.96813
-          ],
-          [
-           9.54729,
-           -1.88166
-          ],
-          [
-           9.61446,
-           -1.88759
-          ],
-          [
-           9.72076,
-           -1.96194
-          ],
-          [
-           9.74305,
-           -2.03833
-          ],
-          [
-           9.77732,
-           -2.02828
-          ],
-          [
-           9.78042,
-           -2.06814
-          ],
-          [
-           9.65738,
-           -2.19284
-          ],
-          [
-           9.75897,
-           -2.30481
-          ],
-          [
-           9.75924,
-           -2.43418
-          ],
-          [
-           9.72222,
-           -2.49193
-          ],
-          [
-           9.5872,
-           -2.33914
-          ],
-          [
-           9.58723,
-           -2.25308
-          ],
-          [
-           9.55403,
-           -2.20065
-          ],
-          [
-           9.35799,
-           -1.99081
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 38,
-        "name": "Petit Loango",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.30912,
-           -1.91565
-          ],
-          [
-           9.36174,
-           -1.92127
-          ],
-          [
-           9.33986,
-           -1.93867
-          ],
-          [
-           9.36095,
-           -1.95687
-          ],
-          [
-           9.38337,
-           -1.91573
-          ],
-          [
-           9.38199,
-           -1.96464
-          ],
-          [
-           9.54852,
-           -1.88428
-          ],
-          [
-           9.61494,
-           -1.88782
-          ],
-          [
-           9.72162,
-           -1.96309
-          ],
-          [
-           9.74304,
-           -2.03833
-          ],
-          [
-           9.7859,
-           -2.04115
-          ],
-          [
-           9.65769,
-           -2.19212
-          ],
-          [
-           9.75897,
-           -2.3061
-          ],
-          [
-           9.75902,
-           -2.43164
-          ],
-          [
-           9.72264,
-           -2.49179
-          ],
-          [
-           9.5872,
-           -2.33914
-          ],
-          [
-           9.58723,
-           -2.25308
-          ],
-          [
-           9.55403,
-           -2.20065
-          ],
-          [
-           9.28714,
-           -1.90939
-          ],
-          [
-           9.26992,
-           -1.87293
-          ],
-          [
-           9.324,
-           -1.85001
-          ],
-          [
-           9.30912,
-           -1.91565
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 57,
-        "name": "Parc national de Loango",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "MultiPolygon",
-        "coordinates": [
-         [
-          [
-           [
-            9.17935,
-            -1.92027
-           ],
-           [
-            9.24945,
-            -1.97471
-           ],
-           [
-            9.32983,
-            -1.95703
-           ],
-           [
-            9.57235,
-            -2.22929
-           ],
-           [
-            9.58698,
-            -2.33261
-           ],
-           [
-            9.53909,
-            -2.41692
-           ],
-           [
-            9.56362,
-            -2.48444
-           ],
-           [
-            9.17935,
-            -1.92027
-           ]
-          ]
-         ],
-         [
-          [
-           [
-            9.17804,
-            -1.91703
-           ],
-           [
-            9.17935,
-            -1.92027
-           ],
-           [
-            9.02514,
-            -1.59833
-           ],
-           [
-            9.21172,
-            -1.59833
-           ],
-           [
-            9.22636,
-            -1.62161
-           ],
-           [
-            9.26798,
-            -1.77585
-           ],
-           [
-            9.18521,
-            -1.82348
-           ],
-           [
-            9.17804,
-            -1.91703
-           ]
-          ]
-         ],
-         [
-          [
-           [
-            9.56362,
-            -2.48444
-           ],
-           [
-            9.64205,
-            -2.51894
-           ],
-           [
-            9.71446,
-            -2.48441
-           ],
-           [
-            9.75171,
-            -2.5261
-           ],
-           [
-            9.66823,
-            -2.60016
-           ],
-           [
-            9.56362,
-            -2.48444
-           ]
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 16,
-        "name": "Reserve aquatique de Koumandji",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "MultiPolygon",
-        "coordinates": [
-         [
-          [
-           [
-            10.56043,
-            0.81579
-           ],
-           [
-            10.59485,
-            0.81497
-           ],
-           [
-            10.60088,
-            0.77635
-           ],
-           [
-            10.54787,
-            0.72645
-           ],
-           [
-            10.54556,
-            0.65814
-           ],
-           [
-            10.58828,
-            0.58751
-           ],
-           [
-            10.51801,
-            0.53931
-           ],
-           [
-            10.46973,
-            0.57231
-           ],
-           [
-            10.46175,
-            0.53597
-           ],
-           [
-            10.40088,
-            0.52229
-           ],
-           [
-            10.35741,
-            0.38595
-           ],
-           [
-            10.2514,
-            0.38712
-           ],
-           [
-            10.24758,
-            0.43409
-           ],
-           [
-            10.21608,
-            0.43238
-           ],
-           [
-            10.22283,
-            0.51231
-           ],
-           [
-            10.33046,
-            0.50124
-           ],
-           [
-            10.47393,
-            0.66653
-           ],
-           [
-            10.51574,
-            0.79839
-           ],
-           [
-            10.56043,
-            0.81579
-           ]
-          ]
-         ],
-         [
-          [
-           [
-            10.28771,
-            0.9759
-           ],
-           [
-            10.31875,
-            0.95402
-           ],
-           [
-            10.30812,
-            0.85664
-           ],
-           [
-            10.20844,
-            0.77822
-           ],
-           [
-            10.24557,
-            0.75716
-           ],
-           [
-            10.2228,
-            0.7141
-           ],
-           [
-            10.16686,
-            0.72389
-           ],
-           [
-            10.12378,
-            0.69478
-           ],
-           [
-            10.07445,
-            0.72057
-           ],
-           [
-            10.13295,
-            0.99974
-           ],
-           [
-            10.28784,
-            1.00002
-           ],
-           [
-            10.28771,
-            0.9759
-           ]
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 54,
-        "name": "Parc national des Monts de Cristal",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           14.06856,
-           0.49577
-          ],
-          [
-           14.06751,
-           0.42437
-          ],
-          [
-           13.98522,
-           0.37848
-          ],
-          [
-           13.88768,
-           0.22439
-          ],
-          [
-           13.80957,
-           0.37552
-          ],
-          [
-           13.71844,
-           0.3937
-          ],
-          [
-           13.63726,
-           0.47528
-          ],
-          [
-           13.55759,
-           0.50133
-          ],
-          [
-           13.52842,
-           0.58704
-          ],
-          [
-           13.65799,
-           0.61662
-          ],
-          [
-           13.72307,
-           0.59428
-          ],
-          [
-           13.75574,
-           0.63405
-          ],
-          [
-           13.9065,
-           0.49358
-          ],
-          [
-           14.06856,
-           0.49577
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 43,
-        "name": "Parc national de Mwagna",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.95163,
-           -1.26458
-          ],
-          [
-           10.97521,
-           -1.15166
-          ],
-          [
-           11.10244,
-           -1.14683
-          ],
-          [
-           11.14363,
-           -1.12068
-          ],
-          [
-           11.14348,
-           -1.07796
-          ],
-          [
-           11.17365,
-           -1.07826
-          ],
-          [
-           11.22807,
-           -1.18281
-          ],
-          [
-           11.24744,
-           -1.44126
-          ],
-          [
-           11.19175,
-           -1.44056
-          ],
-          [
-           11.12684,
-           -1.52934
-          ],
-          [
-           11.01178,
-           -1.42365
-          ],
-          [
-           10.95163,
-           -1.26458
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 45,
-        "name": "Parc national de Waka",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.74529,
-           0.40813
-          ],
-          [
-           12.76808,
-           0.38745
-          ],
-          [
-           12.74812,
-           0.35482
-          ],
-          [
-           12.65003,
-           0.31118
-          ],
-          [
-           12.57417,
-           0.22741
-          ],
-          [
-           12.39349,
-           0.21623
-          ],
-          [
-           12.39271,
-           0.12841
-          ],
-          [
-           12.29281,
-           0.02992
-          ],
-          [
-           12.32856,
-           -0.07084
-          ],
-          [
-           12.28278,
-           -0.13892
-          ],
-          [
-           12.20759,
-           -0.17493
-          ],
-          [
-           12.31233,
-           -0.19616
-          ],
-          [
-           12.30569,
-           -0.25944
-          ],
-          [
-           12.17832,
-           -0.22088
-          ],
-          [
-           12.13865,
-           -0.15413
-          ],
-          [
-           12.04866,
-           -0.12999
-          ],
-          [
-           12.06668,
-           -0.08631
-          ],
-          [
-           12.17843,
-           -0.11246
-          ],
-          [
-           12.2414,
-           -0.07938
-          ],
-          [
-           12.25831,
-           -0.04232
-          ],
-          [
-           12.21377,
-           0.05875
-          ],
-          [
-           12.33682,
-           0.15962
-          ],
-          [
-           12.33764,
-           0.26704
-          ],
-          [
-           12.53264,
-           0.28622
-          ],
-          [
-           12.62846,
-           0.38129
-          ],
-          [
-           12.72494,
-           0.4263
-          ],
-          [
-           12.74529,
-           0.40813
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 52,
-        "name": "Chute du Fleuve Ivindo",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.32407,
-           0.14783
-          ],
-          [
-           9.30183,
-           0.30661
-          ],
-          [
-           9.35218,
-           0.35226
-          ],
-          [
-           9.37029,
-           0.22452
-          ],
-          [
-           9.43815,
-           0.1803
-          ],
-          [
-           9.88565,
-           0.16378
-          ],
-          [
-           9.93737,
-           0.08008
-          ],
-          [
-           9.90987,
-           0.04517
-          ],
-          [
-           9.86402,
-           0.04588
-          ],
-          [
-           9.89125,
-           0.01655
-          ],
-          [
-           9.87637,
-           -0.06168
-          ],
-          [
-           9.86226,
-           -0.02218
-          ],
-          [
-           9.82735,
-           -0.03241
-          ],
-          [
-           9.75576,
-           0.03051
-          ],
-          [
-           9.70978,
-           0.02563
-          ],
-          [
-           9.70978,
-           0.08228
-          ],
-          [
-           9.67209,
-           0.05678
-          ],
-          [
-           9.61703,
-           0.09311
-          ],
-          [
-           9.61674,
-           0.00255
-          ],
-          [
-           9.55104,
-           0.07497
-          ],
-          [
-           9.54454,
-           0.13744
-          ],
-          [
-           9.50012,
-           0.15278
-          ],
-          [
-           9.5319,
-           0.10277
-          ],
-          [
-           9.46218,
-           0.01671
-          ],
-          [
-           9.47807,
-           0.08064
-          ],
-          [
-           9.43129,
-           0.05714
-          ],
-          [
-           9.41935,
-           0.08556
-          ],
-          [
-           9.45025,
-           0.14639
-          ],
-          [
-           9.41312,
-           0.10006
-          ],
-          [
-           9.42743,
-           0.1574
-          ],
-          [
-           9.38576,
-           0.13061
-          ],
-          [
-           9.37849,
-           0.16149
-          ],
-          [
-           9.37508,
-           0.13288
-          ],
-          [
-           9.32407,
-           0.14783
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 44,
-        "name": "Parc national de Pongara",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.36213,
-           0.32755
-          ],
-          [
-           9.36779,
-           0.22541
-          ],
-          [
-           9.43734,
-           0.18037
-          ],
-          [
-           9.88555,
-           0.1631
-          ],
-          [
-           9.93737,
-           0.08008
-          ],
-          [
-           9.90987,
-           0.04517
-          ],
-          [
-           9.86402,
-           0.04588
-          ],
-          [
-           9.89133,
-           0.01645
-          ],
-          [
-           9.8743,
-           -0.0625
-          ],
-          [
-           9.85714,
-           -0.02199
-          ],
-          [
-           9.8142,
-           -0.02817
-          ],
-          [
-           9.74475,
-           0.0354
-          ],
-          [
-           9.70978,
-           0.02563
-          ],
-          [
-           9.70978,
-           0.08228
-          ],
-          [
-           9.67209,
-           0.05678
-          ],
-          [
-           9.61703,
-           0.09311
-          ],
-          [
-           9.61635,
-           0.00239
-          ],
-          [
-           9.55104,
-           0.07497
-          ],
-          [
-           9.54264,
-           0.13815
-          ],
-          [
-           9.50178,
-           0.15552
-          ],
-          [
-           9.5319,
-           0.10277
-          ],
-          [
-           9.46218,
-           0.01671
-          ],
-          [
-           9.47807,
-           0.08064
-          ],
-          [
-           9.43129,
-           0.05714
-          ],
-          [
-           9.41935,
-           0.08556
-          ],
-          [
-           9.45025,
-           0.14639
-          ],
-          [
-           9.41312,
-           0.10006
-          ],
-          [
-           9.42743,
-           0.1574
-          ],
-          [
-           9.38575,
-           0.13061
-          ],
-          [
-           9.37849,
-           0.16149
-          ],
-          [
-           9.37508,
-           0.13288
-          ],
-          [
-           9.32414,
-           0.14764
-          ],
-          [
-           9.30183,
-           0.30661
-          ],
-          [
-           9.3505,
-           0.35182
-          ],
-          [
-           9.36213,
-           0.32755
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 61,
-        "name": "Pongara",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.8209,
-           -3.5548
-          ],
-          [
-           11.02363,
-           -3.77458
-          ],
-          [
-           11.03053,
-           -3.85426
-          ],
-          [
-           11.16498,
-           -3.956
-          ],
-          [
-           11.09434,
-           -4.06507
-          ],
-          [
-           10.91445,
-           -3.90922
-          ],
-          [
-           10.8603,
-           -3.796
-          ],
-          [
-           10.7195,
-           -3.66209
-          ],
-          [
-           10.8209,
-           -3.5548
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 55,
-        "name": "Parc national de Mayumba",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.97924,
-           -1.82895
-          ],
-          [
-           10.08551,
-           -1.85631
-          ],
-          [
-           10.06654,
-           -1.92167
-          ],
-          [
-           9.68018,
-           -2.22538
-          ],
-          [
-           9.65874,
-           -2.18982
-          ],
-          [
-           9.79084,
-           -2.05156
-          ],
-          [
-           9.74305,
-           -2.03833
-          ],
-          [
-           9.68435,
-           -1.92808
-          ],
-          [
-           9.8697,
-           -1.86581
-          ],
-          [
-           9.92526,
-           -1.88155
-          ],
-          [
-           9.97924,
-           -1.82895
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 36,
-        "name": "Domaine de chasse de Iguela",
-        "subtitle": "Domaine de Chasse",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.12852,
-           -1.85356
-          ],
-          [
-           12.06304,
-           -1.8173
-          ],
-          [
-           12.14041,
-           -1.76941
-          ],
-          [
-           12.1719,
-           -1.78351
-          ],
-          [
-           12.17551,
-           -1.73017
-          ],
-          [
-           12.22342,
-           -1.75083
-          ],
-          [
-           12.24508,
-           -1.70797
-          ],
-          [
-           12.44059,
-           -1.68305
-          ],
-          [
-           12.45524,
-           -1.73313
-          ],
-          [
-           12.36736,
-           -1.92497
-          ],
-          [
-           12.30853,
-           -1.94107
-          ],
-          [
-           12.12852,
-           -1.85356
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 58,
-        "name": "Parc national des Monts Birougou",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.43788,
-           0.17863
-          ],
-          [
-           9.37998,
-           0.20426
-          ],
-          [
-           9.35492,
-           0.35274
-          ],
-          [
-           9.3171,
-           0.33044
-          ],
-          [
-           9.34778,
-           5.68434e-14
-          ],
-          [
-           9.21585,
-           4.00007e-9
-          ],
-          [
-           9.21585,
-           0.378
-          ],
-          [
-           9.38904,
-           0.378
-          ],
-          [
-           9.43788,
-           0.17863
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 14,
-        "name": "Parc marin de la Pointe Denis",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.35576,
-           -1.46817
-          ],
-          [
-           13.31608,
-           -1.4674
-          ],
-          [
-           13.29931,
-           -1.41266
-          ],
-          [
-           13.34207,
-           -1.28642
-          ],
-          [
-           13.16677,
-           -1.14808
-          ],
-          [
-           13.13917,
-           -1.00511
-          ],
-          [
-           13.00029,
-           -0.94052
-          ],
-          [
-           12.98922,
-           -0.87412
-          ],
-          [
-           12.81373,
-           -0.83708
-          ],
-          [
-           12.81164,
-           -0.79184
-          ],
-          [
-           12.98508,
-           -0.82848
-          ],
-          [
-           13.04613,
-           -0.86862
-          ],
-          [
-           13.03496,
-           -0.91201
-          ],
-          [
-           13.16302,
-           -0.95162
-          ],
-          [
-           13.2012,
-           -1.12552
-          ],
-          [
-           13.33279,
-           -1.19897
-          ],
-          [
-           13.38086,
-           -1.27285
-          ],
-          [
-           13.34267,
-           -1.41008
-          ],
-          [
-           13.35576,
-           -1.46817
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 51,
-        "name": "Rapides de Mboungou Badouma et de Doume",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.67745,
-           0.46613
-          ],
-          [
-           9.54727,
-           0.45157
-          ],
-          [
-           9.48605,
-           0.50917
-          ],
-          [
-           9.49151,
-           0.56097
-          ],
-          [
-           9.43153,
-           0.58082
-          ],
-          [
-           9.42607,
-           0.61147
-          ],
-          [
-           9.47291,
-           0.71244
-          ],
-          [
-           9.62289,
-           0.69318
-          ],
-          [
-           9.63471,
-           0.63037
-          ],
-          [
-           9.60702,
-           0.61516
-          ],
-          [
-           9.65955,
-           0.604
-          ],
-          [
-           9.6428,
-           0.51251
-          ],
-          [
-           9.66378,
-           0.52124
-          ],
-          [
-           9.64538,
-           0.4944
-          ],
-          [
-           9.67745,
-           0.46613
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 60,
-        "name": "Akanda",
-        "subtitle": "Wetland of International Importance (Ramsar Site)",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.44131,
-           0.57767
-          ],
-          [
-           9.436,
-           0.668
-          ],
-          [
-           9.473,
-           0.7133
-          ],
-          [
-           9.6231,
-           0.6929
-          ],
-          [
-           9.63471,
-           0.63037
-          ],
-          [
-           9.60702,
-           0.61516
-          ],
-          [
-           9.65955,
-           0.604
-          ],
-          [
-           9.6428,
-           0.51251
-          ],
-          [
-           9.68224,
-           0.48809
-          ],
-          [
-           9.67582,
-           0.44981
-          ],
-          [
-           9.54727,
-           0.45157
-          ],
-          [
-           9.48605,
-           0.50917
-          ],
-          [
-           9.48923,
-           0.56388
-          ],
-          [
-           9.44131,
-           0.57767
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 49,
-        "name": "Parc national d'Akanda",
-        "subtitle": "Parc national",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.10105,
-           -0.71378
-          ],
-          [
-           8.84478,
-           -0.8322
-          ],
-          [
-           8.79856,
-           -0.78711
-          ],
-          [
-           8.77864,
-           -0.67906
-          ],
-          [
-           8.70982,
-           -0.63316
-          ],
-          [
-           8.78605,
-           -0.67395
-          ],
-          [
-           8.80186,
-           -0.71889
-          ],
-          [
-           8.86671,
-           -0.74439
-          ],
-          [
-           8.95716,
-           -0.65397
-          ],
-          [
-           9.09853,
-           -0.62152
-          ],
-          [
-           9.10105,
-           -0.71378
-          ]
-         ],
-         [
-          [
-           8.79941,
-           -0.72981
-          ],
-          [
-           8.79505,
-           -0.73706
-          ],
-          [
-           8.7964,
-           -0.73937
-          ],
-          [
-           8.79695,
-           -0.73889
-          ],
-          [
-           8.79941,
-           -0.72981
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 20,
-        "name": "Reserve aquatique de Delta de l'Ogooue",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.473,
-           0.89137
-          ],
-          [
-           9.473,
-           0.764
-          ],
-          [
-           9.26082,
-           0.764
-          ],
-          [
-           9.26082,
-           0.88446
-          ],
-          [
-           9.473,
-           0.89137
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 18,
-        "name": "Parc marin de l'Ile Mbanie",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.07952,
-           -2.02197
-          ],
-          [
-           9.1687,
-           -2.0219
-          ],
-          [
-           9.1908,
-           -1.94195
-          ],
-          [
-           9.22292,
-           -1.99284
-          ],
-          [
-           9.18069,
-           -2.25212
-          ],
-          [
-           9.07952,
-           -2.02197
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 8,
-        "name": "Reserve aquatique de Tchatamba",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.20528,
-           -1.95268
-          ],
-          [
-           9.17518,
-           -1.84526
-          ],
-          [
-           9.26798,
-           -1.77585
-          ],
-          [
-           9.2666,
-           -1.869
-          ],
-          [
-           9.32983,
-           -1.95703
-          ],
-          [
-           9.26724,
-           -1.97686
-          ],
-          [
-           9.20528,
-           -1.95268
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 24,
-        "name": "Parc marin de l'embouchure d'Iguela",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.10606,
-           -3.09754
-          ],
-          [
-           10.15624,
-           -3.02341
-          ],
-          [
-           10.32147,
-           -3.13991
-          ],
-          [
-           10.27198,
-           -3.2092
-          ],
-          [
-           10.10606,
-           -3.09754
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 9,
-        "name": "Reserve aquatique d'Olowi",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.70128,
-           -2.47171
-          ],
-          [
-           9.65396,
-           -2.51786
-          ],
-          [
-           9.57105,
-           -2.49214
-          ],
-          [
-           9.53918,
-           -2.42293
-          ],
-          [
-           9.56476,
-           -2.35114
-          ],
-          [
-           9.58698,
-           -2.33261
-          ],
-          [
-           9.70128,
-           -2.47171
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 11,
-        "name": "Parc marin de l'embouchure de Sette Cama",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.69149,
-           -2.59558
-          ],
-          [
-           10.63532,
-           -2.49201
-          ],
-          [
-           10.5663,
-           -2.45328
-          ],
-          [
-           10.59667,
-           -2.35147
-          ],
-          [
-           10.74221,
-           -2.55826
-          ],
-          [
-           10.69149,
-           -2.59558
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 34,
-        "name": "Domaine de chasse de Moukalaba",
-        "subtitle": "Domaine de Chasse",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           12.88606,
-           -1.66665
-          ],
-          [
-           13.03084,
-           -1.66648
-          ],
-          [
-           12.99627,
-           -1.75693
-          ],
-          [
-           13.03197,
-           -1.79642
-          ],
-          [
-           12.97613,
-           -1.82349
-          ],
-          [
-           12.88581,
-           -1.74684
-          ],
-          [
-           12.88606,
-           -1.66665
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 4,
-        "name": "Domaine de chasse de Lekedi",
-        "subtitle": "Domaine de Chasse",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "MultiPolygon",
-        "coordinates": [
-         [
-          [
-           [
-            9.40051,
-            0.64528
-           ],
-           [
-            9.40051,
-            0.764
-           ],
-           [
-            9.473,
-            0.764
-           ],
-           [
-            9.43549,
-            0.64051
-           ],
-           [
-            9.40051,
-            0.64528
-           ]
-          ]
-         ],
-         [
-          [
-           [
-            9.26082,
-            0.764
-           ],
-           [
-            9.21585,
-            0.764
-           ],
-           [
-            9.21585,
-            0.89564
-           ],
-           [
-            9.26082,
-            0.88446
-           ],
-           [
-            9.26082,
-            0.764
-           ]
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 10,
-        "name": "Reserve aquatique de Cap Esterias",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.03515,
-           -1.34752
-          ],
-          [
-           9.05825,
-           -1.36658
-          ],
-          [
-           9.0041,
-           -1.38238
-          ],
-          [
-           8.96093,
-           -1.28118
-          ],
-          [
-           8.94248,
-           -1.19059
-          ],
-          [
-           8.97206,
-           -1.1752
-          ],
-          [
-           9.03082,
-           -1.22609
-          ],
-          [
-           9.03515,
-           -1.34752
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 12,
-        "name": "Parc marin de l'embouchure d'Olende",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           8.89062,
-           -1.02153
-          ],
-          [
-           8.91885,
-           -1.0504
-          ],
-          [
-           8.88542,
-           -1.04686
-          ],
-          [
-           8.90476,
-           -1.07377
-          ],
-          [
-           8.87646,
-           -1.09164
-          ],
-          [
-           8.79246,
-           -0.92122
-          ],
-          [
-           8.82013,
-           -0.90229
-          ],
-          [
-           8.89062,
-           -1.02153
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 22,
-        "name": "Parc marin de l'embouchure d'Ozouri",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.01248,
-           -2.78807
-          ],
-          [
-           10.04441,
-           -2.81055
-          ],
-          [
-           10,
-           -2.88333
-          ],
-          [
-           9.91667,
-           -2.83333
-          ],
-          [
-           9.96509,
-           -2.75263
-          ],
-          [
-           10.01248,
-           -2.78807
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 15,
-        "name": "Reserve aquatique de Gamba",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           8.945,
-           0.66
-          ],
-          [
-           8.895,
-           0.66
-          ],
-          [
-           8.895,
-           0.8
-          ],
-          [
-           8.945,
-           0.8
-          ],
-          [
-           8.945,
-           0.66
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 17,
-        "name": "Reserve aquatique de Caillou",
-        "subtitle": "Reserve aquatique",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           9.41179,
-           0.6384
-          ],
-          [
-           9.44432,
-           0.64057
-          ],
-          [
-           9.4354,
-           0.57306
-          ],
-          [
-           9.40086,
-           0.58905
-          ],
-          [
-           9.31072,
-           0.53135
-          ],
-          [
-           9.30917,
-           0.59483
-          ],
-          [
-           9.41179,
-           0.6384
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 33,
-        "name": "Arboretum Raponda-Walker",
-        "subtitle": "Arboretum",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.53463,
-           -3.21653
-          ],
-          [
-           10.39885,
-           -3.06597
-          ],
-          [
-           10.28524,
-           -2.98191
-          ],
-          [
-           10.39034,
-           -3.02593
-          ],
-          [
-           10.53463,
-           -3.21653
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 47,
-        "name": "Reserve de faune de la Plaine Ouanga",
-        "subtitle": "Reserve de faune",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.30371,
-           -3.04616
-          ],
-          [
-           10.1783,
-           -2.95035
-          ],
-          [
-           10.19903,
-           -2.92391
-          ],
-          [
-           10.29888,
-           -2.9841
-          ],
-          [
-           10.32404,
-           -3.01928
-          ],
-          [
-           10.30371,
-           -3.04616
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 6,
-        "name": "Parc marin de l'embouchure de la Nyanga",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.65427,
-           -0.05864
-          ],
-          [
-           11.60044,
-           -0.06947
-          ],
-          [
-           11.57597,
-           -0.11292
-          ],
-          [
-           11.54843,
-           -0.07162
-          ],
-          [
-           11.58517,
-           -0.02522
-          ],
-          [
-           11.65427,
-           -0.05864
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 26,
-        "name": "Ensemble historique de Mokéko",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.80712,
-           -1.21504
-          ],
-          [
-           11.77184,
-           -1.20662
-          ],
-          [
-           11.77033,
-           -1.14338
-          ],
-          [
-           11.81199,
-           -1.15624
-          ],
-          [
-           11.80712,
-           -1.21504
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 32,
-        "name": "Ensemble historique d'Iboundji",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.66604,
-           -3.41641
-          ],
-          [
-           10.6235,
-           -3.40252
-          ],
-          [
-           10.61617,
-           -3.34298
-          ],
-          [
-           10.64596,
-           -3.32463
-          ],
-          [
-           10.66604,
-           -3.41641
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 23,
-        "name": "Parc marin de l'embouchure de la Banio",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.08168,
-           -0.06493
-          ],
-          [
-           11.10011,
-           -0.04049
-          ],
-          [
-           11.18012,
-           -0.03228
-          ],
-          [
-           11.1637,
-           -0.06532
-          ],
-          [
-           11.08168,
-           -0.06493
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 30,
-        "name": "Ensemble historique d'Otoumbi 1",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.08168,
-           -0.06493
-          ],
-          [
-           11.12371,
-           -0.07737
-          ],
-          [
-           11.08716,
-           -0.12258
-          ],
-          [
-           11.06723,
-           -0.11687
-          ],
-          [
-           11.08168,
-           -0.06493
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 31,
-        "name": "Ensemble historique d'Otoumbi 2",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.18689,
-           -0.07629
-          ],
-          [
-           11.16997,
-           -0.11047
-          ],
-          [
-           11.1307,
-           -0.09316
-          ],
-          [
-           11.1383,
-           -0.06996
-          ],
-          [
-           11.18689,
-           -0.07629
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 27,
-        "name": "Ensemble historique d'Epona Elaemékora",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           10.21699,
-           0.45565
-          ],
-          [
-           10.21686,
-           0.42973
-          ],
-          [
-           10.24847,
-           0.43217
-          ],
-          [
-           10.22245,
-           0.39977
-          ],
-          [
-           10.19412,
-           0.42013
-          ],
-          [
-           10.21699,
-           0.45565
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 25,
-        "name": "Sanctuaire de la Nature de Begnoung",
-        "subtitle": "Sanctuaire de la nature",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.18471,
-           -0.06066
-          ],
-          [
-           11.23598,
-           -0.05905
-          ],
-          [
-           11.23177,
-           -0.08707
-          ],
-          [
-           11.19304,
-           -0.08026
-          ],
-          [
-           11.18471,
-           -0.06066
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 28,
-        "name": "Ensemble historique de Junkville",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           8.73297,
-           -0.63196
-          ],
-          [
-           8.71016,
-           -0.6204
-          ],
-          [
-           8.68617,
-           -0.64561
-          ],
-          [
-           8.70682,
-           -0.60397
-          ],
-          [
-           8.73297,
-           -0.63196
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 21,
-        "name": "Parc marin du Cap Lopez",
-        "subtitle": "Parc marin",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.49733,
-           -0.08146
-          ],
-          [
-           11.45921,
-           -0.10927
-          ],
-          [
-           11.4502,
-           -0.09296
-          ],
-          [
-           11.46996,
-           -0.06358
-          ],
-          [
-           11.49733,
-           -0.08146
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 29,
-        "name": "Ensemble historique de Doda",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.45232,
-           -1.62507
-          ],
-          [
-           13.45769,
-           -1.6121
-          ],
-          [
-           13.48034,
-           -1.61835
-          ],
-          [
-           13.46573,
-           -1.63255
-          ],
-          [
-           13.45232,
-           -1.62507
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 2,
-        "name": "Ensemble historique gisement fossilière de Moulenda",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           13.28298,
-           -1.55103
-          ],
-          [
-           13.28661,
-           -1.55102
-          ],
-          [
-           13.28659,
-           -1.55465
-          ],
-          [
-           13.28293,
-           -1.55467
-          ],
-          [
-           13.28298,
-           -1.55103
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 3,
-        "name": "Ensemble historique pile nucléaire de Bangombé",
-        "subtitle": "Ensembles historiques",
-        "layer": "protected_areas"
-       }
-      }
-     ]
-    }
-   }
-  }
  },
  "admin GET /api/map/tiles": {
   "status": 200,
@@ -56448,7 +50900,11 @@
      "created_at": "2026-10-20T01:19:12.392943+00:00",
      "label": "Certificat de conformité du Plan de Développement Industriel",
      "authority": "DGICBVPF",
-     "legal_ref": "Loi 016/01 art. 226"
+     "legal_ref": "Loi 016/01 art. 226",
+     "links": {
+      "requires": [],
+      "required_by": []
+     }
     },
     {
      "id": 1488,
@@ -56464,7 +50920,38 @@
      "created_at": "2026-10-20T01:19:12.380575+00:00",
      "label": "Certificat de conformité du Plan d'Industrialisation",
      "authority": "DGICBVPF",
-     "legal_ref": "Loi 016/01 art. 226"
+     "legal_ref": "Loi 016/01 art. 23 et 226",
+     "links": {
+      "requires": [
+       {
+        "code": "agrement_transformation",
+        "label": "Agrément professionnel — transformation",
+        "legal_ref": "Loi 016/01 art. 226",
+        "status": "valide",
+        "reference": "PILOTE-DOC-agrement_transformation",
+        "optional": false,
+        "satisfied": true
+       },
+       {
+        "code": "etude_impact_environnemental",
+        "label": "Étude d'Impact Environnemental (EIE)",
+        "legal_ref": "Loi 016/01 art. 226",
+        "status": "soumis",
+        "reference": "PILOTE-EIE-2026",
+        "optional": false,
+        "satisfied": false
+       }
+      ],
+      "required_by": [
+       {
+        "code": "convention_definitive",
+        "label": "Convention définitive d'exploitation",
+        "legal_ref": "Loi 016/01 art. 110",
+        "status": "valide",
+        "reference": "PILOTE-CD-031"
+       }
+      ]
+     }
     },
     {
      "id": 1487,
@@ -56480,7 +50967,11 @@
      "created_at": "2026-10-20T01:19:12.367055+00:00",
      "label": "Quittance de la redevance de surveillance",
      "authority": "AGEOS / Trésor",
-     "legal_ref": "Loi de finances 2018"
+     "legal_ref": "Loi de finances 2018",
+     "links": {
+      "requires": [],
+      "required_by": []
+     }
     },
     {
      "id": 1486,
@@ -56496,7 +50987,11 @@
      "created_at": "2026-10-20T01:19:12.355945+00:00",
      "label": "Quittance de la taxe de superficie",
      "authority": "DGI",
-     "legal_ref": "Loi 016/01 art. 244"
+     "legal_ref": "Loi 016/01 art. 244",
+     "links": {
+      "requires": [],
+      "required_by": []
+     }
     },
     {
      "id": 1485,
@@ -56512,7 +51007,19 @@
      "created_at": "2026-10-20T01:19:12.341245+00:00",
      "label": "Agrément professionnel — transformation",
      "authority": "DGICBVPF",
-     "legal_ref": "Loi 016/01 art. 102"
+     "legal_ref": "Loi 016/01 art. 102",
+     "links": {
+      "requires": [],
+      "required_by": [
+       {
+        "code": "certificat_conformite_pi",
+        "label": "Certificat de conformité du Plan d'Industrialisation",
+        "legal_ref": "Loi 016/01 art. 226",
+        "status": "valide",
+        "reference": "PILOTE-DOC-certificat_conformite_pi"
+       }
+      ]
+     }
     },
     {
      "id": 1484,
@@ -56528,7 +51035,11 @@
      "created_at": "2026-10-20T01:19:12.314872+00:00",
      "label": "Agrément professionnel — exploitation / vente de grumes",
      "authority": "DGF",
-     "legal_ref": "Loi 016/01 art. 102"
+     "legal_ref": "Loi 016/01 art. 102",
+     "links": {
+      "requires": [],
+      "required_by": []
+     }
     }
    ],
    "targets": [
@@ -56570,7 +51081,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "attestation_expertise_inventaire",
@@ -56579,7 +51091,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_annuel_assiette_coupe",
@@ -56588,7 +51101,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": [
+     "Convention Provisoire d'Aménagement - Exploitation - Transformation",
+     "Plan Annuel d'Opération (PAO)"
+    ]
    },
    {
     "code": "certificat_annuel_exploitation_cae",
@@ -56597,7 +51114,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 160"
+    "legal_ref": "Loi 016/01 art. 158 — à valider par le métier",
+    "requires": [
+     "Convention de gestion de la forêt communautaire",
+     "Plan Simple de Gestion (forêt communautaire)"
+    ]
    },
    {
     "code": "certificat_conformite_inventaire",
@@ -56606,7 +51127,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_materialisation_limites",
@@ -56615,7 +51137,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_vente_coupe",
@@ -56624,7 +51147,8 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": []
    },
    {
     "code": "permis_annuel_operations",
@@ -56633,7 +51157,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": [
+     "Plan Annuel d'Opération (PAO)",
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "plan_annuel_operation",
@@ -56642,7 +51170,10 @@
     "authority": "Direction Provinciale",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 45"
+    "legal_ref": "Loi 016/01 art. 45 et 121",
+    "requires": [
+     "Plan de Gestion"
+    ]
    },
    {
     "code": "pv_materialisation_limites",
@@ -56651,7 +51182,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Arrêté 0004/2020 art. 16",
+    "requires": []
    },
    {
     "code": "agrement_exploitation",
@@ -56660,7 +51192,8 @@
     "authority": "DGF",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "agrement_transformation",
@@ -56669,7 +51202,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "agrement_vente",
@@ -56678,7 +51212,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "certificat_conformite_pdi",
@@ -56687,7 +51222,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 226"
+    "legal_ref": "Loi 016/01 art. 226",
+    "requires": []
    },
    {
     "code": "certificat_conformite_pi",
@@ -56696,7 +51232,11 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 226"
+    "legal_ref": "Loi 016/01 art. 23 et 226",
+    "requires": [
+     "Agrément professionnel — transformation",
+     "Étude d'Impact Environnemental (EIE)"
+    ]
    },
    {
     "code": "immatriculation_rscoop",
@@ -56705,7 +51245,8 @@
     "authority": "Greffe / registre des sociétés coopératives",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "pv_ag_constitutive",
@@ -56714,7 +51255,8 @@
     "authority": "Coopérative",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "quittance_taxe_superficie",
@@ -56723,7 +51265,8 @@
     "authority": "DGI",
     "validity_months": 12,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 244"
+    "legal_ref": "Loi 016/01 art. 244",
+    "requires": []
    },
    {
     "code": "registre_membres_cooperative",
@@ -56732,7 +51275,8 @@
     "authority": "Coopérative",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "statuts_cooperative",
@@ -56741,7 +51285,8 @@
     "authority": "Assemblée générale constitutive",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "bordereau_roulage",
@@ -56750,7 +51295,10 @@
     "authority": "Autorité forestière provinciale",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 135"
+    "legal_ref": "Loi 016/01 art. 135",
+    "requires": [
+     "Carnet de chantier (DF10)"
+    ]
    },
    {
     "code": "carnet_chantier_df10",
@@ -56759,7 +51307,8 @@
     "authority": "Direction Provinciale / Cantonnement",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 130"
+    "legal_ref": "Loi 016/01 art. 130",
+    "requires": []
    },
    {
     "code": "permis_cites_export",
@@ -56768,7 +51317,8 @@
     "authority": "ANPN / DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "CITES annexe II"
+    "legal_ref": "CITES annexe II",
+    "requires": []
    },
    {
     "code": "quittance_taxe_abattage_export",
@@ -56777,7 +51327,8 @@
     "authority": "Douanes",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 244"
+    "legal_ref": "Loi 016/01 art. 244",
+    "requires": []
    },
    {
     "code": "specification",
@@ -56786,7 +51337,10 @@
     "authority": "Autorités forestières ports / provinciales",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 138"
+    "legal_ref": "Loi 016/01 art. 138 et 234",
+    "requires": [
+     "Quittance de la taxe de superficie"
+    ]
    },
    {
     "code": "copie_plan_amenagement_psg",
@@ -56795,7 +51349,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "RDUE (EUDR)"
+    "legal_ref": "RDUE (EUDR)",
+    "requires": []
    },
    {
     "code": "pv_consultation_parties_prenantes",
@@ -56804,7 +51359,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 252-261"
+    "legal_ref": "Loi 016/01 art. 252-261",
+    "requires": []
    },
    {
     "code": "pv_cgsp",
@@ -56813,7 +51369,10 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 251"
+    "legal_ref": "Loi 016/01 art. 251",
+    "requires": [
+     "Cahier des Charges Contractuelles (CCC)"
+    ]
    },
    {
     "code": "suivi_griefs",
@@ -56822,7 +51381,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "RDUE (EUDR)"
+    "legal_ref": "RDUE (EUDR)",
+    "requires": []
    },
    {
     "code": "attestation_conformite",
@@ -56831,7 +51391,8 @@
     "authority": "MEFME",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108"
+    "legal_ref": "Loi 016/01 art. 108",
+    "requires": []
    },
    {
     "code": "autorisation_exploration",
@@ -56840,7 +51401,8 @@
     "authority": "MEFME / DGF",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 106"
+    "legal_ref": "Loi 016/01 art. 106 et 107",
+    "requires": []
    },
    {
     "code": "cahier_charges_contractuelles_ccc",
@@ -56849,7 +51411,8 @@
     "authority": "Concessionnaire / communautés",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 251"
+    "legal_ref": "Loi 016/01 art. 251",
+    "requires": []
    },
    {
     "code": "convention_definitive",
@@ -56858,7 +51421,11 @@
     "authority": "Ministère (décret PM)",
     "validity_months": 180,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 110"
+    "legal_ref": "Loi 016/01 art. 110",
+    "requires": [
+     "Certificat de conformité du Plan d'Industrialisation",
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "convention_gestion_fc",
@@ -56867,7 +51434,10 @@
     "authority": "Administration forestière / communauté",
     "validity_months": 300,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 160"
+    "legal_ref": "Arrêté 0004/2020 art. 22 et 23",
+    "requires": [
+     "Plan Simple de Gestion (forêt communautaire)"
+    ]
    },
    {
     "code": "cpaet",
@@ -56876,7 +51446,18 @@
     "authority": "MEFME / DGF",
     "validity_months": 36,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 109"
+    "legal_ref": "Loi 016/01 art. 108 et 109",
+    "requires": []
+   },
+   {
+    "code": "convention_provisoire_gestion_fc",
+    "label": "Convention provisoire de gestion (forêt communautaire)",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Arrêté 0004/2020 art. 15",
+    "requires": []
    },
    {
     "code": "convention_provisoire",
@@ -56885,7 +51466,8 @@
     "authority": "MEFME / DGF",
     "validity_months": 36,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108"
+    "legal_ref": "Loi 016/01 art. 108 et 109",
+    "requires": []
    },
    {
     "code": "plan_amenagement",
@@ -56894,7 +51476,11 @@
     "authority": "Ministre / DGF",
     "validity_months": 360,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 20"
+    "legal_ref": "Loi 016/01 art. 20 à 23",
+    "requires": [
+     "Certificat de conformité du Plan d'Industrialisation",
+     "Convention Provisoire d'Aménagement - Exploitation - Transformation"
+    ]
    },
    {
     "code": "plan_simple_gestion",
@@ -56903,7 +51489,11 @@
     "authority": "MEFME / communauté",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 158"
+    "legal_ref": "Loi 016/01 art. 158 · Arrêté 0004/2020 art. 18",
+    "requires": [
+     "Convention provisoire de gestion (forêt communautaire)",
+     "PV de vérification de la matérialisation des limites"
+    ]
    },
    {
     "code": "etude_impact_environnemental",
@@ -56912,7 +51502,8 @@
     "authority": "DGE",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 007/2014"
+    "legal_ref": "Loi 007/2014",
+    "requires": []
    },
    {
     "code": "plan_gestion",
@@ -56921,7 +51512,10 @@
     "authority": "DGF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 28"
+    "legal_ref": "Loi 016/01 art. 28",
+    "requires": [
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "plan_protection_faune",
@@ -56930,7 +51524,8 @@
     "authority": "DGFAP",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01"
+    "legal_ref": "Loi 016/01",
+    "requires": []
    },
    {
     "code": "quittance_redevance_surveillance",
@@ -56939,7 +51534,8 @@
     "authority": "AGEOS / Trésor",
     "validity_months": 12,
     "default_blocking": true,
-    "legal_ref": "Loi de finances 2018"
+    "legal_ref": "Loi de finances 2018",
+    "requires": []
    }
   ]
  },
@@ -59317,7 +53913,11 @@
      "created_at": "2026-10-20T01:19:12.517559+00:00",
      "label": "Certificat de conformité du Plan de Développement Industriel",
      "authority": "DGICBVPF",
-     "legal_ref": "Loi 016/01 art. 226"
+     "legal_ref": "Loi 016/01 art. 226",
+     "links": {
+      "requires": [],
+      "required_by": []
+     }
     },
     {
      "id": 1494,
@@ -59333,7 +53933,30 @@
      "created_at": "2026-10-20T01:19:12.495745+00:00",
      "label": "Certificat de conformité du Plan d'Industrialisation",
      "authority": "DGICBVPF",
-     "legal_ref": "Loi 016/01 art. 226"
+     "legal_ref": "Loi 016/01 art. 23 et 226",
+     "links": {
+      "requires": [
+       {
+        "code": "agrement_transformation",
+        "label": "Agrément professionnel — transformation",
+        "legal_ref": "Loi 016/01 art. 226",
+        "status": "manquant",
+        "reference": null,
+        "optional": false,
+        "satisfied": false
+       },
+       {
+        "code": "etude_impact_environnemental",
+        "label": "Étude d'Impact Environnemental (EIE)",
+        "legal_ref": "Loi 016/01 art. 226",
+        "status": "manquant",
+        "reference": null,
+        "optional": false,
+        "satisfied": false
+       }
+      ],
+      "required_by": []
+     }
     }
    ],
    "targets": []
@@ -59349,7 +53972,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "attestation_expertise_inventaire",
@@ -59358,7 +53982,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_annuel_assiette_coupe",
@@ -59367,7 +53992,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": [
+     "Convention Provisoire d'Aménagement - Exploitation - Transformation",
+     "Plan Annuel d'Opération (PAO)"
+    ]
    },
    {
     "code": "certificat_annuel_exploitation_cae",
@@ -59376,7 +54005,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 160"
+    "legal_ref": "Loi 016/01 art. 158 — à valider par le métier",
+    "requires": [
+     "Convention de gestion de la forêt communautaire",
+     "Plan Simple de Gestion (forêt communautaire)"
+    ]
    },
    {
     "code": "certificat_conformite_inventaire",
@@ -59385,7 +54018,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_materialisation_limites",
@@ -59394,7 +54028,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Décret FC 2004/2013",
+    "requires": []
    },
    {
     "code": "certificat_vente_coupe",
@@ -59403,7 +54038,8 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": []
    },
    {
     "code": "permis_annuel_operations",
@@ -59412,7 +54048,11 @@
     "authority": "Direction des Forêts",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 121"
+    "legal_ref": "Loi 016/01 art. 121",
+    "requires": [
+     "Plan Annuel d'Opération (PAO)",
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "plan_annuel_operation",
@@ -59421,7 +54061,10 @@
     "authority": "Direction Provinciale",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 45"
+    "legal_ref": "Loi 016/01 art. 45 et 121",
+    "requires": [
+     "Plan de Gestion"
+    ]
    },
    {
     "code": "pv_materialisation_limites",
@@ -59430,7 +54073,8 @@
     "authority": "Inspection Provinciale",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Décret FC 2004/2013"
+    "legal_ref": "Arrêté 0004/2020 art. 16",
+    "requires": []
    },
    {
     "code": "agrement_exploitation",
@@ -59439,7 +54083,8 @@
     "authority": "DGF",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "agrement_transformation",
@@ -59448,7 +54093,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "agrement_vente",
@@ -59457,7 +54103,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 102"
+    "legal_ref": "Loi 016/01 art. 102",
+    "requires": []
    },
    {
     "code": "certificat_conformite_pdi",
@@ -59466,7 +54113,8 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 226"
+    "legal_ref": "Loi 016/01 art. 226",
+    "requires": []
    },
    {
     "code": "certificat_conformite_pi",
@@ -59475,7 +54123,11 @@
     "authority": "DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 226"
+    "legal_ref": "Loi 016/01 art. 23 et 226",
+    "requires": [
+     "Agrément professionnel — transformation",
+     "Étude d'Impact Environnemental (EIE)"
+    ]
    },
    {
     "code": "immatriculation_rscoop",
@@ -59484,7 +54136,8 @@
     "authority": "Greffe / registre des sociétés coopératives",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "pv_ag_constitutive",
@@ -59493,7 +54146,8 @@
     "authority": "Coopérative",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "quittance_taxe_superficie",
@@ -59502,7 +54156,8 @@
     "authority": "DGI",
     "validity_months": 12,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 244"
+    "legal_ref": "Loi 016/01 art. 244",
+    "requires": []
    },
    {
     "code": "registre_membres_cooperative",
@@ -59511,7 +54166,8 @@
     "authority": "Coopérative",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "statuts_cooperative",
@@ -59520,7 +54176,8 @@
     "authority": "Assemblée générale constitutive",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier",
+    "requires": []
    },
    {
     "code": "bordereau_roulage",
@@ -59529,7 +54186,10 @@
     "authority": "Autorité forestière provinciale",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 135"
+    "legal_ref": "Loi 016/01 art. 135",
+    "requires": [
+     "Carnet de chantier (DF10)"
+    ]
    },
    {
     "code": "carnet_chantier_df10",
@@ -59538,7 +54198,8 @@
     "authority": "Direction Provinciale / Cantonnement",
     "validity_months": null,
     "default_blocking": true,
-    "legal_ref": "Loi 016/01 art. 130"
+    "legal_ref": "Loi 016/01 art. 130",
+    "requires": []
    },
    {
     "code": "permis_cites_export",
@@ -59547,7 +54208,8 @@
     "authority": "ANPN / DGICBVPF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "CITES annexe II"
+    "legal_ref": "CITES annexe II",
+    "requires": []
    },
    {
     "code": "quittance_taxe_abattage_export",
@@ -59556,7 +54218,8 @@
     "authority": "Douanes",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 244"
+    "legal_ref": "Loi 016/01 art. 244",
+    "requires": []
    },
    {
     "code": "specification",
@@ -59565,7 +54228,10 @@
     "authority": "Autorités forestières ports / provinciales",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 138"
+    "legal_ref": "Loi 016/01 art. 138 et 234",
+    "requires": [
+     "Quittance de la taxe de superficie"
+    ]
    },
    {
     "code": "copie_plan_amenagement_psg",
@@ -59574,7 +54240,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "RDUE (EUDR)"
+    "legal_ref": "RDUE (EUDR)",
+    "requires": []
    },
    {
     "code": "pv_consultation_parties_prenantes",
@@ -59583,7 +54250,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 252-261"
+    "legal_ref": "Loi 016/01 art. 252-261",
+    "requires": []
    },
    {
     "code": "pv_cgsp",
@@ -59592,7 +54260,10 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 251"
+    "legal_ref": "Loi 016/01 art. 251",
+    "requires": [
+     "Cahier des Charges Contractuelles (CCC)"
+    ]
    },
    {
     "code": "suivi_griefs",
@@ -59601,7 +54272,8 @@
     "authority": null,
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "RDUE (EUDR)"
+    "legal_ref": "RDUE (EUDR)",
+    "requires": []
    },
    {
     "code": "attestation_conformite",
@@ -59610,7 +54282,8 @@
     "authority": "MEFME",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108"
+    "legal_ref": "Loi 016/01 art. 108",
+    "requires": []
    },
    {
     "code": "autorisation_exploration",
@@ -59619,7 +54292,8 @@
     "authority": "MEFME / DGF",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 106"
+    "legal_ref": "Loi 016/01 art. 106 et 107",
+    "requires": []
    },
    {
     "code": "cahier_charges_contractuelles_ccc",
@@ -59628,7 +54302,8 @@
     "authority": "Concessionnaire / communautés",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 251"
+    "legal_ref": "Loi 016/01 art. 251",
+    "requires": []
    },
    {
     "code": "convention_definitive",
@@ -59637,7 +54312,11 @@
     "authority": "Ministère (décret PM)",
     "validity_months": 180,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 110"
+    "legal_ref": "Loi 016/01 art. 110",
+    "requires": [
+     "Certificat de conformité du Plan d'Industrialisation",
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "convention_gestion_fc",
@@ -59646,7 +54325,10 @@
     "authority": "Administration forestière / communauté",
     "validity_months": 300,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 160"
+    "legal_ref": "Arrêté 0004/2020 art. 22 et 23",
+    "requires": [
+     "Plan Simple de Gestion (forêt communautaire)"
+    ]
    },
    {
     "code": "cpaet",
@@ -59655,7 +54337,18 @@
     "authority": "MEFME / DGF",
     "validity_months": 36,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 109"
+    "legal_ref": "Loi 016/01 art. 108 et 109",
+    "requires": []
+   },
+   {
+    "code": "convention_provisoire_gestion_fc",
+    "label": "Convention provisoire de gestion (forêt communautaire)",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Arrêté 0004/2020 art. 15",
+    "requires": []
    },
    {
     "code": "convention_provisoire",
@@ -59664,7 +54357,8 @@
     "authority": "MEFME / DGF",
     "validity_months": 36,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108"
+    "legal_ref": "Loi 016/01 art. 108 et 109",
+    "requires": []
    },
    {
     "code": "plan_amenagement",
@@ -59673,7 +54367,11 @@
     "authority": "Ministre / DGF",
     "validity_months": 360,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 20"
+    "legal_ref": "Loi 016/01 art. 20 à 23",
+    "requires": [
+     "Certificat de conformité du Plan d'Industrialisation",
+     "Convention Provisoire d'Aménagement - Exploitation - Transformation"
+    ]
    },
    {
     "code": "plan_simple_gestion",
@@ -59682,7 +54380,11 @@
     "authority": "MEFME / communauté",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 158"
+    "legal_ref": "Loi 016/01 art. 158 · Arrêté 0004/2020 art. 18",
+    "requires": [
+     "Convention provisoire de gestion (forêt communautaire)",
+     "PV de vérification de la matérialisation des limites"
+    ]
    },
    {
     "code": "etude_impact_environnemental",
@@ -59691,7 +54393,8 @@
     "authority": "DGE",
     "validity_months": 12,
     "default_blocking": false,
-    "legal_ref": "Loi 007/2014"
+    "legal_ref": "Loi 007/2014",
+    "requires": []
    },
    {
     "code": "plan_gestion",
@@ -59700,7 +54403,10 @@
     "authority": "DGF",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 28"
+    "legal_ref": "Loi 016/01 art. 28",
+    "requires": [
+     "Plan d'Aménagement"
+    ]
    },
    {
     "code": "plan_protection_faune",
@@ -59709,7 +54415,8 @@
     "authority": "DGFAP",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01"
+    "legal_ref": "Loi 016/01",
+    "requires": []
    },
    {
     "code": "quittance_redevance_surveillance",
@@ -59718,7 +54425,8 @@
     "authority": "AGEOS / Trésor",
     "validity_months": 12,
     "default_blocking": true,
-    "legal_ref": "Loi de finances 2018"
+    "legal_ref": "Loi de finances 2018",
+    "requires": []
    }
   ]
  },
