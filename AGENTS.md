@@ -115,11 +115,18 @@ doc update — as separate logical commits. The full history lives in
   Every type of `document_types` can be uploaded on the organisation, a title, a UFA or an AAC (`OtherDocuments`, `/api/documents/mine`).
   `ProofFiles` is the one component showing or attaching a file. Use `v_document_owner` to know whose document it is.
   Phone: a photo of the document; PDF from the web app (a PDF picker on the phone would need a new APK).
+- **Linked documents (25 Dec 2026)** — migration `038_document_links.sql`: `document_links` (document → document it rests on,
+  with the article; `title_types`, `optional`, `expired_ok` for provisional steps that end normally) and the view
+  `v_compliance_piece` (every piece whichever table holds it). `services/links.py` resolves them, `LinkedDocuments` shows them on the
+  decision page and on the company's documents. A link **warns, never blocks**. Add a link only with the text that creates it.
+- **Legal sources checked 25 Dec 2026**: loi 016/01 as amended by ord. 6/2002, 11/2008, 8/2010 and the **loi organique 039/2023**
+  (hunting and sanctions only: art. 163, 184, 207, 215, 258, 275). Art. 111, 113, 140 are repealed (tax receipt before the
+  specification visa = art. 234). The 3-year opening of an AAC is décret 689/2004 art. 41. Community forests: arrêtés 018/2013 and
+  0004/2020. Never cite the 2001 text alone. A new forest code was announced for 2026; no adopted text found: check again.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 602** (one needs 3 GB of memory) · **`tests_e2e` 267** · role coverage 100 %
-(admin 109, company 116, operator 36, cooperative 39) · **`jest` 293 / 74 suites** (`ScreenAudit` failed in the full run
-on a loaded machine and passed alone) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
+Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 609** (one needs 3 GB of memory) · **`tests_e2e` 269** · role coverage 100 %
+(admin 109, company 116, operator 36, cooperative 39) · **`jest` 295 / 75 suites** (all green in one run) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
 by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
