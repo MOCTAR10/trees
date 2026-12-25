@@ -44,14 +44,19 @@ only (`mobile/src/i18n/fr.ts`). There is **no navigation library**: `App.tsx`
 routes with a `phase` state machine plus role checks; screens are mounted from
 per-role containers (`CompanyScreen`, `AdminScreen`, …) that expose tabs.
 
-## 2. Where we are (as of Slice 33)
+## 2. Where we are (as of 25 Dec 2026)
+
+> **Local only for now**: since 25 Dec 2026 the app is **no longer deployed**. Work and verify on the local Docker
+> stack; do not check production. The deployment notes in §4 (server, Jenkins, OTA, autodeploy) are kept for when it
+> is deployed again. **Ask before pushing**: if the server comes back with `trees-autodeploy.timer` still active, it
+> deploys whatever is on `main`.
 
 The product is built as **vertical slices**: each slice ships a DB migration, the
 backend, optionally an operational CLI under `tools/`, the mobile UI, and the
 doc update — as separate logical commits. The full history lives in
 `docs/GABON_WORKFLOW_ANALYSIS.md` **§9**.
 
-**Slices 1–33 are DONE, on `main` and deployed (CI green, including the workflow job).** Migration `031_species_memory.sql`
+**Slices 1–33 are DONE and pushed to `main` (CI green, including the workflow job); the control tower below is committed after them.** Migration `031_species_memory.sql`
 (GBIF answers cached by area, identified species learned) shipped between Slices 29 and 30 without a slice number. GFW is live (key in `.env`, valid 1 year; Gabon layers imported into `gfw_features`).
 
 | # | Domaine | Migration | Backend | Mobile | Docs §9 |
@@ -90,10 +95,22 @@ doc update — as separate logical commits. The full history lives in
 | 32 | Application web en mise en page de bureau : grilles de cartes, tableaux triables, volet latéral, dialogues centrés, graphiques SVG ; téléphone inchangé | — | — | `design/layout.tsx` (`CardGrid`, `SplitPane`, `DataTable`, `useDialog`), `design/charts.tsx` (`Donut`, `ColumnChart`), `InboxScreen`, `OrganisationsScreen`, `DecisionScreen`, `OrganisationScreen`, `CompanyHomeScreen`, `AdminUsers`, domaines | pt 32 |
 | 33 | Espace coopérative : organisations membres (adhésion gérée par la coopérative et par le Ministère, suspension / sortie motivées), volumes agrégés des membres actifs à la lecture, fiche membre en lecture seule, profil `cooperative_forestiere` (4 pièces à valider par le métier) ; « Membre de … » côté entreprise et fiche Ministère | `034_slice33.sql` | `services/cooperative.py`, `/api/cooperative/space`, `/api/cooperative/members` (`candidates`, ajout, `PATCH`, `/{id}`), `/api/organizations/{id}/members`, fiche (`cooperative`, `memberships`), `/api/company/space` (`cooperatives`) | `CooperativeScreen` (conteneur), `cooperative/` (`CoopOverview`, `CoopMembers`, `CoopMemberDetail`, `CoopDocuments`, `CoopResidues`, `MemberDialogs`), `ministry/OrganisationScreen`, `CompanyHomeScreen` | pt 33 |
 
-Latest verified suite counts (projects rework, 21 Oct 2026): **`pytest tests` 584** (583 passed locally + `test_capabilities_reflect_settings`,
-which needs ≥ 3 GB for the API container and fails on a smaller Docker host) · **`tests_e2e` 253** · role coverage 100 % (admin 106,
-company 108, operator 36, cooperative 36) · pilot story 227 calls / 32 expected refusals · **`jest` 285 / 73 suites** · `ruff` and `tsc`
-clean · `tests_e2e`, role coverage and the pilot story are gated by CI (workflow and Régression jobs).
+**Compliance control tower (Steps 3–4, 21–25 Dec 2026, no slice number)** — roadmap §9 items 28–29, migrations
+`035_document_complement_status.sql` and `036_inventory_geojson.sql`:
+- **Pieces**: an upload is `soumis` until the Ministry verifies it (`valide`, `rejete` or `complement`, reason mandatory
+  for the last two); `proof_state` is derived at read time (`PROOF_STATE_SQL`). A new upload clears the verification and
+  resets `created_at`, so the 30-day delay of the `piece_non_verifiee` anomaly restarts. The company reads the request
+  and its reason in « Décisions reçues » (`outcome: complement`).
+- **Declaration**: a stem without GPS position is **blocked** (`missing_position`, decision of 21 Dec 2026).
+- **Inventory import**: GeoJSON beside Excel / CSV, several AACs of **one** UFA in one file (`/api/inventory/preview`,
+  `/import`, `/error-report`, `/template.geojson`), saved in one transaction (`db.transaction()`): all AACs or none.
+  Guide for GIS providers: `docs/cartographie/IMPORT_GEOJSON_GUIDE.md`.
+- **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
+
+Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 594** · **`tests_e2e` 256** · role coverage 100 %
+(admin 107, company 112, operator 36, cooperative 36) · **`jest` 287 / 73 suites** (`ScreenAudit` failed in the full run
+on a loaded machine and passed alone) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
+by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
 ### What is left (next candidates)
@@ -221,6 +238,8 @@ Apply a migration to a running DB:
 ```powershell
 Get-Content db/migrations/0NN_sliceNN.sql | docker exec -i forestry_postgres psql -U forestry -d forestry
 ```
+
+**Not deployed since 25 Dec 2026 (see §2)** — from here to the end of §4, for when it is deployed again.
 
 Production (`https://greenleaves.ga`, server `79.143.177.127`, app in `/var/www/trees`):
 
@@ -406,8 +425,8 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   a generated code `GA-I<import>-<n>`; the file's `numero_arbre` goes to `painted_number` (unique within the AAC).
 - An unknown plate scanned by a field user **creates** a registry row (`inventorie`); the declaration's
   `duplicate_code` check lets the same company's inventoried stems through. Keep both sides in step.
-- `mobile/__tests__/CaptureScreen.test.tsx` and `OrgDocuments.test.tsx` can
-  time out under full parallel `jest` on a loaded machine; they pass on re-run
+- `mobile/__tests__/CaptureScreen.test.tsx`, `OrgDocuments.test.tsx`, `CooperativeScreen.test.tsx` and `ScreenAudit.test.tsx` can
+  fail under full parallel `jest` on a loaded machine; they pass on re-run
   / in isolation. Unrelated to feature work.
 - Map layers must stay viewport + zoom bounded (`/api/map/layers?zoom&bbox`):
   the full Gabon GFW layers are ~65 000 vertices (7.5 MB) unsimplified.
