@@ -1,0 +1,32 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph COM["Communauté"]
+        F1["Demande d'association<br/>villageoise"]
+        F2["Information + cartographie<br/>participative · socio-éco"]
+        F3["Convention provisoire<br/>de gestion · 12 mois"]
+        F4["Délimitation + inventaires<br/>limites matérialisées"]
+        F5["PSG : 4 blocs × 5 ans<br/>si exploitation commerciale"]
+        F6["Exploitation sous CAE<br/>plan annuel d'activités"]
+    end
+    subgraph ADM["ADMINISTRATION"]
+        A1{"PSG approuvé ?"}
+        A2["Convention définitive<br/>de gestion · rotation 25 ans"]
+        A3["CAE annuel délivré<br/>pièces limites + conformité inventaire"]
+    end
+    F1 --> F2 --> F3 --> F4 --> F5 --> A1
+    A1 -- "oui" --> A2 --> F6 --> A3
+    A1 -- "non" --> F5
+    A3 -. "contrat d'approvisionnement<br/>société de transformation (art. 158)" .-> F6
+    subgraph CCC["CCC · CGSP · FDL"]
+        G1["CCC signé<br/>arr. 105/2014 · art. 251"]
+        G2["CGSP : projets FDL<br/>sélectionnés et suivis"]
+        G1 --> G2
+    end
+    F2 -.-> G1
+    classDef com fill:#FBF3DE,stroke:#B98A2F,color:#22301F
+    classDef adm fill:#CFE3D6,stroke:#1E4634,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    class F1,F2,F3,F4,F5,F6 com
+    class A2,A3 adm
+    class A1 dec
+    class G1,G2 com

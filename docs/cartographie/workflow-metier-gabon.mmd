@@ -1,0 +1,46 @@
+%% Cartographie du workflow métier forêt-bois Gabon (version simplifiée, lisible)
+flowchart LR
+    subgraph E["ENTREPRISE / TITULAIRE"]
+        E1["Agrément pro. + demande d'exploration ≤12 mois"]
+        E2["PA + PI • UFA → UFG → AAC"]
+        E3["Inventaire exploitation • PAO"]
+        E4["Marquage • Abattage ≥DME • DF10"]
+        E5["Transport (bordereau) • Transformation"]
+        E6["Colisage • Empotage • Export"]
+        E1 --> E2 --> E3 --> E4 --> E5 --> E6
+    end
+    subgraph C["ADMIN. CENTRALE (DGF, DGICBVPF, DGE, DGFAP, ANPN)"]
+        C1["CPAET ≤3 ans → décret CFAD"]
+        C2["Approbation PA/PI • DME (arr. 117/2004)"]
+        C5["Certificat PI/PDI • CITES"]
+    end
+    subgraph P["ADMIN. PROVINCIALE (Inspection / Cantonnement)"]
+        P3["AME: PAO approuvé + limites vérifiées (max 3 AAC, ≤3 ans)"]
+        P4["Visa DF10 • PV de contrôle"]
+    end
+    subgraph COM["COMMUNAUTÉS / COOPÉRATIVES"]
+        M1["FC: convention provisoire 12 mois → PSG 4 blocs"]
+        M2["CCC + CGSP + FDL (art. 251, arr. 105/2014)"]
+    end
+    subgraph AUT["DGI • DOUANES • CNSS"]
+        A1["Taxe superficie • surveillance • état 31 mars"]
+        A6["Déclaration export • bon de sortie"]
+    end
+    E1 --> C1
+    E2 --> C2
+    E3 --> P3
+    E4 --> P4
+    E5 --> C5
+    E6 --> A6
+    M1 --> E3
+    M2 --> E2
+    T["CONTRÔLE & SANCTIONS: PV → suites (déc. 0162/2011)"]:::warn
+    S["SNTBG (arr. 001/2023): Inventaire→Abattage→Carnet→Transformation→Transport→Stocks→Colisage→Empotage→Contrôle"]:::sntbg
+    U["RDUE/EUDR: géolocalisation parcelle+grume, diligence (appl. 30/12/2026)"]:::env
+    E4 -.-> T
+    E5 -.-> T
+    E6 -.-> S
+    E4 -.-> U
+    classDef warn fill:#FDECEA,stroke:#B33A3A;
+    classDef sntbg fill:#E4DEF2,stroke:#5B4B8A;
+    classDef env fill:#E3F0E7,stroke:#1E4634;

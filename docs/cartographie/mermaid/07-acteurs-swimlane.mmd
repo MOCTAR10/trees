@@ -1,0 +1,50 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "15px"}}}%%
+flowchart LR
+    subgraph ENT["Entreprise"]
+        direction LR
+        E1["Agrément<br/>Exploration"] --> E2["PA + PI"] --> E3["Inventaire<br/>+ PAO"] --> E4["Marquage<br/>Abattage DF10"] --> E5["Transport<br/>Transformation"] --> E6["Colisage · Empotage<br/>Export"]
+    end
+    subgraph CEN["Admin. centrale"]
+        C1["DGF : titres, PA, DME<br/>DGICBVPF : PI/PDI, CITES"]
+    end
+    subgraph ENV["Environnement & faune"]
+        V1["DGE : EIES · DGFAP : PPF<br/>ANPN : parcs, avis CITES · AGEOS"]
+    end
+    subgraph PRO["Admin. provinciale"]
+        P1["AME (limites vérifiées)<br/>Visa DF10 · PV · route"]
+    end
+    subgraph COM["Communautés & coop."]
+        M1["FC / PSG / CAE · CCC/FDL<br/>autochtones · coopératives · travailleurs"]
+    end
+    subgraph AUT["DGI · Douanes · CNSS"]
+        T1["Taxes · douanes · Trésor<br/>CNSS · Travail · Greffe RCCM"]
+    end
+    subgraph AVAL["Aval & marché"]
+        L1["Certificateurs FSC/PAFC<br/>transporteurs · ports · importateurs UE"]
+    end
+    subgraph EXT["Contrôle ext. & appui"]
+        X1["Justice · ONG veille<br/>recherche · bailleurs · carbone*"]
+    end
+    E1 -.-> C1
+    E2 -.-> V1
+    E2 -.-> M1
+    E3 -.-> P1
+    E5 -.-> T1
+    E6 -.-> L1
+    E6 -.-> T1
+    P1 -.-> X1
+    classDef ent fill:#EDF2DC,stroke:#5B6B2F,color:#22301F
+    classDef cen fill:#CFE3D6,stroke:#1E4634,color:#22301F
+    classDef pro fill:#D8ECE8,stroke:#2F6B5E,color:#22301F
+    classDef com fill:#FBF3DE,stroke:#B98A2F,color:#22301F
+    classDef aut fill:#E2E6EC,stroke:#5A6B7C,color:#22301F
+    classDef aval fill:#E9EDF1,stroke:#4A5A6B,color:#22301F
+    classDef ext fill:#F3E9EE,stroke:#6B4A5A,color:#22301F
+    class E1,E2,E3,E4,E5,E6 ent
+    class C1 cen
+    class V1 cen
+    class P1 pro
+    class M1 com
+    class T1 aut
+    class L1 aval
+    class X1 ext

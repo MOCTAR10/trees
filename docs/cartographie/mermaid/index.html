@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cartographie Mermaid — Workflow métier forêt-bois du Gabon</title>
+<style>
+  body{font-family:"Segoe UI","Calibri",Arial,sans-serif;color:#14241b;max-width:1180px;margin:0 auto;padding:28px 22px 60px;background:#fff;line-height:1.5}
+  header{border-bottom:3px solid #1f7a4d;margin-bottom:22px;padding-bottom:12px}
+  h1{font-size:1.7rem;color:#0b3d27;margin:0 0 4px}
+  .sub{color:#5d6f64;margin:0}
+  h2{font-size:1.15rem;color:#0e5a3a;border-bottom:1px solid #cfded6;padding-bottom:5px;margin-top:2em}
+  figure{margin:0 0 8px;border:1px solid #cfded6;border-radius:12px;padding:10px;background:#fff}
+  figure img{max-width:100%;height:auto;display:block;margin:0 auto}
+  figcaption{color:#5d6f64;font-size:.88rem;margin-top:8px}
+  code{background:#eef2ef;padding:1px 5px;border-radius:4px;font-size:.88em}
+  .note{background:#f0f8f3;border-left:4px solid #1f7a4d;padding:10px 14px;border-radius:0 8px 8px 0;margin:1em 0}
+  a{color:#0e5a3a}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cartographie Mermaid — workflow métier forêt-bois du Gabon</h1>
+  <p class="sub">8 diagrammes rendus depuis les sources <code>.mmd</code> (Mermaid CLI 12.2.0) — textes en vigueur 2026 : loi 016/01 mod. LO 039/2023, décrets/arrêtés 2004-2025, SNTBG 001/2023, RDUE 2025/2650, déc. Kévazingo 0409/2024.</p>
+</header>
+
+<div class="note"><b>Code couleur par acteur :</b> vert olive = entreprise · vert foncé = administration centrale · turquoise = provinciale · doré = communautés · gris = DGI/Douanes/CNSS · bleu-gris = aval &amp; marché · rose = contrôle externe &amp; appui · violet = SNTBG · losange doré = décision · rose pâle = vigilance. Sources éditables : fichiers <code>.mmd</code> du même dossier ; versions vectorielles : <code>.svg</code>.</div>
+
+<h2>01 · Titres &amp; aménagement</h2>
+<figure><img src="01-titres-amenagement.png" alt="Titres et aménagement"><figcaption>Exploration → CPAET → PA+PI → comité FIFB → décret CFAD / arrêté PFA. DME : arrêtés 117-119/2004.</figcaption></figure>
+
+<h2>02 · Ouverture d'AAC (AME)</h2>
+<figure><img src="02-ouverture-aac.png" alt="Ouverture AAC"><figcaption>Inventaire → PAO → vérification des limites → AME (max 3 AAC, ≤ 3 ans) → notification → rapport de fermeture.</figcaption></figure>
+
+<h2>03 · Récolte → transformation → export</h2>
+<figure><img src="03-recolte-transformation-export.png" alt="Récolte transformation export"><figcaption>Marquage → DF10 → bordereau avant départ → usine → colisage/empotage → douane, CITES, diligence RDUE. Vigilance Kévazingo 0409/2024 et Ozigo 350/2016.</figcaption></figure>
+
+<h2>04 · SNTBG (9 modules)</h2>
+<figure><img src="04-sntbg.png" alt="SNTBG"><figcaption>Inventaire → Abattage → Carnet → Transformation → Transport → Stocks → Colisage → Empotage → Contrôle ; passerelle Comité Technique (art. 9-10).</figcaption></figure>
+
+<h2>05 · Forêt communautaire &amp; CCC/FDL</h2>
+<figure><img src="05-foret-communautaire.png" alt="Forêt communautaire"><figcaption>Convention provisoire 12 mois → PSG (4 blocs × 5 ans) → convention définitive → CAE annuel ; CCC/CGSP/FDL (arr. 105/2014).</figcaption></figure>
+
+<h2>06 · Contrôle &amp; sanctions</h2>
+<figure><img src="06-controle-sanctions.png" alt="Contrôle et sanctions"><figcaption>Quatre contrôles terrain → PV → suites notifiées → contestation → décision motivée → exécution ou clôture (déc. 0162/2011).</figcaption></figure>
+
+<h2>07 · Acteurs — vue d'ensemble</h2>
+<figure><img src="07-acteurs-swimlane.png" alt="Acteurs swimlane"><figcaption>Chaîne entreprise et encadrés par acteur : centrale, environnement/faune, provinciale, communautés, DGI/Douanes/CNSS, aval &amp; marché, contrôle externe &amp; appui.</figcaption></figure>
+
+<h2>08 · Diligence RDUE/EUDR</h2>
+<figure><img src="08-rdue-eudr.png" alt="RDUE EUDR"><figcaption>Géolocalisation parcelle + par grume côté Gabon ; risque, atténuation, déclaration de diligence côté UE (application 30/12/2026).</figcaption></figure>
+
+<p><em>Cartographie de travail — à valider par le métier (chaque direction, Douanes, communautés et acteurs aval) avant implémentation. Re-rendre après modification d'un <code>.mmd</code> : <code>npx mmdc -i fichier.mmd -o fichier.svg -b white</code> (CLI Mermaid installée hors repo, Chrome système requis).</em></p>
+</body>
+</html>

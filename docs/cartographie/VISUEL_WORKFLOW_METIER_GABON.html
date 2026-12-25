@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Workflow métier forêt-bois du Gabon — cartographie (textes en vigueur 2026)</title>
+<style>
+:root{
+  --g900:#08351f; --g800:#0b3d27; --g700:#0e5a3a; --g600:#1f7a4d; --g500:#2e8b57;
+  --g300:#8fc7a9; --g200:#c3e2d1; --g100:#e2f1e8; --g050:#f0f8f3;
+  --ink:#14241b; --dim:#5d6f64; --line:#cfded6;
+  --amber:#b97708; --amber2:#e9a63a; --amberbg:#fdf4e3;
+  --red:#b3261e; --redbg:#fdecea;
+  --blue:#1f4e79; --bluebg:#eaf1f8;
+  --brown:#8a5a2b; --brownbg:#f7efe6;
+}
+@page{ size: A4 landscape; margin: 10mm; }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{
+  font-family:"Segoe UI","Calibri","Helvetica Neue",Arial,sans-serif;
+  color:var(--ink); font-size:11px; line-height:1.32;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+.page{ height:190mm; width:277mm; padding:5mm 4mm 4mm 4mm; page-break-after:always;
+  position:relative; overflow:hidden; background:#fff; }
+.page:last-child{ page-break-after:auto; }
+.phead{ display:flex; align-items:center; gap:8px; border-bottom:2.5px solid var(--g600);
+  padding-bottom:3px; margin-bottom:7px; }
+.phead h2{ margin:0; font-size:16px; color:var(--g800); letter-spacing:.2px; }
+.phead .sub{ color:var(--dim); font-size:10.5px; }
+.phead .pnum{ margin-left:auto; color:var(--dim); font-size:10px; font-weight:600;
+  background:var(--g050); border:1px solid var(--line); border-radius:20px; padding:1px 9px; white-space:nowrap; }
+.ic{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
+.ic.sm{ width:15px; height:15px; }
+.ic.lg{ width:30px; height:30px; }
+.muted{ color:var(--dim); }
+.center{ text-align:center; }
+
+.cover{ display:flex; flex-direction:column; justify-content:center; align-items:center;
+  background:linear-gradient(135deg,#08351f 0%,#0e5a3a 55%,#1f7a4d 100%); color:#fff; padding:14mm; }
+.cover h1{ font-size:33px; margin:0 0 16px 0; line-height:1.05; text-align:center; letter-spacing:.3px; }
+.cover h1 .h1sub{ display:block; font-size:18px; font-weight:600; color:#bfe6cf; margin-top:7px; letter-spacing:.2px; }
+.cover .seal{ background:#fff; border-radius:12px; padding:8px 14px; margin-bottom:18px;
+  box-shadow:0 8px 22px rgba(0,0,0,.28); }
+.cover .seal img{ display:block; width:136px; height:auto; }
+.cover .kick{ font-size:13px; letter-spacing:3px; text-transform:uppercase; color:#bfe6cf; margin-bottom:18px; }
+.draftbadge{ font-size:11px; letter-spacing:2px; font-weight:800; text-transform:uppercase;
+  color:#3a2600; background:#f6c96b; border:1px solid #e9a63a; border-radius:20px; padding:3px 13px; margin-bottom:18px; }
+.draftnote{ margin-top:24px; max-width:232mm; background:rgba(255,255,255,.13);
+  border:1px solid rgba(255,255,255,.34); border-radius:12px; padding:9px 14px;
+  font-size:10.6px; color:#eaf7f0; text-align:left; }
+.draftnote b{ color:#fff; }
+.draftnote .src{ margin-top:6px; font-size:9.9px; color:#cfe9db; }
+.cover .lead{ font-size:14px; color:#e7f6ee; max-width:205mm; text-align:center; margin-bottom:26px; }
+.cover .flowline{ display:flex; gap:11px; align-items:center; flex-wrap:wrap; justify-content:center; margin-bottom:26px; }
+.cover .fstep{ background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.35);
+  border-radius:10px; padding:7px 10px; display:flex; align-items:center; gap:6px; color:#fff; font-weight:600; font-size:11px; }
+.cover .fstep .ic{ color:#bff0d4; width:17px; height:17px; }
+.legendbox{ margin-top:24px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.3);
+  border-radius:12px; padding:9px 13px; display:flex; gap:15px; flex-wrap:wrap; justify-content:center; }
+.lg{ display:flex; align-items:center; gap:6px; font-size:10.5px; color:#eaf7f0; }
+.sw{ width:13px; height:13px; border-radius:4px; border:1px solid rgba(0,0,0,.15); }
+
+.card{ border:1.5px solid var(--line); border-radius:10px; background:#fff; padding:7px 9px; }
+.c-green{ background:var(--g050); border-color:var(--g300); }
+.c-dark{ background:var(--g800); border-color:var(--g800); color:#eafff3; }
+.c-dark .muted{ color:#bfe6cf; }
+.c-amber{ background:var(--amberbg); border-color:var(--amber2); }
+.c-red{ background:var(--redbg); border-color:#e7a9a4; }
+.c-blue{ background:var(--bluebg); border-color:#a9c4dd; }
+.c-brown{ background:var(--brownbg); border-color:#dcc3a6; }
+.mnemonic{ margin-top:6px; text-align:center; font-size:11.5px; color:var(--g800);
+  background:var(--g050); border:1.4px dashed var(--g300); border-radius:10px; padding:5px 9px; }
+
+.chip{ display:inline-flex; align-items:center; gap:5px; border-radius:20px; padding:1.5px 8px;
+  font-size:9.5px; border:1.2px solid var(--line); background:#fff; line-height:1.5; }
+.chip b{ font-weight:700; }
+.chip.g{ background:var(--g100); border-color:var(--g300); color:var(--g700); }
+.chip.a{ background:var(--amberbg); border-color:var(--amber2); color:var(--amber); }
+.chip.r{ background:var(--redbg); border-color:#e7a9a4; color:var(--red); }
+.chip.b{ background:var(--bluebg); border-color:#a9c4dd; color:var(--blue); }
+.chip.br{ background:var(--brownbg); border-color:#dcc3a6; color:var(--brown); }
+.chip.dark{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.45); color:#eafff3; }
+.chip.auto{ background:#fff; border:1.2px dashed #8a9a8f; color:#0e5a3a; font-weight:700; }
+.tag{ font-size:9px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--dim); }
+
+.icobadge{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+  background:var(--g100); color:var(--g700); flex:0 0 auto; }
+.icobadge.dark{ background:var(--g800); color:#bfe6cf; }
+.icobadge.amber{ background:var(--amberbg); color:var(--amber); }
+.icobadge.red{ background:var(--redbg); color:var(--red); }
+.icobadge.brown{ background:var(--brownbg); color:var(--brown); }
+.icobadge.blue{ background:var(--bluebg); color:var(--blue); }
+.icobadge .ic{ width:19px; height:18px; }
+
+.phead .ic.lg{ width:26px; height:26px; }
+
+.phead .pnum{ margin-left:auto; color:var(--dim); font-size:10px; font-weight:600;
+  background:var(--g050); border:1px solid var(--line); border-radius:20px; padding:1px 9px; }
+.ic{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
+
+/* swimlane */
+.lane{ display:grid; grid-template-columns: 1fr 30px 1.25fr; gap:4px 6px; align-items:stretch; }
+.lcell{ display:flex; align-items:center; gap:7px; border-radius:9px; padding:4px 8px; border:1.4px solid var(--line); }
+.lcell .n{ font-size:10px; font-weight:800; color:var(--dim); width:14px; }
+.arrowcell{ display:flex; align-items:center; justify-content:center; color:var(--g500); }
+.lanehdr{ display:grid; grid-template-columns:1fr 34px 1fr; gap:6px; margin-bottom:5px; }
+.lanehdr div{ font-size:11px; font-weight:800; letter-spacing:.5px; padding:3px 8px; border-radius:8px; }
+.lanehdr .l{ background:var(--g100); color:var(--g800); }
+.lanehdr .r{ background:var(--g800); color:#eafff3; }
+.auth-chips{ display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; align-items:center; }
+.auth-chips .lbl{ font-size:9.5px; color:var(--dim); font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+
+/* table */
+.table{ width:100%; border-collapse:collapse; }
+.table th{ background:var(--g700); color:#fff; text-align:left; padding:3.2px 6px; font-size:8.6px;
+  letter-spacing:.3px; text-transform:uppercase; }
+.table td{ border-bottom:1px solid var(--line); padding:2.6px 6px; font-size:8.7px; vertical-align:top; }
+.table tr:nth-child(even) td{ background:#f6faf8; }
+.table .aut{ font-weight:700; color:var(--g700); white-space:nowrap; }
+.table .base{ color:var(--dim); white-space:nowrap; }
+.tbl-title{ font-size:11px; font-weight:800; color:var(--g800); margin:0 0 3px; }
+
+/* glossaire */
+.glo-cols{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.glo-col{ display:flex; flex-direction:column; gap:10px; }
+.glo .row{ display:flex; gap:8px; padding:1.5px 0; border-bottom:1px dotted var(--line); }
+.glo .row:last-child{ border-bottom:0; }
+.glo .sig{ flex:0 0 96px; font-weight:800; color:var(--g700); font-size:9.1px; line-height:1.3; }
+.glo .def{ flex:1; font-size:9.1px; line-height:1.32; color:var(--ink); }
+
+/* d2 embed */
+.d2wrap{ display:flex; align-items:center; justify-content:center; width:100%; }
+.d2wrap svg{ max-width:100%; max-height:100%; width:auto; height:auto; }
+
+/* autorisations */
+.authgrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.authgrid .card{ display:flex; flex-direction:column; gap:5px; min-height:24mm; }
+.authgrid h3{ margin:0; font-size:11.5px; color:var(--g800); }
+.flowrow{ display:flex; align-items:center; justify-content:center; gap:8px; }
+.fnode{ display:flex; align-items:center; gap:8px; border-radius:11px; padding:8px 12px; border:1.5px solid var(--line); }
+.fnode.ent{ background:var(--g050); border-color:var(--g300); }
+.fnode.min{ background:var(--g800); border-color:var(--g800); color:#eafff3; }
+.fnode small{ display:block; font-size:9.5px; color:var(--dim); }
+.fnode.min small{ color:#bfe6cf; }
+.bigarrow{ color:var(--g600); font-size:22px; font-weight:800; }
+
+/* scenarios */
+.scen{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+.scol{ border-radius:12px; padding:9px; border:1.6px solid var(--line); display:flex; flex-direction:column; gap:6px; }
+.scol.g{ background:var(--g050); border-color:var(--g300); }
+.scol.r{ background:var(--redbg); border-color:#e7a9a4; }
+.scol.a{ background:var(--amberbg); border-color:var(--amber2); }
+.scol h3{ margin:0; font-size:12.5px; }
+.sstep{ background:#fff; border:1.2px solid var(--line); border-radius:8px; padding:4px 7px;
+  display:flex; align-items:center; gap:6px; font-size:10px; }
+.sstep.ok{ border-color:#bfe0cd; }
+.sstep.warn{ border-color:#e9a63a; }
+.sstep.bad{ border-color:#e7a9a4; }
+.verdict{ margin-top:auto; border-radius:9px; padding:6px 9px; font-weight:800; font-size:11px; text-align:center; color:#fff; }
+.verdict.green{ background:var(--g600); }
+.verdict.red{ background:var(--red); }
+.verdict.amber{ background:var(--amber); }
+
+.foot{ position:absolute; bottom:2mm; left:5mm; right:5mm; display:flex; justify-content:space-between;
+  color:#9aab9f; font-size:8.5px; border-top:1px solid var(--line); padding-top:2px; }
+
+
+.mflow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:.6em 0}
+.mbox{flex:1;min-width:130px;border:2px solid;border-radius:10px;padding:9px 10px}
+.mbox b{display:block;font-size:.92rem;line-height:1.25}
+.mbox small{color:#41544a;font-size:.8rem;line-height:1.3}
+.marr{align-self:center;font-size:22px;font-weight:700;color:#0e5a3a}
+.d2wrap svg{max-width:100%}
+@media print{ .mbox{break-inside:avoid} }
+
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="seal"><img src="data:image/jpeg;base64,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" alt="Sceau — République Gabonaise"></div>
+  <div class="kick">République Gabonaise — secteur forêt-bois</div>
+  <div class="draftbadge">Cartographie · Workflow métier — textes en vigueur 2026</div>
+  <h1>Ministère des Eaux et Forêts — Workflow métier cartographié
+    <span class="h1sub">qui déclare, qui décide, quelles preuves — toutes les parties prenantes</span></h1>
+  <div class="lead">Guide visuel — Code forestier (loi 016/01, modifiée notamment par la LO 039/2023), ses
+    décrets et arrêtés d'application, le SNTBG (arrêté 001/2023) et les exigences des marchés (RDUE/EUDR, CITES).<br>
+    Chaque étape porte l'<b>acteur qui agit</b>, l'<b>autorité compétente</b>, le <b>document/preuve</b> et la <b>base légale</b>.</div>
+  <div class="flowline">
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2 L19 13 H5 Z"/><path d="M12 13 V22"/><path d="M8 22 h8"/></svg> Forêt</div>
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 3 h6 v3 h-6 z"/><path d="M9 11 h6"/><path d="M9 15 h4"/></svg> Autorisation</div>
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3 l7 7 l-3 3 l-7 -7 z"/><path d="M11 9 l-8 8 l3 3 l8 -8"/></svg> Abattage</div>
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14 h3 v3 h-3 z"/><path d="M20 14 v7 h-7"/></svg> Traçabilité</div>
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="7" width="11" height="8"/><path d="M13 10 h4 l3 3 v2 h-7 z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg> Transport</div>
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21 h18"/><path d="M4 21 V13 l5 3 v-3 l5 3 v-3 l5 3 V21"/><rect x="16" y="5" width="3" height="6"/></svg> Colisage · Empotage</div>
+    <div class="fstep"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12 h18"/><path d="M12 3 a14 14 0 0 1 0 18 a14 14 0 0 1 0 -18"/></svg> Marché UE</div>
+  </div>
+  <div class="draftnote">
+    <div class="src"><b>Sources intégrées dans cette cartographie :</b>
+      Code forestier — <b>loi 016/01 modifiée</b> (ord. 11/2008, ord. 008/2010, <b>LO 039/2023</b>) ;
+      décrets d'application 2004-2016 (aménagement 0689/2004, classement 1032/2004, FC 1028/2004, réserve 0137/2009,
+      agrément 0278/2011, bois abandonnés 0273/2011, répression 0162/2011, Kévazingo/Ozigo 0350/2016) ;
+      arrêtés <b>DME 117-119/2004</b>, CCC 105/2014, PPF 937/2018, EIES 000107/2025, <b>SNTBG 001/2023</b> ;
+      <b>décret Kévazingo 0409/2024</b> ; RDUE/EUDR (règl. UE 2023/1115 mod. 2025/2650) ; CITES ; fiches pays du Timber Trade Portal (2026) ;
+      gouvernement.ga (SNTBG, nov. 2026). <b>Document de travail — à valider par le métier avant implémentation.</b></div>
+  </div>
+  <div class="legendbox">
+    <div class="lg"><span class="sw" style="background:#2e8b57"></span> Entreprise — déclare / exécute</div>
+    <div class="lg"><span class="sw" style="background:#08351f"></span> Autorité centrale — délivre &amp; décide</div>
+    <div class="lg"><span class="sw" style="background:#1f7a4d"></span> Administration provinciale — autorise &amp; contrôle</div>
+    <div class="lg"><span class="sw" style="background:#b97708"></span> Communauté / coopérative</div>
+    <div class="lg"><span class="sw" style="background:#5b4b8a"></span> SNTBG — traçabilité numérique</div>
+    <div class="lg"><span class="sw" style="background:#b3261e"></span> Blocage dur (illicite)</div>
+    <div class="lg"><span class="sw" style="background:#e9a63a"></span> Avertissement</div>
+  </div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Le workflow, en un coup d'œil — toutes les parties prenantes</h2><div class="sub">6 étapes · 5 couloirs d'acteurs · bandes transversales contrôle, SNTBG, environnement &amp; RDUE.</div></div>
+    <span class="pnum">Planche 2 / 12</span>
+  </div>
+  <div class="d2wrap" style="height:auto"><svg viewBox="0 0 2600 1660" style="width:100%;height:auto;display:block" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<rect x="0" y="0" width="2600" height="1660" rx="0" fill="#F7F5EF" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="36" y="24" width="2528" height="88" rx="14" fill="#1E4634" stroke="none" stroke-width="1" opacity="1"/>
+<text x="64" y="68" font-size="34" fill="#FFFFFF" font-weight="800" text-anchor="start">CARTOGRAPHIE DU WORKFLOW MÉTIER — FILIÈRE FORÊT-BOIS DU GABON</text>
+<text x="64" y="100" font-size="20" fill="#D8E4CF" font-weight="400" text-anchor="start">Code forestier (loi 016/01 modifiée, LO 039/2023) • décrets &amp; arrêtés d'application • SNTBG (arr. 001/2023) • RDUE/EUDR • CITES — situation au regard des textes en vigueur (2026)</text>
+<rect x="1630" y="44" width="26" height="18" rx="4" fill="#DCE5C3" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="1664" y="59" font-size="16" fill="#FFFFFF" font-weight="400" text-anchor="start">Entreprise</text>
+<rect x="1757.0" y="44" width="26" height="18" rx="4" fill="#D9E8DD" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="1791.0" y="59" font-size="16" fill="#FFFFFF" font-weight="400" text-anchor="start">Admin. centrale</text>
+<rect x="1926.5" y="44" width="26" height="18" rx="4" fill="#D8ECE8" stroke="#2F6B5E" stroke-width="2" opacity="1"/>
+<text x="1960.5" y="59" font-size="16" fill="#FFFFFF" font-weight="400" text-anchor="start">Admin. provinciale</text>
+<rect x="2121.5" y="44" width="26" height="18" rx="4" fill="#F5E7C8" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="2155.5" y="59" font-size="16" fill="#FFFFFF" font-weight="400" text-anchor="start">Communautés</text>
+<rect x="2257.0" y="44" width="26" height="18" rx="4" fill="#E2E6EC" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="2291.0" y="59" font-size="16" fill="#FFFFFF" font-weight="400" text-anchor="start">Autres admin.</text>
+<rect x="2409.5" y="44" width="26" height="18" rx="4" fill="#E4DEF2" stroke="#5B4B8A" stroke-width="2" opacity="1"/>
+<text x="2443.5" y="59" font-size="16" fill="#FFFFFF" font-weight="400" text-anchor="start">SNTBG</text>
+<rect x="248" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1" opacity="1"/>
+<text x="434.0" y="154" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">1 · HABILITATION &amp; TITRES</text>
+<rect x="634" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1" opacity="1"/>
+<text x="820.0" y="154" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">2 · AMÉNAGEMENT</text>
+<rect x="1020" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1206.0" y="154" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">3 · OUVERTURE D'AAC</text>
+<rect x="1406" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1592.0" y="154" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">4 · RÉCOLTE &amp; TRANSPORT</text>
+<rect x="1792" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1978.0" y="154" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">5 · TRANSFORMATION</text>
+<rect x="2178" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1" opacity="1"/>
+<text x="2364.0" y="154" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">6 · EXPORT &amp; MARCHÉ UE</text>
+<rect x="36" y="176" width="196" height="172" rx="12" fill="#5B6B2F" stroke="none" stroke-width="1" opacity="1"/>
+<text x="134.0" y="247.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">ENTREPRISE</text>
+<text x="134.0" y="277.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">TITULAIRE</text>
+<rect x="36" y="364" width="196" height="172" rx="12" fill="#1E4634" stroke="none" stroke-width="1" opacity="1"/>
+<text x="134.0" y="435.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">ADMIN.</text>
+<text x="134.0" y="465.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">CENTRALE</text>
+<rect x="36" y="552" width="196" height="172" rx="12" fill="#2F6B5E" stroke="none" stroke-width="1" opacity="1"/>
+<text x="134.0" y="623.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">ADMIN.</text>
+<text x="134.0" y="653.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">PROVINCIALE</text>
+<rect x="36" y="740" width="196" height="140" rx="12" fill="#B98A2F" stroke="none" stroke-width="1" opacity="1"/>
+<text x="134.0" y="795.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">COMMUNAUTÉ</text>
+<text x="134.0" y="825.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">&amp; COOP.</text>
+<rect x="36" y="896" width="196" height="140" rx="12" fill="#5A6B7C" stroke="none" stroke-width="1" opacity="1"/>
+<text x="134.0" y="951.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">DGI • DOUANES</text>
+<text x="134.0" y="981.0" font-size="21" fill="#FFFFFF" font-weight="800" text-anchor="middle">CNSS • GREFFE</text>
+<rect x="248" y="176" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="434.0" y="210" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">AGRÉMENT + EXPLORATION</text>
+<text x="434.0" y="244" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Agrément pro. (déc. 0278/2011)</text>
+<text x="434.0" y="271" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Inventaire d'exploration ≤ 12 mois</text>
+<text x="434.0" y="298" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Demande CFAD / PFA / PGG</text>
+<rect x="634" y="176" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="820.0" y="210" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">PA + PLAN INDUSTRIEL</text>
+<text x="820.0" y="244" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Inventaires multi-ressources</text>
+<text x="820.0" y="271" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">PA + PI déposés (CPAET ≤ 3 ans)</text>
+<text x="820.0" y="298" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">UFA → UFG → AAC (30 / UFA)</text>
+<rect x="1020" y="176" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="1206.0" y="210" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">INVENTAIRE + PAO</text>
+<text x="1206.0" y="244" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Inventaire d'exploitation exhaustif</text>
+<text x="1206.0" y="271" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">PAO par AAC</text>
+<text x="1206.0" y="298" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Notification de démarrage</text>
+<rect x="1406" y="176" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="1592.0" y="210" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">MARQUAGE • ABATTAGE • DF10</text>
+<text x="1592.0" y="244" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Marteau + n° arbre / souche / grume</text>
+<text x="1592.0" y="271" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Abattage ≥ DME • carnet DF10</text>
+<text x="1592.0" y="298" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Transport: bordereau avant départ</text>
+<rect x="1792" y="176" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="1978.0" y="210" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">TRANSFORMATION</text>
+<text x="1978.0" y="244" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Registre entrées / sorties usine</text>
+<text x="1978.0" y="271" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Rendement matière</text>
+<text x="1978.0" y="298" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Colisage → stocks produits</text>
+<rect x="2178" y="176" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2" opacity="1"/>
+<text x="2364.0" y="210" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">EMPOTAGE → EXPÉDITION</text>
+<text x="2364.0" y="244" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Fiche de spécification</text>
+<text x="2364.0" y="271" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Liste de colisage</text>
+<text x="2364.0" y="298" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Déclaration d'exportation</text>
+<rect x="248" y="364" width="372" height="172" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="434.0" y="398" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">TITRES (DGF / DGICBVPF)</text>
+<text x="434.0" y="432" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">CPAET ≤ 3 ans (3 AACp ≤ 10 %)</text>
+<text x="434.0" y="459" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Comité FIFB → agrément</text>
+<text x="434.0" y="486" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Décret PM = CFAD • Arrêté = PFA</text>
+<rect x="634" y="364" width="372" height="172" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="820.0" y="398" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">APPROBATION PA + PI</text>
+<text x="820.0" y="432" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">DME/UFA (arr. 117-119/2004)</text>
+<text x="820.0" y="459" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Groupes d'essences exploitables</text>
+<text x="820.0" y="486" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">EIES / PPF (DGE • DGFAP)</text>
+<rect x="1020" y="364" width="372" height="172" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="1206.0" y="398" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">CONTRÔLE CONFORMITÉ</text>
+<text x="1206.0" y="432" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Attestation de conformité</text>
+<text x="1206.0" y="459" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Suivi annuel des titres</text>
+<text x="1206.0" y="486" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Suspendu: PPF non réceptionné*</text>
+<rect x="1406" y="364" width="372" height="172" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="1592.0" y="398" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">SUIVI PRODUCTION</text>
+<text x="1592.0" y="432" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">États trimestriels reçus</text>
+<text x="1592.0" y="459" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">production + stocks</text>
+<text x="1592.0" y="486" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Unité SCLT / SNTBG (coordination)</text>
+<rect x="1792" y="364" width="372" height="172" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="1978.0" y="398" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">CONFORMITÉ PI / PDI</text>
+<text x="1978.0" y="432" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Certificat de conformité (DGICBVPF)</text>
+<text x="1978.0" y="459" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Organe de gestion CITES</text>
+<text x="1978.0" y="486" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Conditions transformation</text>
+<rect x="2178" y="364" width="372" height="172" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2" opacity="1"/>
+<text x="2364.0" y="398" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">PERMIS CITES EXPORT</text>
+<text x="2364.0" y="432" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">ANPN: avis scientifique</text>
+<text x="2364.0" y="459" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Annotations + quotas CITES</text>
+<text x="2364.0" y="486" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Khaya • Afzelia • Pterocarpus (2023)</text>
+<rect x="248" y="552" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="3" opacity="1"/>
+<text x="434.0" y="586" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">INSTRUCTION LOCALE</text>
+<text x="434.0" y="620" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">PGG instruit en Inspection</text>
+<text x="434.0" y="647" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">provinciale (art. 114)</text>
+<text x="434.0" y="674" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Information &amp; affichage</text>
+<rect x="634" y="552" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="3" opacity="1"/>
+<text x="820.0" y="586" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">CONTRÔLES TERRAIN</text>
+<text x="820.0" y="620" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Vérification des inventaires</text>
+<text x="820.0" y="647" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Délimitation des UFA/UFG</text>
+<text x="820.0" y="674" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Études socio-économiques</text>
+<rect x="1020" y="552" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="3" opacity="1"/>
+<text x="1206.0" y="586" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">AME — OUVERTURE AAC</text>
+<text x="1206.0" y="620" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">PAO approuvé + limites vérifiées</text>
+<text x="1206.0" y="647" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Max 3 AAC simultanées / UFA</text>
+<text x="1206.0" y="674" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">AAC ouverte ≤ 3 ans • rapport ferm.</text>
+<rect x="1406" y="552" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="3" opacity="1"/>
+<text x="1592.0" y="586" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">VISA DF10 + MARQUAGE</text>
+<text x="1592.0" y="620" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Visa carnet de chantier</text>
+<text x="1592.0" y="647" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Contrôle du marquage</text>
+<text x="1592.0" y="674" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">PV de contrôle terrain</text>
+<rect x="1792" y="552" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="3" opacity="1"/>
+<text x="1978.0" y="586" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">CONTRÔLE TRANSFORMATION</text>
+<text x="1978.0" y="620" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Vérification du registre</text>
+<text x="1978.0" y="647" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Cohérence entrées / sorties</text>
+<text x="1978.0" y="674" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">États de stocks produits</text>
+<rect x="2178" y="552" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="3" opacity="1"/>
+<text x="2364.0" y="586" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">FEUILLE DE ROUTE</text>
+<text x="2364.0" y="620" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Contrôle en route</text>
+<text x="2364.0" y="647" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Cantonnement: appui local</text>
+<text x="2364.0" y="674" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">—</text>
+<rect x="1020" y="552" width="372" height="172" rx="12" fill="none" stroke="#B98A2F" stroke-width="5" opacity="1"/>
+<rect x="248" y="740" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="434.0" y="774" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">FORÊT COMMUNAUTAIRE</text>
+<text x="434.0" y="808" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Demande d'association villageoise</text>
+<text x="434.0" y="835" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Information + carto participative</text>
+<rect x="634" y="740" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="820.0" y="774" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">CCC + CGSP / FDL</text>
+<text x="820.0" y="808" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Études socio-économiques</text>
+<text x="820.0" y="835" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">CCC (arr. 105/2014) • droits d'usage</text>
+<rect x="1020" y="740" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="1206.0" y="774" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">PSG — PLAN SIMPLE</text>
+<text x="1206.0" y="808" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Convention provisoire 12 mois</text>
+<text x="1206.0" y="835" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">4 blocs × 5 ans • limites matérialisées</text>
+<rect x="1406" y="740" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="1592.0" y="774" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">EXPLOITATION FC (CAE)</text>
+<text x="1592.0" y="808" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">CAE annuel + plan d'activités</text>
+<text x="1592.0" y="835" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Emploi local • suivi chantiers</text>
+<rect x="1792" y="740" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="1978.0" y="774" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">FDL VERSÉ (art. 251)</text>
+<text x="1978.0" y="808" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Contributions au fonds local</text>
+<text x="1978.0" y="835" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Projets CGSP sélectionnés/suivis</text>
+<rect x="2178" y="740" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2" opacity="1"/>
+<text x="2364.0" y="774" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">PARTAGE DES BÉNÉFICES</text>
+<text x="2364.0" y="808" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Contrat d'approvisionnement</text>
+<text x="2364.0" y="835" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">(art. 158) • coopératives membres</text>
+<rect x="248" y="896" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="434.0" y="930" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">RCCM • CNSS • FISCALITÉ</text>
+<text x="434.0" y="964" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Immatriculation greffe (RCCM)</text>
+<text x="434.0" y="991" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">CNSS employeur • attestation DGI</text>
+<rect x="634" y="896" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="820.0" y="930" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">ENVIRONNEMENT (DGE)</text>
+<text x="820.0" y="964" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">EIES + certificat de conformité</text>
+<text x="820.0" y="991" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">arr. 000107/2025 • mise conf. 0006/2022</text>
+<rect x="1020" y="896" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="1206.0" y="930" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">AIRES PROTÉGÉES</text>
+<text x="1206.0" y="964" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">PPF: arr. 937/2018 (DGFAP)</text>
+<text x="1206.0" y="991" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Zones tampon: art. 14 loi 003/2007</text>
+<rect x="1406" y="896" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="1592.0" y="930" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">TAXES FORÊTIÈRES (DGI)</text>
+<text x="1592.0" y="964" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Taxe superficie (taux certifiés)</text>
+<text x="1592.0" y="991" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Redevance surveillance • état 31 mars</text>
+<rect x="1792" y="896" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="1978.0" y="930" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">SORTIE &amp; SOCIAL</text>
+<text x="1978.0" y="964" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Droits de sortie selon transformation</text>
+<text x="1978.0" y="991" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">CNSS payée • CSST santé-sécurité</text>
+<rect x="2178" y="896" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2" opacity="1"/>
+<text x="2364.0" y="930" font-size="23" fill="#22301F" font-weight="700" text-anchor="middle">DOUANES • COMMERCE EXT.</text>
+<text x="2364.0" y="964" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Déclaration d'exportation vérifiée</text>
+<text x="2364.0" y="991" font-size="20" fill="#22301F" font-weight="400" text-anchor="middle">Bon de sortie douane (CGI liv.3)</text>
+<line x1="621" y1="262" x2="633" y2="262" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="1007" y1="262" x2="1019" y2="262" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="1393" y1="262" x2="1405" y2="262" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="1779" y1="262" x2="1791" y2="262" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="2165" y1="262" x2="2177" y2="262" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="434" y1="350" x2="434" y2="362" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="434" y1="538" x2="434" y2="550" stroke="#2F6B5E" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1126" y1="350" x2="1126" y2="362" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1286" y1="538" x2="1286" y2="550" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1978" y1="350" x2="1978" y2="362" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="2364" y1="350" x2="2364" y2="362" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="2364" y1="538" x2="2364" y2="550" stroke="#2F6B5E" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="760" y1="726" x2="760" y2="738" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1592" y1="726" x2="1592" y2="738" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="2364" y1="882" x2="2364" y2="894" stroke="#5A6B7C" stroke-width="4" marker-end="url(#arrB)"/>
+<rect x="36" y="1052" width="2528" height="92" rx="12" fill="#7A3B2E" stroke="none" stroke-width="1" opacity="1"/>
+<text x="64" y="1092" font-size="24" fill="#FFFFFF" font-weight="800" text-anchor="start">CONTRÔLE &amp; SANCTIONS (transversal)</text>
+<text x="64" y="1126" font-size="20" fill="#FBEFEA" font-weight="400" text-anchor="start">Inspection provinciale &amp; brigades : marquage • visa DF10 • route • transformation  →  PV  →  suites : mise en demeure, amende, transaction, saisie, suspension (déc. 0162/2011)  •  Classement/déclassement des forêts (déc. 1032/2004)</text>
+<rect x="36" y="1160" width="2528" height="150" rx="12" fill="#E4DEF2" stroke="#5B4B8A" stroke-width="3" opacity="1"/>
+<text x="64" y="1196" font-size="24" fill="#3E3263" font-weight="800" text-anchor="start">SNTBG — TRAÇABILITÉ NUMÉRIQUE NATIONALE (arr. 001/2023 ; expérimentation nationale en 2026)</text>
+<rect x="64" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="196.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Inventaire</text>
+<line x1="329" y1="1235" x2="339" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="340" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="472.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Abattage</text>
+<line x1="605" y1="1235" x2="615" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="616" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="748.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Carnet de chantier</text>
+<line x1="881" y1="1235" x2="891" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="892" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1024.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Transformation</text>
+<line x1="1157" y1="1235" x2="1167" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1168" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1300.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Transport</text>
+<line x1="1433" y1="1235" x2="1443" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1444" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1576.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Gestion des stocks</text>
+<line x1="1709" y1="1235" x2="1719" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1720" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1852.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Colisage</text>
+<line x1="1985" y1="1235" x2="1995" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1996" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="2128.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Empotage</text>
+<line x1="2261" y1="1235" x2="2271" y2="1235" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="2272" y="1212" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1" opacity="1"/>
+<text x="2404.0" y="1242" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Contrôle (postes)</text>
+<text x="64" y="1288" font-size="20" fill="#3E3263" font-weight="400" text-anchor="start">App mobile (terrain) + app web de gestion + géoportail  •  QR unique généré par module  •  Passerelle systèmes tiers : demande au Comité Technique, transfert automatique (art. 9-10)  •  Prédécesseur : SCLT-Gabon (arr. 041/2021)</text>
+<rect x="36" y="1326" width="2528" height="92" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="3" opacity="1"/>
+<text x="64" y="1364" font-size="24" fill="#1E4634" font-weight="800" text-anchor="start">ENVIRONNEMENT &amp; ACCÈS AU MARCHÉ UE</text>
+<text x="64" y="1398" font-size="20" fill="#22301F" font-weight="400" text-anchor="start">EFIR obligatoire • EIES/certificat (arr. 000107/2025) • PPF • réhabilitation des sites dégradés (déc. 1030/2004)     ‖     RDUE/EUDR : géolocalisation parcelle + par grume, risque, diligence raisonnée — application 30/12/2026 (règl. UE 2025/2650)</text>
+<rect x="36" y="1434" width="2528" height="150" rx="12" fill="#FDECEA" stroke="#B33A3A" stroke-width="3" opacity="1"/>
+<text x="64" y="1472" font-size="24" fill="#8E2323" font-weight="800" text-anchor="start">⚠ POINTS DE VIGILANCE — TEXTES RÉCENTS / DIVERGENCES À TRAITER</text>
+<text x="64" y="1506" font-size="20" fill="#5F1D1D" font-weight="400" text-anchor="start">Kévazingo : interdiction levée pour Guibourtia tessmannii + pellegriniana en CFAD sous conditions (déc. 0409/2024) — G. demeusei non visée  •  Ozigo : 2ᵉ transformation avant export (déc. 350/2016)</text>
+<text x="64" y="1536" font-size="20" fill="#5F1D1D" font-weight="400" text-anchor="start">Taxe d'abattage à l'exportation abrogée (LF 2020)  •  Code forestier modifié par la LO 039/2023 (art. 163, 184, 207, 215, 258, 275)  •  Révision du code forestier annoncée = projet, non promulgué</text>
+<text x="64" y="1566" font-size="20" fill="#5F1D1D" font-weight="400" text-anchor="start">* PPF : la DGFAP ne réceptionnerait plus les PPF pour validation (dires opérateurs, TTP) — à confirmer. Sources : JO gabonais, FAOLEX, Gabon Eco, Timber Trade Portal (2026), gouvernement.ga — recouper avant codage.</text>
+<text x="2564" y="1642" font-size="17" fill="#6B7268" font-weight="400" text-anchor="end" style="font-style:italic">Cartographie de travail — à valider par le métier (DGF/DGICBVPF/DGE/DGFAP/Douanes) avant implémentation.</text>
+</svg></div>
+  <p><b>Lecture :</b> la chaîne horizontale verte est l'entreprise (titulaire). Chaque validation verticale monte vers l'autorité compétente de la colonne :
+  titres et conformité CITES en administration centrale ; <b>AME d'ouverture d'AAC</b> (encadrée dorée) et visa DF10 en administration provinciale ;
+  forêts communautaires, CCC et FDL côté communautés ; taxes, douane et CNSS en bas. Les flèches rouges de vigilance renvoient à la planche 11.</p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>L'entreprise déclare · l'autorité décide · la loi se prouve</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Le workflow pas à pas — entreprise ⇄ autorité</h2><div class="sub">12 enchaînements — à gauche l'opérateur agit, à droite l'autorité compétente instruit, délivre ou contrôle.</div></div>
+    <span class="pnum">Planche 3 / 12</span>
+  </div>
+  <div class="lanehdr"><div class="l">ENTREPRISE / COMMUNAUTÉ — déclare / exécute</div><div></div>
+    <div class="r">AUTORITÉ COMPÉTENTE — instruit · délivre · contrôle</div></div>
+  <div class="lane"><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Demande l'agrément professionnel + RCCM / CNSS</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Délivre l'agrément (DGF + DGICBVPF)</b><br><small>Déc. 0278/2011 · art. 102 · greffe RCCM · CNSS</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Demande d'exploration + inventaire initial</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Autorise l'exploration (≤ 12 mois)</b><br><small>Autorité : DGF / Direction Provinciale · art. 106</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Dépose le projet CPAET + inventaire</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Signature convention provisoire (≤ 3 ans, 3 AACp ≤ 10 %)</b><br><small>Autorité : MEF / DGF · art. 106–109</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Plan d'aménagement + plan d'industrialisation</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Avis comité FIFB → agrément → décret</b><br><small>Autorité : Premier Ministre · art. 20–26, 106–111 · DME arr. 117/2004</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Inventaire d'exploitation, PAO, CCC</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Approuve le PAO, vérifie les limites → AME</b><br><small>Direction Provinciale · art. 45/121 · max 3 AAC · ouverte ≤ 3 ans</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Marque les arbres (marteau + n° + QR, à préserver)</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Contrôle marquage et matérialisation des limites</b><br><small>Cantonnement · art. 119–122, 130–133</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Déclare l'abattage (≥ DME/UFA, GPS de souche)</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Approuve / rejette la déclaration</b><br><small>Direction Provinciale · art. 14 / 124</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Carnet de chantier DF10 (alimenté au quotidien)</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Vise le carnet</b><br><small>Inspection Provinciale · art. 49, 130–133</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Émet le bordereau / feuille de route AVANT départ</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Contrôle en route (PV)</b><br><small>Autorité forestière provinciale · art. 135</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Transforme (registre entrées/sorties, rendement)</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Contrôle la transformation + conformité PI/PDI</b><br><small>DGICBVPF · art. 223–231, 226</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>Colisage → empotage → fiche de spécification</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Déclaration d'export + bon de sortie ; permis CITES si requis</b><br><small>Douanes / Commerce ext. ; ANPN + DGICBVPF (CITES)</small></span></div><div class="lcell c-green"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3 h7 l4 4 v14 h-11 z"/><path d="M14 3 v4 h4"/><path d="M9.5 12 h5"/><path d="M9.5 15.5 h5"/></svg><span><b>États trimestriels, annuel au 31 mars, taxes, FDL</b></span></div><div class="arrowcell"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg></div><div class="lcell c-dark"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13 l-2 8 l5 -3 l5 3 l-2 -8"/></svg><span><b>Contrôle fiscal & production</b><br><small>DGF · DGI · Douanes · art. 244, 251 · superficie aux taux certifiés</small></span></div></div>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Chaque enchaînement = une preuve (document, visa ou PV)</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M9 4 L3 6 V20 L9 18 L15 20 L21 18 V4 L15 6 Z"/><path d="M9 4 V18"/><path d="M15 6 V20"/></svg>
+    <div><h2>Attribution des titres &amp; découpage du territoire</h2><div class="sub">Trois titres industriels + la voie communautaire — puis Titre → UFA → UFG → 30 AAC.</div></div>
+    <span class="pnum">Planche 4 / 12</span>
+  </div>
+  <h3>Voie CFAD (domaine permanent, 50 000 à 200 000 ha)</h3>
+  <div class="mflow"><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Exploration ≤ 12 mois</b><small>inventaire forestier initial</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>CPAET ≤ 3 ans</b><small>3 AAC provisoires ≤ 10 %</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>PA + PI + inventaires</b><small>pendant la CPAET</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>Avis comité FIFB</b><small>industrialisation</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>Décret PM = CFAD</b><small>15 ans, renouvelable 1×</small></div></div>
+  <p><b>PFA</b> (nationaux uniquement) : attribué par <b>arrêté du Ministre</b> (art. 112–113) — ≤ 15 000 ha intégré à une CFAD ou ≤ 50 000 ha en aménagement propre.
+  <b>PGG</b> : gré à gré, ≤ 50 pieds, domaine rural, transformation locale (art. 95, instruit en Inspection Provinciale).
+  Plafond par titulaire : 600 000 ha (art. 97).</p>
+  <h3>Le découpage (déc. 0689/2004 : normes techniques d'aménagement)</h3>
+  <div class="mflow"><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>TITRE</b><small>CFAD / PFA / PGG</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>UFA</b><small>unité forestière d'aménagement</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>UFG × 6</b><small>séries quinquennales (rotation 20-30 ans)</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>AAC × 5</b><small>assiettes annuelles par UFG</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>= 30 AAC / UFA</b><small>dont ≤ 3 ouvertes en même temps</small></div></div>
+  <p>Chaque UFG a son <b>plan de gestion</b> ; chaque AAC fait l'objet d'un <b>inventaire d'exploitation</b> puis d'un <b>PAO</b>.
+  Le DME de chaque essence est fixé par le PA (repli : DME administratifs, arrêté 117/2004 ; groupes d'essences : arrêté 119/2004).
+  Le classement/déclassement des forêts suit le décret 1032/2004, avec consultation des communautés et identification des droits coutumiers.</p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Le titre fait foi : la déclaration reprend type, référence, UFA et campagne de l'AAC</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Ouverture d'une AAC &amp; les 4 autorisations d'exploiter — article 14</h2><div class="sub">Pas d'exploitation sans autorisation préalable, limites vérifiées sur le terrain. Le cycle est identique pour les quatre autorisations.</div></div>
+    <span class="pnum">Planche 5 / 12</span>
+  </div>
+  <div class="mflow"><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Inventaire d'exploitation</b><small>exhaustif, par AAC (tiges marquées)</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>PAO + CCC déposés</b><small>Inspection Provinciale</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>Vérification terrain</b><small>ouverture + matérialisation des limites</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>AME délivrée</b><small>max 3 AAC simultanées</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Notification de démarrage</b><small>puis exploitation ≤ 3 ans</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>Rapport de fermeture</b><small>production, ventes, social, env. → vérifié</small></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+    <div class="card c-green" style="flex:1;min-width:180px"><b>Certificat annuel d'assiette de coupe</b><br><small>UFA en convention provisoire (CPAET).</small></div>
+    <div class="card c-green" style="flex:1;min-width:180px"><b>Permis Annuel d'Opérations (PAO)</b><br><small>UFA avec plan d'aménagement validé.</small></div>
+    <div class="card c-green" style="flex:1;min-width:180px"><b>Certificat de vente de coupe</b><br><small>Ventes de coupe.</small></div>
+    <div class="card" style="flex:1;min-width:180px;background:#fdf4e3;border:2px solid #b97708"><b>CAE — Certificat Annuel d'Exploitation</b><br><small>Forêt communautaire, sur plan annuel d'activités + pièces de matérialisation des limites.</small></div>
+  </div>
+  <p>Après délivrance, l'entreprise <b>notifie le démarrage des activités</b> (la porte art. 14 exige délivrance <i>et</i> notification, rejouée à la déclaration comme à l'abattage).
+  À la fin : rapport de fermeture transmis, vérifié, AAC fermée — ensuite repos jusqu'à la rotation suivante.</p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Art. 14 : jamais d'abattage sans autorisation délivrée et démarrage notifié</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>La traçabilité de la grume — de l'arbre sur pied à l'export</h2><div class="sub">Marquage · DF10 · transport · transformation · colisage · empotage · export.</div></div>
+    <span class="pnum">Planche 6 / 12</span>
+  </div>
+  <div class="mflow"><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Arbre sur pied</b><small>inventaire : GPS, essence, DBH 1,30 m, QR</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Marquage</b><small>marteau enregistré + n° arbre ; à préserver marqués</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Abattage</b><small>souche GPS · n° DF10 · code abandon si grume laissée</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Parc à grumes</b><small>chaque billon garde la réf. de l'arbre mère</small></div></div>
+  <div style="height:10px"></div>
+  <div class="mflow"><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Transport</b><small>bordereau établi AVANT le départ, cohérent DF10</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Réception usine</b><small>garde transférée à l'organisation destinataire</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>Transformation</b><small>registre entrées/sorties, rendement matière</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Colisage</b><small>conditionnement des produits transformés</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Empotage</b><small>conteneurisation, fiche de spécification</small></div><div class="marr">→</div><div class="mbox" style="background:#e8eef4;border-color:#08351f"><b>Export</b><small>déclaration + bon de sortie ; CITES si requis</small></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+    <div class="card" style="flex:1;min-width:220px;background:#fdf4e3;border:2px solid #b97708"><b style="color:#8a5a00">Preuves à chaque étape</b><br>QR / n° de grume, DF10 visé, bordereau, registre de transformation, liste de colisage, déclaration d'exportation.</div>
+    <div class="card c-green" style="flex:1;min-width:220px"><b>Ce que l'on reconstruit</b><br>L'origine parcelle de chaque produit exporté (cohérence DF10 ⇄ transport ⇄ usine ⇄ colisage) — exigence RDUE art. 2(40).</div>
+  </div>
+  <p><b>Interdits et conditions :</b> export de grumes interdit depuis le 15/05/2010 (ord. 008/2010) ; <b>Ozigo :</b> 2ᵉ transformation avant export (déc. 350/2016) ;
+  <b>Kévazingo :</b> voir planche 11 (déc. 0409/2024) ; bois abandonnés récupérables seulement sur autorisation (déc. 0273/2011).</p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Une grume = un arbre = une parcelle : la preuve suit le bois</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Le SNTBG — la traçabilité numérique nationale</h2><div class="sub">Arrêté n° 001/MEFPECCHF/CAB-M du 03/10/2023 (après le SCLT-Gabon, arrêté 041/2021) — en expérimentation nationale en 2026 avant déploiement obligatoire.</div></div>
+    <span class="pnum">Planche 7 / 12</span>
+  </div>
+  <div class="mflow"><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Inventaire</b><small>terrain, QR</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Abattage</b><small>souche, DF10</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Carnet de chantier</b><small>DF10 numérique</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Transformation</b><small>unité, registres</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Transport</b><small>grumes & colis</small></div></div>
+  <div style="height:10px"></div>
+  <div class="mflow"><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Gestion des stocks</b><small>parcs à grumes & produits</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Colisage</b><small>conditionnement</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Empotage</b><small>expédition conteneurisée</small></div><div class="marr">→</div><div class="mbox" style="background:#efeafd;border-color:#5b4b8a"><b>Contrôle (postes)</b><small>vérification en route & aux postes</small></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+    <div class="card" style="flex:1;min-width:220px;background:#efeafd;border:2px solid #5b4b8a"><b>Trois applications</b><br>App mobile Android (collecte terrain, obligatoire opérateurs + administration centrale) · app web de gestion (validation entreprise + vérification administration) · géoportail.</div>
+    <div class="card" style="flex:1;min-width:220px;background:#efeafd;border:2px solid #5b4b8a"><b>QR unique par module (art. 8)</b><br>Chaque enregistrement génère un code QR contenant les informations saisies, scannable et transférable entre appareils.</div>
+    <div class="card" style="flex:1;min-width:220px;background:#efeafd;border:2px solid #5b4b8a"><b>Passerelle (art. 9-10)</b><br>Les systèmes tiers peuvent être interconnectés sur demande au Comité Technique, avec transfert automatique des données — voie de raccordement des dispositifs privés (phase test à la ZIS de Nkok, nov. 2026).</div>
+  </div>
+  <p>Le SNTBG est porté par l'Unité chargée de la coordination SCLT/SNTBG ; il doit aussi « susciter la prise d'un décret instituant le SNTBG » (art. 9 e) et veiller aux sanctions contre les contournements du mécanisme numérique (art. 9 g).</p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>SNTBG = référence nationale de traçabilité ; les outils métiers s'y raccordent par passerelle</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Forêt communautaire — le processus spécifique (domaine rural)</h2><div class="sub">Décret n° 1028/2004 + arrêté n° 018/2013 modifié par l'arrêté n° 0004/2020 — la communauté est titulaire, pas une entreprise.</div></div>
+    <span class="pnum">Planche 8 / 12</span>
+  </div>
+  <div class="mflow"><div class="mbox" style="background:#fdf4e3;border-color:#b97708"><b>Demande villageoise</b><small>association/community → administration</small></div><div class="marr">→</div><div class="mbox" style="background:#fdf4e3;border-color:#b97708"><b>Information + cartographie participative</b><small>femmes, jeunes, minorités ; études socio-éco</small></div><div class="marr">→</div><div class="mbox" style="background:#fdf4e3;border-color:#b97708"><b>Convention provisoire de gestion</b><small>12 mois : délimiter, inventorier</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>PSG approuvé</b><small>4 blocs d'exploitation × 5 ans si commercial</small></div><div class="marr">→</div><div class="mbox" style="background:#dfe9e2;border-color:#0e5a3a"><b>Convention définitive de gestion</b><small>rotation 25 ans, PSG révisé /5 ans</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>CAE annuel</b><small>plan d'activités + pièces limites</small></div></div>
+  <p><b>Pièces du CAE :</b> PV / attestation / certificat de <b>matérialisation des limites</b>, attestation d'expertise et certificat de conformité du rapport d'inventaire d'exploitation —
+  c'est le maillon « limites » que la cartographie de l'app doit encore brancher.
+  La vente passe par un <b>contrat d'approvisionnement</b> avec une société de transformation (art. 158), jamais par une vente de grumes à l'export.</p>
+  <h3>CCC, CGSP et FDL (concessions industrielles)</h3>
+  <div class="mflow"><div class="mbox" style="background:#fdf4e3;border-color:#b97708"><b>CCC signé</b><small>titulaire + communautés, adm. associée — arr. 105/2014</small></div><div class="marr">→</div><div class="mbox" style="background:#fdf4e3;border-color:#b97708"><b>CGSP</b><small>négociations, cartographie, affectation FDL</small></div><div class="marr">→</div><div class="mbox" style="background:#eef6ee;border-color:#2e8b57"><b>FDL versé</b><small>contribution × volumes (art. 251)</small></div><div class="marr">→</div><div class="mbox" style="background:#fdf4e3;border-color:#b97708"><b>Projets suivis</b><small>comité de gestion, rapports</small></div></div>
+  <p>La loi impose <b>information, consultation et participation</b> des communautés (art. 252–261 droits d'usage ; déc. 0692/2004) — elle n'institue pas le CLIP comme exigence générale d'attribution des titres.
+  Les documents de consultation ne remplacent pas le CCC signé.</p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Communauté titulaire de sa forêt — l'entreprise partenaire transforme</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Fiscalité, social &amp; environnement — les obligations permanentes</h2><div class="sub">Elles courent pendant toute la vie du titre, en parallèle de la récolte.</div></div>
+    <span class="pnum">Planche 9 / 12</span>
+  </div>
+  <table><thead><tr><th>Obligation</th><th>Qui / comment</th><th>Base légale</th></tr></thead><tbody><tr><td><b>Taxe de superficie</b></td><td>DGI — taux différenciés selon certification FSC/PAFC/légalité</td><td>Art. 244 · CGI liv.3, loi de finances annuelle</td></tr><tr><td><b>Redevance de surveillance</b></td><td>AGEOS / Trésor</td><td>≤ 300 F CFA/ha (LF 2018)</td></tr><tr><td><b>Taxe d'abattage (interne)</b></td><td>assise sur le DF10</td><td>Art. 244 — export : abrogée en LF 2020</td></tr><tr><td><b>Droits de sortie</b></td><td>Douanes — taux selon niveau de transformation</td><td>Art. 244 · CGI</td></tr><tr><td><b>Renouvellement / transfert / fermage / sciage tronçonneuse</b></td><td>DGI / Douanes selon le cas</td><td>Art. 244–251</td></tr><tr><td><b>FDL (fonds local)</b></td><td>via CGSP, justificatifs de versement</td><td>Art. 251 · CCC arr. 105/2014</td></tr><tr><td><b>CNSS + CSST</b></td><td>immatriculation employeur, cotisations, comité santé-sécurité</td><td>Code du travail 022/2021</td></tr><tr><td><b>États trimestriels + annuel (31 mars)</b></td><td>production + stocks ; annuel production</td><td>Art. 50-51, 244</td></tr></tbody></table>
+  <h3>Environnement en continu</h3>
+  <ul>
+    <li><b>EFIR</b> (exploitation à impact réduit) obligatoire dans les concessions ; protection des cours d'eau et zones riveraines, gestion des déchets.</li>
+    <li><b>EIES + certificat de conformité</b> lorsque requis : procédures actualisées par l'<b>arrêté n° 000107/MEEC du 16/06/2025</b> ; mise en conformité des exploitations existantes (arrêté 0006/2022) ; loi 007/2014.</li>
+    <li><b>PPF</b> (arrêté 937/2018, DGFAP) : <i>alerte terrain</i> — la DGFAP ne réceptionnerait plus les PPF pour validation en attendant les textes d'application (dires opérateurs, TTP 2026) : l'obligation d'élaborer/mettre en œuvre demeure.</li>
+    <li><b>Réhabilitation des sites dégradés</b> (déc. 1030/2004) ; dans les zones tampon de parcs nationaux, seules les activités sans incidence négative (art. 14, loi 003/2007 mod. 2017).</li>
+    <li><b>RDUE/EUDR</b> : géolocalisation parcelle + par grume, risque, mesures d'atténuation — application aux grandes/moyennes entreprises le <b>30/12/2026</b> (règl. UE 2025/2650).</li>
+  </ul>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Stopper la récolte ne stoppe ni les taxes, ni l'environnement, ni la diligence RDUE</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Référentiel des documents &amp; autorités</h2><div class="sub">Document · autorité compétente · validité · base légale — mis à jour avec les décrets et arrêtés numérotés.</div></div>
+    <span class="pnum">Planche 10 / 12</span>
+  </div>
+  <table><thead><tr><th>Document</th><th>Autorité</th><th>Validité</th><th>Base légale</th></tr></thead><tbody><tr><td><b>RCCM + attestation fiscale + CNSS</b></td><td>Greffe · DGI · CNSS</td><td>Selon le document</td><td>Existence légale, immatriculation, situation fiscale</td></tr><tr><td><b>Agrément professionnel forêt-bois</b></td><td>DGF / DGICBVPF</td><td>Selon l'agrément</td><td>Déc. 0278/2011 · art. 102</td></tr><tr><td><b>Décret d'attribution CFAD (arrêté PFA)</b></td><td>Premier Ministre / Ministre</td><td>Durée du titre</td><td>Art. 94–113 — superficie, limites, titulaire</td></tr><tr><td><b>PA approuvé / PSG (FC)</b></td><td>Administration forestière</td><td>Rotation 20–30 ans / 25 ans (FC)</td><td>Déc. 0689/2004 ; déc. 1028/2004 + arr. 018/2013</td></tr><tr><td><b>DME/UFA + groupes d'essences</b></td><td>Ministère (PA) / administration</td><td>Selon PA</td><td>Art. 124 · arr. 117 + 119/2004</td></tr><tr><td><b>PAO + AME de l'AAC</b></td><td>Direction Provinciale</td><td>AAC ≤ 3 ans</td><td>Art. 45, 121 — limites vérifiées terrain</td></tr><tr><td><b>CAE (forêt communautaire)</b></td><td>Administration forestière</td><td>Annuel</td><td>Arr. 018/2013 mod. 0004/2020 — matérialisation des limites</td></tr><tr><td><b>CCC + preuve FDL</b></td><td>Titulaire / CGSP / communautés</td><td>Selon CCC</td><td>Art. 251 · arr. 105/2014</td></tr><tr><td><b>EIES + certificat de conformité</b></td><td>DGE (Environnement)</td><td>Selon l'activité</td><td>Loi 007/2014 · arr. 000107/2025 · arr. 0006/2022</td></tr><tr><td><b>PPF</b></td><td>DGFAP</td><td>Selon le plan (révision 5 ans)</td><td>Arr. 937/2018 — réception suspendue*</td></tr><tr><td><b>Carnet de chantier DF10</b></td><td>Entreprise, visé provincial</td><td>Campagne</td><td>Art. 49, 130–133 — base de la taxe d'abattage</td></tr><tr><td><b>Bordereau / feuille de route</b></td><td>Entreprise → autorité provinciale</td><td>Chaque transport</td><td>Art. 135 — établi avant le départ</td></tr><tr><td><b>PI/PDI + certificat de conformité</b></td><td>DGICBVPF</td><td>Selon le plan</td><td>Art. 23, 226</td></tr><tr><td><b>Permis d'export CITES (si requis)</b></td><td>DGICBVPF (gestion) · ANPN (avis scientifique)</td><td>Selon le permis</td><td>CITES — annotations, quotas (Khaya/Afzelia/Pterocarpus dès 2023)</td></tr><tr><td><b>Fiche de spécification + liste de colisage</b></td><td>Entreprise (visée selon cas)</td><td>Chaque expédition</td><td>Art. 138–140</td></tr><tr><td><b>Déclaration d'exportation + bon de sortie</b></td><td>Commerce extérieur · Douanes</td><td>Chaque expédition</td><td>CGI liv.3 · droits de sortie / transformation</td></tr><tr><td><b>Quittances (superficie, surveillance, CNSS…)</b></td><td>DGI / Trésor / CNSS</td><td>Par période</td><td>Art. 244 · taux superficie différenciés certification</td></tr></tbody></table>
+  <p><em>* PPF : situation déclarée par les opérateurs via le Timber Trade Portal — à confirmer auprès de la DGFAP avant de figer la règle dans un système.</em></p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Un document sans autorité compétente identifiée ne prouve rien</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>La porte de conformité — deux niveaux, et les textes récents</h2><div class="sub">Illicite technique = blocage net. Le reste = avertissement, l'autorité tranche.</div></div>
+    <span class="pnum">Planche 11 / 12</span>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div class="card c-red" style="flex:1;min-width:260px"><b style="color:#b3261e">🔴 Blocages durs</b><br>
+      Sans autorisation (art. 14) · arbre &lt; DME (art. 124) · essence réservée (déc. 0137/2009 : Afo, Andok, Douka/Makoré, Moabi — 25 ans dès 2009) ·
+      hors AAC · AAC fermée · titre sans droit · doublon de code · <b>Kévazingo hors conditions du déc. 0409/2024</b> (hors CFAD ou <i>G. demeusei</i>) ·
+      export de grumes brutes (interdit depuis 2010) · Ozigo exporté après 1ʳᵉ transformation seulement (déc. 350/2016).</div>
+    <div class="card" style="flex:1;min-width:260px;background:#fdf4e3;border:2px solid #b97708"><b style="color:#8a5a00">🟠 Avertissements (l'autorité apprécie)</b><br>
+      Pièce échue · taxe en retard (double droit, art. 283) · CITES sans permis valide · aire protégée / hors concession signalé · position GPS absente (contrôle spatial impossible) ·
+      <b>PPF non validé (réception DGFAP suspendue*)</b> · grume géolocalisée hors parcelle RDUE (comptée, pas bloquante en l'état) · carnet non tenu.</div>
+  </div>
+  <h3>Textes récents à intégrer — et leur effet sur le workflow</h3>
+  <table><thead><tr><th>Texte</th><th>Date</th><th>Effet sur le processus</th></tr></thead><tbody>
+    <tr><td><b>LO 039/2023</b> modifiant le code forestier</td><td>02/11/2023 (JO 234 bis)</td><td>Art. 163, 184, 207, 215, 258, <b>275</b> (chasse/faune, infractions &amp; amendes) — revoir les références de sanctions.</td></tr>
+    <tr><td><b>Arrêté 001/2023 (SNTBG)</b></td><td>03/10/2023</td><td>9 modules obligatoires, QR unique, passerelle art. 9-10 — expérimentation nationale en 2026 avant obligation effective.</td></tr>
+    <tr><td><b>Décret 0409/PR/MEF (Kévazingo)</b></td><td>21/10/2024</td><td>Interdiction levée pour <i>G. tessmannii + pellegriniana</i> <b>en CFAD uniquement</b>, sous conditions (géoréférencement, traçabilité, autorisation transport préalable, transformation/export encadrés). <i>G. demeusei</i> non visée.</td></tr>
+    <tr><td><b>Arrêté 000107/MEEC (EIES)</b></td><td>16/06/2025</td><td>Procédures d'études d'impact actualisées (suivi, participation) — aligner le module EIES.</td></tr>
+    <tr><td><b>Règl. UE 2025/2650 (RDUE)</b></td><td>19/12/2025</td><td>Application 30/12/2026 (grandes/moyennes), 30/06/2027 (micro/petites) — la diligence parcelle/grume devient le chemin critique.</td></tr>
+    <tr><td><b>APV/FLEGT</b></td><td>retrait janv. 2023</td><td>Aucun régime de licences FLEGT opérationnel ; rediriger vers le Partenariat pour les forêts UE-Gabon (feuille de route fév. 2026) et la révision du code (projet annoncé, non promulgué).</td></tr>
+    <tr><td><b>LF 2020</b></td><td>2020</td><td>Taxe d'abattage à l'exportation abrogée — retirer des check-lists (encore citée dans certaines AME).</td></tr>
+  </tbody></table>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Dur = illégal technique · souple = décision motivée de l'autorité</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Trois scénarios concrets (textes récents)</h2><div class="sub">Vert : conforme sous conditions. Rouge : irrégularité bloquée. Orange : avertissement, décision de l'autorité.</div></div>
+    <span class="pnum">Planche 12 / 12</span>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div class="card c-green" style="flex:1;min-width:240px"><b>① Kévazingo en CFAD — conforme sous conditions</b><br>
+      <i>Guibourtia tessmannii</i> inventorié et <b>géoréférencé</b>, QR + DF10, <b>autorisation préalable de transport</b>, transformation/export dans les conditions du déc. 0409/2024 → la déclaration passe.</div>
+    <div class="card c-red" style="flex:1;min-width:240px"><b style="color:#b3261e">② Kévazingo hors conditions — bloqué</b><br>
+      <i>Guibourtia demeusei</i> (non visée par le décret), ou tessmannii hors CFAD / sans autorisation de transport → <b>blocage dur</b> à la déclaration, motif affiché.</div>
+    <div class="card" style="flex:1;min-width:240px;background:#fdf4e3;border:2px solid #b97708"><b style="color:#8a5a00">③ PPF déposé, validation suspendue — avertissement</b><br>
+      Le PPF existe (arr. 937/2018) mais la DGFAP ne le réceptionne plus pour validation* → dossier instruit avec <b>avertissement motivé</b>, pas de blocage automatique ; la mise en œuvre des mesures reste exigée.</div>
+  </div>
+  <h3>Glossaire des sigles</h3>
+  <table><thead><tr><th>Sigle</th><th>Définition</th></tr></thead><tbody>
+    <tr><td><b>AAC</b></td><td>Assiette Annuelle de Coupe — parcelle annuelle ouverte ≤ 3 ans (art. 121)</td></tr>
+    <tr><td><b>AME</b></td><td>Autorisation de Mise en Exploitation de l'AAC (provinciale, après vérification des limites)</td></tr>
+    <tr><td><b>CAE</b></td><td>Certificat Annuel d'Exploitation — forêt communautaire</td></tr>
+    <tr><td><b>CCC / CGSP / FDL</b></td><td>Cahier des Clauses Contractuelles (arr. 105/2014) · Comité de Gestion et de Suivi des Projets · Fonds de Développement Local (art. 251)</td></tr>
+    <tr><td><b>CFAD / PFA / PGG</b></td><td>Concession Forestière sous Aménagement Durable (décret PM) · Permis Forestier Associé (arrêté, nationaux) · Permis de Gré à Gré (≤ 50 pieds)</td></tr>
+    <tr><td><b>CPAET</b></td><td>Convention Provisoire d'Aménagement-Exploitation-Transformation (≤ 3 ans)</td></tr>
+    <tr><td><b>DF10</b></td><td>Carnet de chantier — registre d'abattage visé par l'administration (art. 49, 130–133)</td></tr>
+    <tr><td><b>DGE / DGF / DGFAP / DGICBVPF</b></td><td>Environnement · Forêts · Faune &amp; Aires Protégées · Industries du bois et valorisation (organe de gestion CITES)</td></tr>
+    <tr><td><b>DME/UFA</b></td><td>Diamètre Minimum d'Exploitabilité par essence et par UFA (art. 124)</td></tr>
+    <tr><td><b>EFIR</b></td><td>Exploitation Forestière à Impact Réduit — obligatoire en concession</td></tr>
+    <tr><td><b>EIES</b></td><td>Étude d'Impact Environnemental et Social + certificat de conformité (loi 007/2014)</td></tr>
+    <tr><td><b>PA / PAO / PI-PDI / PSG</b></td><td>Plan d'Aménagement · Plan Annuel d'Opérations · Plans d'Industrialisation · Plan Simple de Gestion (FC)</td></tr>
+    <tr><td><b>PPF</b></td><td>Plan de Protection de la Faune (arr. 937/2018)</td></tr>
+    <tr><td><b>RDDUE</b></td><td>Règlement Déforestation de l'UE (2023/1115, mod. 2025/2650) — diligence au niveau parcelle</td></tr>
+    <tr><td><b>SCLT / SNTBG</b></td><td>Système de Contrôle de la Légalité et de la Traçabilité (2021) · Système National de Traçabilité du Bois du Gabon (arr. 001/2023)</td></tr>
+    <tr><td><b>UFA / UFG</b></td><td>Unité Forestière d'Aménagement · Unité Forestière de Gestion (6 séries quinquennales = 30 AAC)</td></tr>
+  </tbody></table>
+  <p><em>Sources : Journal officiel gabonais, FAOLEX, Gabon Eco, Timber Trade Portal (fiches pays Gabon, 2026), gouvernement.ga — documents secondaires à recouper avec les textes officiels avant implémentation.</em></p>
+  <div class="foot"><span>Workflow métier cartographié</span><span>Fin — cartographie de travail, à valider par le métier</span></div>
+</section>
+
+
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Annexe A — Registre des parties prenantes (v2)</h2><div class="sub">Tous les acteurs du workflow en vigueur — y compris aval, marché, contrôle externe et appui — avec leur statut de cartographie.</div></div>
+    <span class="pnum">Annexe A</span>
+  </div>
+  <table><thead><tr><th>Partie prenante</th><th>Catégorie</th><th>Rôle dans le workflow</th><th>Étape(s)</th><th>Statut v1 → v2</th></tr></thead><tbody><tr><td><b>Entreprise titulaire (CFAD/PFA/PGG)</b></td><td>Opérateur</td><td>Déclare et exécute toute la chaîne ; saisie SNTBG</td><td>Étapes 1-6</td><td>Couvert</td></tr><tr><td><b>Transformateur / industriel (incl. ZES, scieries)</b></td><td>Opérateur aval</td><td>Transforme, colise, empote ; PI/PDI</td><td>Étapes 5-6</td><td>Partiel → rangée dédiée v2</td></tr><tr><td><b>Sous-traitants de chantier (abattage, débardage)</b></td><td>Opérateur</td><td>Exécutent les travaux pour le titulaire</td><td>Étapes 4-5</td><td>Nouveau v2</td></tr><tr><td><b>Transporteurs routiers, transitaires, ports</b></td><td>Logistique</td><td>Acheminement grumes/produits, mise en conteneur (Owendo, Port-Gentil)</td><td>Étapes 4-6</td><td>Nouveau v2</td></tr><tr><td><b>Exportateur / négociant</b></td><td>Marché</td><td>Déclaration d'export, bon de sortie</td><td>Étape 6</td><td>Partiel → v2</td></tr><tr><td><b>Importateur/acheteur UE (débiteur RDUE)</b></td><td>Marché</td><td>Diligence raisonnée, déclaration dans le système d'information UE</td><td>Étape 6</td><td>Nouveau v2</td></tr><tr><td><b>Acheteurs (Chine, UE, marché local)</b></td><td>Marché</td><td>Exigent preuves CITES/EUDR/certification</td><td>Étape 6</td><td>Nouveau v2</td></tr><tr><td><b>Organismes certificateurs FSC/PAFC/PEFC</b></td><td>Certification</td><td>Auditent concessions et chaîne de contrôle, délivrent les certificats</td><td>Transversal</td><td>Nouveau v2</td></tr><tr><td><b>Ministre / MEF (Cabinet)</b></td><td>Autorité centrale</td><td>Attribution CFAD par décret, agréments</td><td>Étape 1</td><td>Couvert</td></tr><tr><td><b>DGF</b></td><td>Autorité centrale</td><td>Titres, PA, suivi production, coordination SNTBG</td><td>Étapes 1-5</td><td>Couvert</td></tr><tr><td><b>DGICBVPF</b></td><td>Autorité centrale</td><td>PI/PDI, agrément transformation, organe de gestion CITES</td><td>Étapes 5-6</td><td>Couvert</td></tr><tr><td><b>Comité FIFB (industrialisation)</b></td><td>Avis</td><td>Avis préalable CPAET/PI</td><td>Étape 1</td><td>Partiel (nommé)</td></tr><tr><td><b>DGE (Environnement)</b></td><td>Autorité environnement</td><td>EIES + certificat (arr. 000107/2025), mise en conformité 0006/2022</td><td>Étapes 2, 5</td><td>Couvert</td></tr><tr><td><b>DGFAP</b></td><td>Autorité faune</td><td>PPF (arr. 937/2018), brigades chasse/conflit homme-faune (arr. 004/2025)</td><td>Étapes 2, 4</td><td>Partiel → rangée dédiée v2</td></tr><tr><td><b>ANPN</b></td><td>Autorité aires protégées</td><td>Parcs et zones tampon ; avis scientifique CITES, NDF</td><td>Étapes 2-3, 6</td><td>Partiel → rangée dédiée v2</td></tr><tr><td><b>AGEOS</b></td><td>Surveillance</td><td>Imagerie satellitaire, redevance de surveillance ; appui contrôles GFW</td><td>Étapes 4, 6</td><td>Partiel → v2</td></tr><tr><td><b>Direction Provinciale / Inspection / Cantonnement</b></td><td>Déconcentré</td><td>PAO→AME, limites, visa DF10, PV, instruction PGG</td><td>Étapes 3-5</td><td>Couvert</td></tr><tr><td><b>Brigades (agents assermentés E&F)</b></td><td>Contrôle terrain</td><td>Constatation des infractions (déc. 0162/2011), contrôles route/chasse</td><td>Transversal</td><td>Partiel → bandeau v2</td></tr><tr><td><b>Autorité judiciaire (procureur, tribunaux)</b></td><td>Justice</td><td>Suites : transaction, saisie, poursuites ; contestations</td><td>Contrôle</td><td>Nouveau v2</td></tr><tr><td><b>Police / gendarmerie (appui)</b></td><td>Répression (appui)</td><td>Appui aux contrôles en route et saisies — rôle exact à confirmer</td><td>Contrôle</td><td>À confirmer métier</td></tr><tr><td><b>DGI</b></td><td>Fiscalité</td><td>Superficie (taux certifiés), attestation, quittances, états</td><td>Étapes 4, 6</td><td>Couvert</td></tr><tr><td><b>Douanes + Commerce extérieur</b></td><td>Douane</td><td>Droits de sortie, déclaration d'export, bon de sortie</td><td>Étape 6</td><td>Couvert</td></tr><tr><td><b>Trésor public</b></td><td>Encaissement</td><td>Paiement des redevances/quittances</td><td>Étape 4</td><td>Partiel → v2</td></tr><tr><td><b>CNSS + Inspection du Travail + CSST</b></td><td>Social</td><td>Immatriculation, cotisations, inspections, sécurité au travail</td><td>Étapes 1, 5</td><td>Partiel → v2</td></tr><tr><td><b>Syndicats / représentants des travailleurs</b></td><td>Social</td><td>Représentation, santé-sécurité, dialogue social</td><td>Transversal</td><td>Nouveau v2</td></tr><tr><td><b>Greffe (RCCM, OHADA)</b></td><td>Immatriculation</td><td>Existence légale de l'entreprise</td><td>Étape 1</td><td>Couvert</td></tr><tr><td><b>Communautés villageoises riveraines (bénéficiaires FDL)</b></td><td>Tiers — droits</td><td>CCC, CGSP, projets FDL, droits d'usage</td><td>Étapes 2, 5-6</td><td>Partiel → rangées dédiées v2</td></tr><tr><td><b>Association de forêt communautaire</b></td><td>Titulaire FC</td><td>PSG, CAE, contrat d'approvisionnement (art. 158)</td><td>Étape FC</td><td>Couvert</td></tr><tr><td><b>Peuples / communautés autochtones</b></td><td>Tiers — droits spécifiques</td><td>Consultation, usages, vigilance SNTBG (art. 9 h)</td><td>Transversal</td><td>Nouveau v2</td></tr><tr><td><b>Coopératives forestières (RSCOOP)</b></td><td>Économie sociale</td><td>Membres agrégés, valorisation résidus/produits</td><td>Étapes 1, 5</td><td>Nouveau v2</td></tr><tr><td><b>Chefs de village / autorités locales / préfets</b></td><td>Territorial</td><td>Consultation, classement des forêts, ordre local — à confirmer</td><td>Étapes 2-3</td><td>À confirmer métier</td></tr><tr><td><b>Société civile / ONG / observateurs indépendants</b></td><td>Veille externe</td><td>Monitoring de la légalité, alertes, accès aux textes (art. 9 h SNTBG)</td><td>Transversal</td><td>Nouveau v2</td></tr><tr><td><b>Recherche (IRET/CENAREST, universités)</b></td><td>Savoir</td><td>Inventaires scientifiques, NDF CITES, télédétection</td><td>Étapes 2, 6</td><td>Nouveau v2</td></tr><tr><td><b>Partenaires techniques & financiers (UE, FAO, BM, AFD)</b></td><td>Appui</td><td>Partenariat forêts UE-Gabon (2026), financement, appui SNTBG</td><td>Transversal</td><td>Nouveau v2</td></tr><tr><td><b>Développeurs carbone / REDD+ et acheteurs de crédits</b></td><td>Marché carbone</td><td>Projets carbone — cadre national à confirmer, hors RDUE</td><td>Transversal</td><td>À cadrer (textes)</td></tr><tr><td><b>Unité SCLT/SNTBG + Comité Technique</b></td><td>Système national</td><td>Coordination, passerelles art. 9-10, sanctions de contournement</td><td>Transversal</td><td>Couvert</td></tr><tr><td><b>Banques / assurances (garanties, risques)</b></td><td>Financement</td><td>Financement des opérations — hors workflow légal strict</td><td>Transversal</td><td>Hors périmètre légal (noté)</td></tr></tbody></table>
+  <p><em>« À confirmer métier » : présence probable dans le processus réel, base légale précise à valider contre le JO avant de figer une règle. « Hors périmètre légal » : acteur réel mais sans étape obligatoire dans les textes forestiers cartographiés.</em></p>
+  <div class="foot"><span>Workflow métier cartographié — v2</span><span>Registre exhaustif, pas seulement les acteurs décisionnels</span></div>
+</section>
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Annexe B — Matrice de complétude texte → processus</h2><div class="sub">Chaque texte en vigueur examiné, rattaché à son processus et à sa planche — les trous sont explicites, pas silencieux.</div></div>
+    <span class="pnum">Annexe B</span>
+  </div>
+  <table><thead><tr><th>Texte en vigueur</th><th>Processus couvert</th><th>Où dans le Visuel</th><th>Statut</th></tr></thead><tbody><tr><td><b>Art. 14 — autorisation préalable (+ notification)</b></td><td>Ouverture AAC, déclaration, abattage</td><td>Planches 2, 3, 5, 11</td><td>Couvert</td></tr><tr><td><b>Art. 20-30 — PA, rotation, UFG</b></td><td>Aménagement (déc. 0689/2004)</td><td>Planches 2, 4</td><td>Couvert</td></tr><tr><td><b>Art. 44-48 — PAO, délais (silence = acceptation)</b></td><td>Instruction PAO</td><td>Planches 3, 5</td><td>Partiel (horloge des délais non détaillée)</td></tr><tr><td><b>Art. 49, 130-133 — DF10 & marquage</b></td><td>Récolte, visa carnet</td><td>Planches 3, 6</td><td>Couvert</td></tr><tr><td><b>Art. 53-65 — inventaires aménagement/exploitation</b></td><td>Étapes 2-3</td><td>Planches 2-4</td><td>Couvert</td></tr><tr><td><b>Art. 94-114 — CFAD/PFA/PGG, agrément, comité</b></td><td>Titres</td><td>Planche 4</td><td>Couvert</td></tr><tr><td><b>Art. 119-122 — AAC, limites, arbres à préserver</b></td><td>Ouverture & marquage</td><td>Planches 3, 5, 6</td><td>Couvert</td></tr><tr><td><b>Art. 125-126 — exceptions (encroué, pistes, parcs)</b></td><td>Abattage dérogatoire</td><td>—</td><td>Partiel (non détaillé)</td></tr><tr><td><b>Art. 124 — DME + essences réservées</b></td><td>Porte de conformité</td><td>Planches 10, 11</td><td>Couvert (arr. 117/119, déc. 0137/2009)</td></tr><tr><td><b>Art. 127-129 — marteau enregistré</b></td><td>Marquage souche/grume/billon</td><td>Planche 6</td><td>Couvert</td></tr><tr><td><b>Art. 134 — abandon de grumes</b></td><td>Récupération sur autorisation (déc. 0273/2011)</td><td>Planche 6</td><td>Couvert</td></tr><tr><td><b>Art. 135 / 138-140 — route & spécification</b></td><td>Transport, export</td><td>Planches 3, 6, 10</td><td>Couvert</td></tr><tr><td><b>Art. 223-231 — transformation, PI/PDI</b></td><td>Usine, colisage</td><td>Planches 6, 10</td><td>Couvert</td></tr><tr><td><b>Art. 244-251 — taxes, fonds, CCC/FDL</b></td><td>Fiscalité & social</td><td>Planches 8, 9</td><td>Couvert (taux certifiés ; LF 2020)</td></tr><tr><td><b>Art. 252-261 + déc. 0692/2004 — droits d'usage</b></td><td>Communautés, consultation</td><td>Planche 8</td><td>Partiel (modalités détaillées restantes)</td></tr><tr><td><b>Art. 275-283 — infractions, amendes, double droit</b></td><td>Contrôle & suites</td><td>Planche 11</td><td>Partiel (LO 039/2023 art. 275 à revalider au JO)</td></tr><tr><td><b>LO 039/2023 art. 163/184/207/215/258 — chasse/faune</b></td><td>Processus faune distinct (brigades 004/2025)</td><td>Bandeau contrôle</td><td>Hors workflow bois — extension faune à décider</td></tr><tr><td><b>Déc. 1032/2004 — classement/déclassement</b></td><td>Création/modification de forêts classées</td><td>Bandeau contrôle</td><td>Partiel (consultation non détaillée)</td></tr><tr><td><b>Déc. 1028/2004 + arr. 018/2013 (mod. 0004/2020) — FC</b></td><td>PSG, CAE, limites</td><td>Planche 8</td><td>Couvert</td></tr><tr><td><b>Déc. 1030/2004 — réhabilitation sites dégradés</b></td><td>Environnement continu</td><td>Planche 9</td><td>Couvert (mention)</td></tr><tr><td><b>Déc. 0278/2011 — agrément professionnel</b></td><td>Habilitation</td><td>Planches 2, 10</td><td>Couvert</td></tr><tr><td><b>Déc. 0162/2011 — constatation/répression</b></td><td>PV & suites</td><td>Planches 3, 11</td><td>Couvert</td></tr><tr><td><b>Déc. 350/2016 — Ozigo (2ᵉ transformation)</b></td><td>Export Ozigo</td><td>Planches 6, 11</td><td>Couvert (vigilance)</td></tr><tr><td><b>Déc. 0409/2024 — Kévazingo sous conditions</b></td><td>Récolte CFAD encadrée</td><td>Planches 11, 12</td><td>Couvert v2 (à coder dans l'app)</td></tr><tr><td><b>Arr. 105/2014 — CCC</b></td><td>Négociation CGSP/FDL</td><td>Planches 8, 10</td><td>Couvert</td></tr><tr><td><b>Arr. 937/2018 — PPF</b></td><td>Faune en concession</td><td>Planches 9, 11, 12</td><td>Partiel (réception DGFAP suspendue*)</td></tr><tr><td><b>Arr. 0006/2022 — mise en conformité env.</b></td><td>Exploitations existantes</td><td>Planches 9, 10</td><td>Partiel</td></tr><tr><td><b>Arr. 000107/2025 — EIES actualisées</b></td><td>Évaluation environnementale</td><td>Planches 9-11</td><td>Couvert v2</td></tr><tr><td><b>Arr. 041/2021 (SCLT) + 001/2023 (SNTBG)</b></td><td>Traçabilité numérique 9 modules</td><td>Planche 7</td><td>Couvert (passerelle à brancher)</td></tr><tr><td><b>Loi 003/2007 mod. 2017 — parcs nationaux</b></td><td>Zones tampon</td><td>Planche 9</td><td>Partiel</td></tr><tr><td><b>Loi 007/2014 — protection de l'environnement</b></td><td>EIES/certificat</td><td>Planches 9, 10</td><td>Couvert</td></tr><tr><td><b>Ord. 019/2021 — changements climatiques</b></td><td>Carbone (app : stock estimé)</td><td>—</td><td>Absent processus (à cadrer si marché carbone)</td></tr><tr><td><b>RDUE 2023/1115 mod. 2025/2650</b></td><td>Diligence parcelle/grume, échéances 2026/2027</td><td>Planches 2, 9</td><td>Couvert</td></tr><tr><td><b>CITES (dont genres inscrits févr. 2023)</b></td><td>Permis, avis ANPN, quotas/NDF</td><td>Planches 10, 11</td><td>Partiel (processus NDF à détailler)</td></tr><tr><td><b>Code du travail 022/2021, CNSS, CGI/LF annuelles</b></td><td>Social & fiscalité annuelle</td><td>Planche 9</td><td>Partiel (taux LF à rafraîchir)</td></tr><tr><td><b>APV/FLEGT — retrait 2023 ; partenariat UE-Gabon 2026</b></td><td>Cadre international</td><td>Planche 11</td><td>Couvert (aucune licence FLEGT)</td></tr><tr><td><b>Révision du code forestier (annoncée)</b></td><td>Projet, non promulgué</td><td>Planche 11 (vigilance)</td><td>Veille — ne pas coder</td></tr></tbody></table>
+  <div class="foot"><span>Workflow métier cartographié — v2</span><span>Couvert / partiel / absent : la complétude se prouve ligne par ligne</span></div>
+</section>
+<section class="page">
+  <div class="phead"><svg class="ic lg" viewBox="0 0 24 24"><path d="M4 12 h15"/><path d="M13 6 l6 6 l-6 6"/></svg>
+    <div><h2>Annexe C — Matrice éclatée v2 (10 couloirs d'acteurs)</h2><div class="sub">Version détaillée de la planche 2 : transformateur/sous-traitants, environnement-faune, autochtones/coopératives/travailleurs, aval &amp; marché, contrôle externe &amp; appui.</div></div>
+    <span class="pnum">Annexe C</span>
+  </div>
+  <div class="d2wrap" style="height:auto"><svg viewBox="0 0 2600 2402" style="width:100%;height:auto;display:block" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<rect x="0" y="0" width="2600" height="2402" rx="0" fill="#F7F5EF" stroke="none" stroke-width="1"/>
+<rect x="36" y="24" width="2528" height="88" rx="14" fill="#1E4634" stroke="none" stroke-width="1"/>
+<text x="64" y="68" font-size="32" fill="#FFFFFF" font-weight="800" text-anchor="start">MATRICE V2 ÉCLATÉE — TOUS LES ACTEURS DU WORKFLOW FORÊT-BOIS (GABON)</text>
+<text x="64" y="100" font-size="20" fill="#D8E4CF" font-weight="400" text-anchor="start">10 couloirs d'acteurs · 6 étapes · textes en vigueur 2026 (LO 039/2023, décrets/arrêtés 2004-2025, SNTBG 001/2023, RDUE 2025/2650, déc. Kévazingo 0409/2024)</text>
+<rect x="248" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1"/>
+<text x="434.0" y="154" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">1 · HABILITATION &amp; TITRES</text>
+<rect x="634" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1"/>
+<text x="820.0" y="154" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">2 · AMÉNAGEMENT</text>
+<rect x="1020" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1"/>
+<text x="1206.0" y="154" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">3 · OUVERTURE D'AAC</text>
+<rect x="1406" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1"/>
+<text x="1592.0" y="154" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">4 · RÉCOLTE &amp; TRANSPORT</text>
+<rect x="1792" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1"/>
+<text x="1978.0" y="154" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">5 · TRANSFORMATION</text>
+<rect x="2178" y="126" width="372" height="40" rx="8" fill="#33475B" stroke="none" stroke-width="1"/>
+<text x="2364.0" y="154" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">6 · EXPORT &amp; MARCHÉ</text>
+<rect x="36" y="182" width="196" height="172" rx="12" fill="#5B6B2F" stroke="none" stroke-width="1"/>
+<text x="134.0" y="254.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">ENTREPRISE</text>
+<text x="134.0" y="282.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">TITULAIRE</text>
+<rect x="248" y="182" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2"/>
+<text x="434.0" y="214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">AGRÉMENT + EXPLORATION</text>
+<text x="434.0" y="246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Agrément pro. (déc. 0278/2011)</text>
+<text x="434.0" y="271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Inventaire d'exploration ≤ 12 mois</text>
+<text x="434.0" y="296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Demande CFAD / PFA / PGG</text>
+<rect x="634" y="182" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2"/>
+<text x="820.0" y="214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">PA + PLAN INDUSTRIEL</text>
+<text x="820.0" y="246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Inventaires multi-ressources</text>
+<text x="820.0" y="271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PA + PI déposés (CPAET ≤ 3 ans)</text>
+<text x="820.0" y="296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">UFA → UFG → AAC (30 / UFA)</text>
+<rect x="1020" y="182" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2"/>
+<text x="1206.0" y="214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">INVENTAIRE + PAO</text>
+<text x="1206.0" y="246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Inventaire d'exploitation exhaustif</text>
+<text x="1206.0" y="271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PAO par AAC</text>
+<text x="1206.0" y="296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Notification de démarrage</text>
+<rect x="1406" y="182" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2"/>
+<text x="1592.0" y="214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">MARQUAGE • ABATTAGE • DF10</text>
+<text x="1592.0" y="246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Marteau + n° arbre / souche / grume</text>
+<text x="1592.0" y="271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Abattage ≥ DME • carnet DF10</text>
+<text x="1592.0" y="296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Transport: bordereau avant départ</text>
+<rect x="1792" y="182" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2"/>
+<text x="1978.0" y="214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">TRANSFORMATION</text>
+<text x="1978.0" y="246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Registre entrées / sorties usine</text>
+<text x="1978.0" y="271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Rendement matière</text>
+<text x="1978.0" y="296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Colisage → stocks produits</text>
+<rect x="2178" y="182" width="372" height="172" rx="12" fill="#EDF2DC" stroke="#5B6B2F" stroke-width="2"/>
+<text x="2364.0" y="214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">EMPOTAGE → EXPÉDITION</text>
+<text x="2364.0" y="246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Fiche de spécification</text>
+<text x="2364.0" y="271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Liste de colisage</text>
+<text x="2364.0" y="296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Déclaration d'exportation</text>
+<rect x="36" y="370" width="196" height="140" rx="12" fill="#71803A" stroke="none" stroke-width="1"/>
+<text x="134.0" y="426.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">TRANSFORMATEUR</text>
+<text x="134.0" y="454.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">&amp; SOUS-TRAITANTS</text>
+<rect x="248" y="370" width="372" height="140" rx="12" fill="#F0F3E2" stroke="#71803A" stroke-width="2"/>
+<text x="434.0" y="402" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">AGRÉMENT TRANSFORMATION</text>
+<text x="434.0" y="434" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Agrément DGICBVPF</text>
+<text x="434.0" y="459" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PI / PDI + certificat conformité</text>
+<text x="434.0" y="484" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Unité (ZES de Nkok…)</text>
+<rect x="634" y="370" width="372" height="140" rx="12" fill="#F0F3E2" stroke="#71803A" stroke-width="2"/>
+<text x="820.0" y="402" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">IMPLANTATION INDUSTRIELLE</text>
+<text x="820.0" y="434" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Plan d'industrialisation</text>
+<text x="820.0" y="459" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Équipements, chronogramme</text>
+<text x="820.0" y="484" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">EIES d'usine si requise</text>
+<rect x="1020" y="370" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="1206.0" y="447.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="1406" y="370" width="372" height="140" rx="12" fill="#F0F3E2" stroke="#71803A" stroke-width="2"/>
+<text x="1592.0" y="402" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">TRAVAUX DE CHANTIER</text>
+<text x="1592.0" y="434" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Sous-traitants abattage/débardage</text>
+<text x="1592.0" y="459" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Employés déclarés (CNSS)</text>
+<text x="1592.0" y="484" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Chantiers d'AAC ouverts</text>
+<rect x="1792" y="370" width="372" height="140" rx="12" fill="#F0F3E2" stroke="#71803A" stroke-width="2"/>
+<text x="1978.0" y="402" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">USINE: COLISAGE • EMPOTAGE</text>
+<text x="1978.0" y="434" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Transformation (SNTBG)</text>
+<text x="1978.0" y="459" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Colisage → stocks → empotage</text>
+<text x="1978.0" y="484" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Ozigo: 2ᵉ transformation</text>
+<rect x="2178" y="370" width="372" height="140" rx="12" fill="#F0F3E2" stroke="#71803A" stroke-width="2"/>
+<text x="2364.0" y="402" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">EXPORTATEUR</text>
+<text x="2364.0" y="434" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Déclaration d'exportation</text>
+<text x="2364.0" y="459" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Bon de sortie douane</text>
+<text x="2364.0" y="484" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Permis CITES si requis</text>
+<rect x="36" y="526" width="196" height="140" rx="12" fill="#1E4634" stroke="none" stroke-width="1"/>
+<text x="134.0" y="582.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">MINISTÈRE CENTRAL</text>
+<text x="134.0" y="610.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">DGF • DGICBVPF</text>
+<rect x="248" y="526" width="372" height="140" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2"/>
+<text x="434.0" y="558" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">TITRES (DGF)</text>
+<text x="434.0" y="590" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">CPAET ≤ 3 ans (3 AACp ≤ 10 %)</text>
+<text x="434.0" y="615" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Comité FIFB → agrément</text>
+<text x="434.0" y="640" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Décret PM = CFAD • Arrêté = PFA</text>
+<rect x="634" y="526" width="372" height="140" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2"/>
+<text x="820.0" y="558" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">APPROBATION PA + PI</text>
+<text x="820.0" y="590" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">DME/UFA (arr. 117-119/2004)</text>
+<text x="820.0" y="615" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Groupes d'essences exploitables</text>
+<text x="820.0" y="640" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Attestation de conformité</text>
+<rect x="1020" y="526" width="372" height="140" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2"/>
+<text x="1206.0" y="558" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CONFORMITÉ DES TITRES</text>
+<text x="1206.0" y="590" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Suivi annuel des titres</text>
+<text x="1206.0" y="615" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Conventions provisoire/définitive</text>
+<text x="1206.0" y="640" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">15 ans renouvelable 1× (CFAD)</text>
+<rect x="1406" y="526" width="372" height="140" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2"/>
+<text x="1592.0" y="558" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">SUIVI PRODUCTION</text>
+<text x="1592.0" y="590" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">États trimestriels reçus</text>
+<text x="1592.0" y="615" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">production + stocks</text>
+<text x="1592.0" y="640" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Unité SCLT / SNTBG (coordination)</text>
+<rect x="1792" y="526" width="372" height="140" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2"/>
+<text x="1978.0" y="558" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CONFORMITÉ PI / PDI</text>
+<text x="1978.0" y="590" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Certificat conformité (DGICBVPF)</text>
+<text x="1978.0" y="615" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Organe de gestion CITES</text>
+<text x="1978.0" y="640" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Conditions de transformation</text>
+<rect x="2178" y="526" width="372" height="140" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="2"/>
+<text x="2364.0" y="558" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">PERMIS CITES EXPORT</text>
+<text x="2364.0" y="590" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Organe de gestion CITES</text>
+<text x="2364.0" y="615" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Annotations + quotas</text>
+<text x="2364.0" y="640" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Khaya • Afzelia • Pterocarpus (2023)</text>
+<rect x="36" y="682" width="196" height="140" rx="12" fill="#2E6B4F" stroke="none" stroke-width="1"/>
+<text x="134.0" y="724.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">ENVIRONNEMENT</text>
+<text x="134.0" y="752.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">&amp; FAUNE</text>
+<text x="134.0" y="780.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">DGE•DGFAP•ANPN</text>
+<rect x="248" y="682" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="434.0" y="759.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="634" y="682" width="372" height="140" rx="12" fill="#E6F2EA" stroke="#2E6B4F" stroke-width="2"/>
+<text x="820.0" y="714" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">EIES • PPF • AVIS ANPN</text>
+<text x="820.0" y="746" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">EIES + certificat (arr. 000107/2025)</text>
+<text x="820.0" y="771" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PPF: arr. 937/2018 (DGFAP)</text>
+<text x="820.0" y="796" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Zones de conservation au PA</text>
+<rect x="1020" y="682" width="372" height="140" rx="12" fill="#E6F2EA" stroke="#2E6B4F" stroke-width="2"/>
+<text x="1206.0" y="714" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">AIRES PROTÉGÉES</text>
+<text x="1206.0" y="746" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Zones tampon: art. 14 loi 003/2007</text>
+<text x="1206.0" y="771" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Activités sans incidence négative</text>
+<text x="1206.0" y="796" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Corridors &amp; habitats sensibles</text>
+<rect x="1406" y="682" width="372" height="140" rx="12" fill="#E6F2EA" stroke="#2E6B4F" stroke-width="2"/>
+<text x="1592.0" y="714" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CONTRÔLE EFIR</text>
+<text x="1592.0" y="746" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Impact réduit obligatoire</text>
+<text x="1592.0" y="771" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Cours d'eau &amp; riveraines protégés</text>
+<text x="1592.0" y="796" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Brigades chasse/conflit H-F*</text>
+<rect x="1792" y="682" width="372" height="140" rx="12" fill="#E6F2EA" stroke="#2E6B4F" stroke-width="2"/>
+<text x="1978.0" y="714" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">SUIVI ENVIRONNEMENTAL</text>
+<text x="1978.0" y="746" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Mise en conformité (arr. 0006/2022)</text>
+<text x="1978.0" y="771" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Certificat conformité env.</text>
+<text x="1978.0" y="796" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Réhabilitation sites (déc. 1030/2004)</text>
+<rect x="2178" y="682" width="372" height="140" rx="12" fill="#E6F2EA" stroke="#2E6B4F" stroke-width="2"/>
+<text x="2364.0" y="714" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">AVIS SCIENTIFIQUE CITES</text>
+<text x="2364.0" y="746" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">ANPN: avis scientifique</text>
+<text x="2364.0" y="771" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">NDF (avis de commerce non préjudiciable)</text>
+<text x="2364.0" y="796" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Suivi AGEOS / GFW (satellite)</text>
+<rect x="36" y="838" width="196" height="172" rx="12" fill="#2F6B5E" stroke="none" stroke-width="1"/>
+<text x="134.0" y="910.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">ADMIN. PROVINCIALE</text>
+<text x="134.0" y="938.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">Inspection • Cantonnement</text>
+<rect x="248" y="838" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="2"/>
+<text x="434.0" y="870" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">INSTRUCTION LOCALE</text>
+<text x="434.0" y="902" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PGG instruit en Inspection</text>
+<text x="434.0" y="927" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">provinciale (art. 114)</text>
+<text x="434.0" y="952" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Information &amp; affichage</text>
+<rect x="634" y="838" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="2"/>
+<text x="820.0" y="870" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CONTRÔLES TERRAIN</text>
+<text x="820.0" y="902" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Vérification des inventaires</text>
+<text x="820.0" y="927" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Délimitation des UFA/UFG</text>
+<text x="820.0" y="952" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Études socio-économiques</text>
+<rect x="1020" y="838" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="2"/>
+<text x="1206.0" y="870" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">AME — OUVERTURE AAC</text>
+<text x="1206.0" y="902" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PAO approuvé + limites vérifiées</text>
+<text x="1206.0" y="927" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Max 3 AAC simultanées / UFA</text>
+<text x="1206.0" y="952" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">AAC ouverte ≤ 3 ans • rapport ferm.</text>
+<rect x="1406" y="838" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="2"/>
+<text x="1592.0" y="870" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">VISA DF10 + MARQUAGE</text>
+<text x="1592.0" y="902" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Visa carnet de chantier</text>
+<text x="1592.0" y="927" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Contrôle du marquage</text>
+<text x="1592.0" y="952" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PV de contrôle terrain</text>
+<rect x="1792" y="838" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="2"/>
+<text x="1978.0" y="870" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CONTRÔLE TRANSFORMATION</text>
+<text x="1978.0" y="902" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Vérification du registre</text>
+<text x="1978.0" y="927" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Cohérence entrées / sorties</text>
+<text x="1978.0" y="952" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">États de stocks produits</text>
+<rect x="2178" y="838" width="372" height="172" rx="12" fill="#E0F1EC" stroke="#2F6B5E" stroke-width="2"/>
+<text x="2364.0" y="870" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">FEUILLE DE ROUTE</text>
+<text x="2364.0" y="902" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Contrôle en route</text>
+<text x="2364.0" y="927" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Cantonnement: appui local</text>
+<text x="2364.0" y="952" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">—</text>
+<rect x="36" y="1026" width="196" height="140" rx="12" fill="#B98A2F" stroke="none" stroke-width="1"/>
+<text x="134.0" y="1082.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">COMMUNAUTÉS</text>
+<text x="134.0" y="1110.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">VILLAGEOISES &amp; CGSP</text>
+<rect x="248" y="1026" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2"/>
+<text x="434.0" y="1058" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">FORÊT COMMUNAUTAIRE</text>
+<text x="434.0" y="1090" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Demande d'association villageoise</text>
+<text x="434.0" y="1115" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Information + carto participative</text>
+<rect x="634" y="1026" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2"/>
+<text x="820.0" y="1058" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CCC + CGSP / FDL</text>
+<text x="820.0" y="1090" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Études socio-économiques</text>
+<text x="820.0" y="1115" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">CCC (arr. 105/2014) • droits d'usage</text>
+<rect x="1020" y="1026" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2"/>
+<text x="1206.0" y="1058" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">PSG — PLAN SIMPLE</text>
+<text x="1206.0" y="1090" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Convention provisoire 12 mois</text>
+<text x="1206.0" y="1115" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">4 blocs × 5 ans • limites matérialisées</text>
+<rect x="1406" y="1026" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2"/>
+<text x="1592.0" y="1058" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">EXPLOITATION FC (CAE)</text>
+<text x="1592.0" y="1090" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">CAE annuel + plan d'activités</text>
+<text x="1592.0" y="1115" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Emploi local • suivi chantiers</text>
+<rect x="1792" y="1026" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2"/>
+<text x="1978.0" y="1058" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">FDL VERSÉ (art. 251)</text>
+<text x="1978.0" y="1090" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Contributions au fonds local</text>
+<text x="1978.0" y="1115" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Projets CGSP sélectionnés/suivis</text>
+<rect x="2178" y="1026" width="372" height="140" rx="12" fill="#FBF3DE" stroke="#B98A2F" stroke-width="2"/>
+<text x="2364.0" y="1058" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">PARTAGE DES BÉNÉFICES</text>
+<text x="2364.0" y="1090" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Contrat d'approvisionnement</text>
+<text x="2364.0" y="1115" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">(art. 158) • projets locaux suivis</text>
+<rect x="36" y="1182" width="196" height="140" rx="12" fill="#A87B24" stroke="none" stroke-width="1"/>
+<text x="134.0" y="1238.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">AUTOCHTONES • COOP.</text>
+<text x="134.0" y="1266.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">&amp; TRAVAILLEURS</text>
+<rect x="248" y="1182" width="372" height="140" rx="12" fill="#FAF0D8" stroke="#A87B24" stroke-width="2"/>
+<text x="434.0" y="1214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">COOPÉRATIVES (RSCOOP)</text>
+<text x="434.0" y="1246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Immatriculation coopérative</text>
+<text x="434.0" y="1271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Registre de membres, AG constitutive</text>
+<rect x="634" y="1182" width="372" height="140" rx="12" fill="#FAF0D8" stroke="#A87B24" stroke-width="2"/>
+<text x="820.0" y="1214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CONSULTATION &amp; USAGES</text>
+<text x="820.0" y="1246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Information-consultation-participation</text>
+<text x="820.0" y="1271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Droits d'usage (déc. 0692/2004)</text>
+<text x="820.0" y="1296" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Usages faune/forêt (LO 039/2023)</text>
+<rect x="1020" y="1182" width="372" height="140" rx="12" fill="#FAF0D8" stroke="#A87B24" stroke-width="2"/>
+<text x="1206.0" y="1214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">MATÉRIALISATION PARTICIPATIVE</text>
+<text x="1206.0" y="1246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Limites FC délimitées avec les riverains</text>
+<text x="1206.0" y="1271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Terroirs &amp; zones d'usage reconnus</text>
+<rect x="1406" y="1182" width="372" height="140" rx="12" fill="#FAF0D8" stroke="#A87B24" stroke-width="2"/>
+<text x="1592.0" y="1214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">EMPLOI &amp; SÉCURITÉ CHANTIER</text>
+<text x="1592.0" y="1246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Salariés déclarés CNSS</text>
+<text x="1592.0" y="1271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">CSST • équipements de protection</text>
+<rect x="1792" y="1182" width="372" height="140" rx="12" fill="#FAF0D8" stroke="#A87B24" stroke-width="2"/>
+<text x="1978.0" y="1214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">VALORISATION COOPÉRATIVE</text>
+<text x="1978.0" y="1246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Résidus &amp; produits non ligneux</text>
+<text x="1978.0" y="1271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Circuits courts locaux</text>
+<rect x="2178" y="1182" width="372" height="140" rx="12" fill="#FAF0D8" stroke="#A87B24" stroke-width="2"/>
+<text x="2364.0" y="1214" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">REVENUS COMMUNAUTAIRES</text>
+<text x="2364.0" y="1246" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Bénéfices FDL/CCC tracés</text>
+<text x="2364.0" y="1271" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Écoles, eau, pistes (projets CGSP)</text>
+<rect x="36" y="1338" width="196" height="140" rx="12" fill="#5A6B7C" stroke="none" stroke-width="1"/>
+<text x="134.0" y="1394.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">DGI • DOUANES • TRÉSOR</text>
+<text x="134.0" y="1422.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">CNSS • Travail • Greffe</text>
+<rect x="248" y="1338" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2"/>
+<text x="434.0" y="1370" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">RCCM • CNSS • FISCALITÉ</text>
+<text x="434.0" y="1402" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Immatriculation greffe (RCCM)</text>
+<text x="434.0" y="1427" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">CNSS employeur • attestation DGI</text>
+<rect x="634" y="1338" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="820.0" y="1415.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="1020" y="1338" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="1206.0" y="1415.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="1406" y="1338" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2"/>
+<text x="1592.0" y="1370" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">TAXES FORÊTIÈRES (DGI)</text>
+<text x="1592.0" y="1402" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Taxe superficie (taux certifiés)</text>
+<text x="1592.0" y="1427" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Redevance surveillance • état 31 mars</text>
+<rect x="1792" y="1338" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2"/>
+<text x="1978.0" y="1370" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">SORTIE &amp; SOCIAL</text>
+<text x="1978.0" y="1402" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Droits de sortie selon transformation</text>
+<text x="1978.0" y="1427" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">CNSS payée • inspection du travail</text>
+<rect x="2178" y="1338" width="372" height="140" rx="12" fill="#EDF1F5" stroke="#5A6B7C" stroke-width="2"/>
+<text x="2364.0" y="1370" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">DOUANES • COMMERCE EXT.</text>
+<text x="2364.0" y="1402" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Déclaration d'exportation vérifiée</text>
+<text x="2364.0" y="1427" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Bon de sortie douane (CGI liv.3)</text>
+<rect x="36" y="1494" width="196" height="140" rx="12" fill="#4A5A6B" stroke="none" stroke-width="1"/>
+<text x="134.0" y="1550.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">AVAL &amp; MARCHÉ</text>
+<text x="134.0" y="1578.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">transport • ports • UE</text>
+<rect x="248" y="1494" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="434.0" y="1571.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="634" y="1494" width="372" height="140" rx="12" fill="#E9EDF1" stroke="#4A5A6B" stroke-width="2"/>
+<text x="820.0" y="1526" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CERTIFICATION (audit)</text>
+<text x="820.0" y="1558" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Certificateurs FSC / PAFC / PEFC</text>
+<text x="820.0" y="1583" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Audit concession &amp; chaîne de contrôle</text>
+<rect x="1020" y="1494" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="1206.0" y="1571.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="1406" y="1494" width="372" height="140" rx="12" fill="#E9EDF1" stroke="#4A5A6B" stroke-width="2"/>
+<text x="1592.0" y="1526" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">TRANSPORTEURS ROUTIERS</text>
+<text x="1592.0" y="1558" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Bordereau suivi en route</text>
+<text x="1592.0" y="1583" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Parc à grumes → usine</text>
+<rect x="1792" y="1494" width="372" height="140" rx="12" fill="#E9EDF1" stroke="#4A5A6B" stroke-width="2"/>
+<text x="1978.0" y="1526" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">TRANSITAIRES • PORTS</text>
+<text x="1978.0" y="1558" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Owendo • Port-Gentil</text>
+<text x="1978.0" y="1583" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Manutention, mise en conteneur</text>
+<rect x="2178" y="1494" width="372" height="140" rx="12" fill="#E9EDF1" stroke="#4A5A6B" stroke-width="2"/>
+<text x="2364.0" y="1526" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">IMPORTEURS UE • ACHETEURS</text>
+<text x="2364.0" y="1558" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Diligence RDUE (art. 9-11)</text>
+<text x="2364.0" y="1583" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Géolocalisation parcelle + grume</text>
+<text x="2364.0" y="1608" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Marchés Chine / UE / locaux</text>
+<rect x="36" y="1650" width="196" height="140" rx="12" fill="#6B4A5A" stroke="none" stroke-width="1"/>
+<text x="134.0" y="1706.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">CONTRÔLE EXT. &amp; APPUI</text>
+<text x="134.0" y="1734.0" font-size="20" fill="#FFFFFF" font-weight="800" text-anchor="middle">justice • OSC • bailleurs</text>
+<rect x="248" y="1650" width="372" height="140" rx="12" fill="#F3E9EE" stroke="#6B4A5A" stroke-width="2"/>
+<text x="434.0" y="1682" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">FINANCEMENT &amp; APPUI</text>
+<text x="434.0" y="1714" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Partenaires UE / FAO / BM / AFD</text>
+<text x="434.0" y="1739" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Partenariat forêts UE-Gabon (2026)</text>
+<rect x="634" y="1650" width="372" height="140" rx="12" fill="#F3E9EE" stroke="#6B4A5A" stroke-width="2"/>
+<text x="820.0" y="1682" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">RECHERCHE &amp; SAVOIR</text>
+<text x="820.0" y="1714" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Inventaires, IRET/CENAREST*</text>
+<text x="820.0" y="1739" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">NDF CITES, données GFW/AGEOS</text>
+<rect x="1020" y="1650" width="372" height="140" rx="12" fill="#F1EFE8" stroke="#C9C4B4" stroke-width="1"/>
+<text x="1206.0" y="1727.0" font-size="24" fill="#9A9584" font-weight="400" text-anchor="middle">—</text>
+<rect x="1406" y="1650" width="372" height="140" rx="12" fill="#F3E9EE" stroke="#6B4A5A" stroke-width="2"/>
+<text x="1592.0" y="1682" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">SUITES JUDICIAIRES</text>
+<text x="1592.0" y="1714" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">PV → transaction / saisie</text>
+<text x="1592.0" y="1739" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Poursuites (déc. 0162/2011)</text>
+<rect x="1792" y="1650" width="372" height="140" rx="12" fill="#F3E9EE" stroke="#6B4A5A" stroke-width="2"/>
+<text x="1978.0" y="1682" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">VEILLE SOCIÉTÉ CIVILE</text>
+<text x="1978.0" y="1714" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">ONG &amp; observateurs de légalité</text>
+<text x="1978.0" y="1739" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Alertes, accès aux textes</text>
+<rect x="2178" y="1650" width="372" height="140" rx="12" fill="#F3E9EE" stroke="#6B4A5A" stroke-width="2"/>
+<text x="2364.0" y="1682" font-size="22" fill="#22301F" font-weight="700" text-anchor="middle">CARBONE (à cadrer)</text>
+<text x="2364.0" y="1714" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Marché carbone / REDD+*</text>
+<text x="2364.0" y="1739" font-size="19" fill="#22301F" font-weight="400" text-anchor="middle">Crédits, registres — hors RDUE</text>
+<line x1="621" y1="268" x2="633" y2="268" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="1007" y1="268" x2="1019" y2="268" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="1393" y1="268" x2="1405" y2="268" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="1779" y1="268" x2="1791" y2="268" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="2165" y1="268" x2="2177" y2="268" stroke="#5B6B2F" stroke-width="5" marker-end="url(#arr)"/>
+<line x1="2364" y1="512" x2="2364" y2="524" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="668" x2="2364" y2="680" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="824" x2="2364" y2="836" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="1012" x2="2364" y2="1024" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="1168" x2="2364" y2="1180" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="1324" x2="2364" y2="1336" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="1480" x2="2364" y2="1492" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="2364" y1="1636" x2="2364" y2="1648" stroke="#4A5A6B" stroke-width="3" marker-end="url(#arrB)"/>
+<line x1="434" y1="356" x2="434" y2="368" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="434" y1="512" x2="434" y2="524" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1276" y1="356" x2="1276" y2="368" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1276" y1="512" x2="1276" y2="524" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1276" y1="668" x2="1276" y2="680" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="1276" y1="824" x2="1276" y2="836" stroke="#B98A2F" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="2424" y1="356" x2="2424" y2="368" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<line x1="2424" y1="512" x2="2424" y2="524" stroke="#1E4634" stroke-width="4" marker-end="url(#arrB)"/>
+<rect x="36" y="1816" width="2528" height="92" rx="12" fill="#7A3B2E" stroke="none" stroke-width="1"/>
+<text x="64" y="1856" font-size="24" fill="#FFFFFF" font-weight="800" text-anchor="start">CONTRÔLE &amp; SANCTIONS (transversal)</text>
+<text x="64" y="1890" font-size="20" fill="#FBEFEA" font-weight="400" text-anchor="start">Inspection provinciale &amp; brigades (arr. 004/2025) : marquage • visa DF10 • route • transformation  →  PV  →  suites judiciaires : mise en demeure, amende, transaction, saisie, poursuites (déc. 0162/2011)</text>
+<rect x="36" y="1924" width="2528" height="150" rx="12" fill="#E4DEF2" stroke="#5B4B8A" stroke-width="3"/>
+<text x="64" y="1960" font-size="24" fill="#3E3263" font-weight="800" text-anchor="start">SNTBG — TRAÇABILITÉ NUMÉRIQUE NATIONALE (arr. 001/2023 ; expérimentation nationale en 2026)</text>
+<rect x="64" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="196.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Inventaire</text>
+<line x1="329" y1="1999" x2="339" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="340" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="472.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Abattage</text>
+<line x1="605" y1="1999" x2="615" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="616" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="748.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Carnet de chantier</text>
+<line x1="881" y1="1999" x2="891" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="892" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="1024.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Transformation</text>
+<line x1="1157" y1="1999" x2="1167" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1168" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="1300.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Transport</text>
+<line x1="1433" y1="1999" x2="1443" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1444" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="1576.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Gestion des stocks</text>
+<line x1="1709" y1="1999" x2="1719" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1720" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="1852.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Colisage</text>
+<line x1="1985" y1="1999" x2="1995" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1996" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="2128.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Empotage</text>
+<line x1="2261" y1="1999" x2="2271" y2="1999" stroke="#5B4B8A" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="2272" y="1976" width="264" height="46" rx="9" fill="#5B4B8A" stroke="none" stroke-width="1"/>
+<text x="2404.0" y="2006" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">Contrôle (postes)</text>
+<text x="64" y="2052" font-size="20" fill="#3E3263" font-weight="400" text-anchor="start">App mobile + web + géoportail • QR unique par module • Passerelle tiers : Comité Technique (art. 9-10) • Société civile &amp; peuples autochtones vigilants (art. 9 h)</text>
+<rect x="36" y="2090" width="2528" height="92" rx="12" fill="#E3F0E7" stroke="#1E4634" stroke-width="3"/>
+<text x="64" y="2128" font-size="24" fill="#1E4634" font-weight="800" text-anchor="start">ENVIRONNEMENT &amp; ACCÈS AU MARCHÉ UE</text>
+<text x="64" y="2162" font-size="20" fill="#22301F" font-weight="400" text-anchor="start">EFIR • EIES/certificat (arr. 000107/2025) • PPF • réhabilitation (déc. 1030/2004)  ‖  RDUE/EUDR : géolocalisation parcelle + grume — application 30/12/2026 (règl. UE 2025/2650)  ‖  Certification FSC/PAFC : preuve volontaire, ne remplace pas la diligence</text>
+<rect x="36" y="2198" width="2528" height="150" rx="12" fill="#FDECEA" stroke="#B33A3A" stroke-width="3"/>
+<text x="64" y="2236" font-size="24" fill="#8E2323" font-weight="800" text-anchor="start">⚠ POINTS DE VIGILANCE — TEXTES RÉCENTS / DIVERGENCES À TRAITER</text>
+<text x="64" y="2270" font-size="20" fill="#5F1D1D" font-weight="400" text-anchor="start">Kévazingo : autorisé en CFAD sous conditions pour G. tessmannii + pellegriniana seulement (déc. 0409/2024) • Ozigo : 2ᵉ transformation avant export (déc. 350/2016) • Taxe abattage export abrogée (LF 2020)</text>
+<text x="64" y="2300" font-size="20" fill="#5F1D1D" font-weight="400" text-anchor="start">LO 039/2023 : code forestier modifié (art. 163, 184, 207, 215, 258, 275) — revoir sanctions • APV/FLEGT retiré (2023), partenariat forêts UE-Gabon (2026) • Révision du code = projet non promulgué</text>
+<text x="64" y="2330" font-size="20" fill="#5F1D1D" font-weight="400" text-anchor="start">* Brigades (arr. 004/2025), recherche (IRET/CENAREST), marché carbone : présence/conditions à confirmer par textes d'application — cartographiés mais non codés en l'état. Sources : JO, FAOLEX, TTP 2026, gouvernement.ga.</text>
+<text x="2564" y="2384" font-size="17" fill="#6B7268" font-weight="400" text-anchor="end" style="font-style:italic">Matrice de travail v2 — à valider par le métier (chaque direction et chaque acteur aval) avant implémentation.</text>
+</svg></div>
+  <p><em>Les rangées « — » sont des étapes sans rôle pour cet acteur (pas des oublis). * Brigades 004/2025, recherche, carbone : cartographiés mais conditions à confirmer par les textes d'application.</em></p>
+  <div class="foot"><span>Workflow métier cartographié — v2</span><span>À valider direction par direction avant implémentation</span></div>
+</section>
+</body>
+</html>

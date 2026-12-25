@@ -1,0 +1,31 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph SNT["SNTBG"]
+        S1["Inventaire"]
+        S2["Abattage"]
+        S3["Carnet de chantier"]
+        S4["Transformation"]
+        S5["Transport"]
+        S6["Gestion des stocks"]
+        S7["Colisage"]
+        S8["Empotage"]
+        S9["Contrôle (postes)"]
+        S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9
+    end
+    subgraph PLAT["PLATEFORMES"]
+        P1["App mobile Android<br/>collecte terrain"]
+        P2["App web de gestion<br/>validation entreprise / admin"]
+        P3["Géoportail<br/>visualisation"]
+    end
+    P1 --> SNT
+    P2 --> SNT
+    SNT --> P3
+    PASS["Passerelle systèmes tiers<br/>demande au Comité Technique · art. 9-10<br/>QR unique par module (art. 8)"]
+    SNT -.-> PASS
+    PASS -.-> SNT
+    classDef sntbg fill:#E4DEF2,stroke:#5B4B8A,color:#2E2450
+    classDef plat fill:#FFFFFF,stroke:#5B4B8A,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    class S1,S2,S3,S4,S5,S6,S7,S8,S9 sntbg
+    class P1,P2,P3 plat
+    class PASS dec

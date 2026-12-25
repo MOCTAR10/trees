@@ -1,0 +1,27 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph CTL["Contrôles terrain"]
+        K1["Marquage & limites<br/>art. 130-133"]
+        K2["Visa DF10<br/>art. 49"]
+        K3["Contrôle en route<br/>art. 135"]
+        K4["Transformation<br/>registre & rendements"]
+    end
+    K1 --> PV["Procès-verbal<br/>conforme / réserve / non-conforme"]
+    K2 --> PV
+    K3 --> PV
+    K4 --> PV
+    PV --> D{"Conclusion ?"}
+    D -- "non-conforme" --> S1["Suites notifiées<br/>mise en demeure, amende,<br/>transaction, saisie, suspension"]
+    D -- "conforme" --> OK["Clôture du contrôle"]
+    S1 --> J["Contestation possible (1×)<br/>droit de réponse de l'opérateur"]
+    J --> DEC{"Décision autorité"}
+    DEC -- "maintien motivé" --> JUD["Poursuites / exécution<br/>autorité judiciaire"]
+    DEC -- "annulation motivée" --> OK
+    PV -. "constatation/répression<br/>déc. 0162/2011" .-> S1
+    classDef ctl fill:#D8ECE8,stroke:#2F6B5E,color:#22301F
+    classDef cen fill:#CFE3D6,stroke:#1E4634,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    classDef alerte fill:#FDECEA,stroke:#B33A3A,color:#5F1D1D
+    class K1,K2,K3,K4 ctl
+    class PV,S1,J cen
+    class D,DEC dec

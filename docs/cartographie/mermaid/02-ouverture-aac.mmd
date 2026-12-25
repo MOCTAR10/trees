@@ -1,0 +1,25 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph ENT["Entreprise"]
+        B1["Inventaire d'exploitation<br/>exhaustif par AAC"]
+        B2["Dépôt PAO + CCC<br/>Inspection Provinciale"]
+        B5["Notification<br/>de démarrage des activités"]
+        B6["Exploitation AAC<br/>ouverte ≤ 3 ans"]
+        B7["Rapport de fermeture<br/>production, ventes, social, env."]
+    end
+    subgraph PRO["Provinciale"]
+        B3{"PAO approuvé ?<br/>+ limites vérifiées terrain"}
+        B4["AME délivrée<br/>max 3 AAC simultanées / UFA"]
+        B8{"Fermeture<br/>vérifiée ?"}
+    end
+    B1 --> B2 --> B3
+    B3 -- "oui" --> B4 --> B5 --> B6 --> B7 --> B8
+    B3 -- "non" --> B2
+    B8 -- "oui : AAC fermée" --> B6
+    B8 -- "repos jusqu'à la rotation" --> END["Fin de rotation de l'AAC"]
+    classDef ent fill:#EDF2DC,stroke:#5B6B2F,color:#22301F
+    classDef pro fill:#D8ECE8,stroke:#2F6B5E,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    class B1,B2,B5,B6,B7 ent
+    class B4 pro
+    class B3,B8 dec

@@ -1,0 +1,23 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph ENT["Entreprise"]
+        A1["Agrément professionnel<br/>déc. 0278/2011 · art. 102"]
+        A2["Exploration + inventaire<br/>≤ 12 mois · art. 106"]
+        A3["CPAET + inventaires<br/>≤ 3 ans · 3 AACp ≤ 10 %"]
+        A4["PA + Plan d'industrialisation<br/>UFA → UFG → 30 AAC"]
+    end
+    subgraph CEN["Admin. centrale"]
+        C1{"Comité FIFB<br/>→ agrément"}
+        C2["Décret du Premier Ministre<br/>= CFAD (15 ans)"]
+        C3["Arrêté du Ministre<br/>= PFA (nationaux)"]
+    end
+    A1 --> A2 --> A3 --> A4
+    A4 --> C1 --> C2
+    A4 -.-> C3
+    A4 -. "DME : arr. 117-119/2004" .-> C2
+    classDef ent fill:#EDF2DC,stroke:#5B6B2F,color:#22301F
+    classDef cen fill:#CFE3D6,stroke:#1E4634,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    class A1,A2,A3,A4 ent
+    class C2,C3 cen
+    class C1 dec

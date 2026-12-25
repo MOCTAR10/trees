@@ -1,0 +1,28 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph GAB["Gabon — origine"]
+        G1["Géolocalisation parcelle<br/>polygone déclaré"]
+        G2["Point de souche par grume<br/>GPS abattage"]
+        G3["Couverture dans / hors parcelle<br/>comptée à la soumission"]
+        G4["Traçabilité chaîne<br/>DF10 ⇄ transport ⇄ usine ⇄ colisage"]
+    end
+    subgraph UE["UE — mise sur le marché"]
+        U1["Évaluation du risque<br/>pays, sanctions, légalité"]
+        U2{"Risque<br/>négligeable ?"}
+        U3["Atténuation<br/>informations complémentaires"]
+        U4["Déclaration de diligence<br/>système d'information UE"]
+    end
+    G1 --> G3
+    G2 --> G3
+    G3 --> G4
+    G4 --> U1 --> U2
+    U2 -- "non" --> U3 --> U2
+    U2 -- "oui" --> U4
+    U4 --> APP["Application : 30/12/2026 (grandes/moyennes)<br/>30/06/2027 (micro/petites)"]
+    APP -. "certification FSC/PAFC = preuve<br/>ne remplace pas la diligence" .-> U1
+    classDef gab fill:#EDF2DC,stroke:#5B6B2F,color:#22301F
+    classDef ue fill:#E2E6EC,stroke:#33475B,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    class G1,G2,G3,G4 gab
+    class U1,U3,U4,APP ue
+    class U2 dec

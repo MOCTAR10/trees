@@ -1,0 +1,32 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph ENT["Entreprise"]
+        R1["Marquage<br/>marteau + n° arbre + QR"]
+        R2["Déclaration d'abattage<br/>≥ DME · GPS souche · art. 14/124"]
+        R3["Abattage + carnet DF10<br/>art. 49 / 130-133"]
+        R4["Bordereau AVANT départ<br/>art. 135 · parc à grumes"]
+        R5["Réception usine<br/>garde transférée"]
+        R6["Transformation<br/>registre entrées/sorties"]
+        R7["Colisage → stocks produits"]
+        R8["Empotage<br/>fiche de spécification"]
+    end
+    subgraph AUT["Douanes · CITES · UE"]
+        X1{"Porte conformité<br/>DME · réserves · AAC"}
+        X2["Contrôle route<br/>PV si non-conforme"]
+        X3["Déclaration export<br/>+ bon de sortie"]
+        X4["Permis CITES si requis<br/>ANPN avis · DGICBVPF gestion"]
+        X5["Diligence RDUE<br/>géolocalisation parcelle+grume"]
+    end
+    R1 --> R2 --> R3 --> R4 --> R5 --> R6 --> R7 --> R8 --> X3
+    R2 -.-> X1
+    R3 -.-> X2
+    R8 -.-> X4
+    X3 --> X5
+    R3 -. "⚠ Kévazingo : déc. 0409/2024<br/>Ozigo : 2ᵉ transformation (déc. 350/2016)" .-> R6
+    classDef ent fill:#EDF2DC,stroke:#5B6B2F,color:#22301F
+    classDef aut fill:#E2E6EC,stroke:#5A6B7C,color:#22301F
+    classDef dec fill:#FFF7E0,stroke:#B98A2F,color:#22301F
+    classDef alerte fill:#FDECEA,stroke:#B33A3A,color:#5F1D1D
+    class R1,R2,R3,R4,R5,R6,R7,R8 ent
+    class X3,X4,X5 aut
+    class X1,X2 dec
