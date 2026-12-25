@@ -144,7 +144,7 @@ Avant : agent **9/37** (24 %), coopérative **0/30**. Après : **37/37** et **30
 3. L'en-tête de l'espace entreprise affichait le **nom du dirigeant** au lieu du **nom de
    l'organisation** — corrigé.
 
-## Ce que vérifient les tests (`test_agent_01_field.py` 9, `test_cooperative_01.py` 5)
+## Ce que vérifient les tests (`test_agent_01_field.py` 9)
 
 - **Agent** : accueil, groupe, arbres ; nom saisi **visible par le Ministère** ; rattachement à
   l'employeur (organisation, titres, pièces) ; carte et espèces ; registre limité à son entreprise ;

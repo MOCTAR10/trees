@@ -55,7 +55,7 @@ de la base live et aux écrans mobiles. ✅ implémenté · ⚠️ partiel · �
 ## Planche 9 — types d'opérateurs
 
 ✅ Exploitant forestier, Transformateur, Intégré, Négoce / Export, Forêt communautaire (`org_profiles`).
-✅ **Coopérative** (Slice 33) : profil `cooperative_forestiere` (4 pièces non bloquantes : statuts, immatriculation RSCOOP, registre des membres, PV de l'AG constitutive — *à valider par le métier*) ; la coopérative regroupe des **organisations membres** (entreprises, communautés) qui gardent leurs titres et obligations ; **volumes agrégés** (titres, AAC, déclaré / autorisé / abattu, grumes par statut, pièces, taxes) calculés à la lecture sur les membres actifs ; adhésions gérées par la coopérative et par le Ministère depuis la fiche organisation (sortie et suspension motivées).
+❌ **Coopérative** (Slice 33) : retirée le 25/12/2026, absente des textes forestiers (roadmap §10, décision 35).
 
 ## Planche 10 — trois scénarios
 

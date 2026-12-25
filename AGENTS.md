@@ -39,7 +39,7 @@ PostgreSQL 16 + PostGIS + pgvector (:5433)
 | Scientific core | `backend-python/` | FastAPI, OpenCV, SAM 2.1 + Depth Anything V2 (transformers, Apache-2.0), RAG, Groq, Google Earth Engine |
 | Database | `db/` | PostgreSQL 16, PostGIS, pgvector |
 
-Four roles: `operator`, `company`, `cooperative`, `admin`. The UI is **French**
+Three roles: `operator`, `company`, `admin`. The UI is **French**
 only (`mobile/src/i18n/fr.ts`). There is **no navigation library**: `App.tsx`
 routes with a `phase` state machine plus role checks; screens are mounted from
 per-role containers (`CompanyScreen`, `AdminScreen`, …) that expose tabs.
@@ -93,7 +93,7 @@ doc update — as separate logical commits. The full history lives in
 | 30 | Cohérence exploitation ↔ conformité : déclaration guidée par le titre de l'AAC, marquage par pied (QR scanné, n° peint, GPS), porte art. 14 étendue (AAC fermée, titre sans droit) et rejouée à l'abattage, pièces échues lues `expire`, quittance ⇒ échéance réglée ; barre supérieure et menu latéral web | — | `services/compliance.py` (`GATE_LABELS`, `DOC_STATUS_SQL`), `POST /api/felling/declarations`, `POST /api/felling/events`, `/api/taxes` | `DeclareScreen`, `web/DesktopFrame` (`useDesktopTopTabs`), `CompanyNav`, `CompanyScreen` | pt 30 |
 | 31 | Inventaire d'exploitation importé d'un tableur (Excel / CSV) : modèle de 7 colonnes essentielles (référence d'AAC du plan d'aménagement, numéro, essence, position, diamètre, à abattre oui/non), aperçu ligne par ligne, import tout ou rien, arbres à préserver jamais déclarables, plaques du lot, historique sur la fiche organisation | `032_slice31.sql`, `033_inventory_simple.sql` | `core/inventory_model.py`, `services/inventory_import.py`, `/api/inventory/*`, `compliance.inventory_gate`, `kept_tree` | `InventoryImportScreen`, `CompanyScreen`, `CompanyTitles`, `DeclareScreen`, `ministry/OrganisationScreen` | pt 31 |
 | 32 | Application web en mise en page de bureau : grilles de cartes, tableaux triables, volet latéral, dialogues centrés, graphiques SVG ; téléphone inchangé | — | — | `design/layout.tsx` (`CardGrid`, `SplitPane`, `DataTable`, `useDialog`), `design/charts.tsx` (`Donut`, `ColumnChart`), `InboxScreen`, `OrganisationsScreen`, `DecisionScreen`, `OrganisationScreen`, `CompanyHomeScreen`, `AdminUsers`, domaines | pt 32 |
-| 33 | Espace coopérative : organisations membres (adhésion gérée par la coopérative et par le Ministère, suspension / sortie motivées), volumes agrégés des membres actifs à la lecture, fiche membre en lecture seule, profil `cooperative_forestiere` (4 pièces à valider par le métier) ; « Membre de … » côté entreprise et fiche Ministère | `034_slice33.sql` | `services/cooperative.py`, `/api/cooperative/space`, `/api/cooperative/members` (`candidates`, ajout, `PATCH`, `/{id}`), `/api/organizations/{id}/members`, fiche (`cooperative`, `memberships`), `/api/company/space` (`cooperatives`) | `CooperativeScreen` (conteneur), `cooperative/` (`CoopOverview`, `CoopMembers`, `CoopMemberDetail`, `CoopDocuments`, `CoopResidues`, `MemberDialogs`), `ministry/OrganisationScreen`, `CompanyHomeScreen` | pt 33 |
+| 33 | Espace coopérative — **retiré le 25 Dec 2026** (absent des textes forestiers) | `034_slice33.sql`, retrait `041_no_cooperative.sql` | — | — | pt 33, §10 décision 35 |
 
 **Compliance control tower (Steps 3–4, 21–25 Dec 2026, no slice number)** — roadmap §9 items 28–29, migrations
 `035_document_complement_status.sql` and `036_inventory_geojson.sql`:
@@ -133,10 +133,17 @@ doc update — as separate logical commits. The full history lives in
   (hunting and sanctions only: art. 163, 184, 207, 215, 258, 275). Art. 111, 113, 140 are repealed (tax receipt before the
   specification visa = art. 234). The 3-year opening of an AAC is décret 689/2004 art. 41. Community forests: arrêtés 018/2013 and
   0004/2020. Never cite the 2001 text alone. A new forest code was announced for 2026; no adopted text found: check again.
+- **No cooperatives (25 Dec 2026)** — migration `041_no_cooperative.sql`: no forestry text names them, so the role, space, memberships,
+  profile, 4 document types and residue reservation are gone (their tables stay, unused). Do not add them back without a text; a
+  community uses the profile `foret_communautaire`. `/api/company/residues` is a read-only list.
+- **Document compass (25 Dec 2026)** — `services/compass.py`, `GET /api/documents/compass`, `DocumentCompassScreen` (menu « Boussole
+  documentaire »; company: Conformité → Boussole): the circuit per actor, per document and per administration. Order of steps in
+  `CIRCUITS`, everything else read from `document_types` / `document_links`. It informs, never blocks. A new document type must enter
+  a circuit (`tests_e2e/test_regression_12_compass.py`).
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 612** (one needs 3 GB of memory) · **`tests_e2e` 275** · role coverage 100 %
-(admin 106, company 116, operator 36, cooperative 39) · **`jest` 297 / 76 suites** (all green in one run) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
+Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 588** (one needs 3 GB of memory, one needs the migrations folder) · **`tests_e2e` 246** · role coverage 100 %
+(admin 104, company 114, operator 36) · **`jest` 293 / 75 suites** · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
 by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -169,7 +176,7 @@ slice unprompted.
   (never re-add Ultralytics: AGPL-3.0).
 - **Domain values to confirm with the métier** (§10 open points): `ASC`/`ACBSL`
   scope, authority model, offline signature/QR authenticity, APV/FLEGT,
-  convention durations (3 y / 15 y), PPF/EIE validity, cooperative document list and membership of several cooperatives, EUDR out-of-parcel
+  convention durations (3 y / 15 y), PPF/EIE validity, CPAET asked for the plan of a PFA (§10 open point 22), EUDR out-of-parcel
   tolerance. Where a duration/meaning is not enforced, the code **stores dates
   without imposing them** and the doc says **“à valider par le métier”** — keep
   that pattern.
@@ -248,7 +255,7 @@ docker exec -w /app forestry_fastapi python -m pytest tests_e2e -q         # thr
 ```
 
 Pilot logins: `<alias>@pilote.ga` / `Pilote2026!` (e.g. `hob.dg`, `hob.agent1`, `sdl.dg`,
-`cfn.dg`, `mas.chef`, `can.pres`, inspectors `mef.dp2`, `mef.brigade`).
+`cfn.dg`, `mas.chef`, inspectors `mef.dp2`, `mef.brigade`).
 
 Full-stack smoke (stack must be up):
 
@@ -279,7 +286,7 @@ in `schema_migrations`; a new `0NN_*.sql` is applied by the next `deploy.sh`.
 (`npx expo export --platform web`). Web-only pieces live in `mobile/src/web/`: `DesktopFrame` (side menu at
 ≥ 1024 px, kept on decision/domain/organisation pages), `LeafletMaps` (`react-native-maps` is resolved to it for
 the web by `metro.config.js` — keep its API in step when a screen uses a new map prop), `WebFieldNotice`
-(agents and cooperatives are sent to the Android app). `deploy.sh` → `deploy/web/build.sh` rebuilds the site when
+(agents are sent to the Android app). `deploy.sh` → `deploy/web/build.sh` rebuilds the site when
 `mobile/` changed; nginx (`deploy/web/nginx-web.conf`) relays `/api` **adding the gateway key**, so the bundle is
 built with `EXPO_PUBLIC_API_URL=` (relative) and no key. One-time host setup: `WEB_HOST=foresterie-app.greenleaves.ga
 bash deploy/web/setup.sh`. Check it in a real browser (screens, map, a PDF), not only with jest.
@@ -345,12 +352,12 @@ when a Ministry screen changes (view only on production, no personal data in the
   comma). Fonts: Barlow Semi Condensed (titles, figures) + Atkinson Hyperlegible
   (body), loaded by `fonts.ts`. The operator space follows the phone's
   light/dark setting; the camera screen is always dark. The Ministry and company
-  spaces follow the device theme (Slice 28), and so does the cooperative space; the legacy
+  spaces follow the device theme (Slice 28); the legacy
   `src/theme.ts` remains only in a few utility screens. On phones (< 430 px) the header wraps the
   ministry name, puts the name/organisation on its own line and shows icon-only actions. A
   « Glossaire & sigles » screen (`GlossaryScreen`, data in `src/data/glossary.ts`) opens from the
   profile for every role. The map pins chantiers and open projects (`/api/projects`, AAC centroid
-  as fallback position). Header rank stripes: Ministry 2, company/cooperative 1,
+  as fallback position). Header rank stripes: Ministry 2, company 1,
   field agent 0. **Desktop web (Slice 32)**: a new list or sheet uses `design/layout.tsx` — `CardGrid` for card lists, `DataTable` for tabular lists (desktop only; keep the phone rendering beside it), `SplitPane` for a side panel, `useDialog()` on every bottom-sheet `Modal` — and charts come from `design/charts.tsx` (react-native-svg; no chart library needing a native module, which would force a new APK). Each primitive renders the old single column on phones, so phone tests stay valid; desktop paths are tested by mocking `useDesktop` (`__tests__/ResponsiveLayout.test.tsx`). Reference mockups: `docs/design/maquette_design_v1.html`
   (operator) and `docs/design/maquette_admin_v2.html` (Ministry). 
 - **Ministry dashboard** (`MinistryHomeScreen`): full-width forest band (`useDesktopBleed`) with the national summary and the map of
@@ -417,11 +424,11 @@ refusal) built by `scripts/regression_summary.py`, and uploads JUnit, step logs 
 service logs as the `regression-reports` artifact. A new workflow rule = a new
 regression test with a one-line French docstring.
 **Every role is held to 100 % coverage**: `scripts/role_coverage.py --role
-admin|company|operator|cooperative` lists every endpoint open to the role and fails the
+admin|company|operator` lists every endpoint open to the role and fails the
 Régression job if one is not exercised by an account of that role (pilot aliases:
 `admin`/`mef.*`, `*.dg`/`*.chef`, `*.agent*`, `*.pres`); it also maps each screen of the
 role to its endpoints. A new endpoint needs a test in `tests_e2e/test_admin_0*.py`,
-`test_company_0*.py`, `test_agent_0*.py` or `test_cooperative_0*.py`; keep
+`test_company_0*.py` or `test_agent_0*.py`; keep
 `set -o pipefail` in front of any `… | tee` gate (see `docs/AUDIT_REGRESSION_ROLES.md`). `concurrency.cancel-in-progress`
 cancels superseded runs, so **wait for the previous run to finish before
 pushing**.
@@ -462,7 +469,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   a generated code `GA-I<import>-<n>`; the file's `numero_arbre` goes to `painted_number` (unique within the AAC).
 - An unknown plate scanned by a field user **creates** a registry row (`inventorie`); the declaration's
   `duplicate_code` check lets the same company's inventoried stems through. Keep both sides in step.
-- `mobile/__tests__/CaptureScreen.test.tsx`, `OrgDocuments.test.tsx`, `CooperativeScreen.test.tsx` and `ScreenAudit.test.tsx` can
+- `mobile/__tests__/CaptureScreen.test.tsx`, `OrgDocuments.test.tsx` and `ScreenAudit.test.tsx` can
   fail under full parallel `jest` on a loaded machine; they pass on re-run
   / in isolation. Unrelated to feature work.
 - Map layers must stay viewport + zoom bounded (`/api/map/layers?zoom&bbox`):
@@ -508,6 +515,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   of the bearer token), with a cap **per IP** (`RATE_LIMIT_IP_MAX`, 1200/min — an office behind one NAT) and a
   strict limit on **sign-in** (`RATE_LIMIT_AUTH_MAX`, 30/min/IP). Behind a reverse proxy set `TRUST_PROXY` (hop
   count) or every user shares the proxy's IP. The regression workflow raises all three for the pilot story.
+- Never run two `tests_e2e` processes at once on a 2 GB Docker: each loads the embedding model and the container swaps for minutes.
 - Rehearse `tests_e2e` locally **as CI runs it**: external keys emptied
   (`docker exec -e GFW_API_KEY= -e GROQ_API_KEY= -e PLANTNET_API_KEY= -e AI_MODELS_ENABLED=false …`).
   With the live `.env` keys, external services answer and a test can pass locally yet
@@ -515,12 +523,11 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
 - Accounts created by the Ministry from an organisation sheet
   (`POST /api/organizations/{id}/accounts`) get the legacy links many screens still use:
   an `operator` gets `company_id` = the organisation's company account (agents created
-  first are linked when the manager is created), a `cooperative` gets `cooperative_id` =
-  the organisation's community cooperative (created once, `community_cooperatives.organization_id`).
+  first are linked when the manager is created).
   New code should scope by `organization_id`, not by these legacy links.
 - Authority model: the Ministère des Eaux et Forêts (`admin`) verifies every file; each one carries
   `acting_authority` + `competent_codes` + `competence_note` from `services/authorities.py`. Keep that on any
-  new Ministry action. « Autorités compétentes » lists, per administration, the documents it delivers and their legal basis.
+  new Ministry action. « Boussole documentaire → Par administration » lists, per administration, the documents it delivers and their legal basis.
 - `Pilot.call` (`tools/pilot_client.py`) uploads a sample PDF after each submission, as the app does; pass `proof=False`
   to test a submission without its document. Unit tests skip the file rule unless marked `real_proofs`.
 - `tools.seed_pilot` goes through the API and asserts each status: when a workflow rule

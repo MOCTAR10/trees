@@ -3,7 +3,7 @@
 Digital forestry and circular-economy valorization engine for the Congo Basin
 (e.g. Okoumé, Azobé, Padouk, Ozigo, Moabi). The system identifies tree species,
 measures DBH, estimates age, and turns logging residues into an actionable
-valorization plan matched to nearby community cooperatives.
+valorization plan.
 
 ## Architecture
 
@@ -79,7 +79,7 @@ Health checks: `GET http://localhost:3000/health` (gateway + upstream) and
 
 ## Users and roles
 
-Four roles: `operator`, `company`, `cooperative`, `admin`.
+Three roles: `operator`, `company`, `admin`.
 
 - At startup the API creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
   (if set) via the bootstrap routine.
@@ -110,8 +110,8 @@ docker exec -it forestry_fastapi python -m tools.seed_demo
 
 ### Pilot dataset (all roles, all scenarios)
 
-A richer story built **through the API** — six organisations in five provinces,
-managers, field agents, a sawmill, a community forest, a cooperative and two
+A richer story built **through the API** — five organisations,
+managers, field agents, a sawmill, a community forest and two
 Ministry inspectors — covering titles, AAC, art. 14, documents, declarations
 (approved, rejected, blocked), the full chain of custody, taxes, certifications,
 studies, EUDR, field controls and anomaly reviews:
@@ -183,8 +183,8 @@ install it (see `.github/workflows/ci.yml`).
 
 ```
 backend-python/      FastAPI app, tests, tools, ingestion, scripts
-  app/api/           v1, v2, auth, company, cooperative, admin, knowledge
-  app/core/          security (JWT/PBKDF2), deps (RBAC), bootstrap, profiles
+  app/api/           v1, v2, auth, company, admin, knowledge
+  app/core/          security (JWT/PBKDF2), deps (RBAC), bootstrap
   app/services/      db, external clients
   tests/             unit + RBAC + allometrics tests
   tools/             create_user, enrich_status, expand_corpus, import_listings

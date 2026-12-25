@@ -48,10 +48,8 @@ fiscalité & social, certifications, déclarations (AAC + porte art. 14), chanti
 ✔ Ouvre et suspend **ses propres comptes d'agents** (onglet Équipe, Slice 26).
 🟡 Accueil et navigation dans le design system (Slice 23) ; les écrans internes gardent l'ancien `theme.ts` (thème sombre forcé).
 
-### Coopérative (`cooperative`)
-✅ Espace en quatre onglets (Slice 33, téléphone uniquement, système de design) : **Synthèse** (membres actifs, titres, AAC, volumes déclaré / autorisé / abattu, grumes par statut, pièces manquantes et taxes en retard des membres), **Membres** (ajout par recherche — nom, type, provinces seulement —, suspension / sortie motivées, réactivation, anciens membres listés mais non comptés, fiche d'un membre en lecture seule), **Conformité** (profil `cooperative_forestiere`, 4 pièces à déposer, *à valider par le métier*), **Résidus** (collecte, inchangée).
-✔ Le Ministère gère aussi les adhésions depuis la fiche de la coopérative ; une entreprise membre voit « Membre de la coopérative … » sur son Accueil (lecture seule).
-🟡 Appartenance à plusieurs coopératives admise, *à valider par le métier*.
+### Coopérative
+Retirée le 25/12/2026 : absente des textes forestiers (roadmap §10, décision 35).
 
 ### Ministère (`admin`)
 ✅ Tableau de bord, À traiter + page de décision, organisations, contrôles terrain, anomalies, carte.
