@@ -47,8 +47,8 @@ describe("TitleConventions", () => {
     );
     await waitFor(() => expect(getByText("Convention provisoire")).toBeTruthy());
     expect(getByText("Convention définitive")).toBeTruthy();
-    // A company cannot record or close a convention.
-    expect(queryByTestId("conv-add-provisoire")).toBeNull();
+    // A company cannot close a convention.
+    expect(queryByTestId("conv-terminate-501")).toBeNull();
 
     fireEvent.press(getByTestId("conv-pdf-501"));
     await waitFor(() => expect(mockedPdf.exportConventionPdf).toHaveBeenCalledWith(30, 501));
@@ -57,50 +57,32 @@ describe("TitleConventions", () => {
   it("shows an empty state when no convention is recorded", async () => {
     mocked.listConventions.mockResolvedValue([]);
     const { getByText } = render(<TitleConventions titleId={30} mode="company" />);
-    await waitFor(() => expect(getByText("Aucune convention enregistrée.")).toBeTruthy());
+    await waitFor(() => expect(getByText("Aucune convention vérifiée.")).toBeTruthy());
   });
 
-  it("lets the Ministry record a definitive convention", async () => {
+  it("lets the company upload each act of its title, never the Ministry", async () => {
     mocked.listConventions.mockResolvedValue([]);
-    mocked.createConvention.mockResolvedValue(definitive);
+    const company = render(<TitleConventions titleId={30} titleType="CFAD" mode="company" />);
+    await waitFor(() => expect(company.getByTestId("conv-upload-definitive")).toBeTruthy());
+    expect(company.getByTestId("conv-upload-attestation")).toBeTruthy();
+    fireEvent.press(company.getByTestId("conv-upload-provisoire"));
+    await waitFor(() => expect(company.getAllByText(/Convention provisoire/).length).toBeGreaterThan(1));
+    company.unmount();
 
-    const { getByTestId } = render(<TitleConventions titleId={30} mode="admin" />);
-    await waitFor(() => expect(getByTestId("conv-add-definitive")).toBeTruthy());
-
-    fireEvent.press(getByTestId("conv-add-definitive"));
-    fireEvent.changeText(getByTestId("conv-reference"), "CONV-DEF-01");
-    fireEvent.press(getByTestId("conv-submit"));
-
-    await waitFor(() =>
-      expect(mocked.createConvention).toHaveBeenCalledWith(
-        30,
-        expect.objectContaining({
-          convention_type: "definitive",
-          reference: "CONV-DEF-01",
-        }),
-      ),
-    );
+    const ministry = render(<TitleConventions titleId={30} titleType="CFAD" mode="admin" />);
+    await waitFor(() => expect(ministry.getByText("Aucune convention vérifiée.")).toBeTruthy());
+    expect(ministry.queryByTestId("conv-upload-provisoire")).toBeNull();
   });
 
-  it("lets the Ministry issue the attestation de conformité", async () => {
-    mocked.listConventions.mockResolvedValue([provisoire]);
-    mocked.issueAttestation.mockResolvedValue({
-      id: 501,
-      title_id: 30,
-      attestation_ref: "ATT-2026-01",
-      attestation_issued_at: "2026-06-01",
-    });
-
-    const { getByTestId } = render(<TitleConventions titleId={30} mode="admin" />);
-    await waitFor(() => expect(getByTestId("conv-attest-501")).toBeTruthy());
-
-    fireEvent.press(getByTestId("conv-attest-501"));
-    fireEvent.changeText(getByTestId("conv-attest-ref"), "ATT-2026-01");
-    fireEvent.press(getByTestId("conv-attest-submit"));
-
-    await waitFor(() =>
-      expect(mocked.issueAttestation).toHaveBeenCalledWith(30, 501, "ATT-2026-01"),
-    );
+  it("opens the verified documents behind the convention and its attestation", async () => {
+    mocked.listProofFiles.mockResolvedValue([]);
+    mocked.listConventions.mockResolvedValue([
+      { ...definitive, document_id: 71, attestation_ref: "ATT-1", attestation_document_id: 72 },
+    ]);
+    const view = render(<TitleConventions titleId={30} titleType="CFAD" mode="admin" />);
+    await waitFor(() => expect(view.getByTestId("proof-document-71")).toBeTruthy());
+    expect(view.getByTestId("proof-document-72")).toBeTruthy();
+    expect(view.queryByTestId("conv-pdf-502")).toBeNull();
   });
 
   it("requires a motif before closing a convention", async () => {

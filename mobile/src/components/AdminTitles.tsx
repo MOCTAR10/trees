@@ -38,6 +38,7 @@ import TitleStudies from "./TitleStudies";
 import UfaDme from "./UfaDme";
 import ProofFiles from "./ProofFiles";
 import Badge, { aacTone, titleTone } from "./Badge";
+import { serverDetail } from "../utils/serverDetail";
 
 const DECISIONS: Record<TitleStatus, TitleDecision[]> = {
   demande: ["exploration", "rejete"],
@@ -48,6 +49,14 @@ const DECISIONS: Record<TitleStatus, TitleDecision[]> = {
   retire: [],
   rejete: [],
 };
+
+/** A concession or a community forest moves with its verified convention, not with a button. */
+function titleDecisions(title: ForestTitle): TitleDecision[] {
+  const all = DECISIONS[title.status];
+  return title.title_type === "CFAD" || title.title_type === "FC"
+    ? all.filter((d) => d !== "provisoire" && d !== "actif")
+    : all;
+}
 
 function aacActions(status: AnnualCutBlock["status"]): AacAction[] {
   switch (status) {
@@ -163,7 +172,7 @@ export default function AdminTitles() {
       await load();
     } catch (err) {
       console.error("title decision failed", err);
-      setMessage(fr.titles.decideError);
+      setMessage(serverDetail(err, fr.titles.decideError));
     } finally {
       setBusyId(null);
     }
@@ -186,7 +195,7 @@ export default function AdminTitles() {
       await loadAacs(aac.ufa_id);
     } catch (err) {
       console.error("aac action failed", err);
-      setMessage(fr.titles.decideError);
+      setMessage(serverDetail(err, fr.titles.decideError));
     } finally {
       setBusyId(null);
     }
@@ -237,11 +246,16 @@ export default function AdminTitles() {
                     <Text style={styles.meta}>{title.decision_motif}</Text>
                   ) : null}
                 </TouchableOpacity>
-                <ProofFiles type="title" id={title.id} />
+                <ProofFiles type="title" id={title.id} optional={title.status === "provisoire" || title.status === "actif"} />
   
-                {DECISIONS[title.status].length > 0 ? (
+                {titleDecisions(title).length < DECISIONS[title.status].length ? (
+                  <Text style={styles.meta} testID={`convention-hint-${title.id}`}>
+                    {fr.titles.conventionHint}
+                  </Text>
+                ) : null}
+                {titleDecisions(title).length > 0 ? (
                   <View style={styles.decideRow}>
-                    {DECISIONS[title.status].map((decision) => (
+                    {titleDecisions(title).map((decision) => (
                       <TouchableOpacity
                         key={decision}
                         style={[
@@ -272,7 +286,7 @@ export default function AdminTitles() {
   
                 {expandedTitle === title.id ? (
                   <View style={styles.detail}>
-                    <TitleConventions titleId={title.id} mode="admin" />
+                    <TitleConventions titleId={title.id} titleType={title.title_type} mode="admin" />
                     <TitleStudies titleId={title.id} mode="admin" />
                     <View style={styles.sectionRow}>
                       <Text style={styles.section}>{fr.titles.units}</Text>

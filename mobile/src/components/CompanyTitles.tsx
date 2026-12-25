@@ -179,11 +179,11 @@ export default function CompanyTitles() {
                   </Text>
                 </View>
               </TouchableOpacity>
-              <ProofFiles type="title" id={title.id} canAttach={title.status === "demande"} />
+              <ProofFiles type="title" id={title.id} canAttach={title.status === "demande"} optional={title.status === "provisoire" || title.status === "actif"} />
   
               {expandedTitle === title.id ? (
                 <View style={styles.detail}>
-                  <TitleConventions titleId={title.id} mode="company" />
+                  <TitleConventions titleId={title.id} titleType={title.title_type} mode="company" />
                   <TitleStudies titleId={title.id} mode="company" />
                   <Text style={styles.section}>{fr.titles.units}</Text>
                   {unitsLoading === title.id ? (
@@ -267,6 +267,11 @@ export default function CompanyTitles() {
                                       testID={`inventory-${aac.id}`}
                                       style={styles.inventoryBtn}
                                     />
+                                  ) : null}
+                                  {aac.status === "autorise" ? (
+                                    <Text style={styles.meta} testID={`permit-hint-${aac.id}`}>
+                                      {fr.titles.permitHint}
+                                    </Text>
                                   ) : null}
                                   <AacAuthorizations aacId={aac.id} mode="company" />
                                 </View>

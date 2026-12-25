@@ -20,10 +20,12 @@ interface Props {
   /** Files already known (decision page): nothing is fetched. */
   files?: ProofFile[];
   onAttached?: () => void;
+  /** Another document proves the record: a missing file is not reported. */
+  optional?: boolean;
 }
 
 /** The uploaded document of a record: opened by the Ministry, attached by the company. */
-export default function ProofFiles({ type, id, canAttach, files: known, onAttached }: Props) {
+export default function ProofFiles({ type, id, canAttach, files: known, onAttached, optional }: Props) {
   const s = useStyles();
   const theme = useTheme();
   const [files, setFiles] = useState<ProofFile[] | null>(known ?? null);
@@ -88,7 +90,7 @@ export default function ProofFiles({ type, id, canAttach, files: known, onAttach
           </Txt>
         </Pressable>
       ))}
-      {files && !current ? (
+      {files && !current && !optional ? (
         <Txt variant="caption" tone="warn" testID={`proof-missing-${type}-${id}`}>
           {t.none}
         </Txt>

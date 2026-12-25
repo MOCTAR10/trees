@@ -2087,8 +2087,6 @@ export async function actOnAac(
   input: {
     action: AacAction;
     pao_reference?: string | null;
-    reference?: string | null;
-    valid_to?: string | null;
     motif?: string | null;
   },
 ): Promise<{ id: number; status: AacStatus }> {
@@ -2193,6 +2191,8 @@ export interface TitleConvention {
   attestation_ref: string | null;
   attestation_issued_at: string | null;
   attestation_issued_by?: number | null;
+  document_id?: number | null;
+  attestation_document_id?: number | null;
   decision_motif?: string | null;
   created_at: string;
   title_ref?: string | null;
@@ -2204,27 +2204,6 @@ export async function listConventions(titleId: number): Promise<TitleConvention[
     headers: headers(),
   });
   if (!resp.ok) throw new Error(`Conventions ${resp.status}`);
-  return resp.json();
-}
-
-export async function createConvention(
-  titleId: number,
-  input: {
-    convention_type: ConventionType;
-    reference: string;
-    signed_at?: string | null;
-    start_date?: string | null;
-    end_date?: string | null;
-    surface_ha?: number | null;
-    motif?: string | null;
-  },
-): Promise<TitleConvention> {
-  const resp = await timedFetch(`${API_BASE}/api/titles/${titleId}/conventions`, {
-    method: "POST",
-    headers: headers(true),
-    body: JSON.stringify(input),
-  });
-  if (!resp.ok) throw new Error(`Convention ${resp.status}: ${await resp.text()}`);
   return resp.json();
 }
 
@@ -2245,24 +2224,6 @@ export async function decideConvention(
     body: JSON.stringify({ status, motif: motif ?? null }),
   });
   if (!resp.ok) throw new Error(`Convention ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export async function issueAttestation(
-  titleId: number,
-  conventionId: number,
-  reference: string,
-): Promise<{
-  id: number;
-  title_id: number;
-  attestation_ref: string | null;
-  attestation_issued_at: string | null;
-}> {
-  const resp = await timedFetch(
-    `${API_BASE}/api/titles/${titleId}/conventions/${conventionId}/attestation`,
-    { method: "POST", headers: headers(true), body: JSON.stringify({ reference }) },
-  );
-  if (!resp.ok) throw new Error(`Attestation ${resp.status}: ${await resp.text()}`);
   return resp.json();
 }
 

@@ -98,8 +98,8 @@ describe("Company space and authority compass", () => {
     expect(onOpen).toHaveBeenCalledWith("grumes");
     expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Motif : Tiges sous le DME/);
     expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Vérification de conformité · DP/);
-    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Refusé/);
-    expect(view.getByTestId("decision-studies-3")).toHaveTextContent(/Accordé/);
+    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Non conforme/);
+    expect(view.getByTestId("decision-studies-3")).toHaveTextContent(/Conforme/);
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/À compléter/);
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/Motif : Page 2 absente/);
     expect(view.getByTestId("company-anomalies")).toHaveTextContent(/GA-DEMO-001/);
