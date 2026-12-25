@@ -211,7 +211,7 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
             _todo(
                 "aac_deadline",
                 "risk" if a["overdue"] else "warn",
-                f"{a['label']} : ouverture limitée à 3 ans, échéance le {fr_format.fr_date(a['deadline'])} (art. 121)",
+                f"{a['label']} : ouverture limitée à 3 ans, échéance le {fr_format.fr_date(a['deadline'])} (décret 689/2004, art. 41)",
                 "titres",
                 aac_id=a["id"],
             )

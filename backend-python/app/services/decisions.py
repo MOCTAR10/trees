@@ -12,7 +12,7 @@ from datetime import date, datetime
 from fastapi import HTTPException
 
 from app.core import fr_format
-from app.services import compliance, db, ministry, proofs
+from app.services import compliance, db, links, ministry, proofs
 
 #: Readable labels for compliance codes (Loi 016/01 · RDUE).
 CODE_LABELS = {
@@ -346,11 +346,11 @@ _DETAIL = {
 LEGAL_BASIS = {
     "declarations": "Loi 016/01 art. 14, 124 et 130",
     "authorizations": "Loi 016/01 art. 14 et 121",
-    "pao": "Loi 016/01 art. 45",
+    "pao": "Loi 016/01 art. 45 et 121",
     "studies": "Loi 016/01 · Loi 007/2014",
     "certifications": "Référentiel de certification du certificat",
     "eudr": "Règlement (UE) 2023/1115 (RDUE)",
-    "titles": "Loi 016/01 art. 106",
+    "titles": "Loi 016/01 art. 106 à 110",
     "followups": "Loi 016/01 art. 15",
 }
 
@@ -375,11 +375,22 @@ async def detail(kind: str, item_id: int) -> dict:
             else _check("ko", "Aucun document joint : vérification impossible"),
         )
         proof = {"record_type": record_type, "record_id": item_id, "files": files}
+    linked = None
+    if kind in links.QUEUE_PIECE:
+        linked = await links.for_record(links.QUEUE_PIECE[kind], item_id)
+    if linked and linked["requires"]:
+        unmet = sum(not r["satisfied"] for r in linked["requires"])
+        checks.append(
+            _check("warn", f"Documents liés à régulariser : {unmet}")
+            if unmet
+            else _check("ok", "Documents liés en règle")
+        )
     if kind in LEGAL_BASIS:
         facts.append({"label": "Base légale", "value": LEGAL_BASIS[kind]})
     return {
         **base,
         "proof": proof,
+        "links": linked,
         "facts": facts,
         "checks": checks,
         "items": items,

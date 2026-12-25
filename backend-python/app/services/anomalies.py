@@ -52,7 +52,7 @@ LABELS: dict[str, str] = {
     "cites_sans_permis": "Essence CITES sans permis d'exportation",
     "transport_sans_bordereau": "Transport sans bordereau / feuille de route",
     "controle_non_conforme": "Contrôle terrain non conforme",
-    "aac_ouverture_depassee": "AAC ouverte au-delà de 3 ans (art. 121)",
+    "aac_ouverture_depassee": "AAC ouverte au-delà de 3 ans (décret 689/2004, art. 41)",
     "etat_annuel_non_transmis": "État annuel non transmis au 31 mars (art. 244)",
     "rendement_matiere_anormal": "Sorties d'usine supérieures aux grumes reçues",
     "suite_controle_en_retard": "Suite d'un contrôle non exécutée à l'échéance",

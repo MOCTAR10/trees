@@ -115,4 +115,32 @@ def test_compass_names_the_documents_and_their_legal_basis(world):
     """La boussole donne, par administration, les documents délivrés et leur base légale."""
     rows = {r["code"]: r for r in world.p.get("admin", "/api/admin/authorities")["authorities"]}
     pao = [d for d in rows["DP"]["documents"] if d["code"] == "plan_annuel_operation"]
-    assert pao and pao[0]["legal_ref"] == "Loi 016/01 art. 45"
+    assert pao and pao[0]["legal_ref"] == "Loi 016/01 art. 45 et 121"
+
+
+def test_linked_documents_are_shown_with_their_article(world):
+    """Un document rattaché à d'autres montre leur état et l'article qui crée le lien."""
+    title = world.p.get("hob.dg", "/api/titles")[0]["id"]
+    doc = _piece(world, "hob.dg", "convention_definitive", "title", title)
+    path = f"/api/admin/inbox/documents/{doc}"
+    needs = {r["code"]: r for r in world.p.get("admin", path)["links"]["requires"]}
+    assert set(needs) == {"plan_amenagement", "certificat_conformite_pi"}
+    assert needs["plan_amenagement"]["legal_ref"] == "Loi 016/01 art. 110"
+
+    plan = _piece(world, "hob.dg", "plan_amenagement", "title", title)
+    world.p.patch("admin", f"/api/documents/{plan}", {"status": "rejete", "notes": "Illisible"})
+    detail = world.p.get("admin", path)
+    needs = {r["code"]: r for r in detail["links"]["requires"]}
+    assert needs["plan_amenagement"]["status"] == "rejete"
+    assert not needs["plan_amenagement"]["satisfied"]
+    assert any(c["label"].startswith("Documents liés à régulariser") for c in detail["checks"])
+
+    mine = {d["id"]: d for d in world.p.get("hob.dg", "/api/documents/mine")["documents"]}
+    assert "convention_definitive" in [d["code"] for d in mine[plan]["links"]["required_by"]]
+
+
+def test_the_company_knows_what_to_file_first(world):
+    """Avant de déposer, l'entreprise voit les documents à fournir d'abord."""
+    types = {t["code"]: t for t in world.p.get("hob.dg", "/api/documents/types")}
+    assert types["plan_gestion"]["requires"] == ["Plan d'Aménagement"]
+    assert types["agrement_exploitation"]["requires"] == []

@@ -1,6 +1,6 @@
 """Transport documents: bordereau de roulage / feuille de route / spécification.
 
-Loi 016/01 art. 135 (bordereau de roulage) and art. 138-140 (spécification).
+Loi 016/01 art. 135 (bordereau de roulage) and art. 138 and 234 (spécification).
 A document groups a set of felled stems owned by the caller's company, carries
 an origin/destination and (optionally) a carrier, and transitions
 ``brouillon → emis → receptionne``. It is the movement leg of the chain of

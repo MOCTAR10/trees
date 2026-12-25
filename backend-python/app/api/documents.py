@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import db, proofs
+from app.services import db, links, proofs
 from app.services.compliance import DOC_STATUS_SQL, PROOF_STATE_SQL
 
 router = APIRouter()
@@ -189,7 +189,11 @@ async def my_documents(user: dict = Depends(require_roles("company"))):
         " ORDER BY d.created_at DESC LIMIT 500",
         org_id,
     )
-    return {"documents": [dict(r) for r in rows], "targets": [dict(t) for t in targets]}
+    linked = await links.for_documents(org_id)
+    return {
+        "documents": [dict(r) | {"links": linked.get(r["id"])} for r in rows],
+        "targets": [dict(t) for t in targets],
+    }
 
 
 @router.get("/types")
@@ -198,7 +202,11 @@ async def list_document_types(_user: dict = Depends(require_roles("company", "ad
         "SELECT code, label, scope_type, authority, validity_months, default_blocking, legal_ref"
         " FROM document_types ORDER BY scope_type, label",
     )
-    return [dict(r) for r in rows]
+    requires: dict[str, list[str]] = {}
+    for link in await links.catalogue():
+        if not link["optional"]:
+            requires.setdefault(link["doc_type"], []).append(link["requires_label"])
+    return [dict(r) | {"requires": requires.get(r["code"], [])} for r in rows]
 
 
 @router.get("")

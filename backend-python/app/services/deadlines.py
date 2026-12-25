@@ -1,6 +1,6 @@
 """Legal deadlines, derived at read time from dates already in the database.
 
-* An AAC may stay open **3 years** at most (Loi 016/01, art. 121) — counted from
+* An AAC may stay open **3 years** at most (décret 689/2004, art. 41) — counted from
   ``annual_cut_blocks.opened_at``.
 * The **annual statement** of year *Y* is due on **31 March of Y+1** (art. 244).
   It is owed by every holder of a title in force before 1 January of *Y+1*
