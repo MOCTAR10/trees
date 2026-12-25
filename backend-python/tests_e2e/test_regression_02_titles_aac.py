@@ -1,6 +1,6 @@
 """Régression · titres, conventions, AAC, PAO et autorisation d'exploiter (art. 14)."""
 
-from tests_e2e.helpers import declare, detail, line
+from tests_e2e.helpers import declare, detail, file_act, line
 
 
 def _new_title(world, kind="CFAD"):
@@ -23,10 +23,8 @@ def test_cycle_du_titre_demande_exploration_provisoire(world):
         world.p.patch("admin", f"/api/titles/{tid}", {"decision": "exploration"})["status"]
         == "exploration"
     )
-    assert (
-        world.p.patch("admin", f"/api/titles/{tid}", {"decision": "provisoire"})["status"]
-        == "provisoire"
-    )
+    world.p.patch("admin", f"/api/titles/{tid}", {"decision": "provisoire"}, expect=409)
+    assert file_act(world, tid, "cpaet", f"CP-{tid}", "cfn.dg")["title_status"] == "provisoire"
 
 
 def test_transition_de_titre_impossible_refusee(world):
@@ -77,13 +75,60 @@ def test_convention_definitive_exige_une_provisoire(world):
         },
         expect=201,
     )
-    world.p.call(
-        "admin",
-        "POST",
-        f"/api/titles/{title['id']}/conventions",
-        json={"convention_type": "definitive", "reference": world.ref("CD-X")},
-        expect=409,
+    file_act(world, title["id"], "convention_definitive", "CD-X", expect=409)
+    assert file_act(world, title["id"], "cpaet", "CP-X")["title_status"] == "provisoire"
+
+
+def test_le_ministere_ne_saisit_ni_convention_ni_attestation(world):
+    """Le Ministère ne saisit aucune convention ni attestation : il vérifie le document téléversé."""
+    base = f"/api/titles/{world.title['hob']}/conventions"
+    world.p.call("admin", "POST", base, json={"convention_type": "provisoire"}, expect=405)
+    conv = next(c for c in world.p.get("admin", base) if c["convention_type"] == "definitive")
+    assert conv["document_id"] and conv["attestation_document_id"]
+    files = world.p.get("admin", f"/api/proofs/document/{conv['attestation_document_id']}")
+    assert files[0]["superseded_at"] is None
+
+
+def test_la_page_de_verification_annonce_l_ordre_des_actes(world):
+    """La page de vérification signale une convention définitive sans convention provisoire."""
+    title = _new_title(world, "CFAD")
+    doc = world.p.post(
+        "cfn.dg",
+        "/api/documents/upload",
+        {
+            "scope_type": "title",
+            "scope_id": title,
+            "doc_type": "convention_definitive",
+            "reference": world.ref("CD-SEULE"),
+        },
     )
+    page = world.p.get("admin", f"/api/admin/inbox/documents/{doc['id']}")
+    assert page["blocking"]
+    assert any("convention provisoire" in c["label"] for c in page["checks"])
+
+
+def test_un_pao_conforme_ne_cree_pas_de_permis(world):
+    """Un PAO conforme ne crée aucun permis : l'AAC s'ouvre après vérification du permis téléversé."""
+    aac = world.p.post(
+        "admin",
+        f"/api/titles/units/{world.ufa['hob']}/aacs",
+        {"label": world.ref(f"REG-PERMIS-{world.code()}"), "campaign_year": 2027},
+        expect=201,
+    )["id"]
+    path = f"/api/titles/aacs/{aac}"
+    world.p.patch("hob.dg", path, {"action": "soumettre_pao", "pao_reference": world.ref("PAO-R")})
+    world.p.patch("admin", path, {"action": "autoriser"})
+    assert world.p.get("admin", f"{path}/authorizations") == []
+    world.p.patch("admin", path, {"action": "ouvrir"}, expect=409)
+    permit = world.p.post(
+        "hob.dg",
+        f"{path}/authorizations",
+        {"authorization_type": "permis_annuel_operations", "reference": world.ref("PERMIS-R")},
+        expect=201,
+    )
+    world.p.patch("admin", path, {"action": "ouvrir"}, expect=409)
+    world.p.patch("admin", f"/api/titles/authorizations/{permit['id']}", {"decision": "delivre"})
+    assert world.p.patch("admin", path, {"action": "ouvrir"})["status"] == "ouvert"
 
 
 def test_action_d_aac_hors_sequence_refusee(world):

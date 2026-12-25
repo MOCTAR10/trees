@@ -201,3 +201,22 @@ def imported(world, number: str, actor: str = "hob.dg") -> dict | None:
     """Registry row of an imported stem, found by its tree number."""
     rows = world.p.get(actor, "/api/felling/trees?status=inventorie")
     return next((t for t in rows if t.get("painted_number") == number), None)
+
+
+def file_act(
+    world, title: int, code: str, reference: str, actor: str = "gte.dg", expect=200
+) -> dict:
+    """The company uploads an act of its title and the Ministry verifies it."""
+    doc = world.p.post(
+        actor,
+        "/api/documents/upload",
+        {
+            "scope_type": "title",
+            "scope_id": title,
+            "doc_type": code,
+            "reference": world.ref(reference),
+        },
+    )
+    return world.p.patch(
+        "admin", f"/api/documents/{doc['id']}", {"status": "valide"}, expect=expect
+    )

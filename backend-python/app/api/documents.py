@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import db, links, proofs
+from app.services import conventions, db, links, proofs
 from app.services.compliance import DOC_STATUS_SQL, PROOF_STATE_SQL
 
 router = APIRouter()
@@ -250,8 +250,10 @@ async def verify(
             status_code=400,
             detail="Motif obligatoire pour rejeter une pièce ou demander un complément",
         )
+    act = None
     if body.status == "valide":
         await proofs.require_file("document", doc_id)
+        act = await conventions.check(doc_id)
     row = await db.fetch_one(
         "UPDATE legal_documents SET status = $1, notes = $2, verified_by = $3, verified_at = now()"
         " WHERE id = $4 RETURNING id, scope_type, scope_id, doc_type, status, verified_by",
@@ -262,4 +264,7 @@ async def verify(
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Document introuvable")
-    return dict(row)
+    result = dict(row)
+    if act is not None:
+        result["title_status"] = await conventions.apply(act, admin["id"])
+    return result

@@ -12,7 +12,7 @@ from datetime import date, datetime
 from fastapi import HTTPException
 
 from app.core import fr_format
-from app.services import compliance, db, links, ministry, proofs
+from app.services import compliance, conventions, db, links, ministry, proofs
 
 #: Readable labels for compliance codes (Loi 016/01 · RDUE).
 CODE_LABELS = {
@@ -385,6 +385,11 @@ async def detail(kind: str, item_id: int) -> dict:
             if unmet
             else _check("ok", "Documents liés en règle")
         )
+    if kind == "documents":
+        try:
+            await conventions.check(item_id)
+        except HTTPException as refused:
+            checks.append(_check("ko", refused.detail))
     if kind in LEGAL_BASIS:
         facts.append({"label": "Base légale", "value": LEGAL_BASIS[kind]})
     return {

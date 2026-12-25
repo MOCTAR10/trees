@@ -1,5 +1,7 @@
 """Régression Ministère · titres, UFA, AAC, DME, conventions, autorisations, études (lecture, actes, PDF)."""
 
+from tests_e2e.helpers import file_act
+
 
 def _pdf(world, path):
     out = world.p.call("admin", "GET", path, expect=200, note=f"PDF {path}")
@@ -65,18 +67,10 @@ def test_resiliation_de_la_convention_definitive_ramene_le_titre_en_provisoire(w
         },
         expect=201,
     )["id"]
-    world.p.post(
-        "admin",
-        f"/api/titles/{title}/conventions",
-        {"convention_type": "provisoire", "reference": world.ref("CP-RES")},
-        expect=201,
-    )
-    final = world.p.post(
-        "admin",
-        f"/api/titles/{title}/conventions",
-        {"convention_type": "definitive", "reference": world.ref("CD-RES")},
-        expect=201,
-    )
+    file_act(world, title, "cpaet", "CP-RES")
+    assert file_act(world, title, "convention_definitive", "CD-RES")["title_status"] == "actif"
+    final = world.p.get("admin", f"/api/titles/{title}/conventions")[0]
+    assert final["convention_type"] == "definitive" and final["document_id"]
     assert any(
         t["id"] == title and t["status"] == "actif"
         for t in world.p.get("gte.dg", "/api/organizations/me/titles")

@@ -2,10 +2,12 @@
 
 The convention provisoire (signed after the CPAET) then the convention
 définitive (~15 ans) are the legal instruments that confer the right to
-harvest; the Ministry issues the attestation de conformité on satisfactory
-completion. This suite covers the lifecycle rules, the audit trail and the
-API scoping.
+harvest; the attestation de conformité is delivered on satisfactory completion. The company uploads each act, the Ministry verifies the document and
+that verification records it. This suite covers the order of the acts, the audit
+trail and the API scoping.
 """
+
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -79,6 +81,7 @@ def _seed():
             30: {"id": 30, "reference": "T-1", "holder_org_id": 10, "status": "exploration"}
         },
         "conventions": {},
+        "documents": {},
         "conv_seq": 900,
     }
     return users, state
@@ -97,42 +100,6 @@ def _enrich(state, conv: dict) -> dict:
 
 
 def _install_fake_db(monkeypatch, users, state):
-    def insert_row(args):
-        cid = state["conv_seq"]
-        state["conv_seq"] += 1
-        row = {
-            "id": cid,
-            "title_id": args[0],
-            "convention_type": args[1],
-            "reference": args[2],
-            "signed_at": args[3],
-            "start_date": args[4],
-            "end_date": args[5],
-            "surface_ha": args[6],
-            "status": "active",
-            "attestation_ref": None,
-            "attestation_issued_at": None,
-            "attestation_issued_by": None,
-            "decision_motif": args[7],
-            "decided_by": args[8],
-            "created_at": "now",
-        }
-        state["conventions"][cid] = row
-        return {
-            "id": row["id"],
-            "title_id": row["title_id"],
-            "convention_type": row["convention_type"],
-            "reference": row["reference"],
-            "signed_at": row["signed_at"],
-            "start_date": row["start_date"],
-            "end_date": row["end_date"],
-            "surface_ha": row["surface_ha"],
-            "status": row["status"],
-            "attestation_ref": row["attestation_ref"],
-            "decision_motif": row["decision_motif"],
-            "created_at": row["created_at"],
-        }
-
     async def fetch_one(sql, *args):
         s = " ".join(sql.split()).lower()
         if "from users where id" in s:
@@ -143,8 +110,19 @@ def _install_fake_db(monkeypatch, users, state):
         if "from forest_titles where id" in s:
             row = state["forest_titles"].get(args[0])
             return dict(row) if row else None
-        if "insert into title_conventions" in s:
-            return insert_row(args)
+        if "from legal_documents where id" in s:
+            return dict(state["documents"][args[0]])
+        if "update legal_documents set status" in s:
+            doc = state["documents"][args[3]]
+            doc.update(status=args[0], verified_by=args[2])
+            return dict(doc)
+        if "document_id is distinct from" in s:
+            for conv in state["conventions"].values():
+                if (conv["title_id"], conv["reference"]) == args[:2] and conv[
+                    "document_id"
+                ] != args[2]:
+                    return {"id": conv["id"]}
+            return None
         if "update title_conventions set status" in s:
             conv = state["conventions"][args[3]]
             conv["status"] = args[0]
@@ -157,30 +135,9 @@ def _install_fake_db(monkeypatch, users, state):
                 "status": conv["status"],
                 "decision_motif": conv["decision_motif"],
             }
-        if "update title_conventions set attestation_ref" in s:
-            conv = state["conventions"][args[3]]
-            conv["attestation_ref"] = args[0]
-            conv["attestation_issued_at"] = args[1]
-            conv["attestation_issued_by"] = args[2]
-            return {
-                "id": conv["id"],
-                "title_id": conv["title_id"],
-                "attestation_ref": conv["attestation_ref"],
-                "attestation_issued_at": conv["attestation_issued_at"],
-            }
         if "from title_conventions c" in s:
             conv = state["conventions"].get(args[0])
             return _enrich(state, dict(conv)) if conv else None
-        if "from title_conventions where" in s:
-            ctype = "provisoire" if "convention_type = 'provisoire'" in s else "definitive"
-            for conv in state["conventions"].values():
-                if (
-                    conv["title_id"] == args[0]
-                    and conv["convention_type"] == ctype
-                    and conv["status"] == "active"
-                ):
-                    return {"id": conv["id"]}
-            return None
         return None
 
     async def fetch_all(sql, *args):
@@ -191,12 +148,38 @@ def _install_fake_db(monkeypatch, users, state):
                 for c in state["conventions"].values()
                 if c["title_id"] == args[0]
             ]
+        if "from title_conventions where" in s:
+            rows = [
+                c
+                for c in state["conventions"].values()
+                if c["title_id"] == args[0] and c["status"] == "active"
+            ]
+            return sorted(rows, key=lambda c: c["convention_type"] != "definitive")
         return []
 
     async def execute(sql, *args):
         s = " ".join(sql.split()).lower()
         if "update forest_titles set status = $1" in s:
-            state["forest_titles"][args[3]]["status"] = args[0]
+            state["forest_titles"][args[2]]["status"] = args[0]
+        elif "insert into title_conventions" in s:
+            cid = state["conv_seq"]
+            state["conv_seq"] += 1
+            state["conventions"][cid] = {
+                "id": cid,
+                "title_id": args[0],
+                "convention_type": args[1],
+                "reference": args[2],
+                "start_date": args[3],
+                "end_date": args[4],
+                "status": "active",
+                "attestation_ref": None,
+                "decided_by": args[5],
+                "document_id": args[6],
+            }
+        elif "update title_conventions set attestation_ref" in s:
+            state["conventions"][args[4]].update(
+                attestation_ref=args[0], attestation_issued_by=args[2]
+            )
         elif "update forest_titles set status = 'provisoire'" in s:
             state["forest_titles"][args[0]]["status"] = "provisoire"
         return "OK"
@@ -211,81 +194,93 @@ def client():
     return TestClient(app)
 
 
-def _record(client, token, ctype, reference):
-    return client.post(
-        "/api/titles/30/conventions",
-        json={"convention_type": ctype, "reference": reference},
-        headers=_auth(token),
-    )
+def _verify(client, state, token, code, reference):
+    """A document uploaded on title 30, then declared compliant by the Ministry."""
+    doc_id = len(state["documents"]) + 1
+    state["documents"][doc_id] = {
+        "id": doc_id,
+        "scope_type": "title",
+        "scope_id": 30,
+        "doc_type": code,
+        "reference": reference,
+        "issued_at": date(2026, 1, 10),
+        "expires_at": date(2029, 1, 10),
+        "status": "soumis",
+    }
+    return client.patch(f"/api/documents/{doc_id}", json={"status": "valide"}, headers=_auth(token))
 
 
-def test_admin_records_provisoire_and_promotes_title(client, monkeypatch):
+def _conv(state, reference):
+    return next(c for c in state["conventions"].values() if c["reference"] == reference)
+
+
+def test_verified_cpaet_records_the_convention_and_promotes_the_title(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
-    resp = _record(client, _token(users[1]), "provisoire", "CONV-PROV-01")
-    assert resp.status_code == 201
-    body = resp.json()
-    assert body["convention_type"] == "provisoire"
-    assert body["title_status"] == "provisoire"
-    assert state["forest_titles"][30]["status"] == "provisoire"
-    assert state["conventions"][body["id"]]["decided_by"] == 1
+    resp = _verify(client, state, _token(users[1]), "cpaet", "CP-01")
+    assert resp.status_code == 200
+    assert resp.json()["title_status"] == "provisoire"
+    conv = _conv(state, "CP-01")
+    assert conv["convention_type"] == "provisoire" and conv["document_id"] == 1
+    assert conv["decided_by"] == 1 and conv["end_date"] == date(2029, 1, 10)
 
 
 def test_definitive_requires_an_active_provisoire(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
-    resp = _record(client, _token(users[1]), "definitive", "CONV-DEF-01")
+    resp = _verify(client, state, _token(users[1]), "convention_definitive", "CD-01")
     assert resp.status_code == 409
     assert "provisoire" in resp.json()["detail"]
+    assert state["documents"][1]["status"] == "soumis" and not state["conventions"]
 
 
 def test_definitive_after_provisoire_activates_title_once(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     admin = _token(users[1])
-    _record(client, admin, "provisoire", "CONV-PROV-01")
-
-    definitive = _record(client, admin, "definitive", "CONV-DEF-01")
-    assert definitive.status_code == 201
-    assert definitive.json()["title_status"] == "actif"
+    _verify(client, state, admin, "cpaet", "CP-01")
+    final = _verify(client, state, admin, "convention_definitive", "CD-01")
+    assert final.json()["title_status"] == "actif"
     assert state["forest_titles"][30]["status"] == "actif"
-
-    again = _record(client, admin, "definitive", "CONV-DEF-02")
-    assert again.status_code == 409
-    assert "déjà" in again.json()["detail"]
+    again = _verify(client, state, admin, "convention_definitive", "CD-02")
+    assert again.status_code == 409 and "déjà" in again.json()["detail"]
 
 
-def test_attestation_is_issued_once_on_an_active_convention(client, monkeypatch):
+def test_attestation_requires_a_convention_in_force(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     admin = _token(users[1])
-    _record(client, admin, "provisoire", "CONV-PROV-01")
-    conv_id = _record(client, admin, "definitive", "CONV-DEF-01").json()["id"]
+    assert _verify(client, state, admin, "attestation_conformite", "ATT-01").status_code == 409
+    _verify(client, state, admin, "cpaet", "CP-01")
+    assert _verify(client, state, admin, "attestation_conformite", "ATT-02").status_code == 200
+    conv = _conv(state, "CP-01")
+    assert conv["attestation_ref"] == "ATT-02" and conv["attestation_issued_by"] == 1
 
-    issued = client.post(
-        f"/api/titles/30/conventions/{conv_id}/attestation",
-        json={"reference": "ATT-2026-01"},
-        headers=_auth(admin),
-    )
-    assert issued.status_code == 200
-    assert issued.json()["attestation_ref"] == "ATT-2026-01"
-    assert issued.json()["attestation_issued_at"] is not None
-    assert state["conventions"][conv_id]["attestation_issued_by"] == 1
 
-    twice = client.post(
-        f"/api/titles/30/conventions/{conv_id}/attestation",
-        json={"reference": "ATT-2026-02"},
-        headers=_auth(admin),
-    )
-    assert twice.status_code == 409
+def test_a_convention_needs_its_own_reference(client, monkeypatch):
+    users, state = _seed()
+    _install_fake_db(monkeypatch, users, state)
+    admin = _token(users[1])
+    assert _verify(client, state, admin, "cpaet", None).status_code == 409
+    _verify(client, state, admin, "cpaet", "REF-1")
+    twin = _verify(client, state, admin, "convention_definitive", "REF-1")
+    assert twin.status_code == 409 and "référence" in twin.json()["detail"]
+
+
+def test_a_rejected_title_receives_no_convention(client, monkeypatch):
+    users, state = _seed()
+    state["forest_titles"][30]["status"] = "rejete"
+    _install_fake_db(monkeypatch, users, state)
+    assert _verify(client, state, _token(users[1]), "cpaet", "CP-01").status_code == 409
 
 
 def test_terminate_requires_motif_and_drops_title_to_provisoire(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     admin = _token(users[1])
-    _record(client, admin, "provisoire", "CONV-PROV-01")
-    conv_id = _record(client, admin, "definitive", "CONV-DEF-01").json()["id"]
+    _verify(client, state, admin, "cpaet", "CP-01")
+    _verify(client, state, admin, "convention_definitive", "CD-01")
+    conv_id = _conv(state, "CD-01")["id"]
 
     no_motif = client.patch(
         f"/api/titles/30/conventions/{conv_id}",
@@ -308,7 +303,7 @@ def test_terminate_requires_motif_and_drops_title_to_provisoire(client, monkeypa
 def test_company_reads_own_and_forbidden_on_foreign(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
-    _record(client, _token(users[1]), "provisoire", "CONV-PROV-01")
+    _verify(client, state, _token(users[1]), "cpaet", "CONV-PROV-01")
 
     own = client.get("/api/titles/30/conventions", headers=_auth(_token(users[2])))
     assert own.status_code == 200
@@ -323,12 +318,6 @@ def test_company_cannot_write(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     co = _auth(_token(users[2]))
-    post = client.post(
-        "/api/titles/30/conventions",
-        json={"convention_type": "provisoire", "reference": "X"},
-        headers=co,
-    )
-    assert post.status_code == 403
     patch = client.patch(
         "/api/titles/30/conventions/900",
         json={"status": "resiliee", "motif": "x"},
@@ -342,21 +331,14 @@ def test_unknown_title_is_404(client, monkeypatch):
     _install_fake_db(monkeypatch, users, state)
     admin = _auth(_token(users[1]))
     assert client.get("/api/titles/999/conventions", headers=admin).status_code == 404
-    assert (
-        client.post(
-            "/api/titles/999/conventions",
-            json={"convention_type": "provisoire", "reference": "X"},
-            headers=admin,
-        ).status_code
-        == 404
-    )
 
 
 def test_convention_pdf_is_scoped(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     admin = _token(users[1])
-    conv_id = _record(client, admin, "provisoire", "CONV-PROV-01").json()["id"]
+    _verify(client, state, admin, "cpaet", "CONV-PROV-01")
+    conv_id = _conv(state, "CONV-PROV-01")["id"]
 
     pdf = client.get(f"/api/titles/30/conventions/{conv_id}/pdf", headers=_auth(_token(users[2])))
     assert pdf.status_code == 200

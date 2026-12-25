@@ -298,6 +298,28 @@ def people(ctx: Ctx) -> None:
     ctx.note(f"{len(ORGS)} organisations, {len(ACCOUNTS)} comptes, {len(INSPECTORS)} inspecteurs")
 
 
+def file_act(
+    ctx: Ctx, key: str, code: str, reference: str, issued: int, expires: int | None
+) -> dict:
+    """The company uploads an act of its title, the Ministry verifies it."""
+    doc = ctx.p.post(
+        f"{key}.dg",
+        "/api/documents/upload",
+        {
+            "scope_type": "title",
+            "scope_id": ctx.title[key],
+            "doc_type": code,
+            "reference": ctx.ref(reference),
+            "issued_at": _d(issued),
+            "expires_at": _d(expires) if expires is not None else None,
+        },
+        note=f"{code} téléversé",
+    )
+    return ctx.p.patch(
+        "admin", f"/api/documents/{doc['id']}", {"status": "valide"}, note=f"{code} vérifié"
+    )
+
+
 # --- 2. Titles ---------------------------------------------------------------
 def titles(ctx: Ctx) -> None:
     p = ctx.p
@@ -318,38 +340,10 @@ def titles(ctx: Ctx) -> None:
         note="titre HOB enregistré par le Ministère",
     )
     ctx.title["hob"] = hob["id"]
-    conv = p.post(
-        "admin",
-        f"/api/titles/{hob['id']}/conventions",
-        {
-            "convention_type": "provisoire",
-            "reference": ctx.ref("CP-012"),
-            "signed_at": _d(-900),
-            "start_date": _d(-900),
-            "end_date": _d(195),
-        },
-        expect=201,
-    )
-    final = p.post(
-        "admin",
-        f"/api/titles/{hob['id']}/conventions",
-        {
-            "convention_type": "definitive",
-            "reference": ctx.ref("CD-031"),
-            "signed_at": _d(-120),
-            "start_date": _d(-120),
-            "end_date": _d(5355),
-        },
-        expect=201,
-        note="convention définitive → titre actif",
-    )
-    p.post(
-        "admin",
-        f"/api/titles/{hob['id']}/conventions/{final['id']}/attestation",
-        {"reference": ctx.ref("ATT-031"), "issued_at": _d(-100)},
-        expect=(200, 201),
-    )
-    assert conv["id"] != final["id"]
+    file_act(ctx, "hob", "cpaet", "CP-012", -900, 195)
+    out = file_act(ctx, "hob", "convention_definitive", "CD-031", -120, 5355)
+    assert out["title_status"] == "actif", out
+    file_act(ctx, "hob", "attestation_conformite", "ATT-031", -100, None)
 
     cfn = p.post(
         "cfn.dg",
@@ -360,20 +354,17 @@ def titles(ctx: Ctx) -> None:
     )
     ctx.title["cfn"] = cfn["id"]
     p.patch("admin", f"/api/titles/{cfn['id']}", {"decision": "exploration"}, expect=200)
-    p.patch("admin", f"/api/titles/{cfn['id']}", {"decision": "provisoire"}, expect=200)
-    p.post("admin", f"/api/titles/{cfn['id']}/province", {"province_code": "GA-5"}, expect=200)
-    p.post(
+    p.refused(
         "admin",
-        f"/api/titles/{cfn['id']}/conventions",
-        {
-            "convention_type": "provisoire",
-            "reference": ctx.ref("CP-044"),
-            "signed_at": _d(-200),
-            "start_date": _d(-200),
-            "end_date": _d(880),
-        },
-        expect=201,
+        "PATCH",
+        f"/api/titles/{cfn['id']}",
+        {"decision": "provisoire"},
+        409,
+        "titre provisoire sans convention vérifiée",
     )
+    p.post("admin", f"/api/titles/{cfn['id']}/province", {"province_code": "GA-5"}, expect=200)
+    out = file_act(ctx, "cfn", "cpaet", "CP-044", -200, 880)
+    assert out["title_status"] == "provisoire", out
 
     mas = p.post(
         "admin",
@@ -513,13 +504,43 @@ def aacs(ctx: Ctx) -> None:
             expect=200,
         )
 
+    def permit(actor: str, key: str, start: int, end: int) -> None:
+        """The company uploads the annual permit it received, the Ministry verifies it."""
+        filed = p.post(
+            actor,
+            f"/api/titles/aacs/{ctx.aac[key]}/authorizations",
+            {
+                "authorization_type": "permis_annuel_operations",
+                "reference": ctx.ref(f"PAO-AUT-{key}"),
+                "valid_from": _d(start),
+                "valid_to": _d(end),
+            },
+            expect=201,
+            note=f"permis annuel téléversé ({key})",
+        )
+        p.patch(
+            "admin",
+            f"/api/titles/authorizations/{filed['id']}",
+            {"decision": "delivre"},
+            expect=200,
+        )
+
     pao("hob.dg", "hob1")
     p.patch(
         "admin",
         f"/api/titles/aacs/{ctx.aac['hob1']}",
-        {"action": "autoriser", "reference": ctx.ref("PAO-AUT-hob1"), "valid_to": _d(365)},
+        {"action": "autoriser"},
         expect=200,
     )
+    p.refused(
+        "admin",
+        "PATCH",
+        f"/api/titles/aacs/{ctx.aac['hob1']}",
+        {"action": "ouvrir"},
+        409,
+        "ouverture d'une AAC sans permis annuel vérifié",
+    )
+    permit("hob.dg", "hob1", 0, 365)
     p.patch("admin", f"/api/titles/aacs/{ctx.aac['hob1']}", {"action": "ouvrir"}, expect=200)
     auth = p.get("hob.dg", f"/api/titles/aacs/{ctx.aac['hob1']}/authorizations")
     auth_id = next(a["id"] for a in auth if a["status"] == "delivre")
@@ -534,11 +555,20 @@ def aacs(ctx: Ctx) -> None:
     p.patch(
         "admin",
         f"/api/titles/aacs/{ctx.aac['hob0']}",
-        {"action": "autoriser", "reference": ctx.ref("PAO-AUT-hob0"), "valid_to": _d(-10)},
+        {"action": "autoriser"},
         expect=200,
     )
+    permit("hob.dg", "hob0", -355, 20)
     p.patch("admin", f"/api/titles/aacs/{ctx.aac['hob0']}", {"action": "ouvrir"}, expect=200)
     p.patch("admin", f"/api/titles/aacs/{ctx.aac['hob0']}", {"action": "fermer"}, expect=200)
+    sql(
+        [
+            (
+                "UPDATE aac_authorizations SET valid_to = CURRENT_DATE - 10 WHERE aac_id = $1",
+                (ctx.aac["hob0"],),
+            )
+        ]
+    )
 
     pao("hob.dg", "hob2")
 
@@ -546,9 +576,10 @@ def aacs(ctx: Ctx) -> None:
     p.patch(
         "admin",
         f"/api/titles/aacs/{ctx.aac['cfn1']}",
-        {"action": "autoriser", "reference": ctx.ref("PAO-AUT-cfn1"), "valid_to": _d(300)},
+        {"action": "autoriser"},
         expect=200,
     )
+    permit("cfn.dg", "cfn1", 0, 300)
     p.patch("admin", f"/api/titles/aacs/{ctx.aac['cfn1']}", {"action": "ouvrir"}, expect=200)
     p.post(
         "cfn.dg",
@@ -562,7 +593,7 @@ def aacs(ctx: Ctx) -> None:
     p.patch(
         "admin",
         f"/api/titles/aacs/{ctx.aac['mas1']}",
-        {"action": "autoriser", "reference": ctx.ref("PAO-AUT-mas1"), "valid_to": _d(365)},
+        {"action": "autoriser"},
         expect=200,
     )
     cae = p.post(
@@ -1785,10 +1816,7 @@ def cooperative_members(ctx: Ctx) -> None:
 DOSSIERS: list[tuple] = [
     # Bois du Haut-Ogooué: a granted concession, complete chain (art. 106 to 121)
     ("hob.dg", "title", "hob", "autorisation_exploration", -1600, -1235, "valide", None, 0),
-    ("hob.dg", "title", "hob", "cpaet", -900, 195, "valide", None, 0),
     ("hob.dg", "title", "hob", "plan_amenagement", -300, 10650, "valide", None, 0),
-    ("hob.dg", "title", "hob", "convention_definitive", -120, 5355, "valide", None, 0),
-    ("hob.dg", "title", "hob", "attestation_conformite", -100, None, "valide", None, 0),
     ("hob.dg", "title", "hob", "cahier_charges_contractuelles_ccc", -150, None, "valide", None, 0),
     ("hob.dg", "ufa", "hob", "plan_gestion", -250, None, "valide", None, 0),
     ("hob.dg", "aac", "hob1", "certificat_annuel_assiette_coupe", -90, 275, "valide", None, 0),
@@ -1796,7 +1824,6 @@ DOSSIERS: list[tuple] = [
     ("hob.dg", "social", "hob", "pv_consultation_parties_prenantes", -160, None, "soumis", None, 4),
     # Compagnie de la Nyanga: provisional convention, file under completion
     ("cfn.dg", "title", "cfn", "autorisation_exploration", -700, -335, "valide", None, 0),
-    ("cfn.dg", "title", "cfn", "cpaet", -200, 880, "valide", None, 0),
     (
         "cfn.dg",
         "title",
