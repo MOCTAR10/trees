@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 
 from app.core.log_volume import merchantable_volume_m3
 from app.core.species_data import resolve_species
-from app.services import db
+from app.services import db, links
 
 FELLED_STATUSES = ("abattu", "transporte", "receptionne", "transforme")
 
@@ -48,10 +48,15 @@ def _common_name(species: str) -> str | None:
     return profile.common_name_fr or None
 
 
+def _stems(row: dict) -> int:
+    return int(row.get("stems") or 1)
+
+
 async def _harvest() -> dict:
     rows = _rows(
         await db.fetch_all(
-            "SELECT species_scientific_name, measured_dbh_cm, status FROM tree_registry LIMIT 5000"
+            "SELECT species_scientific_name, measured_dbh_cm, status, count(*) AS stems"
+            " FROM tree_registry GROUP BY 1, 2, 3"
         )
     )
     felled = [r for r in rows if r.get("status") in FELLED_STATUSES]
@@ -59,7 +64,10 @@ async def _harvest() -> dict:
     volume_total = 0.0
     for r in felled:
         species = r.get("species_scientific_name") or "Inconnue"
-        volume = merchantable_volume_m3(r.get("measured_dbh_cm"), r.get("species_scientific_name"))
+        stems = _stems(r)
+        volume = stems * merchantable_volume_m3(
+            r.get("measured_dbh_cm"), r.get("species_scientific_name")
+        )
         volume_total += volume
         entry = by_species.setdefault(
             species,
@@ -70,22 +78,23 @@ async def _harvest() -> dict:
                 "volume_m3": 0.0,
             },
         )
-        entry["stems"] += 1
+        entry["stems"] += stems
         entry["volume_m3"] = round(entry["volume_m3"] + volume, 3)
 
     by_status = dict.fromkeys(FELLED_STATUSES, 0)
     for r in rows:
         status = r.get("status")
         if status in by_status:
-            by_status[status] += 1
+            by_status[status] += _stems(r)
     transformed = by_status.get("transforme", 0)
+    stems_felled = sum(by_status.values())
     return {
-        "registry_stems": len(rows),
-        "stems_felled": len(felled),
+        "registry_stems": sum(_stems(r) for r in rows),
+        "stems_felled": stems_felled,
         "estimated_volume_m3": round(volume_total, 3),
         "by_species": sorted(by_species.values(), key=lambda e: e["volume_m3"], reverse=True),
         "by_status": by_status,
-        "transformation_rate": round(transformed / len(felled), 4) if felled else 0.0,
+        "transformation_rate": round(transformed / stems_felled, 4) if stems_felled else 0.0,
     }
 
 
@@ -162,7 +171,8 @@ async def overview() -> dict:
     documents = _by_status(
         _rows(
             await db.fetch_all(
-                "SELECT status, count(*) AS count FROM legal_documents GROUP BY status"
+                "SELECT status, count(*) AS count FROM legal_documents ld"
+                f" WHERE NOT coalesce({links.FINISHED_STEP_SQL}, FALSE) GROUP BY status"
             )
         )
     )
@@ -170,15 +180,23 @@ async def overview() -> dict:
         "SELECT"
         " count(*) FILTER (WHERE status = 'valide' AND expires_at < CURRENT_DATE) AS expired,"
         " count(*) FILTER (WHERE status = 'valide' AND expires_at >= CURRENT_DATE"
-        "   AND expires_at < CURRENT_DATE + INTERVAL '90 days') AS expiring_soon"
-        " FROM legal_documents"
+        "   AND expires_at < CURRENT_DATE + INTERVAL '90 days') AS expiring_soon,"
+        " count(*) FILTER (WHERE status = 'valide'"
+        "   AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)"
+        "   AND NOT EXISTS (SELECT 1 FROM proof_files f WHERE f.record_type = 'document'"
+        "     AND f.record_id = ld.id AND f.superseded_at IS NULL)) AS without_file"
+        " FROM legal_documents ld"
+        f" WHERE NOT coalesce({links.FINISHED_STEP_SQL}, FALSE)"
     )
     taxes = await db.fetch_one(
         "SELECT count(*) AS dues_total,"
         " count(*) FILTER (WHERE receipt_id IS NULL AND due_at < CURRENT_DATE) AS overdue,"
         " count(*) FILTER (WHERE receipt_id IS NOT NULL) AS settled,"
         " coalesce(sum(amount_fcfa) FILTER (WHERE receipt_id IS NULL AND due_at < CURRENT_DATE), 0)"
-        "   AS overdue_amount_fcfa"
+        "   AS overdue_amount_fcfa,"
+        " coalesce(sum(amount_fcfa), 0) AS dues_amount_fcfa,"
+        " coalesce(sum(amount_fcfa) FILTER (WHERE receipt_id IS NOT NULL), 0)"
+        "   AS settled_amount_fcfa"
         " FROM tax_dues"
     )
     receipts = await db.fetch_one(
@@ -232,12 +250,15 @@ async def overview() -> dict:
             "by_status": documents,
             "expired": int((expiring or {}).get("expired") or 0),
             "expiring_soon": int((expiring or {}).get("expiring_soon") or 0),
+            "without_file": int((expiring or {}).get("without_file") or 0),
         },
         "taxes": {
             "dues_total": int((taxes or {}).get("dues_total") or 0),
             "overdue": int((taxes or {}).get("overdue") or 0),
             "settled": int((taxes or {}).get("settled") or 0),
             "overdue_amount_fcfa": _as_float((taxes or {}).get("overdue_amount_fcfa")),
+            "dues_amount_fcfa": _as_float((taxes or {}).get("dues_amount_fcfa")),
+            "settled_amount_fcfa": _as_float((taxes or {}).get("settled_amount_fcfa")),
             "receipts": int((receipts or {}).get("receipts") or 0),
             "receipts_amount_fcfa": _as_float((receipts or {}).get("amount_fcfa")),
         },

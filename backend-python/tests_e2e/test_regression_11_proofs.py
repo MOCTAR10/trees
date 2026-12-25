@@ -144,3 +144,16 @@ def test_the_company_knows_what_to_file_first(world):
     types = {t["code"]: t for t in world.p.get("hob.dg", "/api/documents/types")}
     assert types["plan_gestion"]["requires"] == ["Plan d'Aménagement"]
     assert types["agrement_exploitation"]["requires"] == []
+
+
+def test_a_finished_provisional_step_is_not_an_expired_document(world):
+    """Une étape provisoire arrivée à terme et suivie de l'acte suivant n'est pas à renouveler."""
+    mine = world.p.get("hob.dg", "/api/documents/mine")["documents"]
+    step = next(d for d in mine if d["doc_type"] == "autorisation_exploration")
+    assert step["proof_state"] == "expiree"
+    items = world.p.get("admin", "/api/anomalies?type=documents_expires")
+    keys = {a["subject_key"] for a in (items["items"] if isinstance(items, dict) else items)}
+    assert f"document:{step['id']}" not in keys
+    late = world.p.get("cfn.dg", "/api/documents/mine")["documents"]
+    receipt = next(d for d in late if d["doc_type"] == "quittance_redevance_surveillance")
+    assert receipt["proof_state"] == "expiree" and f"document:{receipt['id']}" in keys

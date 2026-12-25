@@ -1377,6 +1377,12 @@ def render_dashboard_pdf(data: dict | None = None) -> bytes:
                 ("Documents", str(documents.get("total", 0))),
                 ("Documents expirés", str(documents.get("expired", 0))),
                 ("Documents expirant sous 90 j", str(documents.get("expiring_soon", 0))),
+                (
+                    "Taux de recouvrement (montants)",
+                    _pct(taxes.get("settled_amount_fcfa", 0) / taxes["dues_amount_fcfa"])
+                    if taxes.get("dues_amount_fcfa")
+                    else "—",
+                ),
                 ("Échéances en retard", str(taxes.get("overdue", 0))),
                 ("Montant en retard", _fr_num(taxes.get("overdue_amount_fcfa"), 0, " FCFA")),
                 ("Quittances réglées", str(taxes.get("receipts", 0))),

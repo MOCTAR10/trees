@@ -7,6 +7,14 @@ A link informs the Ministry, it never blocks the verification by itself.
 
 from app.services import db
 
+#: A provisional step (exploration, provisional convention) that ended normally:
+#: the document that follows it was filed, so nothing is left to renew.
+FINISHED_STEP_SQL = """(ld.expires_at < CURRENT_DATE AND EXISTS (
+    SELECT 1 FROM document_links k JOIN legal_documents nd ON nd.doc_type = k.doc_type
+    WHERE k.requires = ld.doc_type AND k.expired_ok
+      AND nd.scope_type = ld.scope_type AND nd.scope_id = ld.scope_id
+      AND nd.status IN ('soumis', 'complement', 'valide')))"""
+
 _BEST_FIRST = ("valide", "soumis", "complement", "expire", "rejete")
 _LEVELS = ("title_id", "ufa_id", "aac_id")
 

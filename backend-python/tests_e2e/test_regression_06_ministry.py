@@ -166,3 +166,10 @@ def test_decisions_recues_avec_motif(world):
     decisions = world.p.get("hob.dg", "/api/company/space")["decisions"]
     rejects = [d for d in decisions if d["outcome"] == "rejet"]
     assert rejects and all(d["motif"] for d in rejects)
+
+
+def test_recovery_rate_is_measured_in_amounts(world):
+    """Le recouvrement se mesure en montants : réglé, en retard et à échoir font le total dû."""
+    taxes = world.p.get("admin", "/api/dashboard")["taxes"]
+    assert 0 < taxes["settled_amount_fcfa"] <= taxes["dues_amount_fcfa"]
+    assert taxes["settled_amount_fcfa"] + taxes["overdue_amount_fcfa"] <= taxes["dues_amount_fcfa"]

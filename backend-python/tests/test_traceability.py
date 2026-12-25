@@ -1,6 +1,7 @@
 """Traceability: DF10 carnet de chantier register + regulatory statements."""
 
 import re
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -351,6 +352,36 @@ def test_annual_statement(client, monkeypatch):
     assert body["abandoned"] == [{"code": "creux", "label": "Creux / cœur pourri", "count": 1}]
     assert body["transport"]["documents"] == 1
     assert body["transport"]["volume_m3"] == 12.5
+
+
+def test_annual_statement_counts_every_stem_of_a_group(client, monkeypatch):
+    users, _ = _setup(monkeypatch)
+    row = {
+        "species_scientific_name": "Aucoumea klaineana",
+        "measured_dbh_cm": 90.0,
+        "abandon_code": None,
+        "felled_at": date(2026, 3, 1),
+    }
+    fake = db.fetch_all
+
+    async def fetch_all(sql, *args):
+        if "count(*) AS stems" in sql:
+            assert "LIMIT" not in sql
+            return [
+                row | {"status": "abattu", "stems": 6000},
+                row | {"status": "transforme", "stems": 2000},
+            ]
+        return await fake(sql, *args)
+
+    monkeypatch.setattr(db, "fetch_all", fetch_all)
+    body = client.get(
+        "/api/traceability/statements?year=2026",
+        headers={"Authorization": f"Bearer {_token(users[2])}"},
+    ).json()
+    assert body["totals"]["stems_felled"] == 8000
+    assert body["totals"]["by_status"]["transforme"] == 2000
+    assert body["transformation_rate"] == 0.25
+    assert body["by_species"][0]["stems"] == 8000
 
 
 def test_quarterly_statement_excludes_other_quarters(client, monkeypatch):

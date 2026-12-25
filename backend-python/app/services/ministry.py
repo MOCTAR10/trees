@@ -6,7 +6,7 @@ decides, frozen decision §10 pt 3) and the province of the title concerned.
 """
 
 from app.core import fr_format
-from app.services import anomalies, authorities, db, deadlines
+from app.services import anomalies, authorities, db, deadlines, links
 
 #: queue key -> (label, competent authority, SQL returning id, label, org,
 #: created_at, title_id). Statuses are the real "submitted" ones of each table.
@@ -202,7 +202,8 @@ async def inbox() -> dict:
     )
     docs = await db.fetch_one(
         "SELECT count(*) FILTER (WHERE status = 'valide' AND expires_at < CURRENT_DATE) AS expired"
-        " FROM legal_documents"
+        " FROM legal_documents ld"
+        f" WHERE NOT coalesce({links.FINISHED_STEP_SQL}, FALSE)"
     )
     taxes = await db.fetch_one(
         "SELECT count(*) AS n, coalesce(sum(amount_fcfa), 0) AS amount FROM tax_dues"

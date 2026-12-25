@@ -15,7 +15,7 @@ import json
 from datetime import UTC, date, datetime
 
 from app.core import fr_format
-from app.services import controls, db, deadlines, mill
+from app.services import controls, db, deadlines, links, mill
 
 HARD = "hard"
 WARNING = "warning"
@@ -231,16 +231,17 @@ async def _aac_fermee() -> list[dict]:
 
 async def _documents_expires() -> list[dict]:
     rows = await db.fetch_all(
-        """
+        f"""
         SELECT ld.id, ld.doc_type, ld.status, ld.expires_at, ld.scope_type,
                dt.label AS doc_label, dt.authority, o.id AS org_id, o.name AS org_name
         FROM legal_documents ld
         LEFT JOIN document_types dt ON dt.code = ld.doc_type
         JOIN v_document_owner x ON x.document_id = ld.id
         LEFT JOIN organizations o ON o.id = x.org_id
-        WHERE ld.status = 'expire'
+        WHERE (ld.status = 'expire'
            OR (ld.status <> 'rejete' AND ld.expires_at IS NOT NULL
-               AND ld.expires_at < CURRENT_DATE)
+               AND ld.expires_at < CURRENT_DATE))
+          AND NOT coalesce({links.FINISHED_STEP_SQL}, FALSE)
         ORDER BY ld.expires_at NULLS LAST LIMIT 200
         """
     )

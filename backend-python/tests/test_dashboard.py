@@ -59,6 +59,7 @@ def _setup(monkeypatch):
             "species_scientific_name": "Aucoumea klaineana",
             "measured_dbh_cm": 80,
             "status": "abattu",
+            "stems": 6000,
         },
         {
             "species_scientific_name": "Pericopsis elata",
@@ -84,6 +85,8 @@ def _setup(monkeypatch):
                 "overdue": 2,
                 "settled": 1,
                 "overdue_amount_fcfa": 900000,
+                "dues_amount_fcfa": 4000000,
+                "settled_amount_fcfa": 3000000,
             }
         if "from tax_receipts" in s:
             return {"receipts": 1, "amount_fcfa": 300000}
@@ -122,7 +125,7 @@ def _setup(monkeypatch):
             ]
         if "from annual_cut_blocks group by status" in s:
             return [{"status": "ouvert", "count": 3, "possibility_m3": 15000}]
-        if "from legal_documents group by status" in s:
+        if "from legal_documents" in s:
             return [{"status": "valide", "count": 5}, {"status": "expire", "count": 1}]
         if "from certifications group by status" in s:
             return [{"status": "actif", "count": 2, "surface_ha": 20000}]
@@ -160,11 +163,11 @@ def test_overview_rollups(client, monkeypatch):
     body = resp.json()
 
     harvest = body["harvest"]
-    assert harvest["stems_felled"] == 3
+    assert harvest["stems_felled"] == 6002
     assert harvest["estimated_volume_m3"] > 0
-    assert harvest["transformation_rate"] == round(1 / 3, 4)
+    assert harvest["transformation_rate"] == round(1 / 6002, 4)
     by_species = {s["species"]: s["stems"] for s in harvest["by_species"]}
-    assert by_species == {"Aucoumea klaineana": 2, "Pericopsis elata": 1}
+    assert by_species == {"Aucoumea klaineana": 6001, "Pericopsis elata": 1}
 
     assert body["titles"]["total"] == 3
     assert body["titles"]["surface_ha"] == 10000
@@ -175,6 +178,8 @@ def test_overview_rollups(client, monkeypatch):
     assert body["documents"]["expiring_soon"] == 2
     assert body["taxes"]["overdue"] == 2
     assert body["taxes"]["overdue_amount_fcfa"] == 900000
+    assert body["taxes"]["settled_amount_fcfa"] == 3000000
+    assert body["taxes"]["dues_amount_fcfa"] == 4000000
     assert body["community"]["active"] == 1
     assert body["community"]["contribution_fcfa"] == 4000000
     assert body["transport"]["volume_m3"] == 250.5

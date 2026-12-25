@@ -152,6 +152,10 @@ def _period_match(when: Any, year: int, quarter: int | None) -> bool:
     return quarter is None or (m - 1) // 3 + 1 == quarter
 
 
+def _stems(row: dict) -> int:
+    return int(row.get("stems") or 1)
+
+
 @router.get("/statements")
 async def statements(
     year: int = Query(..., ge=2000, le=2100),
@@ -162,8 +166,9 @@ async def statements(
     rows = [
         dict(r)
         for r in await db.fetch_all(
-            "SELECT species_scientific_name, measured_dbh_cm, status, abandon_code, felled_at"
-            f" FROM tree_registry WHERE 1 = 1{fragment} LIMIT 5000",
+            "SELECT species_scientific_name, measured_dbh_cm, status, abandon_code,"
+            " (felled_at AT TIME ZONE 'UTC')::date AS felled_at, count(*) AS stems"
+            f" FROM tree_registry WHERE 1 = 1{fragment} GROUP BY 1, 2, 3, 4, 5",
             *params,
         )
     ]
@@ -177,33 +182,36 @@ async def statements(
     volume_total = 0.0
     for r in felled:
         species = r["species_scientific_name"] or "Inconnue"
-        volume = merchantable_volume_m3(r["measured_dbh_cm"], r["species_scientific_name"])
+        volume = _stems(r) * merchantable_volume_m3(
+            r["measured_dbh_cm"], r["species_scientific_name"]
+        )
         volume_total += volume
         entry = by_species.setdefault(species, {"species": species, "stems": 0, "volume_m3": 0.0})
-        entry["stems"] += 1
+        entry["stems"] += _stems(r)
         entry["volume_m3"] = round(entry["volume_m3"] + volume, 3)
 
     status_counts = {
-        status: sum(1 for r in rows if r["status"] == status) for status in _FELLED_STATUSES
+        status: sum(_stems(r) for r in rows if r["status"] == status) for status in _FELLED_STATUSES
     }
-    transformed = sum(1 for r in felled if r["status"] == "transforme")
+    transformed = sum(_stems(r) for r in felled if r["status"] == "transforme")
+    stems_felled = sum(_stems(r) for r in felled)
 
     abandoned: dict[str, int] = {}
     for r in rows:
         if r["status"] not in _FELLED_STATUSES and r.get("abandon_code"):
-            abandoned[r["abandon_code"]] = abandoned.get(r["abandon_code"], 0) + 1
+            abandoned[r["abandon_code"]] = abandoned.get(r["abandon_code"], 0) + _stems(r)
 
     transport = await _transport_summary(user, year, quarter)
 
     return {
         "period": {"year": year, "quarter": quarter},
         "totals": {
-            "stems_felled": len(felled),
+            "stems_felled": stems_felled,
             "estimated_volume_m3": round(volume_total, 3),
             "by_status": status_counts,
         },
         "by_species": sorted(by_species.values(), key=lambda e: e["volume_m3"], reverse=True),
-        "transformation_rate": round(transformed / len(felled), 4) if felled else 0.0,
+        "transformation_rate": round(transformed / stems_felled, 4) if stems_felled else 0.0,
         "abandoned": [
             {"code": code, "label": df10.abandon_code_label(code), "count": count}
             for code, count in sorted(abandoned.items())
