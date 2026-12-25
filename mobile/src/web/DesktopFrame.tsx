@@ -7,7 +7,7 @@
  */
 import { Building2, Inbox, LogOut, Map, Menu, PanelLeftClose, PanelLeftOpen, TreeDeciduous, Trees, House, ScanLine } from "lucide-react-native";
 import React from "react";
-import { Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import { AuthUser } from "../api/client";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -17,8 +17,11 @@ import { haptic } from "../utils/haptics";
 
 const SEAL = require("../../assets/leaf_logo.jpg");
 export const DESKTOP_MIN_WIDTH = 1024;
-const CONTENT_MAX_WIDTH = 1280;
+export const CONTENT_MAX_WIDTH = 1280;
 const COLLAPSED_KEY = "fn.sidebar.collapsed";
+
+/** The side menu deepens towards the bottom (browser only: no CSS gradient in React Native). */
+const SIDE_SHADE = { backgroundImage: "linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(8,24,14,0.5) 100%)" } as ViewStyle;
 
 /** A thin gold scrollbar for the side menu (the browser default is wide and grey). */
 const SIDE_SCROLL_CSS = [
@@ -114,6 +117,17 @@ export function useDesktopTopTabs(tabs: TopTab[] | null): boolean {
   return set != null;
 }
 
+const BleedContext = React.createContext<((bleed: boolean) => void) | null>(null);
+
+/** Lets the current page use the full width beside the menu (it then centres its own content). */
+export function useDesktopBleed(): void {
+  const set = React.useContext(BleedContext);
+  React.useLayoutEffect(() => {
+    set?.(true);
+    return () => set?.(false);
+  }, [set]);
+}
+
 interface Props {
   enabled: boolean;
   /** Role-specific areas shown first (company: Accueil, Exploitation…); they replace the « home » entry. */
@@ -121,6 +135,8 @@ interface Props {
   sectionsTitle?: string;
   groups?: SideGroup[];
   hiddenTabs?: TabKey[];
+  /** Pending files shown beside an entry, by entry key. */
+  badges?: Record<string, number>;
   user: AuthUser;
   active: string;
   roleLabel: string;
@@ -145,6 +161,7 @@ export default function DesktopFrame({
   sectionsTitle,
   groups,
   hiddenTabs,
+  badges,
   user,
   active,
   roleLabel,
@@ -159,6 +176,7 @@ export default function DesktopFrame({
   const t = useTheme();
   const s = useStyles();
   const [topTabs, setTopTabs] = React.useState<TopTab[] | null>(null);
+  const [bleed, setBleed] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(readCollapsed);
   const [hint, setHint] = React.useState<{ label: string; top: number } | null>(null);
   useSideScrollStyle(enabled);
@@ -183,10 +201,13 @@ export default function DesktopFrame({
     groups?.flatMap((g) => g.items).find((sec) => sec.active)?.label ??
     tabs.find((tab) => tab.key === active)?.label ??
     roleLabel;
+  const eyebrow = sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? roleLabel;
   const shownTabs = showTopTabs && topTabs && topTabs.length > 1 ? topTabs : null;
 
-  const item = (key: string, testID: string, label: string, Icon: IconComponent, on: boolean, onPress: () => void) =>
-    collapsed ? (
+  const item = (key: string, testID: string, label: string, Icon: IconComponent, on: boolean, onPress: () => void) => {
+    const count = badges?.[key] ?? 0;
+    const main = key === "inbox";
+    return collapsed ? (
       <Pressable
         key={key}
         testID={testID}
@@ -198,8 +219,9 @@ export default function DesktopFrame({
         onHoverOut={() => setHint(null)}
         style={(state) => [s.railItem, (state as { hovered?: boolean }).hovered && !on && s.itemHover]}
       >
-        <View style={[s.railChip, on && s.iconChipOn]}>
-          <Icon size={20} color={on ? t.c.forest : t.c.onForest} strokeWidth={on ? 2.4 : 2} />
+        <View style={[s.railChip, on && s.itemOn]}>
+          <Icon size={20} color={on ? t.c.goldBright : t.c.onForest} strokeWidth={on ? 2.3 : 1.8} />
+          {count > 0 && main ? <View style={s.railDot} /> : null}
         </View>
       </Pressable>
     ) : (
@@ -212,15 +234,20 @@ export default function DesktopFrame({
         style={(state) => [s.item, on && s.itemOn, (state as { hovered?: boolean }).hovered && !on && s.itemHover]}
       >
         <View style={[s.mark, on && s.markOn]} />
-        <View style={[s.iconChip, on && s.iconChipOn]}>
-          <Icon size={18} color={on ? t.c.forest : t.c.onForest} strokeWidth={on ? 2.4 : 2} />
-        </View>
+        <Icon size={19} color={on ? t.c.goldBright : t.c.onForestMuted} strokeWidth={on ? 2.3 : 1.8} />
         <Text style={[s.itemLabel, on && s.itemLabelOn]} numberOfLines={1}>
           {label}
         </Text>
+        {count > 0 ? (
+          <View style={[s.badge, main && s.badgeMain]} testID={`${testID}-badge`}>
+            <Text style={[s.badgeText, main && s.badgeTextMain]}>{count > 99 ? "99+" : count}</Text>
+          </View>
+        ) : null}
       </Pressable>
     );
-  const groupTitle = (title: string) => (collapsed ? <View style={s.railRule} /> : <Text style={s.sectionTitle}>{title}</Text>);
+  };
+  const groupTitle = (title: string, first = false) =>
+    collapsed ? <View style={s.railRule} /> : <Text style={[s.sectionTitle, !first && s.sectionRule]}>{title}</Text>;
   const toggle = (
     <Pressable
       testID="sidebar-toggle"
@@ -239,7 +266,7 @@ export default function DesktopFrame({
   return (
     <TopTabsContext.Provider value={setTopTabs}>
       <View style={s.row} testID="desktop-frame">
-        <View style={[s.side, collapsed && s.rail]} testID="desktop-side" accessibilityState={{ expanded: !collapsed }}>
+        <View style={[s.side, SIDE_SHADE, collapsed && s.rail]} testID="desktop-side" accessibilityState={{ expanded: !collapsed }}>
           <ScrollView contentContainerStyle={[s.sideContent, collapsed && s.railContent]} {...({ dataSet: { sidescroll: "1" } } as object)}>
             {collapsed ? (
               <View style={s.railBrand}>
@@ -247,12 +274,12 @@ export default function DesktopFrame({
               </View>
             ) : (
               <View style={s.brand}>
-                <Image source={SEAL} style={s.seal} resizeMode="contain" accessibilityLabel={fr.header.ministry} />
+                <Image source={SEAL} style={s.flag} resizeMode="contain" accessibilityLabel={fr.header.ministry} />
                 <View style={s.brandText}>
-                  <Text style={s.eyebrow} numberOfLines={1}>
-                    {fr.appTitle.toUpperCase()}
+                  <Text style={s.appName} numberOfLines={1}>
+                    {fr.appTitle}
                   </Text>
-                  <Text style={s.ministry} numberOfLines={1} testID="side-ministry">
+                  <Text style={s.ministry} numberOfLines={2} testID="side-ministry">
                     {fr.header.ministry}
                   </Text>
                 </View>
@@ -261,7 +288,7 @@ export default function DesktopFrame({
             <View style={s.rule} />
             {sections?.length ? (
               <View style={s.nav}>
-                {sectionsTitle ? groupTitle(sectionsTitle) : null}
+                {sectionsTitle ? groupTitle(sectionsTitle, true) : null}
                 {sections.map((sec) => item(sec.key, `side-section-${sec.key}`, sec.label, sec.icon, sec.active, sec.onPress))}
               </View>
             ) : null}
@@ -315,7 +342,7 @@ export default function DesktopFrame({
               <View style={s.topLeft}>
                 <View style={s.titleBlock}>
                   <Text style={s.topEyebrow} numberOfLines={1}>
-                    {(sectionsTitle ?? roleLabel).toUpperCase()}
+                    {eyebrow.toUpperCase()}
                   </Text>
                   <Text style={s.topTitle} numberOfLines={1} testID="topbar-title">
                     {pageTitle}
@@ -373,7 +400,9 @@ export default function DesktopFrame({
               </View>
             </View>
           </View>
-          <View style={s.content}>{children}</View>
+          <View style={[s.content, bleed && s.contentBleed]}>
+            <BleedContext.Provider value={setBleed}>{children}</BleedContext.Provider>
+          </View>
         </View>
       </View>
     </TopTabsContext.Provider>
@@ -382,13 +411,14 @@ export default function DesktopFrame({
 
 const useStyles = makeStyles((th) => ({
   row: { flex: 1, flexDirection: "row", backgroundColor: th.c.bg, position: "relative" },
-  side: { width: 256, backgroundColor: th.c.forest, borderRightWidth: 3, borderRightColor: th.c.gold },
-  sideContent: { paddingVertical: th.space.lg, gap: th.space.lg },
-  brand: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingHorizontal: th.space.lg },
+  side: { width: 264, backgroundColor: th.c.forest, borderRightWidth: 2, borderRightColor: th.c.gold },
+  sideContent: { paddingTop: th.space.lg, paddingBottom: th.space.xl, gap: th.space.md },
+  brand: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingHorizontal: th.space.lg },
   brandText: { flex: 1, minWidth: 0, gap: 1 },
   seal: { width: 40, height: 40 },
-  eyebrow: { color: th.c.gold, fontFamily: th.fonts.displaySemi, fontSize: 11.5, letterSpacing: 1.4 },
-  ministry: { color: th.c.onForest, fontFamily: th.fonts.displaySemi, fontSize: 13, lineHeight: 16, opacity: 0.95 },
+  flag: { width: 57, height: 38, borderRadius: 3 },
+  appName: { color: th.c.onForest, fontFamily: th.fonts.display, fontSize: 18, lineHeight: 21 },
+  ministry: { color: th.c.onForestMuted, fontFamily: th.fonts.body, fontSize: 12, lineHeight: 15 },
   toggle: {
     width: 36,
     height: 36,
@@ -413,45 +443,41 @@ const useStyles = makeStyles((th) => ({
   hintText: { color: th.c.onForest, fontFamily: th.fonts.bodyBold, fontSize: 13 },
   railContent: { paddingVertical: th.space.md, gap: th.space.md },
   railBrand: { alignItems: "center", gap: th.space.sm },
-  railItem: { alignItems: "center", paddingVertical: 6, marginHorizontal: 6, borderRadius: th.radius.md },
+  railItem: { alignItems: "center", paddingVertical: 3, marginHorizontal: 6, borderRadius: th.radius.md },
   railChip: { width: 44, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   railRule: { height: 1, backgroundColor: "rgba(217,180,74,0.45)", marginHorizontal: th.space.md, marginVertical: 4 },
   railFooter: { flexDirection: "column", padding: th.space.sm, gap: th.space.xs },
   railLogout: { flex: 0, justifyContent: "center", paddingHorizontal: 10 },
-  rule: { height: 2, backgroundColor: th.c.gold, marginHorizontal: th.space.lg, opacity: 0.85 },
-  nav: { gap: 2, paddingHorizontal: th.space.sm },
+  rule: { height: 1, backgroundColor: th.c.goldBright, marginHorizontal: th.space.lg, opacity: 0.6 },
+  nav: { gap: 1, paddingHorizontal: th.space.sm },
   sectionTitle: {
-    color: th.c.gold,
+    color: th.c.goldBright,
     fontFamily: th.fonts.displaySemi,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    textTransform: "uppercase",
-    paddingHorizontal: th.space.md,
-    paddingBottom: 6,
+    fontSize: 13,
+    letterSpacing: 0.3,
+    marginHorizontal: th.space.md,
+    marginBottom: 4,
   },
+  sectionRule: { paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)" },
   item: {
     flexDirection: "row",
     alignItems: "center",
     gap: th.space.md,
-    minHeight: 46,
+    minHeight: 36,
     paddingRight: th.space.md,
     borderRadius: th.radius.md,
     overflow: "hidden",
   },
-  itemOn: { backgroundColor: "rgba(255,255,255,0.14)" },
+  itemOn: { backgroundColor: "rgba(217,180,74,0.18)" },
   itemHover: { backgroundColor: "rgba(255,255,255,0.07)" },
-  mark: { width: 4, alignSelf: "stretch", borderRadius: 2, backgroundColor: "transparent" },
+  mark: { width: 3, alignSelf: "stretch", backgroundColor: "transparent" },
   markOn: { backgroundColor: th.c.gold },
-  iconChip: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
-  },
-  iconChipOn: { backgroundColor: th.c.gold },
-  itemLabel: { flex: 1, color: th.c.onForest, fontFamily: th.fonts.body, fontSize: 15, opacity: 0.9 },
+  badge: { minWidth: 24, paddingHorizontal: 6, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.13)" },
+  badgeMain: { backgroundColor: th.c.goldBright },
+  badgeText: { color: th.c.onForest, fontFamily: th.fonts.displaySemi, fontSize: 12.5, fontVariant: ["tabular-nums"] },
+  badgeTextMain: { color: "#1B2114" },
+  railDot: { position: "absolute", top: 3, right: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: th.c.goldBright },
+  itemLabel: { flex: 1, color: th.c.onForest, fontFamily: th.fonts.body, fontSize: 14.5, opacity: 0.94 },
   itemLabelOn: { fontFamily: th.fonts.bodyBold, opacity: 1 },
   footer: {
     flexDirection: "row",
@@ -543,4 +569,5 @@ const useStyles = makeStyles((th) => ({
   user: { color: th.c.ink, fontFamily: th.fonts.bodyBold, fontSize: 14 },
   role: { color: th.c.muted, fontFamily: th.fonts.body, fontSize: 12 },
   content: { flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH, alignSelf: "center" },
+  contentBleed: { maxWidth: "100%" },
 }));

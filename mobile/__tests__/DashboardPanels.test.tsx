@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react-native";
 import React from "react";
 
-import DashboardPanels, { DashboardTiles } from "../src/screens/ministry/DashboardPanels";
+import DashboardPanels from "../src/screens/ministry/DashboardPanels";
 
 const FULL: any = {
   harvest: {
@@ -25,16 +25,13 @@ const FULL: any = {
 describe("DashboardPanels", () => {
   it("shows the detailed sections from the overview", () => {
     const { getByTestId, getByText } = render(
-      <>
-        <DashboardTiles overview={FULL} />
-        <DashboardPanels overview={FULL} />
-      </>,
+      <DashboardPanels overview={FULL} />,
     );
-    expect(getByTestId("tile-stems")).toBeTruthy();
-    expect(getByText("Titres forestiers")).toBeTruthy();
+    expect(getByTestId("panel-registry")).toBeTruthy();
     expect(getByText("Okoumé")).toBeTruthy();
     expect(getByTestId("panel-fiscal")).toBeTruthy();
-    expect(getByText("50 %")).toBeTruthy();
+    expect(getByTestId("gauge-panel-fiscal")).toHaveTextContent(/50 %/);
+    expect(getByTestId("panel-compliance")).toHaveTextContent(/Valides6.*Expirées2/);
     expect(getByText("AAC 07")).toBeTruthy();
   });
 

@@ -19,6 +19,8 @@ import { Txt } from "./ui";
 
 export interface ChartDatum {
   label: string;
+  /** Second line under the label (bars only), e.g. a scientific name. */
+  sub?: string;
   value: number;
   /** Text shown for the value (defaults to the number). */
   text?: string;
@@ -136,6 +138,7 @@ export function Donut({
   thickness = 18,
   centerValue,
   centerLabel,
+  detailed,
   testID,
 }: {
   data: ChartDatum[];
@@ -143,6 +146,8 @@ export function Donut({
   thickness?: number;
   centerValue?: string;
   centerLabel?: string;
+  /** Shows the share of every slice in the legend. */
+  detailed?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
@@ -209,9 +214,52 @@ export function Donut({
             <Txt variant="caption" bold numeric>
               {d.text ?? String(d.value)}
             </Txt>
+            {detailed ? (
+              <Txt variant="caption" tone="muted" numeric style={s.shareCol}>
+                {share(d.value, total)}
+              </Txt>
+            ) : null}
           </Pressable>
         ))}
       </View>
+    </View>
+  );
+}
+
+/** Half-circle cut into its parts; the share of the first part is the rate in the middle. */
+export function Gauge({ data, label, detail, size = 184, testID }: { data: ChartDatum[]; label: string; detail: string; size?: number; testID?: string }) {
+  const t = useTheme();
+  const s = useStyles();
+  const palette = seriesColors(t.c);
+  const total = data.reduce((sum, d) => sum + Math.max(0, d.value), 0);
+  const stroke = 16;
+  const r = (size - stroke) / 2;
+  const c = size / 2;
+  const height = c + 6;
+  const text = total > 0 ? `${dec((data[0].value / total) * 100, 0)} %` : "–";
+  let angle = -Math.PI / 2;
+  return (
+    <View style={s.gauge} testID={testID} accessible accessibilityLabel={`${label} : ${text}, ${detail}`}>
+      <View style={{ width: size, height }}>
+        <Svg width={size} height={height}>
+          <Path d={arcPath(c, c, r, -Math.PI / 2, Math.PI / 2)} stroke={t.c.surface2} strokeWidth={stroke} fill="none" />
+          {data.map((d, i) => {
+            if (d.value <= 0) return null;
+            const start = angle;
+            angle += (d.value / total) * Math.PI;
+            const end = angle < Math.PI / 2 - 0.001 ? angle - 0.025 : angle;
+            return <Path key={d.label} d={arcPath(c, c, r, start, end)} stroke={d.color ?? palette[i % palette.length]} strokeWidth={stroke} fill="none" />;
+          })}
+        </Svg>
+        <View style={s.gaugeCenter} pointerEvents="none">
+          <Txt variant="hero" numeric>
+            {text}
+          </Txt>
+        </View>
+      </View>
+      <Txt variant="caption" tone="muted" numberOfLines={1}>
+        {detail}
+      </Txt>
     </View>
   );
 }
@@ -225,10 +273,16 @@ export function BarList({
   color,
   limit = DEFAULT_CHART_LIMIT,
   formatValue,
+  showShare,
+  inline,
   testID,
 }: {
   data: ChartDatum[];
   color?: string;
+  /** Label, bar and value on one line; the rows share the height of the card. */
+  inline?: boolean;
+  /** Always shows the share of each row (otherwise on tap). */
+  showShare?: boolean;
   /** Items shown before the rest is folded into « Autres ». */
   limit?: number;
   /** Formats the folded « Autres » value like the others (e.g. « 12 m³ »). */
@@ -242,9 +296,14 @@ export function BarList({
   const max = Math.max(1, ...data.map((d) => d.value));
   const pick = selected != null && selected < data.length ? selected : null;
   return (
-    <View style={s.barList} testID={testID}>
+    <View style={[s.barList, inline && s.grow]} testID={testID}>
       {data.map((d, i) => {
         const fill = d.color ?? color ?? t.c.olive;
+        const bar = (
+          <View style={[s.track, inline && s.flex]}>
+            <View style={[s.fill, { width: `${Math.max(1.5, (d.value / max) * 100)}%`, backgroundColor: fill }]} />
+          </View>
+        );
         return (
           <Pressable
             key={`${d.label}-${i}`}
@@ -252,25 +311,30 @@ export function BarList({
             accessibilityRole="button"
             accessibilityState={{ selected: pick === i }}
             accessibilityLabel={`${d.label} : ${d.text ?? d.value}, ${share(d.value, total)}`}
-            style={[s.barRow, pick === i && s.barRowOn, pick != null && pick !== i && s.dim]}
+            style={[s.barRow, inline && s.barRowInline, pick === i && s.barRowOn, pick != null && pick !== i && s.dim]}
             testID={testID ? `${testID}-item-${i}` : undefined}
           >
-            <View style={s.barHead}>
-              <Txt variant="caption" bold={pick === i} style={s.flex}>
+            <View style={[s.barHead, inline && s.barHeadInline]}>
+              <Txt
+                variant={d.sub || inline ? "small" : "caption"}
+                bold={pick === i || !!d.sub}
+                numberOfLines={inline ? 1 : undefined}
+                style={inline ? s.barLabel : s.flex}
+              >
                 {d.label}
+                {d.sub ? <Txt variant="caption" tone="muted">{`  ${d.sub}`}</Txt> : null}
               </Txt>
-              <Txt variant="caption" bold numeric>
+              {inline ? bar : null}
+              <Txt variant="caption" bold numeric style={inline ? s.barValue : undefined}>
                 {d.text ?? String(d.value)}
               </Txt>
-              {pick === i ? (
-                <Txt variant="caption" tone="muted" numeric>
+              {pick === i || showShare ? (
+                <Txt variant="caption" tone="muted" numeric style={showShare ? s.shareCol : undefined}>
                   {share(d.value, total)}
                 </Txt>
               ) : null}
             </View>
-            <View style={s.track}>
-              <View style={[s.fill, { width: `${Math.max(1.5, (d.value / max) * 100)}%`, backgroundColor: fill }]} />
-            </View>
+            {inline ? null : bar}
           </Pressable>
         );
       })}
@@ -443,6 +507,14 @@ const useStyles = makeStyles((th) => ({
   barRow: { gap: 4, paddingVertical: 6, paddingHorizontal: th.space.xs, borderRadius: th.radius.sm },
   barRowOn: { backgroundColor: th.c.surface2 },
   barHead: { flexDirection: "row", alignItems: "flex-start", gap: th.space.sm },
-  track: { height: 10, borderRadius: 5, backgroundColor: th.c.surface2, overflow: "hidden" },
-  fill: { height: 10, borderRadius: 5 },
+  shareCol: { width: 40, textAlign: "right" },
+  grow: { flexGrow: 1 },
+  barRowInline: { flexGrow: 1, minHeight: 38, justifyContent: "center" },
+  barHeadInline: { alignItems: "center", gap: th.space.md },
+  barLabel: { width: "44%" },
+  barValue: { minWidth: 48, textAlign: "right" },
+  gauge: { alignItems: "center", gap: 2, paddingTop: th.space.sm },
+  gaugeCenter: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
+  track: { height: 8, borderRadius: 4, backgroundColor: th.c.surface2, overflow: "hidden" },
+  fill: { height: 8, borderRadius: 4 },
 }));

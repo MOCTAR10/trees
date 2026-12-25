@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   BookOpen,
   ClipboardCheck,
   Compass,
@@ -9,11 +8,9 @@ import {
   Landmark,
   LogOut,
   ScanSearch,
-  ScrollText,
   ShieldAlert,
   Trees,
   Truck,
-  UserRound,
   Users,
 } from "lucide-react-native";
 import React from "react";
@@ -28,15 +25,23 @@ const t = fr.ministry;
 
 type Icon = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
+/** Groups follow the Ministry's work; one entry per screen, none repeated elsewhere (profile: header, report: Accueil). */
 export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[] }[] = [
-  { key: "titres", items: [{ key: "titres", icon: Landmark }, { key: "comptes", icon: Users }] },
+  { key: "acteurs", items: [{ key: "comptes", icon: Users }, { key: "autorites", icon: Compass }] },
   {
-    key: "instruction",
+    key: "titres",
+    items: [
+      { key: "titres", icon: Landmark },
+      { key: "documents", icon: FileText },
+      { key: "certifications", icon: FileCheck2 },
+    ],
+  },
+  {
+    key: "filiere",
     items: [
       { key: "declarations", icon: ClipboardCheck },
-      { key: "documents", icon: FileText },
-      { key: "etudes", icon: ScrollText },
-      { key: "certifications", icon: FileCheck2 },
+      { key: "tracabilite", icon: Truck },
+      { key: "especes", icon: Trees },
     ],
   },
   {
@@ -44,16 +49,7 @@ export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[]
     items: [
       { key: "controles", icon: ScanSearch },
       { key: "anomalies", icon: ShieldAlert },
-      { key: "tracabilite", icon: Truck },
-    ],
-  },
-  { key: "finances", items: [{ key: "fiscal", icon: Coins }] },
-  {
-    key: "reference",
-    items: [
-      { key: "autorites", icon: Compass },
-      { key: "especes", icon: Trees },
-      { key: "profil", icon: UserRound },
+      { key: "fiscal", icon: Coins },
     ],
   },
 ];
@@ -70,22 +66,6 @@ export default function MenuScreen({ onOpen, onLogout }: Props) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} testID="menu-screen">
       <Txt variant="title">{t.menuTitle}</Txt>
-      <Pressable
-        testID="menu-stats"
-        onPress={() => onOpen("stats")}
-        accessibilityRole="button"
-        style={({ pressed }) => [s.hero, pressed && s.pressed]}
-      >
-        <View style={s.heroIcon}>
-          <BarChart3 size={20} color={theme.c.gold} />
-        </View>
-        <View style={s.flex}>
-          <Txt bold>{t.domains.stats}</Txt>
-          <Txt variant="caption" tone="muted">
-            {t.domainHints.stats}
-          </Txt>
-        </View>
-      </Pressable>
       {MENU_GROUPS.map((g) => (
         <View key={g.key} style={s.group}>
           <Txt variant="label" tone="gold">
@@ -122,7 +102,7 @@ export default function MenuScreen({ onOpen, onLogout }: Props) {
       <View style={s.foot}>
         <BookOpen size={14} color={theme.c.muted} />
         <Txt variant="caption" tone="muted" style={s.flex}>
-          Loi 016/01 · RDUE
+          Loi 016/01 · Arrêté 001/2023 (SNTBG) · RDUE
         </Txt>
       </View>
     </ScrollView>
@@ -134,24 +114,6 @@ const useStyles = makeStyles((th) => ({
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
-  hero: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.md,
-    backgroundColor: th.c.goldSoft,
-    borderColor: th.c.gold,
-    borderWidth: 1.5,
-    borderRadius: th.radius.lg,
-    padding: th.space.md,
-  },
-  heroIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: th.c.forest,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   group: { gap: th.space.sm },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
   tile: {

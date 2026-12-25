@@ -20,3 +20,11 @@ export function frDate(value: string | null | undefined): string {
 export function shown(label: string): string {
   return label.replace(/\s*\(AAAA-MM-JJ\)/, "");
 }
+
+/** Compact figure: 47 550 000 → "47,5 M", 18 420 → "18 k". */
+export function short(n: number): string {
+  if (n >= 1e9) return `${dec(n / 1e9, 1)} Md`;
+  if (n >= 1e6) return `${dec(n / 1e6, 1)} M`;
+  if (n >= 1e4) return `${dec(n / 1e3, 0)} k`;
+  return Math.round(n).toLocaleString("fr-FR");
+}

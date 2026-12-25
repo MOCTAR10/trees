@@ -15,6 +15,12 @@ export interface Palette {
   /** Structure: headers, official bands. */
   forest: string;
   onForest: string;
+  /** Darker forest for the opening band of the dashboard, with its secondary text and gold. */
+  forestDeep: string;
+  onForestMuted: string;
+  goldBright: string;
+  /** Risk readable as a figure on the forest band. */
+  riskOnForest: string;
   /** Authority accent: seals, measurement guides, active marks. Never large areas. */
   gold: string;
   /** Gold readable as text on the surface. */
@@ -43,6 +49,10 @@ export const light: Palette = {
   onOlive: "#FFFFFF",
   forest: "#1E4429",
   onForest: "#FFFFFF",
+  forestDeep: "#12301C",
+  onForestMuted: "#C3D0BC",
+  goldBright: "#D9B44A",
+  riskOnForest: "#F29A91",
   gold: "#C99A1E",
   goldInk: "#8A6A0E",
   goldSoft: "#F5E9C4",
@@ -69,6 +79,10 @@ export const dark: Palette = {
   onOlive: "#10150B",
   forest: "#173A22",
   onForest: "#EDF0E6",
+  forestDeep: "#0F2817",
+  onForestMuted: "#B4C2AD",
+  goldBright: "#D9B44A",
+  riskOnForest: "#F29A91",
   gold: "#D9B44A",
   goldInk: "#D9B44A",
   goldSoft: "#3A3114",

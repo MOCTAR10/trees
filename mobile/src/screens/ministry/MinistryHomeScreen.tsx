@@ -1,4 +1,17 @@
-import { BarChart3, ChevronRight, TriangleAlert } from "lucide-react-native";
+import {
+  CalendarRange,
+  ChevronRight,
+  ClipboardCheck,
+  FileCheck2,
+  FileDown,
+  FileText,
+  Gavel,
+  Globe,
+  Landmark,
+  ScrollText,
+  Stamp,
+  Users,
+} from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,6 +23,7 @@ import {
   ScrollView,
   useWindowDimensions,
   View,
+  ViewStyle,
 } from "react-native";
 
 import {
@@ -21,13 +35,17 @@ import {
   InboxQueueKey,
   ProvinceSummary,
 } from "../../api/client";
-import { CardGrid, useDesktop } from "../../design/layout";
+import { short } from "../../design/format";
+import { useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Card, Divider, EmptyState, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { exportDashboardPdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
-import DashboardPanels, { DashboardTiles, PanelKey, short } from "./DashboardPanels";
-import { daysSince, DomainKey, QUEUE_DOMAIN } from "./shared";
+import DashboardPanels, { GRANTED, PanelKey, sumOf } from "./DashboardPanels";
+import { CONTENT_MAX_WIDTH } from "../../web/DesktopFrame";
+import ProvinceMap from "./ProvinceMap";
+import { daysSince, DECIDABLE, DomainKey, pendingFiles, QUEUE_DOMAIN } from "./shared";
 
 const t = fr.ministry;
 
@@ -51,32 +69,105 @@ interface Props {
   now?: Date;
 }
 
-function Kpi({ value, label, tone, testID }: { value: string; label: string; tone?: "ok" | "warn"; testID?: string }) {
+const QUEUE_ICON: Partial<Record<InboxQueueKey, React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>>> = {
+  declarations: ClipboardCheck,
+  documents: FileText,
+  authorizations: Stamp,
+  pao: CalendarRange,
+  studies: ScrollText,
+  certifications: FileCheck2,
+  eudr: Globe,
+  titles: Landmark,
+  followups: Gavel,
+  orphans: Users,
+};
+
+type AlertKind = AdminInbox["alerts"][number]["kind"];
+
+/** The controls watched on the Accueil, always in this order. */
+const ALERTS: { kind: AlertKind; domain: DomainKey }[] = [
+  { kind: "anomalies_hard", domain: "anomalies" },
+  { kind: "documents_expired", domain: "documents" },
+  { kind: "taxes_overdue", domain: "fiscal" },
+  { kind: "statements_overdue", domain: "anomalies" },
+  { kind: "aac_open_too_long", domain: "anomalies" },
+];
+
+type Hover = { pressed: boolean; hovered?: boolean };
+
+function longDate(value: string | undefined, now?: Date): string {
+  const date = value ? new Date(value) : (now ?? new Date());
+  return date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+interface KpiProps {
+  value: string;
+  unit?: string;
+  label: string;
+  hint?: string;
+  first?: boolean;
+  testID?: string;
+}
+
+function Kpi({ value, unit, label, hint, first, testID }: KpiProps) {
   const s = useStyles();
+  const desktop = useDesktop();
   return (
-    <View style={s.kpi} testID={testID}>
-      <Txt variant="heading" numeric tone={tone ?? "ink"}>
+    <View style={[s.kpi, desktop ? s.kpiWide : s.kpiHalf, desktop && first && s.kpiFirst]} testID={testID}>
+      <Txt variant={desktop ? "hero" : "title"} numeric style={s.onBand}>
         {value}
+        {unit ? <Txt variant="small" bold style={s.onBandMuted}>{` ${unit}`}</Txt> : null}
       </Txt>
-      <Txt variant="caption" tone="muted" style={s.center}>
+      <Txt variant="small" bold numberOfLines={1} style={s.onBand}>
         {label}
       </Txt>
+      {hint ? (
+        <Txt variant="caption" style={s.onBandMuted}>
+          {hint}
+        </Txt>
+      ) : null}
     </View>
   );
 }
 
-/** Ministry entry screen: what waits for a decision, alerts, key figures, provinces. */
+/** Title of a section of the page, on a rule, with its link at the end. */
+function SectionHead({ title, action, onAction, testID }: { title: string; action?: string; onAction?: () => void; testID?: string }) {
+  const theme = useTheme();
+  const s = useStyles();
+  return (
+    <View style={s.head}>
+      <Txt variant="title" accessibilityRole="header" numberOfLines={1}>
+        {title}
+      </Txt>
+      <View style={s.headRule} />
+      {action ? (
+        <Pressable testID={testID} onPress={onAction} accessibilityRole="button" accessibilityLabel={`${action} : ${title}`} hitSlop={8} style={s.link}>
+          <Txt variant="small" tone="olive" bold>
+            {action}
+          </Txt>
+          <ChevronRight size={16} color={theme.c.olive} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Ministry entry screen: national situation, what waits for a decision, alerts, key figures, provinces. */
 export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs, onOpenDomain, now }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const { width } = useWindowDimensions();
-  const wide = width >= 1100;
+  const wide = width >= 1240;
   const desktop = useDesktop();
+  useDesktopBleed();
   const [inbox, setInbox] = useState<AdminInbox | null>(null);
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
+  const [focus, setFocus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [reportFailed, setReportFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,202 +184,337 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
     void load();
   }, [load]);
 
-  const queues = (inbox?.queues ?? []).filter((q) => q.count > 0);
-  const maxOrgs = Math.max(1, ...provinces.map((p) => p.organisations));
-  const withOrgs = provinces.filter((p) => p.organisations > 0);
-  const alerts = (inbox?.alerts ?? []).map((a) => (
-    <Pressable
-      key={a.kind}
-      testID={`alert-${a.kind}`}
-      onPress={() =>
-        onOpenDomain(
-          a.kind === "taxes_overdue"
-            ? "fiscal"
-            : a.kind === "documents_expired"
-              ? "documents"
-              : "anomalies",
-        )
-      }
-      accessibilityRole="button"
-      style={[s.alert, a.level === "risk" ? s.alertRisk : s.alertWarn]}
-    >
-      <TriangleAlert size={16} color={a.level === "risk" ? theme.c.risk : theme.c.warn} />
-      <Txt variant="small" bold tone={a.level === "risk" ? "risk" : "warn"} style={s.flex}>
-        {a.kind === "taxes_overdue"
-          ? t.alerts.taxes_overdue(a.count, short(a.amount_fcfa ?? 0))
-          : t.alerts[a.kind](a.count)}
-      </Txt>
-      <ChevronRight size={16} color={theme.c.muted} />
-    </Pressable>
-  ));
-
+  const files = inbox ? pendingFiles(inbox) : 0;
+  const queues = (inbox?.queues ?? []).filter((q) => (DECIDABLE.includes(q.key) ? desktop || q.count > 0 : q.key === "orphans" && q.count > 0));
+  const openAnomalies = inbox?.queues.find((q) => q.key === "anomalies")?.count ?? 0;
+  const hoverStyle = (state: Hover) => [desktop && state.hovered && s.rowHover, state.pressed && s.pressed];
 
   const refresh = <RefreshControl refreshing={loading && !!inbox} onRefresh={() => void load()} />;
 
-  const greeting = (
-    <View style={s.greeting}>
-      <Txt variant="label" tone="gold">
-        {t.eyebrow}
+  const intro = (
+    <View style={s.intro}>
+      <View style={s.republic}>
+        <Txt variant="small" bold style={s.goldText}>
+          {t.republic}
+        </Txt>
+        <Txt variant="caption" style={s.onBandMuted}>
+          {t.motto}
+        </Txt>
+      </View>
+      <Txt variant="hero" style={[s.onBand, desktop ? s.titleWide : s.titlePhone]} accessibilityRole="header">
+        {t.situation}
       </Txt>
-      <Txt variant="title" testID="ministry-greeting">
-        {firstName ? t.greeting(firstName) : t.greetingNoName}
-      </Txt>
+      <View style={[s.greeting, desktop && s.greetingWide]}>
+        <Txt bold style={s.onBand} testID="ministry-greeting">
+          {firstName ? t.greeting(firstName) : t.greetingNoName}
+        </Txt>
+        {desktop ? <View style={s.greetingRule} /> : null}
+        <Txt style={s.onBandMuted}>{longDate(overview?.generated_at, now)}</Txt>
+      </View>
     </View>
   );
 
-  const kpis = overview ? (
-    <View style={s.strip} testID="ministry-kpis">
-      <Kpi testID="kpi-volume" value={short(overview.harvest.estimated_volume_m3)} label={t.kpiVolume} />
-      <Kpi testID="kpi-revenue" value={short(overview.taxes.receipts_amount_fcfa)} label={t.kpiRevenue} tone="ok" />
-      <Kpi
-        testID="kpi-overdue"
-        value={String(overview.taxes.overdue)}
-        label={t.kpiOverdue}
-        tone={overview.taxes.overdue > 0 ? "warn" : undefined}
-      />
-      <Kpi testID="kpi-carbon" value={short((overview.carbon?.co2e_kg ?? 0) / 1000)} label={t.kpiCarbon} />
-    </View>
+  const exportReport = async () => {
+    if (exporting) return;
+    haptic("tap");
+    setExporting(true);
+    setReportFailed(false);
+    try {
+      await sharePdf(await exportDashboardPdf());
+    } catch (err) {
+      console.error("dashboard export failed", err);
+      setReportFailed(true);
+    } finally {
+      setExporting(false);
+    }
+  };
+  const reportError = reportFailed ? (
+    <Txt variant="small" tone="risk" testID="ministry-report-error">
+      {t.reportError}
+    </Txt>
   ) : null;
 
-  const status = (
-    <>
-      {loading && !inbox ? <ActivityIndicator color={theme.c.olive} /> : null}
-      {error ? (
-        <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
-      ) : null}
-    </>
+  const briefing = inbox ? (
+    <View style={[s.brief, desktop && s.briefWide]} testID="ministry-summary">
+      <View style={[s.briefCount, desktop && s.flex]}>
+        <Txt variant="hero" numeric style={[s.onBand, s.briefFigure]}>
+          {String(files)}
+        </Txt>
+        <Txt numberOfLines={1} style={[s.onBand, s.flex]}>
+          {t.briefing(files)}
+        </Txt>
+      </View>
+      <Button variant="gold" compact label={t.openFiles} onPress={() => onOpenInbox()} testID="ministry-open-files" />
+    </View>
+  ) : loading ? (
+    <ActivityIndicator color={theme.c.goldBright} style={s.spinner} />
+  ) : null;
+
+  const figure = (value: number | undefined, show: (n: number) => string = short) => (overview ? show(value ?? 0) : "–");
+  const kpis = (
+    <View style={[s.strip, desktop && s.stripWide]} testID={overview ? "ministry-kpis" : "ministry-kpis-loading"}>
+      <Kpi
+        first
+        testID="kpi-volume"
+        value={figure(overview?.harvest?.estimated_volume_m3)}
+        unit="m³"
+        label={t.kpiVolume}
+        hint={overview?.harvest?.registry_stems != null ? t.kpiVolumeHint(overview.harvest.registry_stems) : undefined}
+      />
+      <Kpi
+        testID="kpi-moved"
+        value={figure(overview?.transport?.volume_m3)}
+        unit="m³"
+        label={t.kpiMoved}
+        hint={overview?.transport?.documents != null ? t.kpiMovedHint(overview.transport.documents) : undefined}
+      />
+      <Kpi
+        testID="kpi-revenue"
+        value={figure(overview?.taxes?.receipts_amount_fcfa)}
+        unit="FCFA"
+        label={t.kpiRevenue}
+        hint={overview?.taxes?.receipts != null ? t.kpiRevenueHint(overview.taxes.receipts) : undefined}
+      />
+      <Kpi
+        testID="kpi-carbon"
+        value={figure((overview?.carbon?.co2e_kg ?? 0) / 1000)}
+        unit="t"
+        label={t.kpiCarbon}
+        hint={overview?.carbon?.scans != null ? t.kpiCarbonHint(overview.carbon.scans) : undefined}
+      />
+    </View>
   );
+
+  const placed = provinces.reduce((sum, p) => sum + (p.surface_ha || 0), 0);
+  const unplaced = overview?.titles?.by_status ? Math.max(0, sumOf(overview.titles.by_status, GRANTED, "surface_ha") - placed) : 0;
+
+  const failure = error ? (
+    <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
+  ) : null;
+
+  const openQueue = (key: InboxQueueKey) => {
+    haptic("tap");
+    if (key === "orphans") onOpenDomain(QUEUE_DOMAIN[key]);
+    else onOpenInbox(key);
+  };
 
   const queuesCard = inbox ? (
-    <Card style={[s.compact, wide && s.col]}>
-      <View style={s.head}>
-        <Txt variant="label" tone="muted">
-          {t.toProcess(inbox.total)}
-        </Txt>
-        <Pressable onPress={() => onOpenInbox()} accessibilityRole="button" hitSlop={8} style={s.link}>
-          <Txt variant="caption" tone="olive" bold>
-            {t.allTypes}
+    <View style={[s.block, wide && s.colMain]}>
+      <SectionHead title={t.queuesTitle} action={t.allTypes} onAction={() => onOpenInbox()} />
+      <Card style={s.register}>
+        {desktop ? (
+          <View style={s.colHead}>
+            <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.flex]}>
+              {t.queueCols.file}
+            </Txt>
+            <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.authorityCol]}>
+              {t.queueCols.authority}
+            </Txt>
+            <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.ageCol]}>
+              {t.queueCols.oldest}
+            </Txt>
+            <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.countCol]}>
+              {t.queueCols.count}
+            </Txt>
+          </View>
+        ) : null}
+        {queues.length === 0 ? (
+          <Txt tone="muted" style={s.emptyRow}>
+            {t.nothingToDecide}
           </Txt>
-          <ChevronRight size={14} color={theme.c.olive} />
-        </Pressable>
-      </View>
-      {queues.length === 0 ? <Txt tone="muted">{t.nothingToDecide}</Txt> : null}
-      {queues.map((q, i) => {
-        const days = daysSince(q.oldest_at, now);
-        return (
-          <View key={q.key}>
-            {i > 0 ? <Divider /> : null}
+        ) : null}
+        {queues.map((q, i) => {
+          const days = q.count > 0 ? daysSince(q.oldest_at, now) : null;
+          const signal = days == null || days < 3 ? theme.c.ok : days >= 7 ? theme.c.risk : theme.c.gold;
+          const Icon = QUEUE_ICON[q.key] ?? FileText;
+          const name = t.queueNames[q.key] ?? q.label;
+          const wait = q.count === 0 ? t.upToDate : days != null ? t.waitDays(days) : "–";
+          return (
             <Pressable
+              key={q.key}
               testID={`queue-${q.key}`}
-              onPress={() => {
-                haptic("tap");
-                if (q.key === "anomalies" || q.key === "orphans") onOpenDomain(QUEUE_DOMAIN[q.key]);
-                else onOpenInbox(q.key);
-              }}
+              onPress={() => openQueue(q.key)}
               accessibilityRole="button"
-              style={({ pressed }) => [s.queue, pressed && s.pressed]}
+              accessibilityLabel={`${name}, ${q.authority}, ${wait}, ${q.count}`}
+              style={(state) => [s.row, i > 0 && s.rowRule, ...hoverStyle(state)]}
             >
-              <Txt
-                variant="heading"
-                numeric
-                tone={days != null && days >= 7 ? "risk" : days != null && days >= 3 ? "warn" : "ink"}
-                style={s.count}
-              >
+              <Icon size={18} color={q.count > 0 ? theme.c.olive : theme.c.muted} strokeWidth={1.8} />
+              {desktop ? (
+                <>
+                  <Txt variant="small" bold numberOfLines={1} style={s.flex}>
+                    {name}
+                  </Txt>
+                  <Txt variant="caption" tone="muted" numberOfLines={1} style={s.authorityCol}>
+                    {q.authority}
+                  </Txt>
+                  <View style={[s.ageCol, s.age]}>
+                    <View style={[s.level, { backgroundColor: signal }]} />
+                    <Txt variant="caption" numberOfLines={1}>
+                      {wait}
+                    </Txt>
+                  </View>
+                </>
+              ) : (
+                <View style={s.flex}>
+                  <Txt variant="small" bold numberOfLines={1}>
+                    {name}
+                  </Txt>
+                  <View style={s.age}>
+                    <View style={[s.level, { backgroundColor: signal }]} />
+                    <Txt variant="caption" tone="muted" numberOfLines={1} style={s.flex}>
+                      {`${wait} · ${q.authority}`}
+                    </Txt>
+                  </View>
+                </View>
+              )}
+              <Txt variant="heading" numeric tone={q.count > 0 ? "ink" : "muted"} style={s.countCol}>
                 {String(q.count)}
               </Txt>
-              <View style={s.flex}>
-                <Txt variant="small" bold>
-                  {q.label}
-                </Txt>
-                <Txt variant="caption" tone="muted">
-                  {[t.authorityLine(q.authority), days != null ? t.oldest(days) : null].filter(Boolean).join(" · ")}
-                </Txt>
-              </View>
-              <ChevronRight size={16} color={theme.c.muted} />
             </Pressable>
-          </View>
-        );
-      })}
-    </Card>
+          );
+        })}
+      </Card>
+    </View>
   ) : null;
 
+  const watched = ALERTS.map((a) => ({ ...a, alert: inbox?.alerts.find((x) => x.kind === a.kind) })).filter((a) => desktop || a.alert);
+  const alertsCard =
+    inbox && watched.length ? (
+      <View style={s.block} testID="ministry-alerts">
+        <SectionHead title={t.watchTitle} />
+        <Card style={[s.register, desktop && s.alertCells]}>
+          {watched.map(({ kind, domain, alert }, i) => {
+            const count = alert?.count ?? 0;
+            const item = t.alertItems[kind];
+            const detail =
+              count === 0
+                ? t.alertNone
+                : kind === "taxes_overdue"
+                  ? t.toRecover(short(alert?.amount_fcfa ?? 0))
+                  : kind === "anomalies_hard" && openAnomalies > 0
+                    ? t.alertOfOpen(openAnomalies)
+                    : item.detail;
+            const tone = count === 0 ? "muted" : alert?.level === "risk" ? "risk" : "ink";
+            return (
+              <Pressable
+                key={kind}
+                testID={`alert-${kind}`}
+                onPress={() => onOpenDomain(domain)}
+                accessibilityRole="button"
+                accessibilityLabel={`${count} ${item.title}, ${detail}`}
+                style={(state) => [desktop ? s.alertCell : s.row, i > 0 && (desktop ? s.alertCellRule : s.rowRule), ...hoverStyle(state)]}
+              >
+                <Txt variant={desktop ? "hero" : "title"} numeric tone={tone} style={desktop ? s.alertFigure : s.alertCount}>
+                  {String(count)}
+                </Txt>
+                <View style={desktop ? null : s.flex}>
+                  <Txt variant="small" bold numberOfLines={1}>
+                    {item.title}
+                  </Txt>
+                  <Txt variant="caption" tone="muted" numberOfLines={1}>
+                    {detail}
+                  </Txt>
+                </View>
+                <View style={desktop ? s.alertGo : null}>
+                  <ChevronRight size={16} color={theme.c.muted} />
+                </View>
+              </Pressable>
+            );
+          })}
+        </Card>
+      </View>
+    ) : null;
+
+  const cell = (value: number, text = String(value)) => ({ text: value > 0 ? text : "–", tone: value > 0 ? ("ink" as const) : ("muted" as const) });
+  const provinceCells = (p: ProvinceSummary) => [
+    { key: "organisations", style: s.orgCol, ...cell(p.organisations) },
+    ...(desktop
+      ? [
+          { key: "titles", style: s.smallCol, ...cell(p.titles) },
+          { key: "aac", style: s.smallCol, ...cell(p.aac ?? 0) },
+        ]
+      : []),
+    { key: "surface", style: s.surfaceCol, ...cell(p.surface_ha || 0, t.hectares(short(p.surface_ha || 0))) },
+  ];
   const provincesCard = provinces.length ? (
-    <Card style={[s.compact, wide && s.col]} testID="ministry-provinces">
-      <View style={s.head}>
-        <Txt variant="label" tone="muted">
-          {t.provincesTitle}
-        </Txt>
-        <Pressable onPress={() => onOpenOrgs()} accessibilityRole="button" hitSlop={8} style={s.link}>
-          <Txt variant="caption" tone="olive" bold>
-            {t.seeOrgs}
+    <View style={[s.block, wide && s.colSide]} testID="ministry-provinces">
+      <SectionHead title={t.provincesTitle} action={t.seeOrgs} onAction={() => onOpenOrgs()} />
+      <Card style={s.register}>
+        <View style={s.colHead}>
+          <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.flex]}>
+            {t.provinceCols.name}
           </Txt>
-          <ChevronRight size={14} color={theme.c.olive} />
-        </Pressable>
-      </View>
-      {(withOrgs.length ? withOrgs : provinces.slice(0, 3)).map((p) => (
-        <Pressable
-          key={p.code}
-          testID={`province-${p.code}`}
-          onPress={() => {
-            haptic("tap");
-            onOpenOrgs(p.code);
-          }}
-          accessibilityRole="button"
-          style={s.bar}
-        >
-          <Txt variant="caption" style={s.barLabel}>
-            {p.name}
-          </Txt>
-          <View style={s.track}>
-            <View style={[s.fill, { width: `${(p.organisations / maxOrgs) * 100}%` }]} />
-          </View>
-          <Txt variant="caption" bold numeric style={s.barValue}>
-            {String(p.organisations)}
-          </Txt>
-        </Pressable>
-      ))}
-    </Card>
+          {provinceCells(provinces[0]).map((c) => (
+            <Txt key={c.key} variant="caption" bold numberOfLines={1} style={[s.onBand, c.style]}>
+              {t.provinceCols[c.key as keyof typeof t.provinceCols]}
+            </Txt>
+          ))}
+        </View>
+        {provinces.map((p, i) => (
+          <Pressable
+            key={p.code}
+            testID={`province-${p.code}`}
+            onPress={() => {
+              haptic("tap");
+              onOpenOrgs(p.code);
+            }}
+            onHoverIn={() => setFocus(p.code)}
+            onHoverOut={() => setFocus(null)}
+            accessibilityRole="button"
+            style={(state) => [s.row, i > 0 && s.rowRule, ...hoverStyle(state)]}
+          >
+            <Txt variant="small" bold={p.organisations > 0} tone={p.organisations > 0 ? "ink" : "muted"} numberOfLines={1} style={s.flex}>
+              {p.name}
+            </Txt>
+            {provinceCells(p).map((c) => (
+              <Txt key={c.key} variant="small" numeric tone={c.tone} style={c.style}>
+                {c.text}
+              </Txt>
+            ))}
+          </Pressable>
+        ))}
+      </Card>
+    </View>
   ) : null;
-
-  const statsRow = (
-    <Pressable
-      testID="ministry-stats"
-      onPress={() => {
-        haptic("tap");
-        onOpenDomain("stats");
-      }}
-      accessibilityRole="button"
-      style={({ pressed }) => [s.statsRow, pressed && s.pressed]}
-    >
-      <View style={s.statsIcon}>
-        <BarChart3 size={18} color={theme.c.onOlive} />
-      </View>
-      <View style={s.flex}>
-        <Txt bold>{t.statsShortcut}</Txt>
-        <Txt variant="caption" tone="muted">
-          {t.statsHint}
-        </Txt>
-      </View>
-      <ChevronRight size={18} color={theme.c.muted} />
-    </Pressable>
-  );
 
   if (desktop) {
+    const mapHeight = wide ? 330 : 300;
     return (
-      <ScrollView style={s.screen} contentContainerStyle={s.content} refreshControl={refresh} testID="ministry-home">
-        {greeting}
-        {kpis}
-        <CardGrid minColumnWidth={420} maxColumns={2} gap={theme.space.sm} testID="ministry-alerts">
-          {alerts}
-        </CardGrid>
-        {overview ? <DashboardTiles overview={overview} /> : null}
-        {status}
-        <View style={wide ? s.twoCol : s.oneCol}>
-          {queuesCard}
-          {provincesCard}
+      <ScrollView style={s.screen} contentContainerStyle={s.page} refreshControl={refresh} testID="ministry-home">
+        <View style={[s.band, BAND_LIGHT]}>
+          <View style={s.bandInner}>
+            <View style={s.bandTop}>
+              <View style={[s.bandText, wide && s.bandTextWide]}>
+                {intro}
+                {briefing}
+              </View>
+              <View style={s.bandMap}>
+                <ProvinceMap provinces={provinces} unplacedHa={unplaced} focus={focus} onFocus={setFocus} onOpen={onOpenOrgs} height={mapHeight} />
+              </View>
+            </View>
+            {kpis}
+          </View>
         </View>
-        {overview ? <DashboardPanels overview={overview} /> : null}
-        {statsRow}
+        <View style={s.body}>
+          {failure}
+          {alertsCard}
+          <View style={wide ? s.twoCol : s.oneCol}>
+            {queuesCard}
+            {provincesCard}
+          </View>
+          {overview ? (
+            <View style={s.block}>
+              <SectionHead
+                title={t.indicatorsTitle}
+                action={exporting ? t.reportBusy : t.report}
+                onAction={() => void exportReport()}
+                testID="ministry-report"
+              />
+              {reportError}
+              <DashboardPanels overview={overview} />
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
     );
   }
@@ -297,24 +523,50 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
     if (key === "overview") {
       return (
         <>
-          {greeting}
-          {kpis}
-          {alerts}
-          {status}
+          <View style={s.bandCard}>
+            {intro}
+            {briefing}
+            {kpis}
+          </View>
+          {failure}
+          {alertsCard}
           {queuesCard}
-          {statsRow}
+          <Pressable
+            testID="ministry-report"
+            onPress={() => void exportReport()}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.statsRow, pressed && s.pressed]}
+          >
+            <FileDown size={20} color={theme.c.olive} />
+            <View style={s.flex}>
+              <Txt bold>{exporting ? t.reportBusy : t.report}</Txt>
+              <Txt variant="caption" tone="muted">
+                {t.reportHint}
+              </Txt>
+            </View>
+            <ChevronRight size={18} color={theme.c.muted} />
+          </Pressable>
+          {reportError}
         </>
       );
     }
     if (key === "figures") {
       return (
         <>
-          {overview ? <DashboardTiles overview={overview} /> : null}
+          {provinces.length ? (
+            <View style={s.bandCard}>
+              <ProvinceMap provinces={provinces} unplacedHa={unplaced} height={280} />
+            </View>
+          ) : null}
           {provincesCard}
         </>
       );
     }
-    return overview ? <DashboardPanels overview={overview} panels={panels} /> : status;
+    return overview ? (
+      <DashboardPanels overview={overview} panels={panels} />
+    ) : (
+      (failure ?? <ActivityIndicator color={theme.c.olive} />)
+    );
   };
 
   return (
@@ -439,55 +691,124 @@ function HomePager({
   );
 }
 
+/** Soft light behind the map (browser only: React Native has no CSS gradients). */
+const BAND_LIGHT = {
+  backgroundImage: "radial-gradient(60% 90% at 70% 45%, rgba(92,122,66,0.42), rgba(92,122,66,0) 70%)",
+} as ViewStyle;
+
 const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
-  content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
-  greeting: { gap: 2 },
-  flex: { flex: 1 },
-  center: { textAlign: "center" },
-  strip: {
-    flexDirection: "row",
-    backgroundColor: th.c.surface,
-    borderRadius: th.radius.lg,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    paddingVertical: th.space.sm,
+  content: { padding: th.space.lg, gap: th.space.lg, paddingBottom: th.space.xxl },
+  page: { paddingBottom: 56 },
+  flex: { flex: 1, minWidth: 0 },
+  onBand: { color: th.c.onForest },
+  onBandMuted: { color: th.c.onForestMuted },
+  goldText: { color: th.c.goldBright },
+  band: { backgroundColor: th.c.forestDeep },
+  bandInner: { width: "100%", maxWidth: CONTENT_MAX_WIDTH + 2 * th.space.xl, alignSelf: "center", paddingHorizontal: th.space.xl },
+  bandTop: { flexDirection: "row", alignItems: "center", gap: th.space.lg },
+  bandText: { width: 410, gap: th.space.lg, paddingVertical: th.space.lg, zIndex: 1 },
+  bandTextWide: { width: 460 },
+  bandMap: { flex: 1, minWidth: 0, paddingVertical: th.space.md },
+  bandCard: {
+    backgroundColor: th.c.forestDeep,
+    borderRadius: th.radius.md,
+    padding: th.space.lg,
+    gap: th.space.lg,
+    overflow: "hidden",
   },
-  kpi: { flex: 1, alignItems: "center", paddingHorizontal: 2 },
-  alert: {
+  intro: { gap: th.space.xs },
+  republic: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: th.space.md },
+  titlePhone: { fontSize: 26, lineHeight: 32 },
+  titleWide: { fontSize: 34, lineHeight: 40 },
+  greeting: { gap: 2 },
+  greetingWide: { flexDirection: "row", alignItems: "center", gap: th.space.md },
+  greetingRule: { width: 1, height: 14, backgroundColor: th.c.goldBright },
+  brief: {
+    gap: th.space.md,
+    padding: th.space.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    borderRadius: th.radius.md,
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+  briefWide: { flexDirection: "row", alignItems: "center", paddingVertical: th.space.md },
+  briefCount: { flexDirection: "row", alignItems: "center", gap: th.space.md, minWidth: 0 },
+  briefFigure: { fontSize: 44, lineHeight: 50 },
+  spinner: { alignSelf: "flex-start", marginTop: th.space.md },
+  strip: { flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" },
+  stripWide: { flexWrap: "nowrap" },
+  kpi: { gap: 2 },
+  kpiHalf: { width: "50%", paddingTop: th.space.md, paddingRight: th.space.sm },
+  kpiWide: {
+    flex: 1,
+    paddingVertical: th.space.lg,
+    paddingHorizontal: th.space.lg,
+    borderLeftWidth: 1,
+    borderLeftColor: "rgba(255,255,255,0.18)",
+  },
+  kpiFirst: { paddingLeft: 0, borderLeftWidth: 0 },
+  body: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH + 2 * th.space.xl,
+    alignSelf: "center",
+    paddingHorizontal: th.space.xl,
+    paddingTop: th.space.xl,
+    gap: th.space.xxl,
+  },
+  twoCol: { flexDirection: "row", gap: th.space.xl, alignItems: "stretch" },
+  oneCol: { gap: th.space.xxl },
+  colMain: { flex: 29, minWidth: 0 },
+  colSide: { flex: 20, minWidth: 0 },
+  block: { gap: th.space.md },
+  head: { flexDirection: "row", alignItems: "center", gap: th.space.md, minHeight: 36 },
+  headRule: { flex: 1, height: 1, backgroundColor: th.c.line },
+  link: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32 },
+  register: { flexGrow: 1, padding: 0, gap: 0, borderRadius: th.radius.md, overflow: "hidden" },
+  colHead: {
     flexDirection: "row",
     alignItems: "center",
-    gap: th.space.sm,
-    borderRadius: th.radius.md,
-    paddingHorizontal: th.space.md,
-    paddingVertical: th.space.sm,
-    minHeight: 44,
+    gap: th.space.md,
+    minHeight: 38,
+    paddingHorizontal: th.space.lg,
+    backgroundColor: th.c.forestDeep,
   },
-  alertRisk: { backgroundColor: th.c.riskSoft },
-  alertWarn: { backgroundColor: th.c.warnSoft },
-  compact: { padding: th.space.md, gap: th.space.xs },
-  twoCol: { flexDirection: "row", gap: th.space.md, alignItems: "flex-start" },
-  oneCol: { gap: th.space.md },
-  col: { flex: 1 },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  link: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 28 },
-  queue: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm, minHeight: 52 },
-  count: { minWidth: 34, textAlign: "center" },
+  authorityCol: { width: 168 },
+  ageCol: { width: 84 },
+  age: { flexDirection: "row", alignItems: "center", gap: 6 },
+  countCol: { width: 56, textAlign: "right" },
+  orgCol: { width: 82, textAlign: "right" },
+  smallCol: { width: 38, textAlign: "right" },
+  surfaceCol: { width: 72, textAlign: "right" },
+  alertCells: { flexDirection: "row" },
+  alertCell: { flex: 1, minWidth: 0, gap: 2, paddingHorizontal: th.space.lg, paddingVertical: th.space.lg },
+  alertCellRule: { borderLeftWidth: 1, borderLeftColor: th.c.line },
+  alertFigure: { fontSize: 38, lineHeight: 44 },
+  alertCount: { width: 36, textAlign: "center" },
+  alertGo: { position: "absolute", top: th.space.lg, right: th.space.md },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.md,
+    flexGrow: 1,
+    minHeight: 46,
+    paddingHorizontal: th.space.lg,
+    paddingVertical: 6,
+  },
+  rowRule: { borderTopWidth: 1, borderTopColor: th.c.line },
+  rowHover: { backgroundColor: th.c.surface2 },
+  emptyRow: { padding: th.space.lg },
+  level: { width: 8, height: 8, borderRadius: 4 },
   pressed: { opacity: 0.7 },
-  bar: { flexDirection: "row", alignItems: "center", gap: th.space.sm, minHeight: 32 },
-  barLabel: { width: 112, flexShrink: 0 },
-  barValue: { width: 26, textAlign: "right" },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: th.c.surface2, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4, backgroundColor: th.c.olive },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: th.space.md,
     backgroundColor: th.c.surface,
-    borderRadius: th.radius.lg,
+    borderRadius: th.radius.md,
     borderWidth: 1,
     borderColor: th.c.line,
-    padding: th.space.md,
+    padding: th.space.lg,
   },
   tabsBar: { backgroundColor: th.c.bg, borderBottomWidth: 1, borderBottomColor: th.c.line, paddingTop: th.space.sm, gap: 6 },
   tabs: { paddingHorizontal: th.space.lg, gap: th.space.sm },
@@ -507,12 +828,4 @@ const useStyles = makeStyles((th) => ({
   dots: { flexDirection: "row", justifyContent: "center", gap: 5, paddingBottom: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: th.c.line },
   dotOn: { width: 18, backgroundColor: th.c.gold },
-  statsIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: th.c.forest,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 }));

@@ -3,7 +3,6 @@ import { View } from "react-native";
 
 import AdminAnomalies from "../../components/AdminAnomalies";
 import AdminCertifications from "../../components/AdminCertifications";
-import AdminDashboard from "../../components/AdminDashboard";
 import AdminDeclarations from "../../components/AdminDeclarations";
 import AdminDocuments from "../../components/AdminDocuments";
 import AdminFiscal from "../../components/AdminFiscal";
@@ -11,6 +10,7 @@ import AdminTitles from "../../components/AdminTitles";
 import AdminTraceability from "../../components/AdminTraceability";
 import AdminUsers from "../../components/AdminUsers";
 import OrgBackfill from "../../components/OrgBackfill";
+import { useDesktop } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { ScreenHeader } from "../../design/ui";
 import { fr } from "../../i18n/fr";
@@ -48,15 +48,13 @@ function Accounts() {
   );
 }
 
-/** A Ministry domain opened from the Menu, the Tableau de bord or À traiter. */
+/** A Ministry domain opened from the Menu, the Accueil or À traiter; on the desktop the top bar carries its title. */
 export default function DomainScreen({ domain, onBack }: Props) {
   const s = useStyles();
+  const desktop = useDesktop();
   const body = (() => {
     switch (domain) {
-      case "stats":
-        return <AdminDashboard />;
       case "titres":
-      case "etudes":
         return <AdminTitles />;
       case "comptes":
         return <Accounts />;
@@ -84,7 +82,7 @@ export default function DomainScreen({ domain, onBack }: Props) {
   })();
   return (
     <View style={s.screen} testID={`domain-${domain}`}>
-      <ScreenHeader eyebrow={t.menuTitle} title={t.domains[domain]} onBack={onBack} backLabel={fr.history.back} />
+      {desktop ? null : <ScreenHeader eyebrow={t.menuTitle} title={t.domains[domain]} onBack={onBack} backLabel={fr.history.back} />}
       <View style={s.flex}>{body}</View>
     </View>
   );

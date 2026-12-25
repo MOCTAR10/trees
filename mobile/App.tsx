@@ -36,7 +36,7 @@ import BottomNav from './src/components/BottomNav';
 import DesktopFrame, { SideGroup, SideSection, useDesktop } from './src/web/DesktopFrame';
 import { useAppUpdate } from './src/utils/useAppUpdate';
 import { COMPANY_GROUPS, CompanyTab, groupOf } from './src/components/CompanyNav';
-import { Axe, BarChart3, House, Recycle, ShieldCheck, Wallet } from 'lucide-react-native';
+import { Axe, Building2, House, Recycle, ShieldCheck, Wallet } from 'lucide-react-native';
 import WebFieldNotice from './src/web/WebFieldNotice';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import LoadingScreen from './src/components/LoadingScreen';
@@ -61,6 +61,7 @@ import MinistryHomeScreen from './src/screens/ministry/MinistryHomeScreen';
 import InboxScreen from './src/screens/ministry/InboxScreen';
 import OrganisationsScreen from './src/screens/ministry/OrganisationsScreen';
 import OrganisationScreen from './src/screens/ministry/OrganisationScreen';
+import { useInboxBadges } from './src/web/useInboxBadges';
 import MenuScreen, { MENU_GROUPS } from './src/screens/ministry/MenuScreen';
 import DomainScreen from './src/screens/ministry/DomainScreen';
 import DecisionScreen from './src/screens/ministry/DecisionScreen';
@@ -146,7 +147,7 @@ export default function App() {
   const [decisionItem, setDecisionItem] = useState<{ type: InboxQueueKey; id: number } | null>(null);
   const [inboxKey, setInboxKey] = useState(0);
   const [orgProvince, setOrgProvince] = useState<string | null>(null);
-  const [domainKey, setDomainKey] = useState<DomainKey>("stats");
+  const [domainKey, setDomainKey] = useState<DomainKey>("titres");
   const [domainReturn, setDomainReturn] = useState<Phase>("menu");
   const [orgId, setOrgId] = useState<number | null>(null);
   const [historyReturn, setHistoryReturn] = useState(false);
@@ -155,6 +156,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [exporting, setExporting] = useState<"report" | "plan" | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const badges = useInboxBadges(desktop && user?.role === "admin", phase);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [headerCoords, setHeaderCoords] = useState<HeaderCoords | null>(null);
   const [bootstrapping, setBootstrapping] = useState(true);
@@ -669,31 +671,25 @@ export default function App() {
 
   const ministryGroups: SideGroup[] | undefined =
     user.role === 'admin'
-      ? [
-          {
-            key: 'pilotage',
-            title: 'Pilotage',
-            items: [{ key: 'stats', icon: BarChart3 }],
-          },
-          ...MENU_GROUPS,
-        ].map((g) => ({
+      ? MENU_GROUPS.map((g) => ({
           key: g.key,
           title: fr.ministry.menuGroups[g.key] ?? g.key,
-          items: g.items.map(({ key, icon }) => ({
-            key,
-            label: fr.ministry.domains[key],
-            icon,
-            active: phase === 'domain' && domainKey === key,
-            onPress: () => openDomain(key as DomainKey, 'home'),
-          })),
+          items: [
+            ...(g.key === 'acteurs'
+              ? [{ key: 'orgs', label: fr.ministry.orgsTitle, icon: Building2, active: desktopActive === 'orgs', onPress: () => handleTabChange('orgs') }]
+              : []),
+            ...g.items.map(({ key, icon }) => ({
+              key,
+              label: fr.ministry.domains[key],
+              icon,
+              active: phase === 'domain' && domainKey === key,
+              onPress: () => openDomain(key, 'home'),
+            })),
+          ],
         }))
       : undefined;
 
   const openDomain = (key: DomainKey, from: Phase) => {
-    if (key === "profil") {
-      requestPhase("profile");
-      return;
-    }
     setDomainKey(key);
     setDomainReturn(from);
     requestPhase("domain");
@@ -777,9 +773,10 @@ export default function App() {
           sections={companySections}
           sectionsTitle={user.role === 'company' ? fr.web.companySpace : undefined}
           groups={ministryGroups}
-          hiddenTabs={ministryGroups ? ['menu'] : undefined}
+          hiddenTabs={ministryGroups ? ['menu', 'orgs'] : undefined}
           user={user}
           active={desktopActive}
+          badges={badges}
           roleLabel={roleLabel}
           orgName={headerOrg}
           online={serverStatus !== "offline"}

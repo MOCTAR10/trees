@@ -10,11 +10,11 @@ import React from "react";
 import { LayoutChangeEvent, Pressable, StyleProp, View, ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
-import { useDesktop } from "../web/DesktopFrame";
+import { useDesktop, useDesktopBleed } from "../web/DesktopFrame";
 import { makeStyles, useTheme } from "./ThemeProvider";
 import { Txt } from "./ui";
 
-export { useDesktop };
+export { useDesktop, useDesktopBleed };
 
 type Hoverable = { pressed: boolean; hovered?: boolean };
 

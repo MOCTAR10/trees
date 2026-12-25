@@ -2995,7 +2995,7 @@ export interface DashboardOverview {
     registry_stems: number;
     stems_felled: number;
     estimated_volume_m3: number;
-    by_species: { species: string; stems: number; volume_m3: number }[];
+    by_species: { species: string; common_name?: string | null; stems: number; volume_m3: number }[];
     by_status: Record<string, number>;
     transformation_rate: number;
   };
@@ -3103,7 +3103,10 @@ export interface ProvinceSummary {
   name: string;
   organisations: number;
   titles: number;
+  /** Area of the granted titles only (requests and refusals excluded). */
   surface_ha: number;
+  aac?: number;
+  aac_open?: number;
 }
 
 export interface OrganisationEntry {

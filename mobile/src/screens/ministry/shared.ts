@@ -1,20 +1,17 @@
-import { InboxQueueKey } from "../../api/client";
+import { AdminInbox, InboxQueueKey } from "../../api/client";
 
 export type DomainKey =
-  | "stats"
   | "titres"
   | "comptes"
   | "declarations"
   | "documents"
-  | "etudes"
   | "certifications"
   | "anomalies"
   | "tracabilite"
   | "controles"
   | "autorites"
   | "fiscal"
-  | "especes"
-  | "profil";
+  | "especes";
 
 /** Where a pending file of each queue is decided. */
 export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {
@@ -22,7 +19,7 @@ export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {
   documents: "documents",
   authorizations: "titres",
   pao: "titres",
-  studies: "etudes",
+  studies: "titres",
   certifications: "certifications",
   eudr: "fiscal",
   titles: "titres",
@@ -43,6 +40,11 @@ export const DECIDABLE: InboxQueueKey[] = [
   "titles",
   "followups",
 ];
+
+/** Files waiting for a decision: anomalies and unlinked accounts are not files. */
+export function pendingFiles(inbox: AdminInbox): number {
+  return inbox.queues.filter((q) => DECIDABLE.includes(q.key)).reduce((sum, q) => sum + q.count, 0);
+}
 
 /** Whole days since an ISO date (0 = today), or null. */
 export function daysSince(iso: string | null | undefined, now: Date = new Date()): number | null {

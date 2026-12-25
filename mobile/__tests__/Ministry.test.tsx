@@ -1,6 +1,10 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 
+jest.mock("../src/pdf", () => ({
+  exportDashboardPdf: jest.fn(async () => "file://report.pdf"),
+  sharePdf: jest.fn(async () => undefined),
+}));
 jest.mock("../src/api/client", () => ({
   getAdminInbox: jest.fn(async () => ({
     total: 5,
@@ -58,9 +62,10 @@ jest.mock("../src/api/client", () => ({
 }));
 
 import * as client from "../src/api/client";
+import { exportDashboardPdf, sharePdf } from "../src/pdf";
 import { tabsForRole } from "../src/navigation/tabs";
 import InboxScreen from "../src/screens/ministry/InboxScreen";
-import MenuScreen from "../src/screens/ministry/MenuScreen";
+import MenuScreen, { MENU_GROUPS } from "../src/screens/ministry/MenuScreen";
 import MinistryHomeScreen from "../src/screens/ministry/MinistryHomeScreen";
 import OrganisationScreen from "../src/screens/ministry/OrganisationScreen";
 import OrganisationsScreen from "../src/screens/ministry/OrganisationsScreen";
@@ -97,25 +102,30 @@ describe("Ministry space", () => {
     expect(view.getByText("Bonjour, Awa")).toBeTruthy();
     expect(view.getByTestId("kpi-volume")).toHaveTextContent(/18 k/);
     expect(view.getByTestId("kpi-revenue")).toHaveTextContent(/38,2 M/);
-    expect(view.getByTestId("alert-anomalies_hard")).toHaveTextContent(/1 anomalie grave ouverte/);
-    expect(view.getByText("À traiter · 5")).toBeTruthy();
-    expect(view.getByTestId("queue-declarations")).toHaveTextContent(/Compétence : Direction Provinciale · via le Ministère · plus ancien : il y a 10 j/);
+    expect(view.getByTestId("alert-anomalies_hard")).toHaveTextContent("1Anomalies gravessur 2 ouvertes");
+    expect(view.getByTestId("alert-anomalies_hard").props.accessibilityLabel).toBe("1 Anomalies graves, sur 2 ouvertes");
+    expect(view.getByTestId("ministry-summary")).toHaveTextContent(/^3dossiers à traiter/);
+    expect(view.getByTestId("queue-declarations")).toHaveTextContent(/10 jours · Direction Provinciale/);
     expect(view.queryByTestId("queue-titles")).toBeNull();
 
     fireEvent.press(view.getByTestId("queue-declarations"));
     expect(onOpenInbox).toHaveBeenCalledWith("declarations");
-    fireEvent.press(view.getByTestId("queue-anomalies"));
+    expect(view.queryByTestId("queue-anomalies")).toBeNull();
+    fireEvent.press(view.getByTestId("alert-anomalies_hard"));
     expect(onOpenDomain).toHaveBeenCalledWith("anomalies");
     fireEvent.press(view.getByTestId("alert-taxes_overdue"));
     fireEvent.press(view.getByTestId("alert-statements_overdue"));
     expect(onOpenDomain).toHaveBeenCalledWith("anomalies");
-    expect(view.getByTestId("alert-statements_overdue")).toHaveTextContent(/2 états annuels non transmis au 31 mars/);
+    expect(view.getByTestId("alert-statements_overdue")).toHaveTextContent(/2États annuels dus.*31 mars/);
+    expect(view.getByTestId("alert-taxes_overdue")).toHaveTextContent(/3,5 M FCFA dus/);
     expect(onOpenDomain).toHaveBeenCalledWith("fiscal");
     fireEvent.press(view.getByTestId("province-GA-6"));
     expect(onOpenOrgs).toHaveBeenCalledWith("GA-6");
-    expect(view.queryByTestId("province-GA-1")).toBeNull();
-    fireEvent.press(view.getByTestId("ministry-stats"));
-    expect(onOpenDomain).toHaveBeenCalledWith("stats");
+    expect(view.getByTestId("province-GA-1")).toHaveTextContent("Estuaire––");
+    fireEvent.press(view.getByTestId("ministry-report"));
+    await flush();
+    expect(exportDashboardPdf).toHaveBeenCalledTimes(1);
+    expect(sharePdf).toHaveBeenCalledWith("file://report.pdf");
   });
 
   it("Accueil on the phone splits the figures into swipeable pages with a tab strip", async () => {
@@ -133,7 +143,7 @@ describe("Ministry space", () => {
     ]);
     expect(view.getByTestId("home-tab-overview").props.accessibilityState).toEqual({ selected: true });
     expect(view.getByTestId("home-page-overview")).toHaveTextContent(/Bonjour, Awa/);
-    expect(view.getByTestId("home-page-finances")).toHaveTextContent(/Fiscalité/);
+    expect(view.getByTestId("home-page-finances")).toHaveTextContent(/Taux de recouvrement/);
     fireEvent.press(view.getByTestId("home-tab-finances"));
     expect(view.getByTestId("home-tab-finances").props.accessibilityState).toEqual({ selected: true });
     expect(view.getByTestId("home-tab-overview").props.accessibilityState).toEqual({ selected: false });
@@ -239,10 +249,14 @@ describe("Ministry space", () => {
     const onOpen = jest.fn();
     const onLogout = jest.fn();
     const view = render(<MenuScreen onOpen={onOpen} onLogout={onLogout} />);
-    fireEvent.press(view.getByTestId("menu-stats"));
-    expect(onOpen).toHaveBeenCalledWith("stats");
-    for (const key of ["titres", "declarations", "documents", "etudes", "certifications", "anomalies", "tracabilite", "fiscal", "especes", "profil", "comptes"]) {
-      expect(view.getByTestId(`menu-${key}`)).toBeTruthy();
+    const keys = MENU_GROUPS.flatMap((g) => g.items.map((item) => item.key));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect([...keys].sort()).toEqual([
+      "anomalies", "autorites", "certifications", "comptes", "controles", "declarations", "documents", "especes", "fiscal", "titres", "tracabilite",
+    ]);
+    for (const key of keys) {
+      fireEvent.press(view.getByTestId(`menu-${key}`));
+      expect(onOpen).toHaveBeenLastCalledWith(key);
     }
     fireEvent.press(view.getByTestId("menu-logout"));
     expect(onLogout).toHaveBeenCalledTimes(1);

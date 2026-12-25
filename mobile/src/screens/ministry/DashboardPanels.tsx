@@ -1,61 +1,29 @@
 import React from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { DashboardOverview, StatusRollup } from "../../api/client";
-import { BarList, ChartDatum, ColumnChart, Donut } from "../../design/charts";
-import { dec } from "../../design/format";
+import { BarList, ChartDatum, Donut, Gauge } from "../../design/charts";
+import { dec, short } from "../../design/format";
+import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Palette } from "../../design/tokens";
-import { Card, Divider, Tone, Txt } from "../../design/ui";
+import { Card, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 
 const d = fr.ministry.dash;
-
-export function short(n: number): string {
-  if (n >= 1e9) return `${dec(n / 1e9, 1)} Md`;
-  if (n >= 1e6) return `${dec(n / 1e6, 1)} M`;
-  if (n >= 1e4) return `${dec(n / 1e3, 0)} k`;
-  return Math.round(n).toLocaleString("fr-FR");
-}
 
 function num(n: number | null | undefined): number {
   return typeof n === "number" && Number.isFinite(n) ? n : 0;
 }
 
-function Tile({ value, label, hint, tone, testID }: { value: string; label: string; hint?: string; tone?: Tone; testID?: string }) {
-  const s = useStyles();
-  return (
-    <View style={s.tile} testID={testID}>
-      <Txt variant="title" numeric tone={tone ?? "ink"}>
-        {value}
-      </Txt>
-      <Txt variant="small" bold>
-        {label}
-      </Txt>
-      {hint ? (
-        <Txt variant="caption" tone="muted">
-          {hint}
-        </Txt>
-      ) : null}
-    </View>
-  );
-}
+export const GRANTED = ["exploration", "provisoire", "actif"];
 
-function Section({ title, children, testID }: { title: string; children: React.ReactNode; testID?: string }) {
-  const s = useStyles();
-  return (
-    <Card style={s.section} testID={testID}>
-      <Txt variant="label" tone="muted">
-        {title}
-      </Txt>
-      {children}
-    </Card>
-  );
+export function sumOf(map: Record<string, StatusRollup> | undefined, keys: string[], field: "count" | "surface_ha" | "possibility_m3"): number {
+  return keys.reduce((sum, key) => sum + num(map?.[key]?.[field]), 0);
 }
 
 const STATUS_TONE: Record<string, keyof Palette> = {
   actif: "ok",
-  valide: "ok",
   ouvert: "ok",
   autorise: "olive",
   provisoire: "gold",
@@ -63,212 +31,238 @@ const STATUS_TONE: Record<string, keyof Palette> = {
   prepare: "muted",
   demande: "info",
   soumis: "info",
-  en_attente: "info",
   suspendu: "warn",
-  manquant: "warn",
-  ferme: "forest",
+  ferme: "muted",
   expire: "risk",
   rejete: "risk",
   retire: "risk",
 };
 
-function statusData(
-  map: Record<string, StatusRollup> | undefined,
-  labels: Record<string, string>,
-  c: Palette,
-): ChartDatum[] {
-  return Object.values(map ?? {})
-    .filter((r) => num(r.count) > 0)
-    .map((r) => ({
-      label: labels[r.status] ?? r.status.charAt(0).toUpperCase() + r.status.slice(1).replace(/_/g, " "),
-      value: num(r.count),
-      color: STATUS_TONE[r.status] ? c[STATUS_TONE[r.status]] : undefined,
-    }));
+function statusData(map: Record<string, StatusRollup> | undefined, labels: Record<string, string>, c: Palette): ChartDatum[] {
+  return Object.keys(labels)
+    .filter((key) => num(map?.[key]?.count) > 0)
+    .map((key) => ({ label: labels[key], value: num(map?.[key]?.count), color: STATUS_TONE[key] ? c[STATUS_TONE[key]] : undefined }));
 }
 
-function Ratio({ label, part, total, testID }: { label: string; part: number; total: number; testID?: string }) {
+/** Situation of the required pieces: an expired piece keeps the status « valide » in the register. */
+function pieces(o: DashboardOverview, c: Palette): ChartDatum[] {
+  const count = (key: string) => num(o.documents?.by_status?.[key]?.count);
+  const lapsed = num(o.documents?.expired);
+  return [
+    { label: d.pieces.valide, value: Math.max(0, count("valide") - lapsed), color: c.ok },
+    { label: d.pieces.soumis, value: count("soumis") + count("en_attente"), color: c.info },
+    { label: d.pieces.expire, value: lapsed + count("expire"), color: c.risk },
+    { label: d.pieces.manquant, value: count("manquant"), color: c.gold },
+    { label: d.pieces.retour, value: count("rejete") + count("complement"), color: c.muted },
+  ].filter((row, i) => i < 4 || row.value > 0);
+}
+
+function Section({ title, children, testID, flex }: { title: string; children: React.ReactNode; testID?: string; flex?: number }) {
   const s = useStyles();
-  const pct = total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0;
   return (
-    <View style={s.ratio} testID={testID}>
-      <View style={s.ratioHead}>
-        <Txt variant="small">{label}</Txt>
-        <Txt variant="small" bold numeric>{`${pct} %`}</Txt>
-      </View>
-      <View style={s.track}>
-        <View style={[s.fill, { width: `${pct}%` }]} />
-      </View>
+    <Card style={[s.section, flex != null && { flex, minWidth: 0 }]} testID={testID}>
+      <Txt variant="heading" accessibilityRole="header" numberOfLines={1}>
+        {title}
+      </Txt>
+      {children}
+    </Card>
+  );
+}
+
+function Rows({ rows }: { rows: { label: string; value: string; color?: string }[] }) {
+  const s = useStyles();
+  return (
+    <View style={s.rows}>
+      {rows.map((row) => (
+        <View key={row.label} style={s.row}>
+          {row.color ? <View style={[s.swatch, { backgroundColor: row.color }]} /> : null}
+          <Txt variant="small" numberOfLines={1} style={s.flex}>
+            {row.label}
+          </Txt>
+          <Txt variant="small" bold numeric>
+            {row.value}
+          </Txt>
+        </View>
+      ))}
     </View>
   );
 }
 
-export function DashboardTiles({ overview: o }: { overview: DashboardOverview }) {
-  const s = useStyles();
-  const schemes = o.certifications?.by_scheme ?? [];
+/** One rate and what it is made of: the arc and the list below share the same parts. */
+function Rate({ title, base, data, testID, flex }: { title: string; base: (total: number) => string; data: ChartDatum[]; testID: string; flex?: number }) {
   return (
-    <View style={s.stack} testID="ministry-panels">
-      <View style={s.grid}>
-        <Tile testID="tile-stems" value={short(num(o.harvest?.registry_stems))} label={d.stems} hint={d.stemsHint(num(o.harvest?.stems_felled))} />
-        <Tile testID="tile-titles" value={short(num(o.titles?.total))} label={d.titles} hint={d.surface(short(num(o.titles?.surface_ha)))} />
-        <Tile testID="tile-aac" value={short(num(o.aac?.total))} label={d.aac} hint={d.possibility(short(num(o.aac?.possibility_m3)))} />
-        <Tile testID="tile-transport" value={short(num(o.transport?.documents))} label={d.transport} hint={d.volume(short(num(o.transport?.volume_m3)))} />
-        <Tile
-          testID="tile-expired"
-          value={String(num(o.documents?.expired))}
-          label={d.expired}
-          hint={d.expiring(num(o.documents?.expiring_soon))}
-          tone={num(o.documents?.expired) > 0 ? "risk" : "ok"}
-        />
-        <Tile testID="tile-certs" value={String(num(o.certifications?.total))} label={d.certs} hint={d.schemes(schemes.length)} />
-        <Tile testID="tile-community" value={String(num(o.community?.active))} label={d.community} hint={d.agreements(num(o.community?.agreements))} />
-        <Tile testID="tile-carbon-scans" value={short(num(o.carbon?.scans))} label={d.scans} hint={d.linked(num(o.carbon?.linked_scans))} />
-      </View>
-    </View>
+    <Section title={title} testID={testID} flex={flex}>
+      <Gauge data={data} label={title} detail={base(data.reduce((sum, row) => sum + row.value, 0))} testID={`gauge-${testID}`} />
+      <Rows rows={data.map((row) => ({ label: row.label, value: String(row.value), color: row.color }))} />
+    </Section>
   );
 }
 
 export type PanelKey = "exploitation" | "registry" | "compliance" | "fiscal" | "social" | "carbon";
 
+/** National indicators. Every figure is shown once: what the band and the alerts carry is not repeated here. */
 export default function DashboardPanels({ overview: o, panels }: { overview: DashboardOverview; panels?: PanelKey[] }) {
   const s = useStyles();
-  const theme = useTheme();
-  const species = o.harvest?.by_species ?? [];
-  const treeStatus = Object.entries(o.harvest?.by_status ?? {}).filter(([, n]) => num(n) > 0);
-  const schemes = o.certifications?.by_scheme ?? [];
-  const carbonByAac = o.carbon?.by_aac ?? [];
-  const overdueAmount = num(o.taxes?.overdue_amount_fcfa);
-  const transformation = Math.round(num(o.harvest?.transformation_rate) * 100);
+  const { c } = useTheme();
+  const desktop = useDesktop();
+  const wide = useWindowDimensions().width >= 1240;
+  const flex = desktop ? 1 : undefined;
   const show = (k: PanelKey) => !panels || panels.includes(k);
 
+  const stage = (key: string) => num(o.harvest?.by_status?.[key]);
+  const stages: ChartDatum[] = [
+    { label: d.treeStatus.transforme, value: stage("transforme"), color: c.ok },
+    { label: d.treeStatus.receptionne, value: stage("receptionne"), color: c.info },
+    { label: d.treeStatus.transporte, value: stage("transporte"), color: c.gold },
+    { label: d.treeStatus.abattu, value: stage("abattu"), color: c.muted },
+  ];
+  const settled = num(o.taxes?.settled);
+  const late = num(o.taxes?.overdue);
+  const dues = num(o.taxes?.dues_total);
+  const species = o.harvest?.by_species ?? [];
+  const schemes = o.certifications?.by_scheme ?? [];
+  const carbon = o.carbon?.by_aac ?? [];
+
+  const exploitation = show("exploitation") ? (
+    <Rate title={d.transformation} base={d.ofFelled} data={stages} testID="panel-exploitation" flex={flex} />
+  ) : null;
+  const fiscal = show("fiscal") ? (
+    <Rate
+      title={d.recovery}
+      base={d.ofDues}
+      data={[
+        { label: d.settled, value: settled, color: c.ok },
+        { label: d.duesPending, value: Math.max(0, dues - settled - late), color: c.gold },
+        { label: d.late, value: late, color: c.risk },
+      ]}
+      testID="panel-fiscal"
+      flex={flex}
+    />
+  ) : null;
+  const compliance = show("compliance") ? (
+    <Rate title={d.docsValid} base={d.ofDocs} data={pieces(o, c)} testID="panel-compliance" flex={flex} />
+  ) : null;
+
+  const speciesPanel =
+    show("exploitation") && species.length ? (
+      <Section title={d.bySpecies} testID="panel-species" flex={wide ? 3 : undefined}>
+        <BarList
+          inline={desktop}
+          showShare
+          data={species.map((r) => ({
+            label: r.common_name ?? r.species,
+            sub: r.common_name ? r.species : undefined,
+            value: num(r.volume_m3),
+            text: `${short(num(r.volume_m3))} m³`,
+          }))}
+          formatValue={(v) => `${short(v)} m³`}
+          testID="bars-species"
+        />
+      </Section>
+    ) : null;
+
+  const registry = show("registry") ? (
+    <Section title={d.registry} testID="panel-registry" flex={wide ? 2 : undefined}>
+      <View style={[s.pair, desktop && !wide && s.pairRow]}>
+        <View style={s.half}>
+          <Txt variant="caption" tone="muted" numberOfLines={1}>
+            {d.titlesSurface(short(sumOf(o.titles?.by_status, GRANTED, "surface_ha")))}
+          </Txt>
+          <Donut size={116} thickness={16} data={statusData(o.titles?.by_status, d.titleStatus, c)} centerLabel={d.titlesShort} testID="donut-titles" />
+        </View>
+        <View style={s.half}>
+          <Txt variant="caption" tone="muted" numberOfLines={1}>
+            {d.aacPossibility(short(sumOf(o.aac?.by_status, ["ouvert"], "possibility_m3")))}
+          </Txt>
+          <Donut size={116} thickness={16} data={statusData(o.aac?.by_status, d.aacStatus, c)} centerLabel={d.aacShort} testID="donut-aac" />
+        </View>
+      </View>
+    </Section>
+  ) : null;
+
+  const carbonPanel =
+    show("carbon") && carbon.length ? (
+      <Section title={d.carbonByAac} testID="panel-carbon" flex={flex}>
+        <BarList
+          inline={wide}
+          limit={4}
+          data={carbon.map((r) => ({ label: r.aac_label, value: num(r.co2e_kg), text: `${short(num(r.co2e_kg) / 1000)} t` }))}
+          formatValue={(v) => `${short(v / 1000)} t`}
+          testID="chart-carbon"
+        />
+      </Section>
+    ) : null;
+  const certs =
+    show("compliance") && schemes.length ? (
+      <Section title={d.certs} testID="panel-certs" flex={flex}>
+        <BarList
+          inline={wide}
+          limit={4}
+          data={schemes.map((r) => ({
+            label: r.scheme,
+            value: num(r.count),
+            text: num(r.surface_ha) > 0 ? `${r.count} · ${short(num(r.surface_ha))} ha` : String(r.count),
+          }))}
+          testID="bars-schemes"
+        />
+      </Section>
+    ) : null;
+  const social = show("social") ? (
+    <Section title={d.social} testID="panel-social" flex={flex}>
+      <Rows
+        rows={[
+          { label: d.agreementsActive, value: d.outOf(num(o.community?.active), num(o.community?.agreements)) },
+          { label: d.contribution, value: `${short(num(o.community?.contribution_fcfa))} FCFA` },
+          { label: d.fdl, value: `${dec(num(o.community?.avg_fdl_rate), 0)} FCFA/m³` },
+          { label: d.annualVolume, value: `${short(num(o.community?.annual_volume_m3))} m³` },
+        ]}
+      />
+    </Section>
+  ) : null;
+
   return (
-    <View style={s.sections} testID="ministry-details">
-      {show("exploitation") ? (
-        <Section title={d.exploitation} testID="panel-exploitation">
-          <Ratio label={d.transformation} part={transformation} total={100} testID="ratio-transformation" />
-          {species.length ? (
-            <>
-              <Txt variant="caption" tone="muted">
-                {d.bySpecies}
-              </Txt>
-              <ColumnChart
-                data={species.map((r) => ({ label: r.species, value: num(r.volume_m3), text: `${short(num(r.volume_m3))} m³` }))}
-                formatValue={(v) => `${short(v)} m³`}
-                testID="bars-species"
-              />
-            </>
-          ) : null}
-          {treeStatus.length ? (
-            <>
-              <Divider />
-              <Txt variant="caption" tone="muted">
-                {d.byStatus}
-              </Txt>
-              <ColumnChart
-                data={treeStatus.map(([k, n]) => ({ label: d.treeStatus[k] ?? k, value: num(n) }))}
-                color={theme.c.forest}
-                height={120}
-                testID="bars-tree-status"
-              />
-            </>
-          ) : null}
-        </Section>
+    <View style={s.stack} testID="ministry-details">
+      {exploitation || fiscal || compliance ? (
+        <View style={desktop ? s.columns : s.stack}>
+          {exploitation}
+          {fiscal}
+          {compliance}
+        </View>
       ) : null}
-
-      {show("registry") ? (
-        <Section title={d.registry} testID="panel-registry">
-          <Txt variant="caption" tone="muted">
-            {d.titlesByStatus}
-          </Txt>
-          <Donut data={statusData(o.titles?.by_status, d.titleStatus, theme.c)} centerLabel={d.titlesShort} testID="donut-titles" />
-          <Divider />
-          <Txt variant="caption" tone="muted">
-            {d.aacByStatus}
-          </Txt>
-          <Donut data={statusData(o.aac?.by_status, d.aacStatus, theme.c)} centerLabel={d.aacShort} testID="donut-aac" />
-        </Section>
+      {speciesPanel || registry ? (
+        <View style={wide ? s.columns : s.stack}>
+          {speciesPanel}
+          {registry}
+        </View>
       ) : null}
-
-      {show("compliance") ? (
-        <Section title={d.compliance} testID="panel-compliance">
-          <Ratio
-            label={d.docsValid}
-            part={Math.max(0, num(o.documents?.total) - num(o.documents?.expired))}
-            total={num(o.documents?.total)}
-            testID="ratio-docs"
-          />
-          <Donut data={statusData(o.documents?.by_status, d.docStatus, theme.c)} centerLabel={d.docs} testID="donut-docs" />
-          {schemes.length ? (
-            <>
-              <Divider />
-              <Txt variant="caption" tone="muted">
-                {d.certsByScheme}
-              </Txt>
-              <BarList data={schemes.map((r) => ({ label: r.scheme, value: num(r.count), text: `${r.count} · ${short(num(r.surface_ha))} ha` }))} testID="bars-schemes" />
-            </>
-          ) : null}
-        </Section>
-      ) : null}
-
-      {show("fiscal") ? (
-        <Section title={d.fiscal} testID="panel-fiscal">
-          <View style={s.grid}>
-            <Tile value={String(num(o.taxes?.dues_total))} label={d.dues} />
-            <Tile value={String(num(o.taxes?.settled))} label={d.settled} tone="ok" />
-            <Tile
-              value={String(num(o.taxes?.overdue))}
-              label={d.late}
-              tone={num(o.taxes?.overdue) > 0 ? "risk" : "ok"}
-              hint={overdueAmount ? `${short(overdueAmount)} FCFA` : undefined}
-            />
-            <Tile value={short(num(o.taxes?.receipts_amount_fcfa))} label={d.received} hint={d.receiptsCount(num(o.taxes?.receipts))} tone="ok" />
-          </View>
-          <Ratio label={d.recovery} part={num(o.taxes?.settled)} total={num(o.taxes?.dues_total)} testID="ratio-recovery" />
-        </Section>
-      ) : null}
-
-      {show("social") ? (
-        <Section title={d.social} testID="panel-social">
-          <View style={s.grid}>
-            <Tile value={String(num(o.community?.agreements))} label={d.agreementsLabel} hint={d.active(num(o.community?.active))} />
-            <Tile value={short(num(o.community?.contribution_fcfa))} label={d.contribution} hint="FCFA" />
-            <Tile value={dec(num(o.community?.avg_fdl_rate), 0)} label={d.fdl} hint="FCFA / m³" />
-            <Tile value={short(num(o.community?.annual_volume_m3))} label={d.annualVolume} hint="m³" />
-          </View>
-        </Section>
-      ) : null}
-
-      {show("carbon") && carbonByAac.length ? (
-        <Section title={d.carbonByAac} testID="panel-carbon">
-          <ColumnChart
-            data={carbonByAac.map((r) => ({ label: r.aac_label, value: num(r.co2e_kg), text: `${short(num(r.co2e_kg) / 1000)} t` }))}
-            formatValue={(v) => `${short(v / 1000)} t`}
-            color={theme.c.ok}
-            testID="chart-carbon"
-          />
-        </Section>
+      {carbonPanel || certs || social ? (
+        <View style={desktop ? s.columns : s.stack}>
+          {carbonPanel}
+          {certs}
+          {social}
+        </View>
       ) : null}
     </View>
   );
 }
 
 const useStyles = makeStyles((th) => ({
-  stack: { gap: th.space.md },
-  sections: { flexDirection: "row", flexWrap: "wrap", gap: th.space.md, alignItems: "flex-start" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
-  tile: {
+  flex: { flex: 1, minWidth: 0 },
+  stack: { gap: th.space.lg },
+  columns: { flexDirection: "row", alignItems: "stretch", gap: th.space.lg },
+  section: { padding: th.space.lg, gap: th.space.md, borderRadius: th.radius.md },
+  rows: { flexGrow: 1 },
+  row: {
     flexGrow: 1,
-    flexBasis: "23%",
-    minWidth: 140,
-    backgroundColor: th.c.surface,
-    borderRadius: th.radius.lg,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    padding: th.space.md,
-    gap: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.sm,
+    minHeight: 38,
+    borderTopWidth: 1,
+    borderTopColor: th.c.line,
   },
-  section: { padding: th.space.md, gap: th.space.sm, flexGrow: 1, flexShrink: 1, flexBasis: 420, minWidth: 0, maxWidth: "100%" },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: th.c.surface2, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4, backgroundColor: th.c.olive },
-  ratio: { gap: 4 },
-  ratioHead: { flexDirection: "row", justifyContent: "space-between" },
+  swatch: { width: 10, height: 10, borderRadius: 3 },
+  pair: { flexGrow: 1, justifyContent: "space-around", gap: th.space.lg },
+  pairRow: { flexDirection: "row" },
+  half: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: th.space.sm },
 }));
