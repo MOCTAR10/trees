@@ -124,15 +124,19 @@ doc update — as separate logical commits. The full history lives in
   the act in `title_conventions` (`document_id`) and moves the title (`services/conventions.py`: `check` before, `apply` after).
   A CFAD or FC never becomes `provisoire` / `actif` by a button; PFA and PGG still do (no convention in the law for them).
   A PAO « conforme » creates no permit: the company files the permit it received (`aac_authorizations`), the Ministry verifies it,
-  and only then can the AAC be opened. Still typed by the Ministry: the certificate of a PPF/EIE study.
+  and only then can the AAC be opened.
+- **Certificate of a PPF / EIE study (25 Dec 2026)** — migration `040_study_certificates.sql` (`certificat_conformite_ppf`,
+  `certificat_conformite_eie`, `environmental_studies.certificate_document_id`): uploaded by the company, recorded on the study when
+  verified (`services/studies.py`), only for a study of that type already compliant; a refusal removes it from the study. The article
+  creating this certificate has not been found: `legal_ref` repeats the text of the study, to be confirmed by the Ministry.
 - **Legal sources checked 25 Dec 2026**: loi 016/01 as amended by ord. 6/2002, 11/2008, 8/2010 and the **loi organique 039/2023**
   (hunting and sanctions only: art. 163, 184, 207, 215, 258, 275). Art. 111, 113, 140 are repealed (tax receipt before the
   specification visa = art. 234). The 3-year opening of an AAC is décret 689/2004 art. 41. Community forests: arrêtés 018/2013 and
   0004/2020. Never cite the 2001 text alone. A new forest code was announced for 2026; no adopted text found: check again.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 612** (one needs 3 GB of memory) · **`tests_e2e` 274** · role coverage 100 %
-(admin 107, company 116, operator 36, cooperative 39) · **`jest` 296 / 76 suites** (all green in one run) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
+Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 612** (one needs 3 GB of memory) · **`tests_e2e` 275** · role coverage 100 %
+(admin 106, company 116, operator 36, cooperative 39) · **`jest` 297 / 76 suites** (all green in one run) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
 by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -399,7 +403,7 @@ when a Ministry screen changes (view only on production, no personal data in the
 **stack smoke** and **workflow** — and gates on `CI · success`. The **workflow** job
 is the whole-workflow regression on a fresh PostgreSQL/PostGIS volume: every
 migration, the bundled provinces, `tools.seed_demo` twice (idempotency),
-`tools.seed_pilot` built then rebuilt after `--reset` (328 API steps, forbidden steps
+`tools.seed_pilot` built then rebuilt after `--reset` (330 API steps, forbidden steps
 must be refused) and `pytest tests_e2e`. A change to a workflow rule must keep the
 pilot story and `tests_e2e/` in step, or this job fails.
 

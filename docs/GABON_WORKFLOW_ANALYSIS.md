@@ -564,6 +564,8 @@ Extensions **additives** sur l'existant :
 
 33. **Conventions, attestation et permis annuel vérifiés sur document (25/12/2026)** — migration `039_verified_acts.sql` : le Ministère ne saisit plus aucun de ces actes. L'entreprise téléverse la convention provisoire (CPAET, art. 108 et 109), la convention définitive (art. 110) ou l'attestation ; la vérification « Conforme » inscrit l'acte sur le titre et fait évoluer son statut. Un PAO conforme ne crée plus de permis : l'AAC s'ouvre une fois le permis annuel téléversé et vérifié. Une CFAD ou une forêt communautaire ne change plus de statut par un simple bouton ; PFA et PGG gardent la décision directe (aucune convention prévue par la loi, art. 112 et 114, **à valider par le métier**). Remplace la saisie décrite au point 10. Suites : 274 tests de bout en bout.
 
+34. **Certificat de conformité PPF / EIE vérifié sur document (25/12/2026)** — migration `040_study_certificates.sql` : le certificat n'est plus saisi par le Ministère. L'entreprise le téléverse depuis son étude ; la vérification « Conforme » l'inscrit sur l'étude, à condition qu'une étude du même type soit déjà conforme ; un refus le retire. L'article qui crée ce certificat n'a pas été trouvé dans les textes lus : **base légale à valider par le métier**. Remplace la saisie décrite au point 11.
+
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
 2. ✅ **DME** — **résolu (Slice 9)** : le **DME/UFA** est saisissable par le Ministère (table `ufa_dme`), le provisoire de `core/dme.py` restant le **repli tracé** (`dme_source`). Reste à **importer l'arrêté réel** dès sa publication.
