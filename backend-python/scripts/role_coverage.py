@@ -39,7 +39,7 @@ OUT_OF_SCOPE = ("/api/v1", "/api/v2", "/api/knowledge", "/api/diagnostics", "/ap
 
 DOMAIN_OF = [
     ("/api/admin/inbox", "À traiter et décisions"),
-    ("/api/admin/authorities", "Parties prenantes"),
+    ("/api/admin/authorities", "Autorités compétentes"),
     ("/api/admin", "Comptes et administration"),
     ("/api/company", "Espace entreprise et résidus"),
     ("/api/cooperative", "Coopérative et résidus"),

@@ -146,6 +146,15 @@ def test_tableau_de_bord_et_provinces(world):
     assert {"GA-2", "GA-5", "GA-6"} <= provinces
 
 
+def test_aac_par_province(world):
+    """Le résumé par province compte les AAC et les AAC ouvertes, sans dépasser le total national."""
+    rows = world.p.get("admin", "/api/admin/provinces")
+    aac = world.p.get("admin", "/api/dashboard")["aac"]
+    assert any(r["aac_open"] > 0 for r in rows)
+    assert all(0 <= r["aac_open"] <= r["aac"] for r in rows)
+    assert sum(r["aac"] for r in rows) <= aac["total"]
+
+
 def test_a_faire_de_l_usine(world):
     """L'usine voit ses bordereaux entrants et ses grumes à transformer."""
     kinds = {t["kind"] for t in world.p.get("sdl.dg", "/api/company/space")["todo"]}

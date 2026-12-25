@@ -204,6 +204,8 @@ class Fake:
                     "organisations": 1,
                     "titles": 1,
                     "surface_ha": 60000,
+                    "aac": 3,
+                    "aac_open": 1,
                 }
             ]
         return []
@@ -463,6 +465,7 @@ def test_set_title_province(client, fake):
 def test_provinces_summary(client, fake):
     rows = client.get("/api/admin/provinces", headers=_auth(ADMIN)).json()
     assert rows[0]["name"] == "Ogooué-Ivindo" and rows[0]["organisations"] == 1
+    assert (rows[0]["aac"], rows[0]["aac_open"]) == (3, 1)
 
 
 def test_province_import_parser_cleans_names_and_skips_incomplete():

@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from app.core.log_volume import merchantable_volume_m3
+from app.core.species_data import resolve_species
 from app.services import db
 
 FELLED_STATUSES = ("abattu", "transporte", "receptionne", "transforme")
@@ -39,6 +40,14 @@ def _by_status(rows: list[dict], *extra: str) -> dict:
     return out
 
 
+def _common_name(species: str) -> str | None:
+    """French name, only when the species itself (not just its genus) is known."""
+    profile = resolve_species(species)
+    if profile is None or profile.scientific_name != species:
+        return None
+    return profile.common_name_fr or None
+
+
 async def _harvest() -> dict:
     rows = _rows(
         await db.fetch_all(
@@ -52,7 +61,15 @@ async def _harvest() -> dict:
         species = r.get("species_scientific_name") or "Inconnue"
         volume = merchantable_volume_m3(r.get("measured_dbh_cm"), r.get("species_scientific_name"))
         volume_total += volume
-        entry = by_species.setdefault(species, {"species": species, "stems": 0, "volume_m3": 0.0})
+        entry = by_species.setdefault(
+            species,
+            {
+                "species": species,
+                "common_name": _common_name(species),
+                "stems": 0,
+                "volume_m3": 0.0,
+            },
+        )
         entry["stems"] += 1
         entry["volume_m3"] = round(entry["volume_m3"] + volume, 3)
 

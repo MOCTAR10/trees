@@ -299,18 +299,39 @@ async def organisations(province: str | None = None, org_type: str | None = None
 
 
 async def provinces_summary() -> list[dict]:
-    """The 9 provinces with the organisations holding titles there."""
+    """The 9 provinces: organisations, titles, granted area and AAC."""
     rows = await db.fetch_all(
         """
+        WITH placed AS (
+            SELECT v.province_code, t.id, t.holder_org_id, t.surface_ha,
+                   t.status IN ('exploration', 'provisoire', 'actif') AS granted
+            FROM v_title_province v
+            JOIN forest_titles t ON t.id = v.title_id
+        ), title_sums AS (
+            SELECT province_code,
+                   count(DISTINCT holder_org_id) AS organisations,
+                   count(*) AS titles,
+                   sum(surface_ha) FILTER (WHERE granted) AS surface_ha
+            FROM placed GROUP BY province_code
+        ), aac_sums AS (
+            SELECT p.province_code,
+                   count(*) AS aac,
+                   count(*) FILTER (WHERE b.status = 'ouvert') AS aac_open
+            FROM placed p
+            JOIN management_units u ON u.title_id = p.id
+            JOIN annual_cut_blocks b ON b.ufa_id = u.id
+            GROUP BY p.province_code
+        )
         SELECT a.code, a.name,
-               count(DISTINCT t.holder_org_id) AS organisations,
-               count(t.id) AS titles,
-               coalesce(sum(t.surface_ha), 0) AS surface_ha
+               coalesce(t.organisations, 0) AS organisations,
+               coalesce(t.titles, 0) AS titles,
+               coalesce(t.surface_ha, 0) AS surface_ha,
+               coalesce(c.aac, 0) AS aac,
+               coalesce(c.aac_open, 0) AS aac_open
         FROM admin_areas a
-        LEFT JOIN v_title_province v ON v.province_code = a.code
-        LEFT JOIN forest_titles t ON t.id = v.title_id
+        LEFT JOIN title_sums t ON t.province_code = a.code
+        LEFT JOIN aac_sums c ON c.province_code = a.code
         WHERE a.level = 1
-        GROUP BY a.code, a.name
         ORDER BY organisations DESC, a.name
         """
     )
