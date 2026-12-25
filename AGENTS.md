@@ -125,7 +125,7 @@ doc update — as separate logical commits. The full history lives in
   0004/2020. Never cite the 2001 text alone. A new forest code was announced for 2026; no adopted text found: check again.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 609** (one needs 3 GB of memory) · **`tests_e2e` 269** · role coverage 100 %
+Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 610** (one needs 3 GB of memory) · **`tests_e2e` 271** · role coverage 100 %
 (admin 109, company 116, operator 36, cooperative 39) · **`jest` 295 / 75 suites** (all green in one run) · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
 by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
@@ -169,14 +169,12 @@ slice unprompted.
 - Stack runs in Docker: `forestry_postgres`, `forestry_fastapi`, `forestry_gateway`.
   The API source is bind-mounted with `--reload`, so new endpoints are live once
   saved; the DB is at host port **5433**.
-- Demo data: `docker exec forestry_fastapi python -m tools.seed_demo` (idempotent;
-  company login `company.demo@forestry.local` / `Demo12345`; field agent
-  `agent.demo@forestry.local` / `Demo12345` (Nzé Obiang, invited to the demo chantier); admin from `.env`,
-  `admin@forestry.local` / `Admin12345`).
-- Slice 13 was applied live: the two legacy accounts (`company@forestry.local`,
-  `coop@forestry.local`) are now linked to organizations 12 (`entreprise`,
-  `exploitant_forestier`) and 13 (`cooperative`, no profile). Re-running the
-  backfill is idempotent (`0/0`).
+- Demo data since 25 Dec 2026: **PILOTE only** (`tools.seed_pilot --reset`, logins in §4). Its last stage `verification_pipeline`
+  (`DOSSIERS`) files the documents of each organisation in the order of the texts, with the Ministry's conclusion; every submission
+  carries a readable PDF marked « SPÉCIMEN » (`tools/specimen.py`). `tools.seed_demo` stays for CI: do not load it beside PILOTE
+  (`--only-reset` removes it). Admin from `.env`: `admin@forestry.local` / `Admin12345`.
+- A provisional step that ended normally (`document_links.expired_ok`) and was followed by the next document is **not** an expired
+  piece: `links.FINISHED_STEP_SQL`, used by the anomalies, the dashboard and the alerts.
 
 ## 3. Definition of done for a slice
 
@@ -351,6 +349,9 @@ when a Ministry screen changes (view only on production, no personal data in the
   CC BY-SA 3.0: keep the credit on screen). Keep `three` out of native files. `ProvinceMap` switches the figure
   (area, AAC, organisations — `/api/admin/provinces`; only granted titles count as area). « Pièces en
   règle » = valid and not expired over every required piece. Side menu counters: `web/useInboxBadges.ts`.
+  National rates (`Rate` in `DashboardPanels`): one register, each column with its article, its dial and how it is worked out.
+  Recovery is measured in **amounts** (settled / due), transformation in number of logs over the whole registry, no legal target shown
+  (art. 227 as amended sets none); valid pieces without a document are counted in the footnote. Never show a rate without its basis.
   Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
   Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (nine queues, nine provinces, five
@@ -392,7 +393,7 @@ when a Ministry screen changes (view only on production, no personal data in the
 **stack smoke** and **workflow** — and gates on `CI · success`. The **workflow** job
 is the whole-workflow regression on a fresh PostgreSQL/PostGIS volume: every
 migration, the bundled provinces, `tools.seed_demo` twice (idempotency),
-`tools.seed_pilot` built then rebuilt after `--reset` (176 API steps, forbidden steps
+`tools.seed_pilot` built then rebuilt after `--reset` (323 API steps, forbidden steps
 must be refused) and `pytest tests_e2e`. A change to a workflow rule must keep the
 pilot story and `tests_e2e/` in step, or this job fails.
 
