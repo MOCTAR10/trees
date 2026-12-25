@@ -9,33 +9,166 @@
      "name": "Direction Générale des Forêts",
      "mission": "Titres forestiers, aménagement, exploitation, contrôle forestier.",
      "actions": [
-      "Instruire et décider les demandes de titre",
-      "Statuer sur les diligences RDUE",
-      "Vérifier les certifications",
-      "Contrôles en route et suites des contrôles"
+      "Titre en cours de validité et au nom de l'organisation",
+      "Diligence RDUE : parcelle et grumes géolocalisées",
+      "Certifications tierces : référentiel, surface et validité"
      ],
      "controls": [
       "route"
      ],
+     "documents": [
+      {
+       "code": "agrement_exploitation",
+       "label": "Agrément professionnel — exploitation / vente de grumes",
+       "legal_ref": "Loi 016/01 art. 102",
+       "validity_months": null
+      },
+      {
+       "code": "autorisation_exploration",
+       "label": "Autorisation d'exploration",
+       "legal_ref": "Loi 016/01 art. 106",
+       "validity_months": 12
+      },
+      {
+       "code": "bordereau_roulage",
+       "label": "Bordereau de roulage / transport",
+       "legal_ref": "Loi 016/01 art. 135",
+       "validity_months": null
+      },
+      {
+       "code": "certificat_annuel_assiette_coupe",
+       "label": "Certificat annuel d'assiette de coupe",
+       "legal_ref": "Loi 016/01 art. 121",
+       "validity_months": 12
+      },
+      {
+       "code": "certificat_annuel_exploitation_cae",
+       "label": "Certificat Annuel d'Exploitation (CAE)",
+       "legal_ref": "Loi 016/01 art. 160",
+       "validity_months": 12
+      },
+      {
+       "code": "certificat_vente_coupe",
+       "label": "Certificat de vente de coupe",
+       "legal_ref": "Loi 016/01 art. 121",
+       "validity_months": 12
+      },
+      {
+       "code": "convention_gestion_fc",
+       "label": "Convention de gestion de la forêt communautaire",
+       "legal_ref": "Loi 016/01 art. 160",
+       "validity_months": 300
+      },
+      {
+       "code": "cpaet",
+       "label": "Convention Provisoire d'Aménagement - Exploitation - Transformation",
+       "legal_ref": "Loi 016/01 art. 109",
+       "validity_months": 36
+      },
+      {
+       "code": "convention_provisoire",
+       "label": "Convention provisoire d'exploitation",
+       "legal_ref": "Loi 016/01 art. 108",
+       "validity_months": 36
+      },
+      {
+       "code": "permis_annuel_operations",
+       "label": "Permis Annuel d'Opérations",
+       "legal_ref": "Loi 016/01 art. 121",
+       "validity_months": 12
+      },
+      {
+       "code": "plan_amenagement",
+       "label": "Plan d'Aménagement",
+       "legal_ref": "Loi 016/01 art. 20",
+       "validity_months": 360
+      },
+      {
+       "code": "plan_gestion",
+       "label": "Plan de Gestion",
+       "legal_ref": "Loi 016/01 art. 28",
+       "validity_months": null
+      },
+      {
+       "code": "specification",
+       "label": "Spécification (feuille de spécification)",
+       "legal_ref": "Loi 016/01 art. 138",
+       "validity_months": null
+      }
+     ],
      "pending": 4,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
      "code": "DP",
      "name": "Directions Provinciales des Eaux et Forêts",
-     "mission": "Instruction locale : AAC, PAO, autorisations d'exploiter, déclarations, marquage et carnet DF10.",
+     "mission": "AAC, PAO, autorisations d'exploiter, marquage et carnet DF10.",
      "actions": [
-      "Approuver les déclarations d'abattage",
-      "Approuver les PAO et délivrer les autorisations d'exploiter (art. 14)",
-      "Contrôle du marquage et visa du carnet DF10"
+      "PAO et autorisation d'exploiter de l'AAC (art. 14)",
+      "Déclarations d'abattage : DME, AAC, position des pieds",
+      "Marquage et carnet DF10 tenus à jour"
      ],
      "controls": [
       "marquage",
       "visa_df10"
      ],
+     "documents": [
+      {
+       "code": "attestation_materialisation_limites",
+       "label": "Attestation de vérification de la matérialisation des limites",
+       "legal_ref": "Décret FC 2004/2013",
+       "validity_months": null
+      },
+      {
+       "code": "attestation_expertise_inventaire",
+       "label": "Attestation d'expertise du rapport d'inventaire d'exploitation",
+       "legal_ref": "Décret FC 2004/2013",
+       "validity_months": null
+      },
+      {
+       "code": "bordereau_roulage",
+       "label": "Bordereau de roulage / transport",
+       "legal_ref": "Loi 016/01 art. 135",
+       "validity_months": null
+      },
+      {
+       "code": "carnet_chantier_df10",
+       "label": "Carnet de chantier (DF10)",
+       "legal_ref": "Loi 016/01 art. 130",
+       "validity_months": null
+      },
+      {
+       "code": "certificat_conformite_inventaire",
+       "label": "Certificat de conformité du rapport d'inventaire d'exploitation",
+       "legal_ref": "Décret FC 2004/2013",
+       "validity_months": null
+      },
+      {
+       "code": "certificat_materialisation_limites",
+       "label": "Certificat de matérialisation des limites",
+       "legal_ref": "Décret FC 2004/2013",
+       "validity_months": null
+      },
+      {
+       "code": "plan_annuel_operation",
+       "label": "Plan Annuel d'Opération (PAO)",
+       "legal_ref": "Loi 016/01 art. 45",
+       "validity_months": 12
+      },
+      {
+       "code": "pv_materialisation_limites",
+       "label": "PV de vérification de la matérialisation des limites",
+       "legal_ref": "Décret FC 2004/2013",
+       "validity_months": null
+      },
+      {
+       "code": "specification",
+       "label": "Spécification (feuille de spécification)",
+       "legal_ref": "Loi 016/01 art. 138",
+       "validity_months": null
+      }
+     ],
      "pending": 4,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
@@ -43,11 +176,18 @@
      "name": "Direction Générale de la Faune et des Aires Protégées",
      "mission": "Plans de protection de la faune (PPF), espèces protégées.",
      "actions": [
-      "Valider les PPF et délivrer le certificat de conformité"
+      "PPF en cours de validité et rattaché au bon titre"
      ],
      "controls": [],
+     "documents": [
+      {
+       "code": "plan_protection_faune",
+       "label": "Plan de Protection de la Faune (PPF)",
+       "legal_ref": "Loi 016/01",
+       "validity_months": null
+      }
+     ],
      "pending": 2,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
@@ -55,23 +195,38 @@
      "name": "Direction Générale de l'Environnement",
      "mission": "Études d'impact environnemental (EIE, Loi 007/2014).",
      "actions": [
-      "Valider les EIE et délivrer le certificat de conformité"
+      "EIE en cours de validité et rattachée au bon titre"
      ],
      "controls": [],
+     "documents": [
+      {
+       "code": "etude_impact_environnemental",
+       "label": "Étude d'Impact Environnemental (EIE)",
+       "legal_ref": "Loi 007/2014",
+       "validity_months": 12
+      }
+     ],
      "pending": 2,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
      "code": "ANPN",
      "name": "Agence Nationale des Parcs Nationaux",
-     "mission": "Parcs nationaux et leurs zones tampons.",
+     "mission": "Parcs nationaux et leurs zones tampons, permis CITES.",
      "actions": [
-      "Avis sur les abattages signalés en aire protégée"
+      "Abattages signalés en aire protégée",
+      "Permis CITES à l'exportation"
      ],
      "controls": [],
+     "documents": [
+      {
+       "code": "permis_cites_export",
+       "label": "Permis d'exportation CITES",
+       "legal_ref": "CITES annexe II",
+       "validity_months": null
+      }
+     ],
      "pending": 0,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
@@ -79,38 +234,83 @@
      "name": "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers",
      "mission": "Agrément professionnel, transformation, commerce du bois.",
      "actions": [
-      "Vérifier l'agrément professionnel",
-      "Contrôle de transformation"
+      "Agrément professionnel adapté à l'activité",
+      "Registre de transformation"
      ],
      "controls": [
       "transformation"
      ],
+     "documents": [
+      {
+       "code": "agrement_transformation",
+       "label": "Agrément professionnel — transformation",
+       "legal_ref": "Loi 016/01 art. 102",
+       "validity_months": null
+      },
+      {
+       "code": "agrement_vente",
+       "label": "Agrément professionnel — vente de produits transformés",
+       "legal_ref": "Loi 016/01 art. 102",
+       "validity_months": null
+      },
+      {
+       "code": "certificat_conformite_pdi",
+       "label": "Certificat de conformité du Plan de Développement Industriel",
+       "legal_ref": "Loi 016/01 art. 226",
+       "validity_months": null
+      },
+      {
+       "code": "certificat_conformite_pi",
+       "label": "Certificat de conformité du Plan d'Industrialisation",
+       "legal_ref": "Loi 016/01 art. 226",
+       "validity_months": null
+      },
+      {
+       "code": "permis_cites_export",
+       "label": "Permis d'exportation CITES",
+       "legal_ref": "CITES annexe II",
+       "validity_months": null
+      }
+     ],
      "pending": 0,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
      "code": "DGI",
      "name": "Direction Générale des Impôts",
-     "mission": "Fiscalité forestière (télédéclaration à brancher).",
+     "mission": "Fiscalité forestière.",
      "actions": [
-      "Suivi des quittances et des échéances fiscales"
+      "Quittances et échéances fiscales de l'année"
      ],
      "controls": [],
+     "documents": [
+      {
+       "code": "quittance_taxe_superficie",
+       "label": "Quittance de la taxe de superficie",
+       "legal_ref": "Loi 016/01 art. 244",
+       "validity_months": 12
+      }
+     ],
      "pending": 0,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     },
     {
      "code": "DOUANES",
      "name": "Direction Générale des Douanes",
-     "mission": "Spécifications d'export, permis CITES aux frontières.",
+     "mission": "Spécifications et taxes à l'exportation.",
      "actions": [
-      "Contrôle des spécifications et des exportations"
+      "Quittances d'exportation et spécifications"
      ],
      "controls": [],
+     "documents": [
+      {
+       "code": "quittance_taxe_abattage_export",
+       "label": "Quittance de la taxe d'abattage à l'exportation",
+       "legal_ref": "Loi 016/01 art. 244",
+       "validity_months": null
+      }
+     ],
      "pending": 0,
-     "interface": "a_venir",
      "acting_authority": "Ministère des Eaux et Forêts"
     }
    ]
@@ -250,7 +450,7 @@
  "admin GET /api/admin/inbox": {
   "status": 200,
   "body": {
-   "total": 31,
+   "total": 37,
    "queues": [
     {
      "key": "declarations",
@@ -263,7 +463,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 2,
      "oldest_at": "2026-10-20T01:19:25.384685+00:00"
     },
@@ -274,8 +474,8 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : Selon la pièce. Interface dédiée prévue après la phase pilote.",
-     "count": 2,
+     "competence_note": "Autorité compétente : Selon la pièce. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+     "count": 3,
      "oldest_at": "2026-10-20T01:19:12.438968+00:00"
     },
     {
@@ -291,7 +491,7 @@
       "Direction Générale des Forêts",
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF / DP. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DGF / DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 1,
      "oldest_at": "2026-10-20T01:19:23.252552+00:00"
     },
@@ -306,7 +506,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 1,
      "oldest_at": "2026-10-20T01:19:23.074305+00:00"
     },
@@ -323,9 +523,9 @@
       "Direction Générale de la Faune et des Aires Protégées",
       "Direction Générale de l'Environnement"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGFAP / DGE. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DGFAP / DGE. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 2,
-     "oldest_at": "2026-10-15T14:32:49.764980+00:00"
+     "oldest_at": "2026-10-20T01:19:28.615034+00:00"
     },
     {
      "key": "certifications",
@@ -338,7 +538,7 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 1,
      "oldest_at": "2026-10-20T01:19:28.428965+00:00"
     },
@@ -353,9 +553,9 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 2,
-     "oldest_at": "2026-10-15T14:32:49.906614+00:00"
+     "oldest_at": "2026-10-20T01:19:28.845433+00:00"
     },
     {
      "key": "followups",
@@ -364,13 +564,13 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : Selon le contrôle. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : Selon le contrôle. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 0,
      "oldest_at": null
     },
     {
      "key": "titles",
-     "label": "Demandes de titre",
+     "label": "Titres forestiers",
      "authority": "DGF",
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [
@@ -379,7 +579,7 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote.",
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
      "count": 1,
      "oldest_at": "2026-10-20T01:19:22.191150+00:00"
     },
@@ -387,7 +587,7 @@
      "key": "anomalies",
      "label": "Anomalies ouvertes",
      "authority": "DGF / Direction Provinciale",
-     "count": 19,
+     "count": 24,
      "oldest_at": null
     },
     {
@@ -402,7 +602,7 @@
     {
      "level": "risk",
      "kind": "anomalies_hard",
-     "count": 7
+     "count": 8
     },
     {
      "level": "warn",
@@ -412,8 +612,8 @@
     {
      "level": "warn",
      "kind": "taxes_overdue",
-     "count": 2,
-     "amount_fcfa": 22700000
+     "count": 3,
+     "amount_fcfa": 26900000
     },
     {
      "level": "warn",
@@ -449,7 +649,12 @@
     "Direction Générale des Forêts",
     "Directions Provinciales des Eaux et Forêts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF / DP. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DGF / DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": {
+    "record_type": "authorization",
+    "record_id": 503,
+    "files": []
+   },
    "facts": [
     {
      "label": "Autorisation",
@@ -466,9 +671,17 @@
     {
      "label": "Référence",
      "value": "PILOTE-CVC-cfn1"
+    },
+    {
+     "label": "Base légale",
+     "value": "Loi 016/01 art. 14 et 121"
     }
    ],
    "checks": [
+    {
+     "level": "ko",
+     "label": "Aucun document joint : vérification impossible"
+    },
     {
      "level": "warn",
      "label": "Titre provisoire"
@@ -479,8 +692,9 @@
     }
    ],
    "items": [],
-   "approve_label": "Délivrer",
-   "blocking": false
+   "approve_label": "Conforme",
+   "can_complement": false,
+   "blocking": true
   }
  },
  "admin GET /api/admin/inbox/certifications/275": {
@@ -502,7 +716,12 @@
    "competent_names": [
     "Direction Générale des Forêts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": {
+    "record_type": "certification",
+    "record_id": 275,
+    "files": []
+   },
    "facts": [
     {
      "label": "Référentiel",
@@ -519,17 +738,26 @@
     {
      "label": "Valide jusqu'au",
      "value": "19/09/2028"
+    },
+    {
+     "label": "Base légale",
+     "value": "Référentiel de certification du certificat"
     }
    ],
    "checks": [
+    {
+     "level": "ko",
+     "label": "Aucun document joint : vérification impossible"
+    },
     {
      "level": "ok",
      "label": "Validité en cours"
     }
    ],
    "items": [],
-   "approve_label": "Activer",
-   "blocking": false
+   "approve_label": "Conforme",
+   "can_complement": false,
+   "blocking": true
   }
  },
  "admin GET /api/admin/inbox/declarations/1200": {
@@ -551,7 +779,8 @@
    "competent_names": [
     "Directions Provinciales des Eaux et Forêts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": null,
    "facts": [
     {
      "label": "Permis",
@@ -568,12 +797,16 @@
     {
      "label": "Pieds déclarés",
      "value": "2"
+    },
+    {
+     "label": "Base légale",
+     "value": "Loi 016/01 art. 14, 124 et 130"
     }
    ],
    "checks": [
     {
-     "level": "ok",
-     "label": "Aucune non-conformité détectée"
+     "level": "warn",
+     "label": "Taxe impayée (art. 283) · Taxe d'abattage 2026"
     }
    ],
    "items": [
@@ -588,7 +821,8 @@
      "flags": []
     }
    ],
-   "approve_label": "Autoriser",
+   "approve_label": "Conforme",
+   "can_complement": false,
    "blocking": false
   }
  },
@@ -611,7 +845,12 @@
    "competent_names": [
     "Direction Générale des Impôts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGI. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DGI. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": {
+    "record_type": "document",
+    "record_id": 1491,
+    "files": []
+   },
    "facts": [
     {
      "label": "Pièce",
@@ -623,7 +862,7 @@
     },
     {
      "label": "Portée",
-     "value": "company"
+     "value": "Organisation"
     },
     {
      "label": "Délivrée le",
@@ -640,8 +879,8 @@
    ],
    "checks": [
     {
-     "level": "warn",
-     "label": "Aucun fichier joint"
+     "level": "ko",
+     "label": "Aucun document joint : vérification impossible"
     },
     {
      "level": "ok",
@@ -649,18 +888,19 @@
     }
    ],
    "items": [],
-   "approve_label": "Valider",
-   "blocking": false
+   "approve_label": "Conforme",
+   "can_complement": true,
+   "blocking": true
   }
  },
- "admin GET /api/admin/inbox/eudr/138": {
+ "admin GET /api/admin/inbox/eudr/204": {
   "status": 200,
   "body": {
-   "id": 138,
-   "label": "Diligence RDUE n° 138",
-   "org_name": "Société Forestière Démo (CFAD)",
-   "created_at": "2026-10-15T14:32:49.906614+00:00",
-   "title_id": 374,
+   "id": 204,
+   "label": "Diligence RDUE n° 204",
+   "org_name": "Communauté de Massaha",
+   "created_at": "2026-10-20T01:19:28.845433+00:00",
+   "title_id": 539,
    "province_code": "GA-6",
    "province_name": "Ogooué-Ivindo",
    "type": "eudr",
@@ -672,27 +912,28 @@
    "competent_names": [
     "Direction Générale des Forêts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": null,
    "facts": [
     {
      "label": "Parcelle",
-     "value": "Parcelle d'origine DEMO-CFAD-01"
+     "value": "PILOTE-Parcelle FC 2026"
     },
     {
      "label": "Grumes abattues",
-     "value": "10"
-    },
-    {
-     "label": "Grumes géolocalisées",
-     "value": "6"
-    },
-    {
-     "label": "Hors parcelle",
      "value": "1"
     },
     {
-     "label": "Volume déclaré (m³)",
-     "value": "120"
+     "label": "Grumes géolocalisées",
+     "value": "1"
+    },
+    {
+     "label": "Hors parcelle",
+     "value": "0"
+    },
+    {
+     "label": "Base légale",
+     "value": "Règlement (UE) 2023/1115 (RDUE)"
     }
    ],
    "checks": [
@@ -701,62 +942,23 @@
      "label": "Parcelle cartographiée"
     },
     {
-     "level": "warn",
-     "label": "6/10 grumes géolocalisées"
+     "level": "ok",
+     "label": "Toutes les grumes géolocalisées"
     },
     {
-     "level": "warn",
-     "label": "1 grume(s) hors parcelle"
+     "level": "ok",
+     "label": "Aucune grume hors parcelle"
     }
    ],
    "items": [],
-   "approve_label": "Valider",
+   "approve_label": "Conforme",
+   "can_complement": false,
    "blocking": false
   }
  },
  "admin GET /api/admin/inbox/items": {
   "status": 200,
   "body": [
-   {
-    "id": 177,
-    "label": "EIE · DEMO-CFAD-01",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "created_at": "2026-10-15T14:32:49.764980+00:00",
-    "title_id": 374,
-    "province_code": "GA-6",
-    "province_name": "Ogooué-Ivindo",
-    "type": "studies",
-    "authority": "DGFAP / DGE",
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DGFAP",
-     "DGE"
-    ],
-    "competent_names": [
-     "Direction Générale de la Faune et des Aires Protégées",
-     "Direction Générale de l'Environnement"
-    ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGFAP / DGE. Interface dédiée prévue après la phase pilote."
-   },
-   {
-    "id": 138,
-    "label": "Diligence RDUE n° 138",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "created_at": "2026-10-15T14:32:49.906614+00:00",
-    "title_id": 374,
-    "province_code": "GA-6",
-    "province_name": "Ogooué-Ivindo",
-    "type": "eudr",
-    "authority": "DGF",
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DGF"
-    ],
-    "competent_names": [
-     "Direction Générale des Forêts"
-    ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
-   },
    {
     "id": 1491,
     "label": "Quittance de la taxe de superficie",
@@ -774,7 +976,7 @@
     "competent_names": [
      "Direction Générale des Impôts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGI. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGI. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 1502,
@@ -789,7 +991,7 @@
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [],
     "competent_names": [],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : Assemblée générale constitutive. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : Assemblée générale constitutive. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 541,
@@ -808,7 +1010,7 @@
     "competent_names": [
      "Direction Générale des Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 449,
@@ -827,7 +1029,7 @@
     "competent_names": [
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 503,
@@ -848,7 +1050,7 @@
      "Direction Générale des Forêts",
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF / DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGF / DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 1200,
@@ -867,7 +1069,7 @@
     "competent_names": [
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 1202,
@@ -886,7 +1088,7 @@
     "competent_names": [
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 275,
@@ -905,7 +1107,7 @@
     "competent_names": [
      "Direction Générale des Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 257,
@@ -926,7 +1128,7 @@
      "Direction Générale de la Faune et des Aires Protégées",
      "Direction Générale de l'Environnement"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGFAP / DGE. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGFAP / DGE. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 204,
@@ -945,7 +1147,66 @@
     "competent_names": [
      "Direction Générale des Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
+    "id": 1619,
+    "label": "Agrément professionnel — vente de produits transformés",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "created_at": "2026-11-10T09:29:38.292397+00:00",
+    "title_id": null,
+    "authority": "DGICBVPF",
+    "province_code": null,
+    "province_name": null,
+    "type": "documents",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGICBVPF"
+    ],
+    "competent_names": [
+     "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers"
+    ],
+    "competence_note": "Autorité compétente : DGICBVPF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
+    "id": 276,
+    "label": "EIE · DEMO-CFAD-01",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "created_at": "2026-12-25T09:29:38.250810+00:00",
+    "title_id": 574,
+    "province_code": "GA-6",
+    "province_name": "Ogooué-Ivindo",
+    "type": "studies",
+    "authority": "DGFAP / DGE",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGFAP",
+     "DGE"
+    ],
+    "competent_names": [
+     "Direction Générale de la Faune et des Aires Protégées",
+     "Direction Générale de l'Environnement"
+    ],
+    "competence_note": "Autorité compétente : DGFAP / DGE. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
+    "id": 218,
+    "label": "Diligence RDUE n° 218",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "created_at": "2026-12-25T09:29:38.454748+00:00",
+    "title_id": 574,
+    "province_code": "GA-6",
+    "province_name": "Ogooué-Ivindo",
+    "type": "eudr",
+    "authority": "DGF",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    }
   ]
  },
@@ -968,7 +1229,12 @@
    "competent_names": [
     "Directions Provinciales des Eaux et Forêts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": {
+    "record_type": "pao",
+    "record_id": 449,
+    "files": []
+   },
    "facts": [
     {
      "label": "AAC",
@@ -997,9 +1263,17 @@
     {
      "label": "Tiges inventoriées",
      "value": "6"
+    },
+    {
+     "label": "Base légale",
+     "value": "Loi 016/01 art. 45"
     }
    ],
    "checks": [
+    {
+     "level": "ko",
+     "label": "Aucun document joint : vérification impossible"
+    },
     {
      "level": "ok",
      "label": "Titre actif"
@@ -1014,20 +1288,21 @@
     }
    ],
    "items": [],
-   "approve_label": "Autoriser le PAO",
-   "blocking": false
+   "approve_label": "Conforme",
+   "can_complement": false,
+   "blocking": true
   }
  },
- "admin GET /api/admin/inbox/studies/177": {
+ "admin GET /api/admin/inbox/studies/257": {
   "status": 200,
   "body": {
-   "id": 177,
-   "label": "EIE · DEMO-CFAD-01",
-   "org_name": "Société Forestière Démo (CFAD)",
-   "created_at": "2026-10-15T14:32:49.764980+00:00",
-   "title_id": 374,
-   "province_code": "GA-6",
-   "province_name": "Ogooué-Ivindo",
+   "id": 257,
+   "label": "EIE · PILOTE-CFAD-HO-01",
+   "org_name": "Bois du Haut-Ogooué",
+   "created_at": "2026-10-20T01:19:28.615034+00:00",
+   "title_id": 537,
+   "province_code": "GA-2",
+   "province_name": "Haut-Ogooué",
    "type": "studies",
    "authority": "DGFAP / DGE",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1039,7 +1314,12 @@
     "Direction Générale de la Faune et des Aires Protégées",
     "Direction Générale de l'Environnement"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGFAP / DGE. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DGFAP / DGE. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": {
+    "record_type": "study",
+    "record_id": 257,
+    "files": []
+   },
    "facts": [
     {
      "label": "Étude",
@@ -1047,30 +1327,35 @@
     },
     {
      "label": "Titre",
-     "value": "DEMO-CFAD-01"
+     "value": "PILOTE-CFAD-HO-01"
     },
     {
      "label": "Référence",
-     "value": "DEMO-EIE-01"
+     "value": "PILOTE-EIE-2026"
     },
     {
      "label": "Réalisée le",
-     "value": "15/09/2026"
+     "value": "30/09/2026"
     },
     {
-     "label": "Valide jusqu'au",
-     "value": "25/09/2027"
+     "label": "Base légale",
+     "value": "Loi 016/01 · Loi 007/2014"
     }
    ],
    "checks": [
+    {
+     "level": "ko",
+     "label": "Aucun document joint : vérification impossible"
+    },
     {
      "level": "ok",
      "label": "Validité en cours"
     }
    ],
    "items": [],
-   "approve_label": "Valider",
-   "blocking": false
+   "approve_label": "Conforme",
+   "can_complement": false,
+   "blocking": true
   }
  },
  "admin GET /api/admin/inbox/titles/541": {
@@ -1092,7 +1377,12 @@
    "competent_names": [
     "Direction Générale des Forêts"
    ],
-   "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote.",
+   "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+   "proof": {
+    "record_type": "title",
+    "record_id": 541,
+    "files": []
+   },
    "facts": [
     {
      "label": "Titre",
@@ -1109,9 +1399,17 @@
     {
      "label": "Domaine",
      "value": "rural"
+    },
+    {
+     "label": "Base légale",
+     "value": "Loi 016/01 art. 106"
     }
    ],
    "checks": [
+    {
+     "level": "ko",
+     "label": "Aucun document joint : vérification impossible"
+    },
     {
      "level": "warn",
      "label": "Pièce non valide · Agrément professionnel — exploitation / vente de grumes"
@@ -1130,8 +1428,9 @@
     }
    ],
    "items": [],
-   "approve_label": "Autoriser l'exploration",
-   "blocking": false
+   "approve_label": "Conforme",
+   "can_complement": false,
+   "blocking": true
   }
  },
  "admin GET /api/admin/provinces": {
@@ -1142,63 +1441,81 @@
     "name": "Ogooué-Ivindo",
     "organisations": 2,
     "titles": 2,
-    "surface_ha": 64800
+    "surface_ha": 64800,
+    "aac": 3,
+    "aac_open": 2
    },
    {
     "code": "GA-2",
     "name": "Haut-Ogooué",
     "organisations": 1,
     "titles": 1,
-    "surface_ha": 118500
+    "surface_ha": 118500,
+    "aac": 3,
+    "aac_open": 1
    },
    {
     "code": "GA-5",
     "name": "Nyanga",
     "organisations": 1,
     "titles": 1,
-    "surface_ha": 64000
+    "surface_ha": 64000,
+    "aac": 1,
+    "aac_open": 1
    },
    {
     "code": "GA-1",
     "name": "Estuaire",
     "organisations": 0,
     "titles": 0,
-    "surface_ha": 0
+    "surface_ha": 0,
+    "aac": 0,
+    "aac_open": 0
    },
    {
     "code": "GA-3",
     "name": "Moyen-Ogooué",
     "organisations": 0,
     "titles": 0,
-    "surface_ha": 0
+    "surface_ha": 0,
+    "aac": 0,
+    "aac_open": 0
    },
    {
     "code": "GA-4",
     "name": "Ngounié",
     "organisations": 0,
     "titles": 0,
-    "surface_ha": 0
+    "surface_ha": 0,
+    "aac": 0,
+    "aac_open": 0
    },
    {
     "code": "GA-7",
     "name": "Ogooué-Lolo",
     "organisations": 0,
     "titles": 0,
-    "surface_ha": 0
+    "surface_ha": 0,
+    "aac": 0,
+    "aac_open": 0
    },
    {
     "code": "GA-8",
     "name": "Ogooué-Maritime",
     "organisations": 0,
     "titles": 0,
-    "surface_ha": 0
+    "surface_ha": 0,
+    "aac": 0,
+    "aac_open": 0
    },
    {
     "code": "GA-9",
     "name": "Woleu-Ntem",
     "organisations": 0,
     "titles": 0,
-    "surface_ha": 0
+    "surface_ha": 0,
+    "aac": 0,
+    "aac_open": 0
    }
   ]
  },
@@ -1485,11 +1802,11 @@
     "detail": "DBH 55 cm < DME 70 cm",
     "org_id": 10,
     "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": 374,
+    "title_id": 574,
     "title_ref": "DEMO-CFAD-01",
-    "aac_id": 313,
+    "aac_id": 479,
     "aac_label": "DEMO-AAC-2026-01",
-    "detected_at": "2026-10-15T14:32:49.800974+00:00",
+    "detected_at": "2026-12-25T09:29:38.297247+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1507,10 +1824,10 @@
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-10-06T14:32:49.951147+00:00",
+    "detected_at": "2026-12-16T09:29:38.508253+00:00",
     "review_status": "traitee",
     "review_motif": "Mise en demeure notifiée",
-    "reviewed_at": "2026-10-15T14:32:50.005298+00:00"
+    "reviewed_at": "2026-12-25T09:29:38.580948+00:00"
    },
    {
     "type": "abattage_hors_aac",
@@ -1521,11 +1838,11 @@
     "detail": "Position déclarée hors de l'assiette de coupe",
     "org_id": 10,
     "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": 374,
+    "title_id": 574,
     "title_ref": "DEMO-CFAD-01",
-    "aac_id": 313,
+    "aac_id": 479,
     "aac_label": "DEMO-AAC-2026-01",
-    "detected_at": "2026-10-15T14:32:49.800974+00:00",
+    "detected_at": "2026-12-25T09:29:38.297247+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1539,11 +1856,11 @@
     "detail": "Position déclarée hors de l'assiette de coupe",
     "org_id": 10,
     "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": 374,
+    "title_id": 574,
     "title_ref": "DEMO-CFAD-01",
-    "aac_id": 313,
+    "aac_id": 479,
     "aac_label": "DEMO-AAC-2026-01",
-    "detected_at": "2026-10-15T14:32:49.800974+00:00",
+    "detected_at": "2026-12-25T09:29:38.297247+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1552,41 +1869,16 @@
     "type": "aac_fermee",
     "severity": "hard",
     "label": "Exploitation dans une AAC fermée / non ouverte",
-    "subject_key": "declaration:730",
+    "subject_key": "declaration:1313",
     "subject": "DEMO-AAC-2026-02",
     "detail": "Statut de l'AAC : ferme",
     "org_id": 10,
     "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": 374,
+    "title_id": 574,
     "title_ref": "DEMO-CFAD-01",
-    "aac_id": 314,
+    "aac_id": 480,
     "aac_label": "DEMO-AAC-2026-02",
-    "detected_at": "2026-10-15T14:32:49.843687+00:00",
-    "review_status": "ouverte",
-    "review_motif": null,
-    "reviewed_at": null
-   },
-   {
-    "type": "documents_expires",
-    "severity": "warning",
-    "label": "Document requis expiré",
-    "subject_key": "document:1001",
-    "subject": "Plan d'Aménagement",
-    "detail": "Plan d'Aménagement — échéance 25/09/2026 (autorité : Ministre / DGF)",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": null,
-    "title_ref": null,
-    "aac_id": null,
-    "aac_label": null,
-    "detected_at": "2026-09-25",
-    "document": {
-     "id": 1001,
-     "doc_type": "plan_amenagement",
-     "label": "Plan d'Aménagement",
-     "status": "valide",
-     "expires_at": "2026-09-25"
-    },
+    "detected_at": "2026-12-25T09:29:38.344521+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1617,6 +1909,109 @@
     "reviewed_at": "2026-10-20T01:19:30.669162+00:00"
    },
    {
+    "type": "documents_expires",
+    "severity": "warning",
+    "label": "Document requis expiré",
+    "subject_key": "document:1617",
+    "subject": "Plan d'Aménagement",
+    "detail": "Plan d'Aménagement — échéance 05/12/2026 (autorité : Ministre / DGF)",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-12-05",
+    "document": {
+     "id": 1617,
+     "doc_type": "plan_amenagement",
+     "label": "Plan d'Aménagement",
+     "status": "valide",
+     "expires_at": "2026-12-05"
+    },
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "piece_non_verifiee",
+    "severity": "warning",
+    "label": "Pièce téléversée non vérifiée depuis plus de 30 jours",
+    "subject_key": "document:1491",
+    "subject": "Quittance de la taxe de superficie",
+    "detail": "Quittance de la taxe de superficie — téléversée le 20/10/2026 (non vérifiée)",
+    "org_id": 464,
+    "org_name": "Compagnie Forestière de la Nyanga",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-10-20T01:19:12.438968+00:00",
+    "document": {
+     "id": 1491,
+     "doc_type": "quittance_taxe_superficie",
+     "label": "Quittance de la taxe de superficie",
+     "status": "soumis",
+     "expires_at": "2027-10-10",
+     "proof_state": "non_verifiee"
+    },
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "piece_non_verifiee",
+    "severity": "warning",
+    "label": "Pièce téléversée non vérifiée depuis plus de 30 jours",
+    "subject_key": "document:1502",
+    "subject": "Statuts de la société coopérative",
+    "detail": "Statuts de la société coopérative — téléversée le 20/10/2026 (non vérifiée)",
+    "org_id": 468,
+    "org_name": "Coopérative des Artisans de Ntoum",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-10-20T01:19:12.689235+00:00",
+    "document": {
+     "id": 1502,
+     "doc_type": "statuts_cooperative",
+     "label": "Statuts de la société coopérative",
+     "status": "soumis",
+     "expires_at": null,
+     "proof_state": "non_verifiee"
+    },
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "piece_non_verifiee",
+    "severity": "warning",
+    "label": "Pièce téléversée non vérifiée depuis plus de 30 jours",
+    "subject_key": "document:1619",
+    "subject": "Agrément professionnel — vente de produits transformés",
+    "detail": "Agrément professionnel — vente de produits transformés — téléversée le 10/11/2026 (non vérifiée)",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-11-10T09:29:38.292397+00:00",
+    "document": {
+     "id": 1619,
+     "doc_type": "agrement_vente",
+     "label": "Agrément professionnel — vente de produits transformés",
+     "status": "soumis",
+     "expires_at": "2027-10-21",
+     "proof_state": "non_verifiee"
+    },
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
     "type": "taxes_impayees",
     "severity": "warning",
     "label": "Échéance fiscale impayée",
@@ -1638,16 +2033,52 @@
     "type": "taxes_impayees",
     "severity": "warning",
     "label": "Échéance fiscale impayée",
-    "subject_key": "due:204",
+    "subject_key": "due:289",
     "subject": "Taxe d'abattage 2026",
-    "detail": "Échéance 30/09/2026 — 3 500 000 FCFA non réglés (double droit, art. 283)",
+    "detail": "Échéance 04/12/2026 — 4 200 000 FCFA non réglés (double droit, art. 283)",
+    "org_id": 463,
+    "org_name": "Bois du Haut-Ogooué",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-12-04",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "taxes_impayees",
+    "severity": "warning",
+    "label": "Échéance fiscale impayée",
+    "subject_key": "due:313",
+    "subject": "Taxe d'abattage 2026",
+    "detail": "Échéance 10/12/2026 — 3 500 000 FCFA non réglés (double droit, art. 283)",
     "org_id": 10,
     "org_name": "Société Forestière Démo (CFAD)",
     "title_id": null,
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-09-30",
+    "detected_at": "2026-12-10",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "cites_sans_permis",
+    "severity": "warning",
+    "label": "Essence CITES sans permis d'exportation",
+    "subject_key": "GA-DEMO-004",
+    "subject": "GA-DEMO-004",
+    "detail": "Afzelia bipindensis CITES sans permis d'exportation valide",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-12-25T09:29:38.297247+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1671,24 +2102,6 @@
     "reviewed_at": null
    },
    {
-    "type": "cites_sans_permis",
-    "severity": "warning",
-    "label": "Essence CITES sans permis d'exportation",
-    "subject_key": "GA-DEMO-004",
-    "subject": "GA-DEMO-004",
-    "detail": "Afzelia bipindensis CITES sans permis d'exportation valide",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": null,
-    "title_ref": null,
-    "aac_id": null,
-    "aac_label": null,
-    "detected_at": "2026-10-15T14:32:49.800974+00:00",
-    "review_status": "ouverte",
-    "review_motif": null,
-    "reviewed_at": null
-   },
-   {
     "type": "transport_sans_bordereau",
     "severity": "warning",
     "label": "Transport sans bordereau / feuille de route",
@@ -1701,7 +2114,7 @@
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-10-05T14:32:49.875445+00:00",
+    "detected_at": "2026-12-15T09:29:38.400130+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1719,7 +2132,7 @@
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-10-05T14:32:49.872939+00:00",
+    "detected_at": "2026-12-15T09:29:38.394448+00:00",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1737,10 +2150,28 @@
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-10-05T14:32:49.870561+00:00",
+    "detected_at": "2026-12-15T09:29:38.389337+00:00",
     "review_status": "ecartee",
     "review_motif": "Bordereau en cours de saisie (pièce fournie par l'entreprise)",
-    "reviewed_at": "2026-10-15T14:32:50.010552+00:00"
+    "reviewed_at": "2026-12-25T09:29:38.586527+00:00"
+   },
+   {
+    "type": "controle_non_conforme",
+    "severity": "hard",
+    "label": "Contrôle terrain non conforme",
+    "subject_key": "control-425",
+    "subject": "GA-DEMO-009",
+    "detail": "route — Grume en circulation sans bordereau de roulage",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": 479,
+    "aac_label": "DEMO-AAC-2026-01",
+    "detected_at": "2026-12-25T09:29:38.792515+00:00",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
    },
    {
     "type": "controle_non_conforme",
@@ -1761,42 +2192,6 @@
     "reviewed_at": null
    },
    {
-    "type": "controle_non_conforme",
-    "severity": "hard",
-    "label": "Contrôle terrain non conforme",
-    "subject_key": "control-212",
-    "subject": "GA-DEMO-009",
-    "detail": "route — Grume en circulation sans bordereau de roulage",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": null,
-    "title_ref": null,
-    "aac_id": 313,
-    "aac_label": "DEMO-AAC-2026-01",
-    "detected_at": "2026-10-15T14:32:50.175147+00:00",
-    "review_status": "ouverte",
-    "review_motif": null,
-    "reviewed_at": null
-   },
-   {
-    "type": "aac_ouverture_depassee",
-    "severity": "warning",
-    "label": "AAC ouverte au-delà de 3 ans (art. 121)",
-    "subject_key": "aac:313",
-    "subject": "DEMO-AAC-2026-01",
-    "detail": "Ouverte le 16/09/2023 · limite 16/09/2026",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "title_id": 374,
-    "title_ref": "DEMO-CFAD-01",
-    "aac_id": 313,
-    "aac_label": "DEMO-AAC-2026-01",
-    "detected_at": "2026-09-16",
-    "review_status": "ouverte",
-    "review_motif": null,
-    "reviewed_at": null
-   },
-   {
     "type": "aac_ouverture_depassee",
     "severity": "warning",
     "label": "AAC ouverte au-delà de 3 ans (art. 121)",
@@ -1810,6 +2205,24 @@
     "aac_id": 452,
     "aac_label": "PILOTE-AAC FC 2026",
     "detected_at": "2026-09-30",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "aac_ouverture_depassee",
+    "severity": "warning",
+    "label": "AAC ouverte au-delà de 3 ans (art. 121)",
+    "subject_key": "aac:479",
+    "subject": "DEMO-AAC-2026-01",
+    "detail": "Ouverte le 26/11/2023 · limite 26/11/2026",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "title_id": 574,
+    "title_ref": "DEMO-CFAD-01",
+    "aac_id": 479,
+    "aac_label": "DEMO-AAC-2026-01",
+    "detected_at": "2026-11-26",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1881,7 +2294,7 @@
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-10-15",
+    "detected_at": "2026-12-25",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1890,16 +2303,34 @@
     "type": "suite_controle_en_retard",
     "severity": "hard",
     "label": "Suite d'un contrôle non exécutée à l'échéance",
-    "subject_key": "suite:1",
+    "subject_key": "suite:105",
+    "subject": "Mise en demeure · PV PILOTE-PV-M-002",
+    "detail": "Échéance 04/11/2026",
+    "org_id": 463,
+    "org_name": "Bois du Haut-Ogooué",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-11-04",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
+    "type": "suite_controle_en_retard",
+    "severity": "hard",
+    "label": "Suite d'un contrôle non exécutée à l'échéance",
+    "subject_key": "suite:132",
     "subject": "Amende · PV-DEMO-002",
-    "detail": "Échéance 05/10/2026 — 500 000 FCFA",
+    "detail": "Échéance 15/12/2026 — 500 000 FCFA",
     "org_id": 10,
     "org_name": "Société Forestière Démo (CFAD)",
     "title_id": null,
     "title_ref": null,
     "aac_id": null,
     "aac_label": null,
-    "detected_at": "2026-10-05",
+    "detected_at": "2026-12-15",
     "review_status": "ouverte",
     "review_motif": null,
     "reviewed_at": null
@@ -1909,14 +2340,21 @@
  "admin GET /api/anomalies/summary": {
   "status": 200,
   "body": {
-   "total": 23,
-   "hard": 8,
-   "warning": 15,
-   "ouvertes": 19,
+   "total": 28,
+   "hard": 9,
+   "warning": 19,
+   "ouvertes": 24,
    "by_type": [
     {
      "type": "controle_non_conforme",
      "label": "Contrôle terrain non conforme",
+     "severity": "hard",
+     "count": 2,
+     "ouvertes": 2
+    },
+    {
+     "type": "suite_controle_en_retard",
+     "label": "Suite d'un contrôle non exécutée à l'échéance",
      "severity": "hard",
      "count": 2,
      "ouvertes": 2
@@ -1957,11 +2395,18 @@
      "ouvertes": 1
     },
     {
-     "type": "suite_controle_en_retard",
-     "label": "Suite d'un contrôle non exécutée à l'échéance",
-     "severity": "hard",
-     "count": 1,
-     "ouvertes": 1
+     "type": "piece_non_verifiee",
+     "label": "Pièce téléversée non vérifiée depuis plus de 30 jours",
+     "severity": "warning",
+     "count": 3,
+     "ouvertes": 3
+    },
+    {
+     "type": "taxes_impayees",
+     "label": "Échéance fiscale impayée",
+     "severity": "warning",
+     "count": 3,
+     "ouvertes": 2
     },
     {
      "type": "transport_sans_bordereau",
@@ -1980,13 +2425,6 @@
     {
      "type": "documents_expires",
      "label": "Document requis expiré",
-     "severity": "warning",
-     "count": 2,
-     "ouvertes": 1
-    },
-    {
-     "type": "taxes_impayees",
-     "label": "Échéance fiscale impayée",
      "severity": "warning",
      "count": 2,
      "ouvertes": 1
@@ -2018,6 +2456,25 @@
  "admin GET /api/certifications": {
   "status": 200,
   "body": [
+   {
+    "id": 293,
+    "org_id": 10,
+    "title_id": 574,
+    "scheme": "FSC",
+    "cert_type": "gestion_durable",
+    "certificate_ref": "DEMO-FSC-C001234",
+    "surface_ha": 60000,
+    "valid_from": "2026-09-16",
+    "valid_to": "2029-09-20",
+    "declared_by": null,
+    "verified_by": null,
+    "verified_at": null,
+    "decision_motif": null,
+    "created_at": "2026-12-25T09:29:38.575710+00:00",
+    "status": "actif",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "title_ref": "DEMO-CFAD-01"
+   },
    {
     "id": 275,
     "org_id": 465,
@@ -2071,28 +2528,9 @@
     "verified_at": "2026-10-20T01:19:28.357752+00:00",
     "decision_motif": null,
     "created_at": "2026-10-20T01:19:28.318478+00:00",
-    "status": "actif",
+    "status": "expire",
     "org_name": "Bois du Haut-Ogooué",
     "title_ref": "PILOTE-CFAD-HO-01"
-   },
-   {
-    "id": 184,
-    "org_id": 10,
-    "title_id": 374,
-    "scheme": "FSC",
-    "cert_type": "gestion_durable",
-    "certificate_ref": "DEMO-FSC-C001234",
-    "surface_ha": 60000,
-    "valid_from": "2026-07-07",
-    "valid_to": "2029-07-11",
-    "declared_by": null,
-    "verified_by": null,
-    "verified_at": null,
-    "decision_motif": null,
-    "created_at": "2026-10-15T14:32:49.999466+00:00",
-    "status": "actif",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "title_ref": "DEMO-CFAD-01"
    }
   ]
  },
@@ -2102,8 +2540,13 @@
    "by_status": [
     {
      "status": "actif",
-     "count": 2,
-     "surface_ha": 178500
+     "count": 1,
+     "surface_ha": 60000
+    },
+    {
+     "status": "expire",
+     "count": 1,
+     "surface_ha": 118500
     },
     {
      "status": "rejete",
@@ -2137,6 +2580,36 @@
   "status": 200,
   "body": [
    {
+    "id": 113,
+    "title_id": 575,
+    "community_org_id": 11,
+    "ccc_ref": "DEMO-CCC-02",
+    "ccc_signed_at": "2026-08-27",
+    "fdl_rate_fcfa_m3": 750,
+    "annual_volume_m3": 2000,
+    "contribution_fcfa": 1500000,
+    "cgsp_minutes_document_id": null,
+    "status": "suspendu",
+    "created_at": "2026-12-25T09:29:38.570474+00:00",
+    "title_ref": "DEMO-FC-01",
+    "community_name": "Communauté Villageoise Démo (Mikongo)"
+   },
+   {
+    "id": 112,
+    "title_id": 574,
+    "community_org_id": 11,
+    "ccc_ref": "DEMO-CCC-01",
+    "ccc_signed_at": "2026-06-28",
+    "fdl_rate_fcfa_m3": 800,
+    "annual_volume_m3": 5000,
+    "contribution_fcfa": 4000000,
+    "cgsp_minutes_document_id": null,
+    "status": "actif",
+    "created_at": "2026-12-25T09:29:38.565101+00:00",
+    "title_ref": "DEMO-CFAD-01",
+    "community_name": "Communauté Villageoise Démo (Mikongo)"
+   },
+   {
     "id": 105,
     "title_id": 537,
     "community_org_id": 467,
@@ -2150,36 +2623,6 @@
     "created_at": "2026-10-20T01:19:28.911925+00:00",
     "title_ref": "PILOTE-CFAD-HO-01",
     "community_name": "Communauté de Massaha"
-   },
-   {
-    "id": 81,
-    "title_id": 375,
-    "community_org_id": 11,
-    "ccc_ref": "DEMO-CCC-02",
-    "ccc_signed_at": "2026-06-17",
-    "fdl_rate_fcfa_m3": 750,
-    "annual_volume_m3": 2000,
-    "contribution_fcfa": 1500000,
-    "cgsp_minutes_document_id": null,
-    "status": "suspendu",
-    "created_at": "2026-10-15T14:32:49.996185+00:00",
-    "title_ref": "DEMO-FC-01",
-    "community_name": "Communauté Villageoise Démo (Mikongo)"
-   },
-   {
-    "id": 80,
-    "title_id": 374,
-    "community_org_id": 11,
-    "ccc_ref": "DEMO-CCC-01",
-    "ccc_signed_at": "2026-04-18",
-    "fdl_rate_fcfa_m3": 800,
-    "annual_volume_m3": 5000,
-    "contribution_fcfa": 4000000,
-    "cgsp_minutes_document_id": null,
-    "status": "actif",
-    "created_at": "2026-10-15T14:32:49.990979+00:00",
-    "title_ref": "DEMO-CFAD-01",
-    "community_name": "Communauté Villageoise Démo (Mikongo)"
    }
   ]
  },
@@ -2206,6 +2649,84 @@
   "status": 200,
   "body": [
    {
+    "id": 426,
+    "control_type": "visa_df10",
+    "result": "conforme",
+    "tree_code": null,
+    "transport_document_id": null,
+    "aac_id": 479,
+    "aac_label": "DEMO-AAC-2026-01",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "notes": "Carnet DF10 visé, entrées à jour",
+    "pv_reference": "PV-DEMO-003",
+    "findings": "[]",
+    "controlled_at": "2026-12-25T09:29:38.797930+00:00",
+    "controlled_by_name": "Administrateur",
+    "latitude": null,
+    "longitude": null,
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DP"
+    ],
+    "competent_names": [
+     "Directions Provinciales des Eaux et Forêts"
+    ],
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
+    "id": 425,
+    "control_type": "route",
+    "result": "non_conforme",
+    "tree_code": "GA-DEMO-009",
+    "transport_document_id": null,
+    "aac_id": 479,
+    "aac_label": "DEMO-AAC-2026-01",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "notes": "Grume en circulation sans bordereau de roulage",
+    "pv_reference": "PV-DEMO-002",
+    "findings": "[]",
+    "controlled_at": "2026-12-25T09:29:38.792515+00:00",
+    "controlled_by_name": "Administrateur",
+    "latitude": null,
+    "longitude": null,
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
+    "id": 424,
+    "control_type": "marquage",
+    "result": "conforme",
+    "tree_code": "GA-DEMO-001",
+    "transport_document_id": null,
+    "aac_id": 479,
+    "aac_label": "DEMO-AAC-2026-01",
+    "org_id": 10,
+    "org_name": "Société Forestière Démo (CFAD)",
+    "notes": null,
+    "pv_reference": "PV-DEMO-001",
+    "findings": "[]",
+    "controlled_at": "2026-12-25T09:29:38.786533+00:00",
+    "controlled_by_name": "Administrateur",
+    "latitude": null,
+    "longitude": null,
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DP"
+    ],
+    "competent_names": [
+     "Directions Provinciales des Eaux et Forêts"
+    ],
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
     "id": 383,
     "control_type": "transformation",
     "result": "reserve",
@@ -2229,7 +2750,7 @@
     "competent_names": [
      "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGICBVPF. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGICBVPF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 382,
@@ -2255,7 +2776,7 @@
     "competent_names": [
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 381,
@@ -2281,7 +2802,7 @@
     "competent_names": [
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    },
    {
     "id": 380,
@@ -2307,122 +2828,13 @@
     "competent_names": [
      "Direction Générale des Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
-   },
-   {
-    "id": 213,
-    "control_type": "visa_df10",
-    "result": "conforme",
-    "tree_code": null,
-    "transport_document_id": null,
-    "aac_id": 313,
-    "aac_label": "DEMO-AAC-2026-01",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "notes": "Carnet DF10 visé, entrées à jour",
-    "pv_reference": "PV-DEMO-003",
-    "findings": "[]",
-    "controlled_at": "2026-10-15T14:32:50.177767+00:00",
-    "controlled_by_name": "Administrateur",
-    "latitude": null,
-    "longitude": null,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DP"
-    ],
-    "competent_names": [
-     "Directions Provinciales des Eaux et Forêts"
-    ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
-   },
-   {
-    "id": 212,
-    "control_type": "route",
-    "result": "non_conforme",
-    "tree_code": "GA-DEMO-009",
-    "transport_document_id": null,
-    "aac_id": 313,
-    "aac_label": "DEMO-AAC-2026-01",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "notes": "Grume en circulation sans bordereau de roulage",
-    "pv_reference": "PV-DEMO-002",
-    "findings": "[]",
-    "controlled_at": "2026-10-15T14:32:50.175147+00:00",
-    "controlled_by_name": "Administrateur",
-    "latitude": null,
-    "longitude": null,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DGF"
-    ],
-    "competent_names": [
-     "Direction Générale des Forêts"
-    ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
-   },
-   {
-    "id": 211,
-    "control_type": "marquage",
-    "result": "conforme",
-    "tree_code": "GA-DEMO-001",
-    "transport_document_id": null,
-    "aac_id": 313,
-    "aac_label": "DEMO-AAC-2026-01",
-    "org_id": 10,
-    "org_name": "Société Forestière Démo (CFAD)",
-    "notes": null,
-    "pv_reference": "PV-DEMO-001",
-    "findings": "[]",
-    "controlled_at": "2026-10-15T14:32:50.168445+00:00",
-    "controlled_by_name": "Administrateur",
-    "latitude": null,
-    "longitude": null,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DP"
-    ],
-    "competent_names": [
-     "Directions Provinciales des Eaux et Forêts"
-    ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    }
   ]
  },
  "admin GET /api/controls/followups": {
   "status": 200,
   "body": [
-   {
-    "id": 1,
-    "control_id": 212,
-    "action_type": "amende",
-    "amount_fcfa": 500000,
-    "reference": "AM-DEMO-001",
-    "due_at": "2026-10-05",
-    "status": "notifie",
-    "notes": "Transport sans bordereau (art. 135)",
-    "reply": null,
-    "replied_at": null,
-    "decision_motif": null,
-    "close_motif": null,
-    "closed_at": null,
-    "created_at": "2026-10-15T14:32:50.180643+00:00",
-    "org_id": 10,
-    "pv_reference": "PV-DEMO-002",
-    "control_type": "route",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "display_status": "en_retard",
-    "label": "Amende",
-    "status_label": "En retard",
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DGF"
-    ],
-    "competent_names": [
-     "Direction Générale des Forêts"
-    ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
-   },
    {
     "id": 105,
     "control_id": 381,
@@ -2442,9 +2854,9 @@
     "pv_reference": "PILOTE-PV-M-002",
     "control_type": "marquage",
     "org_name": "Bois du Haut-Ogooué",
-    "display_status": "notifie",
+    "display_status": "en_retard",
     "label": "Mise en demeure",
-    "status_label": "Notifiée",
+    "status_label": "En retard",
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [
      "DP"
@@ -2452,14 +2864,45 @@
     "competent_names": [
      "Directions Provinciales des Eaux et Forêts"
     ],
-    "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
+   },
+   {
+    "id": 132,
+    "control_id": 425,
+    "action_type": "amende",
+    "amount_fcfa": 500000,
+    "reference": "AM-DEMO-001",
+    "due_at": "2026-12-15",
+    "status": "notifie",
+    "notes": "Transport sans bordereau (art. 135)",
+    "reply": null,
+    "replied_at": null,
+    "decision_motif": null,
+    "close_motif": null,
+    "closed_at": null,
+    "created_at": "2026-12-25T09:29:38.802788+00:00",
+    "org_id": 10,
+    "pv_reference": "PV-DEMO-002",
+    "control_type": "route",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "display_status": "en_retard",
+    "label": "Amende",
+    "status_label": "En retard",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
    }
   ]
  },
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-10-20T12:35:52.963520+00:00",
+   "generated_at": "2026-12-25T16:28:37.868415+00:00",
    "harvest": {
     "registry_stems": 35,
     "stems_felled": 20,
@@ -2467,46 +2910,55 @@
     "by_species": [
      {
       "species": "Aucoumea klaineana",
+      "common_name": "Okoumé",
       "stems": 8,
       "volume_m3": 62.37
      },
      {
       "species": "Terminalia superba",
+      "common_name": "Fraké",
       "stems": 2,
       "volume_m3": 15.035
      },
      {
       "species": "Milicia excelsa",
+      "common_name": "Iroko",
       "stems": 2,
       "volume_m3": 15.024
      },
      {
       "species": "Lophira alata",
+      "common_name": "Azobé",
       "stems": 2,
       "volume_m3": 13.323
      },
      {
       "species": "Pterocarpus soyauxii",
+      "common_name": "Padouk",
       "stems": 2,
       "volume_m3": 12.527
      },
      {
       "species": "Baillonella toxisperma",
+      "common_name": "Moabi",
       "stems": 1,
       "volume_m3": 10.468
      },
      {
       "species": "Afzelia bipindensis",
+      "common_name": "Doussie",
       "stems": 1,
       "volume_m3": 7.594
      },
      {
       "species": "Entandrophragma utile",
+      "common_name": "Sipo",
       "stems": 1,
       "volume_m3": 6.225
      },
      {
       "species": "Dacryodes glaucescens",
+      "common_name": "Ozigo",
       "stems": 1,
       "volume_m3": 4.494
      }
@@ -2533,7 +2985,7 @@
       "co2e_kg": 113980.1
      },
      {
-      "aac_id": 313,
+      "aac_id": 479,
       "aac_label": "DEMO-AAC-2026-01",
       "title_ref": "DEMO-CFAD-01",
       "scans": 3,
@@ -2596,7 +3048,7 @@
     "possibility_m3": 81000
    },
    "documents": {
-    "total": 30,
+    "total": 31,
     "by_status": {
      "manquant": {
       "status": "manquant",
@@ -2608,7 +3060,7 @@
      },
      "soumis": {
       "status": "soumis",
-      "count": 2
+      "count": 3
      }
     },
     "expired": 2,
@@ -2616,9 +3068,9 @@
    },
    "taxes": {
     "dues_total": 6,
-    "overdue": 2,
+    "overdue": 3,
     "settled": 2,
-    "overdue_amount_fcfa": 22700000,
+    "overdue_amount_fcfa": 26900000,
     "receipts": 2,
     "receipts_amount_fcfa": 47550000
    },
@@ -2676,6 +3128,91 @@
   "status": 200,
   "body": [
    {
+    "id": 1618,
+    "scope_type": "title",
+    "scope_id": 574,
+    "doc_type": "cpaet",
+    "authority": null,
+    "reference": "DEMO-CPAET-01",
+    "issued_at": "2026-02-28",
+    "expires_at": "2029-06-12",
+    "status": "valide",
+    "proof_state": "verifiee",
+    "submitted_by": 1,
+    "verified_by": 1,
+    "verified_at": "2026-12-25T09:29:38.287459+00:00",
+    "notes": null,
+    "created_at": "2026-12-25T09:29:38.287459+00:00"
+   },
+   {
+    "id": 1617,
+    "scope_type": "title",
+    "scope_id": 574,
+    "doc_type": "plan_amenagement",
+    "authority": null,
+    "reference": "DEMO-PA-01",
+    "issued_at": "2026-02-28",
+    "expires_at": "2026-12-05",
+    "status": "expire",
+    "proof_state": "expiree",
+    "submitted_by": 1,
+    "verified_by": 1,
+    "verified_at": "2026-12-25T09:29:38.282374+00:00",
+    "notes": null,
+    "created_at": "2026-12-25T09:29:38.282374+00:00"
+   },
+   {
+    "id": 1616,
+    "scope_type": "company",
+    "scope_id": 10,
+    "doc_type": "quittance_taxe_superficie",
+    "authority": null,
+    "reference": "DEMO-QTS-2026",
+    "issued_at": "2026-02-28",
+    "expires_at": "2027-02-08",
+    "status": "valide",
+    "proof_state": "verifiee",
+    "submitted_by": 1,
+    "verified_by": 1,
+    "verified_at": "2026-12-25T09:29:38.277240+00:00",
+    "notes": null,
+    "created_at": "2026-12-25T09:29:38.277240+00:00"
+   },
+   {
+    "id": 1615,
+    "scope_type": "company",
+    "scope_id": 10,
+    "doc_type": "agrement_exploitation",
+    "authority": null,
+    "reference": "DEMO-AGR-01",
+    "issued_at": "2026-02-28",
+    "expires_at": "2028-01-29",
+    "status": "valide",
+    "proof_state": "verifiee",
+    "submitted_by": 1,
+    "verified_by": 1,
+    "verified_at": "2026-12-25T09:29:38.271286+00:00",
+    "notes": null,
+    "created_at": "2026-12-25T09:29:38.271286+00:00"
+   },
+   {
+    "id": 1619,
+    "scope_type": "company",
+    "scope_id": 10,
+    "doc_type": "agrement_vente",
+    "authority": null,
+    "reference": "DEMO-AGV-01",
+    "issued_at": "2026-02-28",
+    "expires_at": "2027-10-21",
+    "status": "soumis",
+    "proof_state": "non_verifiee",
+    "submitted_by": 1,
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null,
+    "created_at": "2026-11-10T09:29:38.292397+00:00"
+   },
+   {
     "id": 1505,
     "scope_type": "company",
     "scope_id": 468,
@@ -2685,6 +3222,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2701,6 +3239,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2717,6 +3256,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2733,6 +3273,7 @@
     "issued_at": "2025-09-15",
     "expires_at": null,
     "status": "soumis",
+    "proof_state": "non_verifiee",
     "submitted_by": 937,
     "verified_by": null,
     "verified_at": null,
@@ -2749,6 +3290,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2765,6 +3307,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2781,6 +3324,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2797,6 +3341,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2813,6 +3358,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2829,6 +3375,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2845,6 +3392,7 @@
     "issued_at": "2026-08-21",
     "expires_at": "2027-08-16",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 933,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.346260+00:00",
@@ -2861,6 +3409,7 @@
     "issued_at": "2026-08-21",
     "expires_at": "2027-08-16",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 933,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.390028+00:00",
@@ -2877,6 +3426,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2893,6 +3443,7 @@
     "issued_at": "2025-09-15",
     "expires_at": "2026-10-05",
     "status": "expire",
+    "proof_state": "expiree",
     "submitted_by": 931,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.205590+00:00",
@@ -2909,6 +3460,7 @@
     "issued_at": "2026-10-10",
     "expires_at": "2027-10-10",
     "status": "soumis",
+    "proof_state": "non_verifiee",
     "submitted_by": 931,
     "verified_by": null,
     "verified_at": null,
@@ -2925,6 +3477,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -2941,6 +3494,7 @@
     "issued_at": "2026-04-03",
     "expires_at": "2028-03-03",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 928,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:23.972432+00:00",
@@ -2957,6 +3511,7 @@
     "issued_at": "2026-04-03",
     "expires_at": "2028-03-03",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 928,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:23.995736+00:00",
@@ -2973,6 +3528,7 @@
     "issued_at": "2026-04-03",
     "expires_at": "2028-03-03",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 928,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.022264+00:00",
@@ -2989,6 +3545,7 @@
     "issued_at": "2026-04-03",
     "expires_at": "2028-03-03",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 928,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.049256+00:00",
@@ -3005,6 +3562,7 @@
     "issued_at": "2026-04-03",
     "expires_at": "2028-03-03",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 928,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.080403+00:00",
@@ -3021,27 +3579,12 @@
     "issued_at": "2026-04-03",
     "expires_at": "2028-03-03",
     "status": "valide",
+    "proof_state": "verifiee",
     "submitted_by": 928,
     "verified_by": 1,
     "verified_at": "2026-10-20T01:19:24.115734+00:00",
     "notes": null,
     "created_at": "2026-10-20T01:19:12.314872+00:00"
-   },
-   {
-    "id": 1398,
-    "scope_type": "company",
-    "scope_id": 13,
-    "doc_type": "statuts_cooperative",
-    "authority": null,
-    "reference": null,
-    "issued_at": null,
-    "expires_at": null,
-    "status": "manquant",
-    "submitted_by": null,
-    "verified_by": null,
-    "verified_at": null,
-    "notes": null,
-    "created_at": "2026-10-20T00:57:02.621612+00:00"
    },
    {
     "id": 1395,
@@ -3053,6 +3596,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -3069,6 +3613,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -3085,6 +3630,7 @@
     "issued_at": null,
     "expires_at": null,
     "status": "manquant",
+    "proof_state": "non_verifiee",
     "submitted_by": null,
     "verified_by": null,
     "verified_at": null,
@@ -3092,68 +3638,21 @@
     "created_at": "2026-10-20T00:57:02.621612+00:00"
    },
    {
-    "id": 1002,
-    "scope_type": "title",
-    "scope_id": 374,
-    "doc_type": "cpaet",
-    "authority": null,
-    "reference": "DEMO-CPAET-01",
-    "issued_at": "2025-12-19",
-    "expires_at": "2029-04-02",
-    "status": "valide",
-    "submitted_by": 1,
-    "verified_by": 1,
-    "verified_at": "2026-10-15T14:32:49.798361+00:00",
-    "notes": null,
-    "created_at": "2026-10-15T14:32:49.798361+00:00"
-   },
-   {
-    "id": 1001,
-    "scope_type": "title",
-    "scope_id": 374,
-    "doc_type": "plan_amenagement",
-    "authority": null,
-    "reference": "DEMO-PA-01",
-    "issued_at": "2025-12-19",
-    "expires_at": "2026-09-25",
-    "status": "expire",
-    "submitted_by": 1,
-    "verified_by": 1,
-    "verified_at": "2026-10-15T14:32:49.795194+00:00",
-    "notes": null,
-    "created_at": "2026-10-15T14:32:49.795194+00:00"
-   },
-   {
-    "id": 1000,
+    "id": 1398,
     "scope_type": "company",
-    "scope_id": 10,
-    "doc_type": "quittance_taxe_superficie",
+    "scope_id": 13,
+    "doc_type": "statuts_cooperative",
     "authority": null,
-    "reference": "DEMO-QTS-2026",
-    "issued_at": "2025-12-19",
-    "expires_at": "2026-11-29",
-    "status": "valide",
-    "submitted_by": 1,
-    "verified_by": 1,
-    "verified_at": "2026-10-15T14:32:49.789035+00:00",
+    "reference": null,
+    "issued_at": null,
+    "expires_at": null,
+    "status": "manquant",
+    "proof_state": "non_verifiee",
+    "submitted_by": null,
+    "verified_by": null,
+    "verified_at": null,
     "notes": null,
-    "created_at": "2026-10-15T14:32:49.789035+00:00"
-   },
-   {
-    "id": 999,
-    "scope_type": "company",
-    "scope_id": 10,
-    "doc_type": "agrement_exploitation",
-    "authority": null,
-    "reference": "DEMO-AGR-01",
-    "issued_at": "2025-12-19",
-    "expires_at": "2027-11-19",
-    "status": "valide",
-    "submitted_by": 1,
-    "verified_by": 1,
-    "verified_at": "2026-10-15T14:32:49.779688+00:00",
-    "notes": null,
-    "created_at": "2026-10-15T14:32:49.779688+00:00"
+    "created_at": "2026-10-20T00:57:02.621612+00:00"
    }
   ]
  },
@@ -3544,6 +4043,28 @@
   "status": 200,
   "body": [
    {
+    "id": 218,
+    "org_id": 10,
+    "title_id": 574,
+    "parcel_label": "Parcelle d'origine DEMO-CFAD-01",
+    "consultation_document_id": null,
+    "geolocated_stem_count": 6,
+    "felled_stem_count": 10,
+    "inside_parcel_stem_count": 5,
+    "outside_parcel_stem_count": 1,
+    "declared_volume_m3": 120,
+    "notes": null,
+    "status": "soumis",
+    "submitted_by": 14,
+    "decided_by": null,
+    "decided_at": null,
+    "decision_motif": null,
+    "created_at": "2026-12-25T09:29:38.454748+00:00",
+    "parcel_wkt": "POLYGON((11.4 -0.3,11.6 -0.3,11.6 -0.1,11.4 -0.1,11.4 -0.3))",
+    "title_ref": "DEMO-CFAD-01",
+    "org_name": "Société Forestière Démo (CFAD)"
+   },
+   {
     "id": 204,
     "org_id": 467,
     "title_id": 539,
@@ -3586,34 +4107,48 @@
     "parcel_wkt": "POLYGON((13.6 -0.78,13.62 -0.78,13.62 -0.76,13.6 -0.76,13.6 -0.78))",
     "title_ref": "PILOTE-CFAD-HO-01",
     "org_name": "Bois du Haut-Ogooué"
-   },
-   {
-    "id": 138,
-    "org_id": 10,
-    "title_id": 374,
-    "parcel_label": "Parcelle d'origine DEMO-CFAD-01",
-    "consultation_document_id": null,
-    "geolocated_stem_count": 6,
-    "felled_stem_count": 10,
-    "inside_parcel_stem_count": 5,
-    "outside_parcel_stem_count": 1,
-    "declared_volume_m3": 120,
-    "notes": null,
-    "status": "soumis",
-    "submitted_by": 14,
-    "decided_by": null,
-    "decided_at": null,
-    "decision_motif": null,
-    "created_at": "2026-10-15T14:32:49.906614+00:00",
-    "parcel_wkt": "POLYGON((11.4 -0.3,11.6 -0.3,11.6 -0.1,11.4 -0.1,11.4 -0.3))",
-    "title_ref": "DEMO-CFAD-01",
-    "org_name": "Société Forestière Démo (CFAD)"
    }
   ]
  },
  "admin GET /api/felling/declarations": {
   "status": 200,
   "body": [
+   {
+    "id": 1313,
+    "company_id": 14,
+    "permit_type": "CFAD",
+    "permit_number": "DEMO-DECL-002",
+    "ufa_label": "UFA Démo 1",
+    "aac_label": "DEMO-DECL-002",
+    "campaign_year": 2026,
+    "status": "autorisee",
+    "decision_motif": null,
+    "decided_by": 1,
+    "decided_at": "2026-12-25T09:29:38.344521+00:00",
+    "created_at": "2026-12-25T09:29:38.344521+00:00",
+    "title_id": 574,
+    "aac_id": 480,
+    "compliance": "{}",
+    "line_count": 1
+   },
+   {
+    "id": 1312,
+    "company_id": 14,
+    "permit_type": "CFAD",
+    "permit_number": "DEMO-DECL-001",
+    "ufa_label": "UFA Démo 1",
+    "aac_label": "DEMO-DECL-001",
+    "campaign_year": 2026,
+    "status": "autorisee",
+    "decision_motif": null,
+    "decided_by": 1,
+    "decided_at": "2026-12-25T09:29:38.297247+00:00",
+    "created_at": "2026-12-25T09:29:38.297247+00:00",
+    "title_id": 574,
+    "aac_id": 479,
+    "compliance": "{}",
+    "line_count": 5
+   },
    {
     "id": 1203,
     "company_id": 928,
@@ -3721,42 +4256,6 @@
     "aac_id": 448,
     "compliance": "{\"blockers\": [], \"warnings\": [{\"code\": \"cites_listed\", \"tree_code\": \"GA-PILOTE-0005\"}, {\"kind\": \"cites_without_permit\", \"tree_code\": \"GA-PILOTE-0005\"}], \"compliant\": true, \"declaration_id\": 1198}",
     "line_count": 7
-   },
-   {
-    "id": 730,
-    "company_id": 14,
-    "permit_type": "CFAD",
-    "permit_number": "DEMO-DECL-002",
-    "ufa_label": "UFA Démo 1",
-    "aac_label": "DEMO-DECL-002",
-    "campaign_year": 2026,
-    "status": "autorisee",
-    "decision_motif": null,
-    "decided_by": 1,
-    "decided_at": "2026-10-15T14:32:49.843687+00:00",
-    "created_at": "2026-10-15T14:32:49.843687+00:00",
-    "title_id": 374,
-    "aac_id": 314,
-    "compliance": "{}",
-    "line_count": 1
-   },
-   {
-    "id": 729,
-    "company_id": 14,
-    "permit_type": "CFAD",
-    "permit_number": "DEMO-DECL-001",
-    "ufa_label": "UFA Démo 1",
-    "aac_label": "DEMO-DECL-001",
-    "campaign_year": 2026,
-    "status": "autorisee",
-    "decision_motif": null,
-    "decided_by": 1,
-    "decided_at": "2026-10-15T14:32:49.800974+00:00",
-    "created_at": "2026-10-15T14:32:49.800974+00:00",
-    "title_id": 374,
-    "aac_id": 313,
-    "compliance": "{}",
-    "line_count": 5
    }
   ]
  },
@@ -3779,82 +4278,6 @@
     "aac": {
      "type": "FeatureCollection",
      "features": [
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.43,
-           -0.27
-          ],
-          [
-           11.57,
-           -0.27
-          ],
-          [
-           11.57,
-           -0.17
-          ],
-          [
-           11.43,
-           -0.17
-          ],
-          [
-           11.43,
-           -0.27
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 313,
-        "name": "DEMO-AAC-2026-01",
-        "subtitle": "ouvert",
-        "title_ref": "DEMO-CFAD-01",
-        "holder": "Société Forestière Démo (CFAD)",
-        "layer": "aac"
-       }
-      },
-      {
-       "type": "Feature",
-       "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-         [
-          [
-           11.65,
-           -0.1
-          ],
-          [
-           11.75,
-           -0.1
-          ],
-          [
-           11.75,
-           0
-          ],
-          [
-           11.65,
-           0
-          ],
-          [
-           11.65,
-           -0.1
-          ]
-         ]
-        ]
-       },
-       "properties": {
-        "id": 314,
-        "name": "DEMO-AAC-2026-02",
-        "subtitle": "ferme",
-        "title_ref": "DEMO-CFAD-01",
-        "holder": "Société Forestière Démo (CFAD)",
-        "layer": "aac"
-       }
-      },
       {
        "type": "Feature",
        "geometry": {
@@ -4042,6 +4465,82 @@
         "subtitle": "ouvert",
         "title_ref": "PILOTE-FC-OI-03",
         "holder": "Communauté de Massaha",
+        "layer": "aac"
+       }
+      },
+      {
+       "type": "Feature",
+       "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+         [
+          [
+           11.65,
+           -0.1
+          ],
+          [
+           11.75,
+           -0.1
+          ],
+          [
+           11.75,
+           0
+          ],
+          [
+           11.65,
+           0
+          ],
+          [
+           11.65,
+           -0.1
+          ]
+         ]
+        ]
+       },
+       "properties": {
+        "id": 480,
+        "name": "DEMO-AAC-2026-02",
+        "subtitle": "ferme",
+        "title_ref": "DEMO-CFAD-01",
+        "holder": "Société Forestière Démo (CFAD)",
+        "layer": "aac"
+       }
+      },
+      {
+       "type": "Feature",
+       "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+         [
+          [
+           11.43,
+           -0.27
+          ],
+          [
+           11.57,
+           -0.27
+          ],
+          [
+           11.57,
+           -0.17
+          ],
+          [
+           11.43,
+           -0.17
+          ],
+          [
+           11.43,
+           -0.27
+          ]
+         ]
+        ]
+       },
+       "properties": {
+        "id": 479,
+        "name": "DEMO-AAC-2026-01",
+        "subtitle": "ouvert",
+        "title_ref": "DEMO-CFAD-01",
+        "holder": "Société Forestière Démo (CFAD)",
         "layer": "aac"
        }
       }
@@ -9761,7 +10260,7 @@
    ],
    "documents_missing": 0,
    "documents_pending": 0,
-   "taxes_overdue": 0,
+   "taxes_overdue": 1,
    "cooperative": null,
    "memberships": [],
    "certifications": [
@@ -9796,7 +10295,18 @@
      "created_at": "2026-10-20T01:19:34.949607+00:00"
     }
    ],
-   "warnings": []
+   "warnings": [
+    {
+     "kind": "tax",
+     "tax_type": "abattage",
+     "period_year": 2026,
+     "status": "en_retard",
+     "due_id": 289,
+     "due_at": "2026-12-04",
+     "amount_fcfa": 4200000,
+     "label": "Taxe d'abattage"
+    }
+   ]
   }
  },
  "admin GET /api/organizations/465/sheet": {
@@ -10286,7 +10796,7 @@
     "accounts": 3,
     "documents_missing": 0,
     "documents_pending": 0,
-    "taxes_overdue": 0
+    "taxes_overdue": 1
    },
    {
     "id": 467,
@@ -10453,7 +10963,7 @@
     ],
     "accounts": 1,
     "documents_missing": 0,
-    "documents_pending": 0,
+    "documents_pending": 1,
     "taxes_overdue": 1
    }
   ]
@@ -10465,6 +10975,64 @@
  "admin GET /api/projects": {
   "status": 200,
   "body": [
+   {
+    "id": 313,
+    "title": "Cartographier le Moabi (projet ouvert)",
+    "description": "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
+    "target_type": "species",
+    "target_value": "Baillonella toxisperma",
+    "objective": "cartographie",
+    "latitude": null,
+    "longitude": null,
+    "radius_km": null,
+    "status": "open",
+    "created_by": 1,
+    "created_at": "2026-12-25T09:29:38.780936+00:00",
+    "kind": "participatif",
+    "participation": "open",
+    "aac_id": null,
+    "aac_label": null,
+    "aac_lat": null,
+    "aac_lon": null,
+    "aac_surface_ha": null,
+    "aac_status": null,
+    "company_name": null,
+    "title_ref": null,
+    "registry_trees": 0,
+    "registry_scanned": 0,
+    "participant_count": 0,
+    "scan_count": 0,
+    "my_status": null
+   },
+   {
+    "id": 312,
+    "title": "Chantier Démo — inventaire AAC 2026-01",
+    "description": "Mesure et contrôle des tiges inventoriées de l'AAC ouverte.",
+    "target_type": "all",
+    "target_value": "",
+    "objective": "inventaire",
+    "latitude": null,
+    "longitude": null,
+    "radius_km": null,
+    "status": "open",
+    "created_by": 14,
+    "created_at": "2026-12-25T09:29:38.769348+00:00",
+    "kind": "chantier",
+    "participation": "invitation",
+    "aac_id": 479,
+    "aac_label": "DEMO-AAC-2026-01",
+    "aac_lat": -0.22000000000000006,
+    "aac_lon": 11.5,
+    "aac_surface_ha": 17232.583780459583,
+    "aac_status": "ouvert",
+    "company_name": "Société Forestière Démo (CFAD)",
+    "title_ref": "DEMO-CFAD-01",
+    "registry_trees": 10,
+    "registry_scanned": 0,
+    "participant_count": 0,
+    "scan_count": 0,
+    "my_status": null
+   },
    {
     "id": 281,
     "title": "Cartographie du Moabi",
@@ -10522,66 +11090,64 @@
     "participant_count": 1,
     "scan_count": 6,
     "my_status": null
-   },
-   {
-    "id": 173,
-    "title": "Cartographier le Moabi (projet ouvert)",
-    "description": "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
-    "target_type": "species",
-    "target_value": "Baillonella toxisperma",
-    "objective": "cartographie",
-    "latitude": null,
-    "longitude": null,
-    "radius_km": null,
-    "status": "open",
-    "created_by": 1,
-    "created_at": "2026-10-15T14:32:50.165459+00:00",
-    "kind": "participatif",
-    "participation": "open",
-    "aac_id": null,
-    "aac_label": null,
-    "aac_lat": null,
-    "aac_lon": null,
-    "aac_surface_ha": null,
-    "aac_status": null,
-    "company_name": null,
-    "title_ref": null,
-    "registry_trees": 0,
-    "registry_scanned": 0,
-    "participant_count": 0,
-    "scan_count": 0,
-    "my_status": null
-   },
-   {
-    "id": 172,
-    "title": "Chantier Démo — inventaire AAC 2026-01",
-    "description": "Mesure et contrôle des tiges inventoriées de l'AAC ouverte.",
-    "target_type": "all",
-    "target_value": "",
-    "objective": "inventaire",
-    "latitude": null,
-    "longitude": null,
-    "radius_km": null,
-    "status": "open",
-    "created_by": 14,
-    "created_at": "2026-10-15T14:32:50.156815+00:00",
-    "kind": "chantier",
-    "participation": "invitation",
-    "aac_id": 313,
-    "aac_label": "DEMO-AAC-2026-01",
-    "aac_lat": -0.22000000000000006,
-    "aac_lon": 11.5,
-    "aac_surface_ha": 17232.583780459583,
-    "aac_status": "ouvert",
-    "company_name": "Société Forestière Démo (CFAD)",
-    "title_ref": "DEMO-CFAD-01",
-    "registry_trees": 10,
-    "registry_scanned": 0,
-    "participant_count": 0,
-    "scan_count": 0,
-    "my_status": null
    }
   ]
+ },
+ "admin GET /api/proofs/certification/273": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/certification/274": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/certification/275": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/certification/293": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/document/1491": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/document/1502": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/document/1619": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/537": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/538": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/539": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/540": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/541": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/574": {
+  "status": 200,
+  "body": []
+ },
+ "admin GET /api/proofs/title/575": {
+  "status": 200,
+  "body": []
  },
  "admin GET /api/species": {
   "status": 200,
@@ -53435,6 +54001,63 @@
   "status": 200,
   "body": [
    {
+    "id": 314,
+    "org_id": 10,
+    "title_id": 574,
+    "tax_type": "surveillance",
+    "period_year": 2026,
+    "amount_fcfa": 800000,
+    "due_at": "2027-03-25",
+    "notes": "À venir",
+    "receipt_id": null,
+    "created_at": "2026-12-25T09:29:38.560046+00:00",
+    "paid_at": null,
+    "receipt_ref": null,
+    "receipt_amount_fcfa": null,
+    "title_ref": "DEMO-CFAD-01",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "status": "du",
+    "surcharge_fcfa": 0
+   },
+   {
+    "id": 313,
+    "org_id": 10,
+    "title_id": 574,
+    "tax_type": "abattage",
+    "period_year": 2026,
+    "amount_fcfa": 3500000,
+    "due_at": "2026-12-10",
+    "notes": "En retard",
+    "receipt_id": null,
+    "created_at": "2026-12-25T09:29:38.554785+00:00",
+    "paid_at": null,
+    "receipt_ref": null,
+    "receipt_amount_fcfa": null,
+    "title_ref": "DEMO-CFAD-01",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "status": "en_retard",
+    "surcharge_fcfa": 3500000
+   },
+   {
+    "id": 312,
+    "org_id": 10,
+    "title_id": 574,
+    "tax_type": "superficie",
+    "period_year": 2026,
+    "amount_fcfa": 12000000,
+    "due_at": "2026-10-26",
+    "notes": "Réglée",
+    "receipt_id": 161,
+    "created_at": "2026-12-25T09:29:38.548975+00:00",
+    "paid_at": "2026-10-26",
+    "receipt_ref": "DEMO-QUIT-01",
+    "receipt_amount_fcfa": 12000000,
+    "title_ref": "DEMO-CFAD-01",
+    "org_name": "Société Forestière Démo (CFAD)",
+    "status": "paye",
+    "surcharge_fcfa": 0
+   },
+   {
     "id": 290,
     "org_id": 464,
     "title_id": 538,
@@ -53469,8 +54092,8 @@
     "receipt_amount_fcfa": null,
     "title_ref": "PILOTE-CFAD-HO-01",
     "org_name": "Bois du Haut-Ogooué",
-    "status": "du",
-    "surcharge_fcfa": 0
+    "status": "en_retard",
+    "surcharge_fcfa": 4200000
    },
    {
     "id": 288,
@@ -53490,69 +54113,46 @@
     "org_name": "Bois du Haut-Ogooué",
     "status": "paye",
     "surcharge_fcfa": 0
-   },
-   {
-    "id": 205,
-    "org_id": 10,
-    "title_id": 374,
-    "tax_type": "surveillance",
-    "period_year": 2026,
-    "amount_fcfa": 800000,
-    "due_at": "2027-01-13",
-    "notes": "À venir",
-    "receipt_id": null,
-    "created_at": "2026-10-15T14:32:49.987781+00:00",
-    "paid_at": null,
-    "receipt_ref": null,
-    "receipt_amount_fcfa": null,
-    "title_ref": "DEMO-CFAD-01",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "status": "du",
-    "surcharge_fcfa": 0
-   },
-   {
-    "id": 204,
-    "org_id": 10,
-    "title_id": 374,
-    "tax_type": "abattage",
-    "period_year": 2026,
-    "amount_fcfa": 3500000,
-    "due_at": "2026-09-30",
-    "notes": "En retard",
-    "receipt_id": null,
-    "created_at": "2026-10-15T14:32:49.984854+00:00",
-    "paid_at": null,
-    "receipt_ref": null,
-    "receipt_amount_fcfa": null,
-    "title_ref": "DEMO-CFAD-01",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "status": "en_retard",
-    "surcharge_fcfa": 3500000
-   },
-   {
-    "id": 203,
-    "org_id": 10,
-    "title_id": 374,
-    "tax_type": "superficie",
-    "period_year": 2026,
-    "amount_fcfa": 12000000,
-    "due_at": "2026-08-16",
-    "notes": "Réglée",
-    "receipt_id": 100,
-    "created_at": "2026-10-15T14:32:49.978269+00:00",
-    "paid_at": "2026-08-16",
-    "receipt_ref": "DEMO-QUIT-01",
-    "receipt_amount_fcfa": 12000000,
-    "title_ref": "DEMO-CFAD-01",
-    "org_name": "Société Forestière Démo (CFAD)",
-    "status": "paye",
-    "surcharge_fcfa": 0
    }
   ]
  },
  "admin GET /api/titles": {
   "status": 200,
   "body": [
+   {
+    "id": 575,
+    "title_type": "FC",
+    "reference": "DEMO-FC-01",
+    "holder_org_id": 11,
+    "zone": "rural",
+    "surface_ha": 5000,
+    "status": "actif",
+    "exploration_start": null,
+    "exploration_end": null,
+    "cpaet_start": null,
+    "cpaet_end": null,
+    "pa_approved_at": "2024-07-08",
+    "grant_ref": "DEMO-FC-01-G",
+    "grant_date": "2024-07-08",
+    "created_at": "2026-12-25T09:29:38.196402+00:00"
+   },
+   {
+    "id": 574,
+    "title_type": "CFAD",
+    "reference": "DEMO-CFAD-01",
+    "holder_org_id": 10,
+    "zone": "permanent",
+    "surface_ha": 60000,
+    "status": "actif",
+    "exploration_start": null,
+    "exploration_end": null,
+    "cpaet_start": null,
+    "cpaet_end": null,
+    "pa_approved_at": "2024-07-08",
+    "grant_ref": "DEMO-CFAD-01-G",
+    "grant_date": "2024-07-08",
+    "created_at": "2026-12-25T09:29:38.174285+00:00"
+   },
    {
     "id": 541,
     "title_type": "PGG",
@@ -53637,40 +54237,6 @@
     "grant_ref": "Convention provisoire n° 012/MEF",
     "grant_date": "2024-05-03",
     "created_at": "2026-10-20T01:19:21.413527+00:00"
-   },
-   {
-    "id": 375,
-    "title_type": "FC",
-    "reference": "DEMO-FC-01",
-    "holder_org_id": 11,
-    "zone": "rural",
-    "surface_ha": 5000,
-    "status": "actif",
-    "exploration_start": null,
-    "exploration_end": null,
-    "cpaet_start": null,
-    "cpaet_end": null,
-    "pa_approved_at": "2024-04-28",
-    "grant_ref": "DEMO-FC-01-G",
-    "grant_date": "2024-04-28",
-    "created_at": "2026-10-15T14:32:49.713222+00:00"
-   },
-   {
-    "id": 374,
-    "title_type": "CFAD",
-    "reference": "DEMO-CFAD-01",
-    "holder_org_id": 10,
-    "zone": "permanent",
-    "surface_ha": 60000,
-    "status": "actif",
-    "exploration_start": null,
-    "exploration_end": null,
-    "cpaet_start": null,
-    "cpaet_end": null,
-    "pa_approved_at": "2024-04-28",
-    "grant_ref": "DEMO-CFAD-01-G",
-    "grant_date": "2024-04-28",
-    "created_at": "2026-10-15T14:32:49.601810+00:00"
    }
   ]
  },
@@ -53684,14 +54250,14 @@
     "marking_type": "qr",
     "status": "abattu",
     "hammer_mark": "HM-001",
-    "felled_at": "2026-10-05T14:32:49.849894+00:00",
+    "felled_at": "2026-12-15T09:29:38.355883+00:00",
     "df10_entry_no": "DF10-2026-001",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53701,14 +54267,14 @@
     "marking_type": "qr",
     "status": "abattu",
     "hammer_mark": "HM-002",
-    "felled_at": "2026-10-05T14:32:49.857229+00:00",
+    "felled_at": "2026-12-15T09:29:38.361752+00:00",
     "df10_entry_no": "DF10-2026-002",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53888,14 +54454,14 @@
     "marking_type": "qr",
     "status": "abattu",
     "hammer_mark": "HM-003",
-    "felled_at": "2026-10-05T14:32:49.859857+00:00",
+    "felled_at": "2026-12-15T09:29:38.367045+00:00",
     "df10_entry_no": "DF10-2026-003",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53905,14 +54471,14 @@
     "marking_type": "qr",
     "status": "abattu",
     "hammer_mark": "HM-004",
-    "felled_at": "2026-10-05T14:32:49.862766+00:00",
+    "felled_at": "2026-12-15T09:29:38.372396+00:00",
     "df10_entry_no": "DF10-2026-004",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53922,14 +54488,14 @@
     "marking_type": "qr",
     "status": "abattu",
     "hammer_mark": "HM-005",
-    "felled_at": "2026-10-05T14:32:49.865342+00:00",
+    "felled_at": "2026-12-15T09:29:38.378511+00:00",
     "df10_entry_no": "DF10-2026-005",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53939,14 +54505,14 @@
     "marking_type": "qr",
     "status": "abattu",
     "hammer_mark": "HM-006",
-    "felled_at": "2026-10-05T14:32:49.867979+00:00",
+    "felled_at": "2026-12-15T09:29:38.384447+00:00",
     "df10_entry_no": "DF10-2026-006",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-02",
-    "title_id": 374,
-    "aac_id": 314,
+    "title_id": 574,
+    "aac_id": 480,
     "abandon_label": null
    },
    {
@@ -53956,14 +54522,14 @@
     "marking_type": "qr",
     "status": "transforme",
     "hammer_mark": "HM-007",
-    "felled_at": "2026-10-05T14:32:49.870561+00:00",
+    "felled_at": "2026-12-15T09:29:38.389337+00:00",
     "df10_entry_no": "DF10-2026-007",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53973,14 +54539,14 @@
     "marking_type": "qr",
     "status": "transforme",
     "hammer_mark": "HM-008",
-    "felled_at": "2026-10-05T14:32:49.872939+00:00",
+    "felled_at": "2026-12-15T09:29:38.394448+00:00",
     "df10_entry_no": "DF10-2026-008",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -53990,14 +54556,14 @@
     "marking_type": "qr",
     "status": "transporte",
     "hammer_mark": "HM-009",
-    "felled_at": "2026-10-05T14:32:49.875445+00:00",
+    "felled_at": "2026-12-15T09:29:38.400130+00:00",
     "df10_entry_no": "DF10-2026-009",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -54007,14 +54573,14 @@
     "marking_type": "qr",
     "status": "transporte",
     "hammer_mark": "HM-010",
-    "felled_at": "2026-10-05T14:32:49.877902+00:00",
+    "felled_at": "2026-12-15T09:29:38.404928+00:00",
     "df10_entry_no": "DF10-2026-010",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -54030,8 +54596,8 @@
     "df10_notes": null,
     "permit_number": "DEMO-CFAD-01",
     "aac_label": "DEMO-AAC-2026-01",
-    "title_id": 374,
-    "aac_id": 313,
+    "title_id": 574,
+    "aac_id": 479,
     "abandon_label": null
    },
    {
@@ -54584,30 +55150,30 @@
    },
    "scans": {
     "total": 3,
-    "today": 3,
-    "week": 3,
+    "today": 0,
+    "week": 0,
     "species": 3,
     "co2e_kg": 64593.799999999996,
     "for_projects": 3,
     "last_at": "2026-10-20T01:19:32.236488+00:00",
     "periods": {
      "today": {
-      "count": 3,
-      "species": 3,
-      "co2e_kg": 64593.799999999996,
-      "for_projects": 3
+      "count": 0,
+      "species": 0,
+      "co2e_kg": 0,
+      "for_projects": 0
      },
      "week": {
-      "count": 3,
-      "species": 3,
-      "co2e_kg": 64593.799999999996,
-      "for_projects": 3
+      "count": 0,
+      "species": 0,
+      "co2e_kg": 0,
+      "for_projects": 0
      },
      "month": {
-      "count": 3,
-      "species": 3,
-      "co2e_kg": 64593.799999999996,
-      "for_projects": 3
+      "count": 0,
+      "species": 0,
+      "co2e_kg": 0,
+      "for_projects": 0
      },
      "all": {
       "count": 3,
@@ -54622,11 +55188,11 @@
     "name": "Bois du Haut-Ogooué",
     "members": 2,
     "trees": 6,
-    "trees_week": 6,
+    "trees_week": 0,
     "trees_by_period": {
-     "today": 6,
-     "week": 6,
-     "month": 6,
+     "today": 0,
+     "week": 0,
+     "month": 0,
      "all": 6
     }
    },
@@ -54655,6 +55221,18 @@
     ],
     "available": [
      {
+      "id": 313,
+      "title": "Cartographier le Moabi (projet ouvert)",
+      "kind": "participatif",
+      "participation": "open",
+      "objective": "cartographie",
+      "status": "open",
+      "target_type": "species",
+      "target_value": "Baillonella toxisperma",
+      "scans": 0,
+      "participants": 0
+     },
+     {
       "id": 281,
       "title": "Cartographie du Moabi",
       "kind": "participatif",
@@ -54665,18 +55243,6 @@
       "target_value": "Baillonella toxisperma",
       "scans": 1,
       "participants": 2
-     },
-     {
-      "id": 173,
-      "title": "Cartographier le Moabi (projet ouvert)",
-      "kind": "participatif",
-      "participation": "open",
-      "objective": "cartographie",
-      "status": "open",
-      "target_type": "species",
-      "target_value": "Baillonella toxisperma",
-      "scans": 0,
-      "participants": 0
      }
     ]
    }
@@ -54753,6 +55319,35 @@
   "status": 200,
   "body": [
    {
+    "id": 313,
+    "title": "Cartographier le Moabi (projet ouvert)",
+    "description": "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
+    "target_type": "species",
+    "target_value": "Baillonella toxisperma",
+    "objective": "cartographie",
+    "latitude": null,
+    "longitude": null,
+    "radius_km": null,
+    "status": "open",
+    "created_by": 1,
+    "created_at": "2026-12-25T09:29:38.780936+00:00",
+    "kind": "participatif",
+    "participation": "open",
+    "aac_id": null,
+    "aac_label": null,
+    "aac_lat": null,
+    "aac_lon": null,
+    "aac_surface_ha": null,
+    "aac_status": null,
+    "company_name": null,
+    "title_ref": null,
+    "registry_trees": 0,
+    "registry_scanned": 0,
+    "participant_count": 0,
+    "scan_count": 0,
+    "my_status": null
+   },
+   {
     "id": 281,
     "title": "Cartographie du Moabi",
     "description": "Projet participatif national [PILOTE]",
@@ -54809,35 +55404,6 @@
     "participant_count": 1,
     "scan_count": 6,
     "my_status": "active"
-   },
-   {
-    "id": 173,
-    "title": "Cartographier le Moabi (projet ouvert)",
-    "description": "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
-    "target_type": "species",
-    "target_value": "Baillonella toxisperma",
-    "objective": "cartographie",
-    "latitude": null,
-    "longitude": null,
-    "radius_km": null,
-    "status": "open",
-    "created_by": 1,
-    "created_at": "2026-10-15T14:32:50.165459+00:00",
-    "kind": "participatif",
-    "participation": "open",
-    "aac_id": null,
-    "aac_label": null,
-    "aac_lat": null,
-    "aac_lon": null,
-    "aac_surface_ha": null,
-    "aac_status": null,
-    "company_name": null,
-    "title_ref": null,
-    "registry_trees": 0,
-    "registry_scanned": 0,
-    "participant_count": 0,
-    "scan_count": 0,
-    "my_status": null
    }
   ]
  },
@@ -55252,7 +55818,7 @@
     "verified_at": "2026-10-20T01:19:28.357752+00:00",
     "decision_motif": null,
     "created_at": "2026-10-20T01:19:28.318478+00:00",
-    "status": "actif",
+    "status": "expire",
     "org_name": "Bois du Haut-Ogooué",
     "title_ref": "PILOTE-CFAD-HO-01"
    }
@@ -55424,9 +55990,16 @@
    },
    "todo": [
     {
+     "kind": "tax",
+     "level": "risk",
+     "label": "Taxe d'abattage 2026 : échéance en retard (art. 283)",
+     "target": "taxes",
+     "amount_fcfa": 4200000
+    },
+    {
      "kind": "control_followup",
      "level": "risk",
-     "label": "Mise en demeure avant le 04/11/2026",
+     "label": "Mise en demeure avant le 04/11/2026 — en retard",
      "target": "accueil",
      "followup_id": 105,
      "can_contest": true
@@ -55476,7 +56049,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "eudr",
@@ -55493,7 +56066,7 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "studies",
@@ -55512,7 +56085,7 @@
       "Direction Générale de la Faune et des Aires Protégées",
       "Direction Générale de l'Environnement"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGFAP / DGE. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGFAP / DGE. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "certifications",
@@ -55529,7 +56102,7 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "declarations",
@@ -55546,7 +56119,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "declarations",
@@ -55563,7 +56136,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -55576,7 +56149,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -55589,7 +56162,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -55602,7 +56175,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -55615,7 +56188,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -55628,7 +56201,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -55641,7 +56214,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "titles",
@@ -55658,7 +56231,7 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "authorizations",
@@ -55677,7 +56250,7 @@
       "Direction Générale des Forêts",
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF / DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGF / DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "authorizations",
@@ -55696,10 +56269,28 @@
       "Direction Générale des Forêts",
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF / DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGF / DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     }
    ],
    "anomalies": [
+    {
+     "type": "taxes_impayees",
+     "severity": "warning",
+     "label": "Échéance fiscale impayée",
+     "subject_key": "due:289",
+     "subject": "Taxe d'abattage 2026",
+     "detail": "Échéance 04/12/2026 — 4 200 000 FCFA non réglés (double droit, art. 283)",
+     "org_id": 463,
+     "org_name": "Bois du Haut-Ogooué",
+     "title_id": null,
+     "title_ref": null,
+     "aac_id": null,
+     "aac_label": null,
+     "detected_at": "2026-12-04",
+     "review_status": "ouverte",
+     "review_motif": null,
+     "reviewed_at": null
+    },
     {
      "type": "cites_sans_permis",
      "severity": "warning",
@@ -55735,6 +56326,24 @@
      "review_status": "ouverte",
      "review_motif": null,
      "reviewed_at": null
+    },
+    {
+     "type": "suite_controle_en_retard",
+     "severity": "hard",
+     "label": "Suite d'un contrôle non exécutée à l'échéance",
+     "subject_key": "suite:105",
+     "subject": "Mise en demeure · PV PILOTE-PV-M-002",
+     "detail": "Échéance 04/11/2026",
+     "org_id": 463,
+     "org_name": "Bois du Haut-Ogooué",
+     "title_id": null,
+     "title_ref": null,
+     "aac_id": null,
+     "aac_label": null,
+     "detected_at": "2026-11-04",
+     "review_status": "ouverte",
+     "review_motif": null,
+     "reviewed_at": null
     }
    ],
    "controls": [
@@ -55762,7 +56371,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "id": 381,
@@ -55788,7 +56397,7 @@
      "competent_names": [
       "Directions Provinciales des Eaux et Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DP. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "id": 380,
@@ -55814,12 +56423,525 @@
      "competent_names": [
       "Direction Générale des Forêts"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGF. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     }
    ],
    "cooperatives": [],
    "acting_authority": "Ministère des Eaux et Forêts"
   }
+ },
+ "company GET /api/documents/mine": {
+  "status": 200,
+  "body": {
+   "documents": [
+    {
+     "id": 1489,
+     "scope_type": "company",
+     "scope_id": 463,
+     "doc_type": "certificat_conformite_pdi",
+     "reference": "PILOTE-DOC-certificat_conformite_pdi-v2",
+     "issued_at": "2026-04-03",
+     "expires_at": "2028-03-03",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.392943+00:00",
+     "label": "Certificat de conformité du Plan de Développement Industriel",
+     "authority": "DGICBVPF",
+     "legal_ref": "Loi 016/01 art. 226"
+    },
+    {
+     "id": 1488,
+     "scope_type": "company",
+     "scope_id": 463,
+     "doc_type": "certificat_conformite_pi",
+     "reference": "PILOTE-DOC-certificat_conformite_pi",
+     "issued_at": "2026-04-03",
+     "expires_at": "2028-03-03",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.380575+00:00",
+     "label": "Certificat de conformité du Plan d'Industrialisation",
+     "authority": "DGICBVPF",
+     "legal_ref": "Loi 016/01 art. 226"
+    },
+    {
+     "id": 1487,
+     "scope_type": "company",
+     "scope_id": 463,
+     "doc_type": "quittance_redevance_surveillance",
+     "reference": "PILOTE-DOC-quittance_redevance_surveillance",
+     "issued_at": "2026-04-03",
+     "expires_at": "2028-03-03",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.367055+00:00",
+     "label": "Quittance de la redevance de surveillance",
+     "authority": "AGEOS / Trésor",
+     "legal_ref": "Loi de finances 2018"
+    },
+    {
+     "id": 1486,
+     "scope_type": "company",
+     "scope_id": 463,
+     "doc_type": "quittance_taxe_superficie",
+     "reference": "PILOTE-DOC-quittance_taxe_superficie",
+     "issued_at": "2026-04-03",
+     "expires_at": "2028-03-03",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.355945+00:00",
+     "label": "Quittance de la taxe de superficie",
+     "authority": "DGI",
+     "legal_ref": "Loi 016/01 art. 244"
+    },
+    {
+     "id": 1485,
+     "scope_type": "company",
+     "scope_id": 463,
+     "doc_type": "agrement_transformation",
+     "reference": "PILOTE-DOC-agrement_transformation",
+     "issued_at": "2026-04-03",
+     "expires_at": "2028-03-03",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.341245+00:00",
+     "label": "Agrément professionnel — transformation",
+     "authority": "DGICBVPF",
+     "legal_ref": "Loi 016/01 art. 102"
+    },
+    {
+     "id": 1484,
+     "scope_type": "company",
+     "scope_id": 463,
+     "doc_type": "agrement_exploitation",
+     "reference": "PILOTE-DOC-agrement_exploitation",
+     "issued_at": "2026-04-03",
+     "expires_at": "2028-03-03",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.314872+00:00",
+     "label": "Agrément professionnel — exploitation / vente de grumes",
+     "authority": "DGF",
+     "legal_ref": "Loi 016/01 art. 102"
+    }
+   ],
+   "targets": [
+    {
+     "scope_type": "aac",
+     "id": 450,
+     "label": "PILOTE-AAC 2025-1"
+    },
+    {
+     "scope_type": "aac",
+     "id": 448,
+     "label": "PILOTE-AAC 2026-1"
+    },
+    {
+     "scope_type": "aac",
+     "id": 449,
+     "label": "PILOTE-AAC 2026-2"
+    },
+    {
+     "scope_type": "title",
+     "id": 537,
+     "label": "CFAD PILOTE-CFAD-HO-01"
+    },
+    {
+     "scope_type": "ufa",
+     "id": 258,
+     "label": "PILOTE-UFA Okondja I"
+    }
+   ]
+  }
+ },
+ "company GET /api/documents/types": {
+  "status": 200,
+  "body": [
+   {
+    "code": "attestation_materialisation_limites",
+    "label": "Attestation de vérification de la matérialisation des limites",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "attestation_expertise_inventaire",
+    "label": "Attestation d'expertise du rapport d'inventaire d'exploitation",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "certificat_annuel_assiette_coupe",
+    "label": "Certificat annuel d'assiette de coupe",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 121"
+   },
+   {
+    "code": "certificat_annuel_exploitation_cae",
+    "label": "Certificat Annuel d'Exploitation (CAE)",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 160"
+   },
+   {
+    "code": "certificat_conformite_inventaire",
+    "label": "Certificat de conformité du rapport d'inventaire d'exploitation",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "certificat_materialisation_limites",
+    "label": "Certificat de matérialisation des limites",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "certificat_vente_coupe",
+    "label": "Certificat de vente de coupe",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 121"
+   },
+   {
+    "code": "permis_annuel_operations",
+    "label": "Permis Annuel d'Opérations",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 121"
+   },
+   {
+    "code": "plan_annuel_operation",
+    "label": "Plan Annuel d'Opération (PAO)",
+    "scope_type": "aac",
+    "authority": "Direction Provinciale",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 45"
+   },
+   {
+    "code": "pv_materialisation_limites",
+    "label": "PV de vérification de la matérialisation des limites",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "agrement_exploitation",
+    "label": "Agrément professionnel — exploitation / vente de grumes",
+    "scope_type": "company",
+    "authority": "DGF",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 102"
+   },
+   {
+    "code": "agrement_transformation",
+    "label": "Agrément professionnel — transformation",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 102"
+   },
+   {
+    "code": "agrement_vente",
+    "label": "Agrément professionnel — vente de produits transformés",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 102"
+   },
+   {
+    "code": "certificat_conformite_pdi",
+    "label": "Certificat de conformité du Plan de Développement Industriel",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 226"
+   },
+   {
+    "code": "certificat_conformite_pi",
+    "label": "Certificat de conformité du Plan d'Industrialisation",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 226"
+   },
+   {
+    "code": "immatriculation_rscoop",
+    "label": "Immatriculation au Registre des sociétés coopératives",
+    "scope_type": "company",
+    "authority": "Greffe / registre des sociétés coopératives",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "pv_ag_constitutive",
+    "label": "PV de l'assemblée générale constitutive",
+    "scope_type": "company",
+    "authority": "Coopérative",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "quittance_taxe_superficie",
+    "label": "Quittance de la taxe de superficie",
+    "scope_type": "company",
+    "authority": "DGI",
+    "validity_months": 12,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 244"
+   },
+   {
+    "code": "registre_membres_cooperative",
+    "label": "Registre des membres de la coopérative",
+    "scope_type": "company",
+    "authority": "Coopérative",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "statuts_cooperative",
+    "label": "Statuts de la société coopérative",
+    "scope_type": "company",
+    "authority": "Assemblée générale constitutive",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "bordereau_roulage",
+    "label": "Bordereau de roulage / transport",
+    "scope_type": "product",
+    "authority": "Autorité forestière provinciale",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 135"
+   },
+   {
+    "code": "carnet_chantier_df10",
+    "label": "Carnet de chantier (DF10)",
+    "scope_type": "product",
+    "authority": "Direction Provinciale / Cantonnement",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 130"
+   },
+   {
+    "code": "permis_cites_export",
+    "label": "Permis d'exportation CITES",
+    "scope_type": "product",
+    "authority": "ANPN / DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "CITES annexe II"
+   },
+   {
+    "code": "quittance_taxe_abattage_export",
+    "label": "Quittance de la taxe d'abattage à l'exportation",
+    "scope_type": "product",
+    "authority": "Douanes",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 244"
+   },
+   {
+    "code": "specification",
+    "label": "Spécification (feuille de spécification)",
+    "scope_type": "product",
+    "authority": "Autorités forestières ports / provinciales",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 138"
+   },
+   {
+    "code": "copie_plan_amenagement_psg",
+    "label": "Copie du plan d'aménagement / PSG",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "RDUE (EUDR)"
+   },
+   {
+    "code": "pv_consultation_parties_prenantes",
+    "label": "PV de consultation des parties prenantes",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 252-261"
+   },
+   {
+    "code": "pv_cgsp",
+    "label": "PV du Comité de Gestion et de Suivi des Projets (CGSP)",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 251"
+   },
+   {
+    "code": "suivi_griefs",
+    "label": "Suivi des griefs",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "RDUE (EUDR)"
+   },
+   {
+    "code": "attestation_conformite",
+    "label": "Attestation de conformité aux clauses de la convention",
+    "scope_type": "title",
+    "authority": "MEFME",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 108"
+   },
+   {
+    "code": "autorisation_exploration",
+    "label": "Autorisation d'exploration",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 106"
+   },
+   {
+    "code": "cahier_charges_contractuelles_ccc",
+    "label": "Cahier des Charges Contractuelles (CCC)",
+    "scope_type": "title",
+    "authority": "Concessionnaire / communautés",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 251"
+   },
+   {
+    "code": "convention_definitive",
+    "label": "Convention définitive d'exploitation",
+    "scope_type": "title",
+    "authority": "Ministère (décret PM)",
+    "validity_months": 180,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 110"
+   },
+   {
+    "code": "convention_gestion_fc",
+    "label": "Convention de gestion de la forêt communautaire",
+    "scope_type": "title",
+    "authority": "Administration forestière / communauté",
+    "validity_months": 300,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 160"
+   },
+   {
+    "code": "cpaet",
+    "label": "Convention Provisoire d'Aménagement - Exploitation - Transformation",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 36,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 109"
+   },
+   {
+    "code": "convention_provisoire",
+    "label": "Convention provisoire d'exploitation",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 36,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 108"
+   },
+   {
+    "code": "plan_amenagement",
+    "label": "Plan d'Aménagement",
+    "scope_type": "title",
+    "authority": "Ministre / DGF",
+    "validity_months": 360,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 20"
+   },
+   {
+    "code": "plan_simple_gestion",
+    "label": "Plan Simple de Gestion (forêt communautaire)",
+    "scope_type": "title",
+    "authority": "MEFME / communauté",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 158"
+   },
+   {
+    "code": "etude_impact_environnemental",
+    "label": "Étude d'Impact Environnemental (EIE)",
+    "scope_type": "ufa",
+    "authority": "DGE",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 007/2014"
+   },
+   {
+    "code": "plan_gestion",
+    "label": "Plan de Gestion",
+    "scope_type": "ufa",
+    "authority": "DGF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 28"
+   },
+   {
+    "code": "plan_protection_faune",
+    "label": "Plan de Protection de la Faune (PPF)",
+    "scope_type": "ufa",
+    "authority": "DGFAP",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01"
+   },
+   {
+    "code": "quittance_redevance_surveillance",
+    "label": "Quittance de la redevance de surveillance",
+    "scope_type": "ufa",
+    "authority": "AGEOS / Trésor",
+    "validity_months": 12,
+    "default_blocking": true,
+    "legal_ref": "Loi de finances 2018"
+   }
+  ]
  },
  "company GET /api/eudr/diligence": {
   "status": 200,
@@ -56341,7 +57463,7 @@
    "version": "proposition-2026-10-b",
    "max_rows": 5000,
    "max_file_mb": 5,
-   "help": "Une ligne par tige de l'AAC (art. 60), arbres à abattre et arbres à préserver (art. 122). Sept colonnes : la référence de l'AAC au plan d'aménagement, le numéro de l'arbre, l'essence, la latitude, la longitude, le diamètre et « à abattre » (oui ou non). Le fichier est vérifié ligne par ligne ; l'import n'est confirmé que lorsque toutes les lignes sont conformes (les avertissements n'empêchent pas l'import).",
+   "help": "Une ligne par tige de l'AAC (art. 60), arbres à abattre et arbres à préserver (art. 122). Sept colonnes : la référence de l'AAC au plan d'aménagement, le numéro de l'arbre, l'essence, la latitude, la longitude, le diamètre et « à abattre » (oui ou non). Formats acceptés : Excel (.xlsx), CSV et GeoJSON (.geojson, points [longitude, latitude]). Un fichier peut contenir plusieurs AAC d'une même UFA. Le fichier est vérifié ligne par ligne ; l'import n'est confirmé que lorsque toutes les lignes sont conformes (les avertissements n'empêchent pas l'import).",
    "columns": [
     {
      "key": "reference_aac",
@@ -56463,32 +57585,38 @@
     {
      "doc_type": "agrement_exploitation",
      "label": "Agrément professionnel — exploitation / vente de grumes",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1484
     },
     {
      "doc_type": "agrement_transformation",
      "label": "Agrément professionnel — transformation",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1485
     },
     {
      "doc_type": "quittance_taxe_superficie",
      "label": "Quittance de la taxe de superficie",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1486
     },
     {
      "doc_type": "quittance_redevance_surveillance",
      "label": "Quittance de la redevance de surveillance",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1487
     },
     {
      "doc_type": "certificat_conformite_pi",
      "label": "Certificat de conformité du Plan d'Industrialisation",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1488
     },
     {
      "doc_type": "certificat_conformite_pdi",
      "label": "Certificat de conformité du Plan de Développement Industriel",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1489
     }
    ]
   }
@@ -56556,6 +57684,35 @@
   "status": 200,
   "body": [
    {
+    "id": 313,
+    "title": "Cartographier le Moabi (projet ouvert)",
+    "description": "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
+    "target_type": "species",
+    "target_value": "Baillonella toxisperma",
+    "objective": "cartographie",
+    "latitude": null,
+    "longitude": null,
+    "radius_km": null,
+    "status": "open",
+    "created_by": 1,
+    "created_at": "2026-12-25T09:29:38.780936+00:00",
+    "kind": "participatif",
+    "participation": "open",
+    "aac_id": null,
+    "aac_label": null,
+    "aac_lat": null,
+    "aac_lon": null,
+    "aac_surface_ha": null,
+    "aac_status": null,
+    "company_name": null,
+    "title_ref": null,
+    "registry_trees": 0,
+    "registry_scanned": 0,
+    "participant_count": 0,
+    "scan_count": 0,
+    "my_status": null
+   },
+   {
     "id": 281,
     "title": "Cartographie du Moabi",
     "description": "Projet participatif national [PILOTE]",
@@ -56612,37 +57769,40 @@
     "participant_count": 1,
     "scan_count": 6,
     "my_status": null
-   },
-   {
-    "id": 173,
-    "title": "Cartographier le Moabi (projet ouvert)",
-    "description": "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
-    "target_type": "species",
-    "target_value": "Baillonella toxisperma",
-    "objective": "cartographie",
-    "latitude": null,
-    "longitude": null,
-    "radius_km": null,
-    "status": "open",
-    "created_by": 1,
-    "created_at": "2026-10-15T14:32:50.165459+00:00",
-    "kind": "participatif",
-    "participation": "open",
-    "aac_id": null,
-    "aac_label": null,
-    "aac_lat": null,
-    "aac_lon": null,
-    "aac_surface_ha": null,
-    "aac_status": null,
-    "company_name": null,
-    "title_ref": null,
-    "registry_trees": 0,
-    "registry_scanned": 0,
-    "participant_count": 0,
-    "scan_count": 0,
-    "my_status": null
    }
   ]
+ },
+ "company GET /api/proofs/certification/273": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/document/1484": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/document/1485": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/document/1486": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/document/1487": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/document/1488": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/document/1489": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/title/537": {
+  "status": 200,
+  "body": []
  },
  "company GET /api/taxes": {
   "status": 200,
@@ -56681,8 +57841,8 @@
     "receipt_amount_fcfa": null,
     "title_ref": "PILOTE-CFAD-HO-01",
     "org_name": "Bois du Haut-Ogooué",
-    "status": "du",
-    "surcharge_fcfa": 0
+    "status": "en_retard",
+    "surcharge_fcfa": 4200000
    },
    {
     "id": 288,
@@ -57555,22 +58715,26 @@
     {
      "doc_type": "statuts_cooperative",
      "label": "Statuts de la société coopérative",
-     "status": "soumis"
+     "status": "soumis",
+     "document_id": 1502
     },
     {
      "doc_type": "immatriculation_rscoop",
      "label": "Immatriculation au Registre des sociétés coopératives",
-     "status": "manquant"
+     "status": "manquant",
+     "document_id": null
     },
     {
      "doc_type": "registre_membres_cooperative",
      "label": "Registre des membres de la coopérative",
-     "status": "manquant"
+     "status": "manquant",
+     "document_id": null
     },
     {
      "doc_type": "pv_ag_constitutive",
      "label": "PV de l'assemblée générale constitutive",
-     "status": "manquant"
+     "status": "manquant",
+     "document_id": null
     }
    ],
    "profile_note": "Liste des pièces de la coopérative à valider par le métier.",
@@ -57849,6 +59013,10 @@
    "members_note": "Chaque membre conserve ses propres titres, autorisations et obligations ; la coopérative ne les remplace pas."
   }
  },
+ "cooperative GET /api/proofs/document/1502": {
+  "status": 200,
+  "body": []
+ },
  "sawmill GET /api/auth/me": {
   "status": 200,
   "body": {
@@ -58073,7 +59241,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
      "kind": "documents",
@@ -58086,7 +59254,7 @@
      "acting_authority": "Ministère des Eaux et Forêts",
      "competent_codes": [],
      "competent_names": [],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : l'administration compétente. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     }
    ],
    "anomalies": [],
@@ -58115,7 +59283,7 @@
      "competent_names": [
       "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers"
      ],
-     "competence_note": "Action réalisée par le Ministère des Eaux et Forêts pour le compte de : DGICBVPF. Interface dédiée prévue après la phase pilote."
+     "competence_note": "Autorité compétente : DGICBVPF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     }
    ],
    "cooperatives": [
@@ -58130,6 +59298,429 @@
    ],
    "acting_authority": "Ministère des Eaux et Forêts"
   }
+ },
+ "sawmill GET /api/documents/mine": {
+  "status": 200,
+  "body": {
+   "documents": [
+    {
+     "id": 1495,
+     "scope_type": "company",
+     "scope_id": 465,
+     "doc_type": "certificat_conformite_pdi",
+     "reference": "PILOTE-DOC-SDL-certificat_conformite_pdi",
+     "issued_at": "2026-08-21",
+     "expires_at": "2027-08-16",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.517559+00:00",
+     "label": "Certificat de conformité du Plan de Développement Industriel",
+     "authority": "DGICBVPF",
+     "legal_ref": "Loi 016/01 art. 226"
+    },
+    {
+     "id": 1494,
+     "scope_type": "company",
+     "scope_id": 465,
+     "doc_type": "certificat_conformite_pi",
+     "reference": "PILOTE-DOC-SDL-certificat_conformite_pi",
+     "issued_at": "2026-08-21",
+     "expires_at": "2027-08-16",
+     "status": "valide",
+     "proof_state": "verifiee",
+     "notes": null,
+     "created_at": "2026-10-20T01:19:12.495745+00:00",
+     "label": "Certificat de conformité du Plan d'Industrialisation",
+     "authority": "DGICBVPF",
+     "legal_ref": "Loi 016/01 art. 226"
+    }
+   ],
+   "targets": []
+  }
+ },
+ "sawmill GET /api/documents/types": {
+  "status": 200,
+  "body": [
+   {
+    "code": "attestation_materialisation_limites",
+    "label": "Attestation de vérification de la matérialisation des limites",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "attestation_expertise_inventaire",
+    "label": "Attestation d'expertise du rapport d'inventaire d'exploitation",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "certificat_annuel_assiette_coupe",
+    "label": "Certificat annuel d'assiette de coupe",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 121"
+   },
+   {
+    "code": "certificat_annuel_exploitation_cae",
+    "label": "Certificat Annuel d'Exploitation (CAE)",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 160"
+   },
+   {
+    "code": "certificat_conformite_inventaire",
+    "label": "Certificat de conformité du rapport d'inventaire d'exploitation",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "certificat_materialisation_limites",
+    "label": "Certificat de matérialisation des limites",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "certificat_vente_coupe",
+    "label": "Certificat de vente de coupe",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 121"
+   },
+   {
+    "code": "permis_annuel_operations",
+    "label": "Permis Annuel d'Opérations",
+    "scope_type": "aac",
+    "authority": "Direction des Forêts",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 121"
+   },
+   {
+    "code": "plan_annuel_operation",
+    "label": "Plan Annuel d'Opération (PAO)",
+    "scope_type": "aac",
+    "authority": "Direction Provinciale",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 45"
+   },
+   {
+    "code": "pv_materialisation_limites",
+    "label": "PV de vérification de la matérialisation des limites",
+    "scope_type": "aac",
+    "authority": "Inspection Provinciale",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Décret FC 2004/2013"
+   },
+   {
+    "code": "agrement_exploitation",
+    "label": "Agrément professionnel — exploitation / vente de grumes",
+    "scope_type": "company",
+    "authority": "DGF",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 102"
+   },
+   {
+    "code": "agrement_transformation",
+    "label": "Agrément professionnel — transformation",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 102"
+   },
+   {
+    "code": "agrement_vente",
+    "label": "Agrément professionnel — vente de produits transformés",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 102"
+   },
+   {
+    "code": "certificat_conformite_pdi",
+    "label": "Certificat de conformité du Plan de Développement Industriel",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 226"
+   },
+   {
+    "code": "certificat_conformite_pi",
+    "label": "Certificat de conformité du Plan d'Industrialisation",
+    "scope_type": "company",
+    "authority": "DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 226"
+   },
+   {
+    "code": "immatriculation_rscoop",
+    "label": "Immatriculation au Registre des sociétés coopératives",
+    "scope_type": "company",
+    "authority": "Greffe / registre des sociétés coopératives",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "pv_ag_constitutive",
+    "label": "PV de l'assemblée générale constitutive",
+    "scope_type": "company",
+    "authority": "Coopérative",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "quittance_taxe_superficie",
+    "label": "Quittance de la taxe de superficie",
+    "scope_type": "company",
+    "authority": "DGI",
+    "validity_months": 12,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 244"
+   },
+   {
+    "code": "registre_membres_cooperative",
+    "label": "Registre des membres de la coopérative",
+    "scope_type": "company",
+    "authority": "Coopérative",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "statuts_cooperative",
+    "label": "Statuts de la société coopérative",
+    "scope_type": "company",
+    "authority": "Assemblée générale constitutive",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Acte uniforme OHADA (sociétés coopératives) — à valider par le métier"
+   },
+   {
+    "code": "bordereau_roulage",
+    "label": "Bordereau de roulage / transport",
+    "scope_type": "product",
+    "authority": "Autorité forestière provinciale",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 135"
+   },
+   {
+    "code": "carnet_chantier_df10",
+    "label": "Carnet de chantier (DF10)",
+    "scope_type": "product",
+    "authority": "Direction Provinciale / Cantonnement",
+    "validity_months": null,
+    "default_blocking": true,
+    "legal_ref": "Loi 016/01 art. 130"
+   },
+   {
+    "code": "permis_cites_export",
+    "label": "Permis d'exportation CITES",
+    "scope_type": "product",
+    "authority": "ANPN / DGICBVPF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "CITES annexe II"
+   },
+   {
+    "code": "quittance_taxe_abattage_export",
+    "label": "Quittance de la taxe d'abattage à l'exportation",
+    "scope_type": "product",
+    "authority": "Douanes",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 244"
+   },
+   {
+    "code": "specification",
+    "label": "Spécification (feuille de spécification)",
+    "scope_type": "product",
+    "authority": "Autorités forestières ports / provinciales",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 138"
+   },
+   {
+    "code": "copie_plan_amenagement_psg",
+    "label": "Copie du plan d'aménagement / PSG",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "RDUE (EUDR)"
+   },
+   {
+    "code": "pv_consultation_parties_prenantes",
+    "label": "PV de consultation des parties prenantes",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 252-261"
+   },
+   {
+    "code": "pv_cgsp",
+    "label": "PV du Comité de Gestion et de Suivi des Projets (CGSP)",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 251"
+   },
+   {
+    "code": "suivi_griefs",
+    "label": "Suivi des griefs",
+    "scope_type": "social",
+    "authority": null,
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "RDUE (EUDR)"
+   },
+   {
+    "code": "attestation_conformite",
+    "label": "Attestation de conformité aux clauses de la convention",
+    "scope_type": "title",
+    "authority": "MEFME",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 108"
+   },
+   {
+    "code": "autorisation_exploration",
+    "label": "Autorisation d'exploration",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 106"
+   },
+   {
+    "code": "cahier_charges_contractuelles_ccc",
+    "label": "Cahier des Charges Contractuelles (CCC)",
+    "scope_type": "title",
+    "authority": "Concessionnaire / communautés",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 251"
+   },
+   {
+    "code": "convention_definitive",
+    "label": "Convention définitive d'exploitation",
+    "scope_type": "title",
+    "authority": "Ministère (décret PM)",
+    "validity_months": 180,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 110"
+   },
+   {
+    "code": "convention_gestion_fc",
+    "label": "Convention de gestion de la forêt communautaire",
+    "scope_type": "title",
+    "authority": "Administration forestière / communauté",
+    "validity_months": 300,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 160"
+   },
+   {
+    "code": "cpaet",
+    "label": "Convention Provisoire d'Aménagement - Exploitation - Transformation",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 36,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 109"
+   },
+   {
+    "code": "convention_provisoire",
+    "label": "Convention provisoire d'exploitation",
+    "scope_type": "title",
+    "authority": "MEFME / DGF",
+    "validity_months": 36,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 108"
+   },
+   {
+    "code": "plan_amenagement",
+    "label": "Plan d'Aménagement",
+    "scope_type": "title",
+    "authority": "Ministre / DGF",
+    "validity_months": 360,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 20"
+   },
+   {
+    "code": "plan_simple_gestion",
+    "label": "Plan Simple de Gestion (forêt communautaire)",
+    "scope_type": "title",
+    "authority": "MEFME / communauté",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 158"
+   },
+   {
+    "code": "etude_impact_environnemental",
+    "label": "Étude d'Impact Environnemental (EIE)",
+    "scope_type": "ufa",
+    "authority": "DGE",
+    "validity_months": 12,
+    "default_blocking": false,
+    "legal_ref": "Loi 007/2014"
+   },
+   {
+    "code": "plan_gestion",
+    "label": "Plan de Gestion",
+    "scope_type": "ufa",
+    "authority": "DGF",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01 art. 28"
+   },
+   {
+    "code": "plan_protection_faune",
+    "label": "Plan de Protection de la Faune (PPF)",
+    "scope_type": "ufa",
+    "authority": "DGFAP",
+    "validity_months": null,
+    "default_blocking": false,
+    "legal_ref": "Loi 016/01"
+   },
+   {
+    "code": "quittance_redevance_surveillance",
+    "label": "Quittance de la redevance de surveillance",
+    "scope_type": "ufa",
+    "authority": "AGEOS / Trésor",
+    "validity_months": 12,
+    "default_blocking": true,
+    "legal_ref": "Loi de finances 2018"
+   }
+  ]
  },
  "sawmill GET /api/eudr/diligence": {
   "status": 200,
@@ -58314,17 +59905,20 @@
     {
      "doc_type": "agrement_transformation",
      "label": "Agrément professionnel — transformation",
-     "status": "manquant"
+     "status": "manquant",
+     "document_id": null
     },
     {
      "doc_type": "certificat_conformite_pi",
      "label": "Certificat de conformité du Plan d'Industrialisation",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1494
     },
     {
      "doc_type": "certificat_conformite_pdi",
      "label": "Certificat de conformité du Plan de Développement Industriel",
-     "status": "valide"
+     "status": "valide",
+     "document_id": 1495
     }
    ]
   }
@@ -58334,6 +59928,18 @@
   "body": []
  },
  "sawmill GET /api/organizations/me/titles": {
+  "status": 200,
+  "body": []
+ },
+ "sawmill GET /api/proofs/certification/275": {
+  "status": 200,
+  "body": []
+ },
+ "sawmill GET /api/proofs/document/1494": {
+  "status": 200,
+  "body": []
+ },
+ "sawmill GET /api/proofs/document/1495": {
   "status": 200,
   "body": []
  },

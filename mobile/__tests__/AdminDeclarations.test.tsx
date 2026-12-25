@@ -28,14 +28,14 @@ describe("AdminDeclarations", () => {
   it("lists files to decide first and requires a reason to reject", async () => {
     const view = render(<AdminDeclarations />);
     await flush();
-    expect(view.getByText("À décider (1)")).toBeTruthy();
+    expect(view.getByText("À vérifier (1)")).toBeTruthy();
     expect(view.queryByTestId("declaration-40")).toBeNull();
     fireEvent.press(view.getByText("Déclaration n°41 · CFAD 07"));
     await flush();
     expect(view.getByText("GA-0001")).toBeTruthy();
 
     fireEvent.press(view.getByTestId("declaration-reject-41"));
-    expect(view.getByText("Motif obligatoire pour rejeter.")).toBeTruthy();
+    expect(view.getByText("Motif obligatoire si le dossier n'est pas conforme.")).toBeTruthy();
     expect(mocked.decideDeclaration).not.toHaveBeenCalled();
 
     fireEvent.changeText(view.getByTestId("declaration-motif-41"), "Tiges hors AAC");

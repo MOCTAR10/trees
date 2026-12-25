@@ -22,6 +22,7 @@ import { fr } from "../i18n/fr";
 import { exportStudyPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import ProofFiles from "./ProofFiles";
 import Badge, { studyTone } from "./Badge";
 import { frDate, shown } from "../design/format";
 
@@ -181,6 +182,8 @@ export default function TitleStudies({
               </Text>
             ) : null}
             {study.decision_motif ? <Text style={styles.meta}>{study.decision_motif}</Text> : null}
+
+            <ProofFiles type="study" id={study.id} canAttach={mode === "company" && study.status === "soumis"} />
 
             <View style={styles.actionsRow}>
               {mode === "admin" && study.status === "soumis" ? (

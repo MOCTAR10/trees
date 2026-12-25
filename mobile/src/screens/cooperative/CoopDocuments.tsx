@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { ChecklistItem, CooperativeSpace } from "../../api/client";
 import { DocumentModal } from "../../components/OrgDocuments";
+import ProofFiles from "../../components/ProofFiles";
 import { CardGrid } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { Button, Card, Pill, PillTone, Txt } from "../../design/ui";
@@ -60,6 +61,9 @@ export default function CoopDocuments({ space, onChanged }: { space: Cooperative
               </Txt>
               <Pill tone={DOC_TONE[item.status] ?? "neutral"} label={fr.docs.status[item.status] ?? item.status} />
             </View>
+            {item.document_id ? (
+              <ProofFiles type="document" id={item.document_id} canAttach={item.status === "soumis" || item.status === "complement"} />
+            ) : null}
             <Button
               compact
               variant="secondary"

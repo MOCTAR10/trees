@@ -57,7 +57,10 @@ const mockBlock = {
   members_note: "Chaque membre conserve ses propres titres, autorisations et obligations ; la coopérative ne les remplace pas.",
 };
 
+jest.mock("../src/utils/pickProof", () => ({ pickProof: jest.fn(async () => ({ name: "registre.pdf", blob: {} })) }));
 jest.mock("../src/api/client", () => ({
+  listProofFiles: jest.fn(async () => []),
+  attachProofFile: jest.fn(async () => ({})),
   cooperativeResidues: jest.fn(async () => ({ profile_type: null, count: 0, residues: [] })),
   collectResidue: jest.fn(),
   getCooperativeSpace: jest.fn(async () => ({
@@ -214,6 +217,8 @@ describe("Cooperative space", () => {
     expect(view.getByTestId("coop-doc-registre_membres_cooperative")).toHaveTextContent(/Manquant/);
     fireEvent.press(view.getByTestId("doc-update-registre_membres_cooperative"));
     fireEvent.changeText(view.getByPlaceholderText("Référence"), "REG-2026-01");
+    fireEvent.press(view.getByTestId("doc-pick"));
+    await flush();
     fireEvent.press(view.getByTestId("doc-submit"));
     await flush();
     expect(mocked.uploadDocument).toHaveBeenCalledWith(

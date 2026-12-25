@@ -193,7 +193,25 @@ describe("Ministry screens on the desktop", () => {
     await act(async () => {});
     expect(mocked.getInboxDetail).toHaveBeenCalledWith("declarations", 41);
     expect(view.getByTestId("decision-side")).toBeTruthy();
-    expect(view.getByText("Décision")).toBeTruthy();
+    expect(view.getByText("Résultat de la vérification")).toBeTruthy();
     expect(view.getByTestId("decision-approve")).toBeTruthy();
+  });
+
+  it("never lets the Ministry conclude « conforme » without the document", async () => {
+    const base = await mocked.getInboxDetail("declarations", 41);
+    const file = { id: 5, file_name: "agrement.pdf", mime_type: "application/pdf", size_bytes: 9, created_at: "2026-12-01", superseded_at: null };
+    const open = async (files: (typeof file)[]) => {
+      mocked.getInboxDetail.mockResolvedValueOnce({ ...base, proof: { record_type: "document", record_id: 7, files } });
+      const view = render(<DecisionScreen type="documents" id={7} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
+      await act(async () => {});
+      return view;
+    };
+    const without = await open([]);
+    expect(without.getByTestId("proof-missing-document-7")).toBeTruthy();
+    expect(without.getByTestId("decision-approve")).toBeDisabled();
+    without.unmount();
+    const withFile = await open([file]);
+    expect(withFile.getByTestId("proof-open-5")).toHaveTextContent(/agrement\.pdf/);
+    expect(withFile.getByTestId("decision-approve")).not.toBeDisabled();
   });
 });

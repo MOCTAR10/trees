@@ -22,6 +22,7 @@ import { fr } from "../i18n/fr";
 import { exportAuthorizationPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import ProofFiles from "./ProofFiles";
 import Badge, { authTone } from "./Badge";
 import { frDate } from "../design/format";
 
@@ -181,6 +182,8 @@ export default function AacAuthorizations({
                 {`${fr.titles.auth.notifiedOn} : ${frDate(auth.startup_notified_at)}`}
               </Text>
             ) : null}
+
+            <ProofFiles type="authorization" id={auth.id} canAttach={mode === "company" && auth.status !== "delivre"} />
 
             <View style={styles.actionsRow}>
               {mode === "admin" && auth.status === "soumis" ? (

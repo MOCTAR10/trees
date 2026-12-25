@@ -168,6 +168,24 @@ export async function exportInventoryTemplate(format: "xlsx" | "csv" | "geojson"
   return getPdfToCache(`/api/inventory/template.${format}`, `modele_inventaire_aac.${format}`);
 }
 
+/** Open an uploaded document: a new tab on the web, the share sheet on the phone. */
+export async function openProofFile(file: { id: number; file_name: string; mime_type: string }): Promise<void> {
+  if (Platform.OS === "web") {
+    const tab = window.open("", "_blank");
+    try {
+      const uri = await getPdfToCache(`/api/proofs/content/${file.id}`, file.file_name);
+      if (tab) tab.location.href = uri;
+      else await shareFile(uri, file.mime_type);
+    } catch (err) {
+      tab?.close();
+      throw err;
+    }
+    return;
+  }
+  const extension = file.mime_type === "application/pdf" ? "pdf" : file.mime_type === "image/png" ? "png" : "jpg";
+  await shareFile(await getPdfToCache(`/api/proofs/content/${file.id}`, `document_${file.id}.${extension}`), file.mime_type);
+}
+
 export async function sharePdf(uri: string): Promise<void> {
   return shareFile(uri, "application/pdf");
 }

@@ -28,6 +28,7 @@ import AacAuthorizations from "./AacAuthorizations";
 import TitleConventions from "./TitleConventions";
 import TitleStudies from "./TitleStudies";
 import UfaDme from "./UfaDme";
+import ProofFiles from "./ProofFiles";
 import Badge, { aacTone, titleTone } from "./Badge";
 import { CardGrid, useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -178,6 +179,7 @@ export default function CompanyTitles() {
                   </Text>
                 </View>
               </TouchableOpacity>
+              <ProofFiles type="title" id={title.id} canAttach={title.status === "demande"} />
   
               {expandedTitle === title.id ? (
                 <View style={styles.detail}>
@@ -240,6 +242,9 @@ export default function CompanyTitles() {
                                     <Text style={styles.meta}>
                                       PAO : {aac.pao_reference}
                                     </Text>
+                                  ) : null}
+                                  {aac.pao_reference ? (
+                                    <ProofFiles type="pao" id={aac.id} canAttach={aac.status === "soumis"} />
                                   ) : null}
                                   {aac.status === "prepare" ? (
                                     <TouchableOpacity

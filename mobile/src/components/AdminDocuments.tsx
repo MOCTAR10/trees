@@ -21,6 +21,7 @@ import {
 import { fr } from "../i18n/fr";
 import { CardGrid } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import ProofFiles from "./ProofFiles";
 import Badge, { docTone } from "./Badge";
 import { frDate } from "../design/format";
 
@@ -79,6 +80,9 @@ export default function AdminDocuments() {
       ? orgName(doc.scope_id)
       : fr.docs.target(fr.docs.scope[doc.scope_type] ?? doc.scope_type, doc.scope_id);
 
+  const refused = (err: unknown) =>
+    err instanceof Error && err.message.includes("Aucun document joint") ? fr.proofs.none : fr.docs.verifyError;
+
   const decide = async (doc: LegalDocument, status: "valide" | "rejete" | "complement") => {
     const note = (notes[doc.id] ?? "").trim();
     if (status !== "valide" && !note) return;
@@ -90,7 +94,7 @@ export default function AdminDocuments() {
       await load();
     } catch (err) {
       console.error("document verify failed", err);
-      setMessage(fr.docs.verifyError);
+      setMessage(refused(err));
     } finally {
       setBusyId(null);
     }
@@ -149,6 +153,7 @@ export default function AdminDocuments() {
                 ) : null}
                 {doc.notes ? <Text style={styles.note}>{doc.notes}</Text> : null}
   
+                {doc.status !== "manquant" ? <ProofFiles type="document" id={doc.id} /> : null}
                 {doc.status === "soumis" ? (
                   <>
                     <TextInput

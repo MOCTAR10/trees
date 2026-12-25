@@ -94,7 +94,7 @@ describe("AacAuthorizations", () => {
     mocked.notifyStartup.mockResolvedValue({ id: 702, aac_id: 40, status: "delivre" });
 
     const { getByText, getByTestId } = render(<AacAuthorizations aacId={40} mode="company" />);
-    await waitFor(() => expect(getByText("Délivré")).toBeTruthy());
+    await waitFor(() => expect(getByText("Vérifiée")).toBeTruthy());
 
     fireEvent.press(getByTestId("auth-notify-702"));
     await waitFor(() => expect(mocked.notifyStartup).toHaveBeenCalledWith(702));

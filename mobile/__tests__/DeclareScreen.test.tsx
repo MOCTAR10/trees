@@ -44,10 +44,10 @@ describe("DeclareScreen", () => {
     fireEvent.press(getByTestId("submit-declaration"));
     expect(getByText("Choisissez l'AAC de la déclaration.")).toBeTruthy();
 
-    expect(getByText("Aucune autorisation délivrée (art. 14)")).toBeTruthy();
+    expect(getByText("Aucune autorisation vérifiée (art. 14)")).toBeTruthy();
     fireEvent.press(getByTestId("aac-option-30"));
     fireEvent.press(getByTestId("submit-declaration"));
-    expect(getAllByText("Aucune autorisation délivrée (art. 14)").length).toBeGreaterThan(1);
+    expect(getAllByText("Aucune autorisation vérifiée (art. 14)").length).toBeGreaterThan(1);
 
     fireEvent.press(getByTestId("aac-option-29"));
     fireEvent.changeText(getByPlaceholderText(/GA-2026/), "GA-2026-0001");

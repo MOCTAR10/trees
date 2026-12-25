@@ -10,13 +10,19 @@ import {
 } from "react-native";
 
 import {
+  attachProofFile,
   ChecklistItem,
+  DocScopeType,
+  InventoryFile,
   myOrganization,
   OrganizationDetail,
   uploadDocument,
 } from "../api/client";
 import { fr } from "../i18n/fr";
 import Badge, { docTone } from "./Badge";
+import OtherDocuments from "./OtherDocuments";
+import ProofFiles from "./ProofFiles";
+import { pickProof } from "../utils/pickProof";
 import { CardGrid, useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 
@@ -104,6 +110,9 @@ export default function OrgDocuments() {
                 <Text style={styles.docLabel}>{item.label}</Text>
                 <Badge label={fr.docs.status[item.proof_state ?? item.status] ?? item.status} tone={docTone(item.status)} />
               </View>
+              {item.document_id ? (
+                <ProofFiles type="document" id={item.document_id} canAttach={item.status === "soumis" || item.status === "complement"} />
+              ) : null}
               <TouchableOpacity
                 style={styles.action}
                 onPress={() => {
@@ -118,6 +127,8 @@ export default function OrgDocuments() {
           ))}
         </CardGrid>
       )}
+
+      <OtherDocuments orgId={organization.id} required={checklist.map((c) => c.doc_type)} />
 
       <DocumentModal
         item={editing}
@@ -136,11 +147,14 @@ export default function OrgDocuments() {
 export function DocumentModal({
   item,
   orgId,
+  scopeType = "company",
   onClose,
   onSaved,
 }: {
   item: ChecklistItem | null;
+  /** Id of what the document concerns: the organisation, or a title, UFA or AAC (`scopeType`). */
   orgId: number;
+  scopeType?: DocScopeType;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -151,7 +165,7 @@ export function DocumentModal({
   const [authority, setAuthority] = useState("");
   const [issuedAt, setIssuedAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
-  const [fileUrl, setFileUrl] = useState("");
+  const [file, setFile] = useState<InventoryFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,7 +174,7 @@ export function DocumentModal({
     setAuthority("");
     setIssuedAt("");
     setExpiresAt("");
-    setFileUrl("");
+    setFile(null);
     setError(null);
   }, [item]);
 
@@ -178,23 +192,27 @@ export function DocumentModal({
       setError(fr.docs.invalidDate);
       return;
     }
+    if (!file) {
+      setError(fr.proofs.required);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await uploadDocument({
-        scope_type: "company",
+      const saved = await uploadDocument({
+        scope_type: scopeType,
         scope_id: orgId,
         doc_type: item.doc_type,
         reference: reference.trim(),
         authority: authority.trim() || null,
         issued_at: issuedAt.trim() || null,
         expires_at: expiresAt.trim() || null,
-        file_url: fileUrl.trim() || null,
       });
+      await attachProofFile("document", saved.id, file);
       onSaved();
     } catch (err) {
       console.error("document upload failed", err);
-      setError(fr.docs.saveError);
+      setError(err instanceof Error && !/^Upload \d/.test(err.message) ? err.message : fr.docs.saveError);
     } finally {
       setBusy(false);
     }
@@ -236,14 +254,15 @@ export function DocumentModal({
               onChangeText={setExpiresAt}
               autoCapitalize="none"
             />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.docs.fileUrl}
-              placeholderTextColor={theme.c.muted}
-              value={fileUrl}
-              onChangeText={setFileUrl}
-              autoCapitalize="none"
-            />
+            <TouchableOpacity
+              style={[styles.input, styles.pick]}
+              onPress={() => void pickProof().then((picked) => picked && setFile(picked))}
+              testID="doc-pick"
+            >
+              <Text style={file ? styles.picked : styles.pickText} numberOfLines={1}>
+                {file ? file.name : fr.proofs.pick}
+              </Text>
+            </TouchableOpacity>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <View style={styles.actions}>
               <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
@@ -340,6 +359,9 @@ const useStyles = makeStyles((th) => ({
     fontFamily: th.fonts.body,
 
   },
+  pick: { borderColor: th.c.olive, borderStyle: "dashed" },
+  pickText: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
+  picked: { color: th.c.ink, fontSize: 15, fontFamily: th.fonts.bodyBold },
   actions: { flexDirection: "row", gap: th.space.sm, marginTop: th.space.sm },
   cancelBtn: {
     flex: 1,

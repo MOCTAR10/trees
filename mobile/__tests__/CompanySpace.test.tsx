@@ -70,8 +70,8 @@ jest.mock("../src/api/client", () => ({
   getAuthorityCompass: jest.fn(async () => ({
     acting_authority: "Ministère des Eaux et Forêts",
     authorities: [
-      { code: "DGF", name: "Direction Générale des Forêts", mission: "Titres", actions: ["Instruire les titres"], controls: ["route"], pending: 2, interface: "a_venir", acting_authority: "Ministère des Eaux et Forêts" },
-      { code: "ANPN", name: "Agence Nationale des Parcs Nationaux", mission: "Parcs", actions: ["Avis"], controls: [], pending: 0, interface: "a_venir", acting_authority: "Ministère des Eaux et Forêts" },
+      { code: "DGF", name: "Direction Générale des Forêts", mission: "Titres", actions: ["Instruire les titres"], controls: ["route"], pending: 2, documents: [{ code: "x", label: "Permis CITES", legal_ref: "CITES annexe II", validity_months: null }], acting_authority: "Ministère des Eaux et Forêts" },
+      { code: "ANPN", name: "Agence Nationale des Parcs Nationaux", mission: "Parcs", actions: ["Avis"], controls: [], pending: 0, documents: [{ code: "x", label: "Permis CITES", legal_ref: "CITES annexe II", validity_months: null }], acting_authority: "Ministère des Eaux et Forêts" },
     ],
   })),
 }));
@@ -97,7 +97,7 @@ describe("Company space and authority compass", () => {
     fireEvent.press(view.getByTestId("todo-to_fell-1"));
     expect(onOpen).toHaveBeenCalledWith("grumes");
     expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Motif : Tiges sous le DME/);
-    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Réalisé par le Ministère des Eaux et Forêts · DP/);
+    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Vérification de conformité · DP/);
     expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Refusé/);
     expect(view.getByTestId("decision-studies-3")).toHaveTextContent(/Accordé/);
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/À compléter/);
@@ -135,12 +135,12 @@ describe("Company space and authority compass", () => {
     expect(onChange).toHaveBeenCalledWith("documents");
   });
 
-  it("shows every stakeholder the Ministry acts for, with its future interface", async () => {
+  it("shows the documents each administration delivers and their legal basis", async () => {
     const view = render(<AuthoritiesScreen />);
     await flush();
-    expect(view.getByTestId("authorities-screen")).toHaveTextContent(/Ministère des Eaux et Forêts réalise toutes les actions/);
-    expect(view.getByTestId("authority-DGF")).toHaveTextContent(/2 dossier\(s\) en attente/);
+    expect(view.getByTestId("authorities-screen")).toHaveTextContent(/le Ministère les vérifie et les suit ici/);
+    expect(view.getByTestId("authority-DGF")).toHaveTextContent(/2 à vérifier/);
     expect(view.getByTestId("authority-DGF")).toHaveTextContent(/Contrôle en route/);
-    expect(view.getByTestId("authority-ANPN")).toHaveTextContent(/Interface dédiée à venir/);
+    expect(view.getByTestId("authority-ANPN")).toHaveTextContent(/Permis CITES/);
   });
 });

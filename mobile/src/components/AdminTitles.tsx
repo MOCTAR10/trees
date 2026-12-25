@@ -36,6 +36,7 @@ import AacAuthorizations from "./AacAuthorizations";
 import TitleConventions from "./TitleConventions";
 import TitleStudies from "./TitleStudies";
 import UfaDme from "./UfaDme";
+import ProofFiles from "./ProofFiles";
 import Badge, { aacTone, titleTone } from "./Badge";
 
 const DECISIONS: Record<TitleStatus, TitleDecision[]> = {
@@ -236,6 +237,7 @@ export default function AdminTitles() {
                     <Text style={styles.meta}>{title.decision_motif}</Text>
                   ) : null}
                 </TouchableOpacity>
+                <ProofFiles type="title" id={title.id} />
   
                 {DECISIONS[title.status].length > 0 ? (
                   <View style={styles.decideRow}>
@@ -344,6 +346,7 @@ export default function AdminTitles() {
                                         ? ` · ${fr.titles.possibility} ${aac.possibility_m3} ${fr.titles.m3}`
                                         : ""}
                                     </Text>
+                                    {aac.pao_reference ? <ProofFiles type="pao" id={aac.id} /> : null}
                                     {aacActions(aac.status).length > 0 ? (
                                       <View style={styles.decideRow}>
                                         {aacActions(aac.status).map((action) => (

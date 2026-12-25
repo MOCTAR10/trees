@@ -20,6 +20,7 @@ import {
 } from "../api/client";
 import { fr } from "../i18n/fr";
 import { exportCertificationPdf, sharePdf } from "../pdf";
+import ProofFiles from "./ProofFiles";
 import Badge, { certTone } from "./Badge";
 import { frDate, shown } from "../design/format";
 import { CardGrid, useDialog } from "../design/layout";
@@ -120,6 +121,7 @@ export default function CompanyCertifications() {
                   </Text>
                 ) : null}
                 {c.decision_motif ? <Text style={styles.meta}>{c.decision_motif}</Text> : null}
+                <ProofFiles type="certification" id={c.id} canAttach={c.status === "soumis"} />
                 <View style={styles.actionsRow}>
                   <TouchableOpacity
                     style={styles.smallBtn}

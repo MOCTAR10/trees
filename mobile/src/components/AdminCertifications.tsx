@@ -22,6 +22,7 @@ import { fr } from "../i18n/fr";
 import { exportCertificationPdf, sharePdf } from "../pdf";
 import { CardGrid, useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import ProofFiles from "./ProofFiles";
 import Badge, { certTone } from "./Badge";
 import { frDate, shown } from "../design/format";
 
@@ -169,6 +170,7 @@ export default function AdminCertifications() {
                   </Text>
                 ) : null}
                 {c.decision_motif ? <Text style={styles.meta}>{c.decision_motif}</Text> : null}
+                <ProofFiles type="certification" id={c.id} />
                 <View style={styles.actionsRow}>
                   {c.status === "soumis" ? (
                     <>

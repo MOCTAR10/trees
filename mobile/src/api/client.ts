@@ -1655,7 +1655,7 @@ export interface Organization {
   created_at: string;
 }
 
-export type DocStatus = "manquant" | "soumis" | "valide" | "rejete" | "expire";
+export type DocStatus = "manquant" | "soumis" | "valide" | "rejete" | "expire" | "complement";
 export type DocScopeType = "company" | "title" | "ufa" | "aac" | "product" | "social";
 
 export interface ChecklistItem {
@@ -1663,6 +1663,7 @@ export interface ChecklistItem {
   label: string;
   status: DocStatus;
   proof_state?: string;
+  document_id?: number | null;
 }
 
 export interface OrganizationDetail {
@@ -1802,6 +1803,52 @@ export async function uploadDocument(input: UploadDocumentInput): Promise<LegalD
   if (!resp.ok) throw new Error(`Upload ${resp.status}: ${await resp.text()}`);
   return resp.json();
 }
+
+export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title";
+
+/** A file the company uploaded; `superseded_at` marks a version replaced since. */
+export interface ProofFile {
+  id: number;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+  superseded_at: string | null;
+}
+
+export async function listProofFiles(type: ProofRecordType, id: number): Promise<ProofFile[]> {
+  return getLabeled<ProofFile[]>(`/api/proofs/${type}/${id}`, "Proof files");
+}
+
+/** Attach the document itself (PDF or photo, 10 MB at most); throws the server's French message. */
+export async function attachProofFile(type: ProofRecordType, id: number, file: InventoryFile): Promise<ProofFile> {
+  const form = new FormData();
+  form.append("file", file.blob, file.name);
+  const resp = await timedFetch(
+    `${API_BASE}/api/proofs/${type}/${id}`,
+    { method: "POST", body: form, headers: headers() },
+    UPLOAD_TIMEOUT_MS,
+  );
+  if (!resp.ok) {
+    const detail = await resp.json().then((b) => b?.detail, () => null);
+    throw new Error(typeof detail === "string" ? detail : `Document ${resp.status}`);
+  }
+  return resp.json();
+}
+
+export interface FilingTarget {
+  scope_type: "title" | "ufa" | "aac";
+  id: number;
+  label: string;
+}
+
+export interface FiledDocument extends LegalDocument {
+  label: string | null;
+  legal_ref: string | null;
+}
+
+export const listMyDocuments = () =>
+  getLabeled<{ documents: FiledDocument[]; targets: FilingTarget[] }>("/api/documents/mine", "My documents");
 
 export async function listDocuments(
   params: { scope_type?: DocScopeType; status?: DocStatus; org_id?: number } = {},
@@ -3307,6 +3354,7 @@ export interface InboxDetail extends InboxItem {
   approve_label: string;
   can_complement?: boolean;
   blocking: boolean;
+  proof?: { record_type: ProofRecordType; record_id: number; files: ProofFile[] } | null;
 }
 
 export const getInboxDetail = (type: InboxQueueKey, id: number) =>
@@ -3448,7 +3496,7 @@ export interface AuthorityEntry {
   actions: string[];
   controls: string[];
   pending: number;
-  interface: "a_venir" | "active";
+  documents: { code: string; label: string; legal_ref: string | null; validity_months: number | null }[];
   acting_authority: string;
 }
 
@@ -3693,7 +3741,7 @@ export interface CooperativeSpace extends CoopMembersBlock {
     profile_label: string | null;
     profile_description: string | null;
   };
-  checklist: { doc_type: string; label: string; status: string }[];
+  checklist: { doc_type: string; label: string; status: string; document_id?: number | null }[];
   profile_note: string;
   warnings: OrganisationSheetFull["warnings"];
 }
