@@ -48,6 +48,7 @@ services:
       - ./db/migrations/036_inventory_geojson.sql:/docker-entrypoint-initdb.d/36_inventory_geojson.sql:ro
       - ./db/migrations/037_proof_files.sql:/docker-entrypoint-initdb.d/37_proof_files.sql:ro
       - ./db/migrations/038_document_links.sql:/docker-entrypoint-initdb.d/38_document_links.sql:ro
+      - ./db/migrations/039_verified_acts.sql:/docker-entrypoint-initdb.d/39_verified_acts.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forestry} -d ${POSTGRES_DB:-forestry}"]
       interval: 5s
