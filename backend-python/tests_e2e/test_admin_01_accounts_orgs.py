@@ -67,10 +67,9 @@ def test_renommer_un_agent_visible_cote_agent(world):
     assert me.get("last_name") == "Mba-Ondo" and me.get("matricule") == "AGT-HOB-02B"
 
 
-def test_statistiques_et_cooperatives(world):
-    """Les statistiques d'administration et la liste des coopératives répondent."""
+def test_statistiques(world):
+    """Les statistiques d'administration répondent."""
     assert world.p.get("admin", "/api/admin/stats")
-    assert isinstance(world.p.get("admin", "/api/admin/cooperatives"), list)
 
 
 def test_annuaire_des_organisations_par_province(world):
@@ -85,7 +84,7 @@ def test_annuaire_des_organisations_par_province(world):
         by["Bois du Haut-Ogooué"]["titles"] >= 1
         and "GA-2" in by["Bois du Haut-Ogooué"]["provinces"]
     )
-    assert by["Coopérative des Artisans de Ntoum"]["org_type"] == "cooperative"
+    assert by["Communauté de Massaha"]["org_type"] == "communaute"
 
 
 def test_fiche_organisation_complete(world):

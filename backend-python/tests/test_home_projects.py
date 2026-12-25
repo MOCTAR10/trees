@@ -81,7 +81,7 @@ class FakeDb:
         s = " ".join(sql.split()).lower()
         if "where id=$1 and is_active" in s:
             return {"id": args[0]} if args[0] in USERS else None
-        if "cooperative_name as name" in s or "as name from users u" in s:
+        if "as name from users u" in s:
             return {"name": "Scierie Demo"}
         if "from users where id" in s:
             return USERS.get(args[0])
@@ -361,7 +361,7 @@ def test_admin_creates_a_named_operator(client, monkeypatch):
             return None
         if "insert into users" in s:
             captured["args"] = args
-            return {"id": 9, "display_name": args[1], "first_name": args[7], "matricule": args[9]}
+            return {"id": 9, "display_name": args[1], "first_name": args[6], "matricule": args[8]}
         return None
 
     monkeypatch.setattr(db, "fetch_one", fetch_one)

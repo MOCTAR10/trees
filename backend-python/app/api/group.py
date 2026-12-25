@@ -1,4 +1,4 @@
-"""Group (affiliation) endpoint: the caller's company/cooperative and its members."""
+"""Group (affiliation) endpoint: the caller's company and its members."""
 
 from fastapi import APIRouter, Depends, Query
 
@@ -17,26 +17,7 @@ def _company_key(user: dict) -> int | None:
 
 @router.get("")
 async def my_group(user: dict = Depends(get_current_user)):
-    """Resolve the caller's affiliation (company or cooperative) and members."""
-    if user.get("cooperative_id"):
-        detail = await db.fetch_one(
-            "SELECT id, cooperative_name, profile_type, capacity_kg_per_day, is_certified, "
-            "ST_Y(geom) AS latitude, ST_X(geom) AS longitude "
-            "FROM community_cooperatives WHERE id=$1",
-            user["cooperative_id"],
-        )
-        members = await db.fetch_all(
-            f"SELECT {_MEMBER_COLS} FROM users WHERE cooperative_id=$1 ORDER BY display_name",
-            user["cooperative_id"],
-        )
-        return {
-            "type": "cooperative",
-            "id": user["cooperative_id"],
-            "name": (detail or {}).get("cooperative_name"),
-            "detail": dict(detail) if detail else None,
-            "members": [dict(m) for m in members],
-        }
-
+    """Resolve the caller's company and members."""
     company_key = _company_key(user)
     if company_key:
         detail = await db.fetch_one(
@@ -64,7 +45,7 @@ async def group_trees(
     limit: int = Query(500, ge=1, le=2000),
     user: dict = Depends(get_current_user),
 ):
-    """All tree scans from the caller's company/cooperative, with owner name."""
+    """All tree scans from the caller's company, with owner name."""
     rows = await db.fetch_all(
         """
         SELECT ts.id, ts.species_scientific_name, ts.species_confidence,
@@ -75,12 +56,11 @@ async def group_trees(
                ts.co2e_kg, ts.tree_code, ts.forest_checks->>'verdict' AS eudr_verdict
         FROM tree_scans ts
         JOIN users u ON u.id = ts.user_id
-        WHERE u.cooperative_id = $1 OR u.company_id = $2 OR u.id = $2
-           OR ($4::int IS NOT NULL AND u.organization_id = $4)
+        WHERE u.company_id = $1 OR u.id = $1
+           OR ($3::int IS NOT NULL AND u.organization_id = $3)
         ORDER BY ts.created_at DESC
-        LIMIT $3
+        LIMIT $2
         """,
-        user.get("cooperative_id"),
         _company_key(user),
         limit,
         user.get("organization_id") if user.get("role") != "admin" else None,

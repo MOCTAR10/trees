@@ -1,4 +1,4 @@
-"""Rattache les comptes legacy (``company`` / ``cooperative``) à une organization.
+"""Rattache les comptes legacy (``company``) à une organization.
 
 Les comptes créés avant le registre ``organizations`` n'ont pas
 d'``organization_id`` : ils ne reposent sur aucune entité légale distincte.

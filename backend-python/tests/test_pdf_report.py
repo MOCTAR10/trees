@@ -65,24 +65,11 @@ V2_PAYLOAD = {
                 "fire_hazard_reduction_index": "-70 %",
             },
             "community_impact_plan": {
-                "target_cooperative_id": 1,
-                "target_cooperative_name": "Coopérative Akanda",
-                "profile_type": "agricultural_biochar",
-                "logistical_distance_km": 8.4,
                 "local_economic_value_creation_estimate": "3 à 5 emplois",
             },
         },
         "carbon_offset_metadata": {"avoided_methane_emissions_co2eq_kg": 2186.5},
     },
-    "matched_cooperatives": [
-        {
-            "id": 1,
-            "name": "Coopérative Akanda",
-            "profile_type": "agricultural_biochar",
-            "distance_km": 8.4,
-            "is_certified": True,
-        }
-    ],
 }
 
 

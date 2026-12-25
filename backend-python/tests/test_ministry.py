@@ -54,8 +54,8 @@ ORGS = [
     },
     {
         "id": 13,
-        "org_type": "cooperative",
-        "name": "Coop Demo",
+        "org_type": "communaute",
+        "name": "Communauté Démo",
         "profile_code": None,
         "profile_label": None,
         "is_active": True,
@@ -77,7 +77,6 @@ class Fake:
     def __init__(self):
         self.inserted: list[tuple[str, tuple]] = []
         self.emails = {"taken@x"}
-        self.coop_by_org: dict[int, dict] = {}
         self.manager_id: int | None = 14
         self.executed: list[tuple[str, tuple]] = []
 
@@ -120,17 +119,10 @@ class Fake:
             return None
         if "select min(id) as id from users" in s:
             return {"id": self.manager_id} if self.manager_id else None
-        if "from community_cooperatives where organization_id" in s:
-            return self.coop_by_org.get(args[0])
-        if "insert into community_cooperatives" in s:
-            self.inserted.append(("coop", args))
-            self.coop_by_org[args[4]] = {"id": 77}
-            return {"id": 77}
         if "insert into users" in s:
             self.inserted.append(("user", args))
             return {
-                "cooperative_id": args[8],
-                "company_id": args[9],
+                "company_id": args[8],
                 "id": 30,
                 "email": args[0],
                 "display_name": args[1],
@@ -144,12 +136,6 @@ class Fake:
             self.inserted.append(("org", args))
             return {"id": 40, "org_type": args[0], "profile_code": args[8]}
         if "from org_profiles where code" in s:
-            if args[0] == "cooperative_forestiere":
-                return {
-                    "code": args[0],
-                    "org_type": "cooperative",
-                    "doc_required": ["statuts_cooperative", "immatriculation_rscoop"],
-                }
             return (
                 {"code": args[0], "org_type": "entreprise", "doc_required": []}
                 if args[0] == "integre"
@@ -159,7 +145,7 @@ class Fake:
             return {"expired": 2}
         if "from tax_dues where receipt_id is null" in s:
             return {"n": 1, "amount": 3500000}
-        if "from users where role in" in s:
+        if "from users where role = 'company'" in s:
             return {"n": 3}
         return None
 
@@ -307,14 +293,16 @@ def test_cockpit_is_ministry_only(client, fake):
 
 def test_directory_filters_by_province_and_type(client, fake):
     all_orgs = client.get("/api/organizations/directory", headers=_auth(ADMIN)).json()
-    assert [o["name"] for o in all_orgs] == ["Société Forestière Démo", "Coop Demo"]
+    assert [o["name"] for o in all_orgs] == ["Société Forestière Démo", "Communauté Démo"]
     assert all_orgs[1]["provinces"] == []
     in_ivindo = client.get(
         "/api/organizations/directory?province=GA-6", headers=_auth(ADMIN)
     ).json()
     assert [o["id"] for o in in_ivindo] == [10]
-    coops = client.get("/api/organizations/directory?type=cooperative", headers=_auth(ADMIN)).json()
-    assert [o["id"] for o in coops] == [13]
+    communities = client.get(
+        "/api/organizations/directory?type=communaute", headers=_auth(ADMIN)
+    ).json()
+    assert [o["id"] for o in communities] == [13]
 
 
 def test_organisation_sheet(client, fake):
@@ -368,46 +356,7 @@ def test_agent_account_is_linked_to_the_company_account(client, fake):
     assert any("update users set company_id" in q for q, _ in fake.executed)
 
 
-def test_cooperative_account_is_linked_to_its_community_cooperative(client, fake):
-    def create(email):
-        return client.post(
-            "/api/organizations/13/accounts",
-            json={
-                "email": email,
-                "password": "Secret123",
-                "role": "cooperative",
-                "first_name": "Esther",
-                "last_name": "Mabika",
-                "cooperative_profile": "energy_briquettes",
-                "latitude": 0.39,
-                "longitude": 9.76,
-            },
-            headers=_auth(ADMIN),
-        )
-
-    first = create("coop1@x")
-    assert first.status_code == 201, first.text
-    assert first.json()["cooperative_id"] == 77
-    coop = next(a for kind, a in fake.inserted if kind == "coop")
-    assert coop[0] == 9.76 and coop[1] == 0.39 and coop[3] == "energy_briquettes" and coop[4] == 13
-    second = create("coop2@x")
-    assert second.json()["cooperative_id"] == 77
-    assert sum(1 for kind, _ in fake.inserted if kind == "coop") == 1
-
-
-def test_cooperative_created_without_profile_gets_the_cooperative_profile(client, fake):
-    resp = client.post(
-        "/api/organizations",
-        json={"name": "Coop Ngounié", "org_type": "cooperative"},
-        headers=_auth(ADMIN),
-    )
-    assert resp.status_code == 201, resp.text
-    org = resp.json()["organization"]
-    assert org["org_type"] == "cooperative" and org["profile_code"] == "cooperative_forestiere"
-    assert [c["doc_type"] for c in resp.json()["checklist"]] == [
-        "statuts_cooperative",
-        "immatriculation_rscoop",
-    ]
+def test_an_organisation_needs_a_profile(client, fake):
     missing = client.post("/api/organizations", json={"name": "X"}, headers=_auth(ADMIN))
     assert missing.status_code == 422
 

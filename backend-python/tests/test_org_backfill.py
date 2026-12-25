@@ -1,6 +1,6 @@
 """Slice 13 — rattachement des comptes legacy aux organizations.
 
-Les comptes ``company`` / ``cooperative`` antérieurs au registre ``organizations``
+Les comptes ``company`` antérieurs au registre ``organizations``
 n'ont pas d'entité légale (``organization_id`` NULL). On liste puis on rattache
 ces comptes de façon idempotente, en traçant le compte d'origine.
 """
@@ -47,7 +47,7 @@ def _setup(monkeypatch):
     users = {
         1: _account(1, "admin@x", "admin"),
         2: _account(2, "co@x", "company"),
-        3: _account(3, "coop@x", "cooperative"),
+        3: _account(3, "co2@x", "company"),
         5: _account(5, "linked@x", "company", org=10),
     }
     state = {"organizations": {10: {"id": 10, "name": "Bois SA"}}, "org_seq": 20}
@@ -56,9 +56,7 @@ def _setup(monkeypatch):
         return [
             {k: u[k] for k in ("id", "email", "display_name", "role", "created_at")}
             for u in users.values()
-            if u["role"] in ("company", "cooperative")
-            and u["organization_id"] is None
-            and u["is_active"]
+            if u["role"] == "company" and u["organization_id"] is None and u["is_active"]
         ]
 
     async def fetch_one(sql, *args):
@@ -79,7 +77,7 @@ def _setup(monkeypatch):
                 state["org_seq"] += 1
                 org = {
                     "id": oid,
-                    "org_type": "cooperative" if u["role"] == "cooperative" else "entreprise",
+                    "org_type": "entreprise",
                     "name": u["display_name"],
                     "legacy_user_id": u["id"],
                 }

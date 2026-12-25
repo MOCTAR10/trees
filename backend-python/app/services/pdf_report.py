@@ -393,7 +393,6 @@ def render_valorization_pdf(payload: dict) -> bytes:
     breakdown = plan.get("residue_breakdown", {}) or {}
     synergy = plan.get("win_win_synergy_plan", {}) or {}
     carbon = plan.get("carbon_offset_metadata", {}) or {}
-    coops = payload.get("matched_cooperatives", []) or []
 
     def ch(name: str) -> dict:
         return breakdown.get(name, {}) or {}
@@ -474,41 +473,11 @@ def render_valorization_pdf(payload: dict) -> bytes:
         _grid_table(
             ["Impact communauté", "Détail"],
             [
-                [
-                    "Coopérative cible",
-                    impact.get("target_cooperative_name")
-                    or (
-                        f"ID {impact.get('target_cooperative_id')}"
-                        if impact.get("target_cooperative_id")
-                        else None
-                    ),
-                ],
-                ["Profil", impact.get("profile_type")],
-                ["Distance logistique", _fr_num(impact.get("logistical_distance_km"), 1, " km")],
                 ["Valeur économique locale", impact.get("local_economic_value_creation_estimate")],
             ],
             widths=[55 * mm, None],
         )
     )
-
-    if coops:
-        story += [
-            Spacer(1, 4 * mm),
-            Paragraph("Coopératives à proximité", S_H2),
-            _grid_table(
-                ["Coopérative", "Profil", "Distance", "Certifiée"],
-                [
-                    [
-                        c.get("name"),
-                        c.get("profile_type"),
-                        _fr_num(c.get("distance_km"), 1, " km"),
-                        "Oui" if c.get("is_certified") else "Non",
-                    ]
-                    for c in coops
-                ],
-                widths=[None, 45 * mm, 25 * mm, 20 * mm],
-            ),
-        ]
 
     story += _references_block(plan.get("references"))
     story += [

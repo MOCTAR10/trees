@@ -1,6 +1,5 @@
 """Organization registry: presets, Ministry creation wizard, self-service views."""
 
-from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -8,13 +7,10 @@ from pydantic import BaseModel, Field
 
 from app.core import fr_format, security
 from app.core.deps import require_roles
-from app.services import compliance, cooperative, db, inventory_import, ministry, org_backfill
+from app.services import compliance, db, inventory_import, ministry, org_backfill
 from app.services.compliance import DOC_STATUS_SQL
 
 router = APIRouter()
-
-#: Profile given to a cooperative created without one (list « à valider par le métier »).
-DEFAULT_COOPERATIVE_PROFILE = "cooperative_forestiere"
 
 _ORG_COLUMNS = (
     "o.id, o.org_type, o.name, o.legal_form, o.registration_no, o.tax_id, o.email, o.phone, "
@@ -25,7 +21,6 @@ _ORG_COLUMNS = (
 class OrganizationIn(BaseModel):
     name: str = Field(..., min_length=1)
     profile_code: str | None = None
-    org_type: Literal["entreprise", "communaute", "cooperative"] | None = None
     legal_form: str | None = None
     registration_no: str | None = None
     tax_id: str | None = None
@@ -77,17 +72,11 @@ async def list_profiles(_user: dict = Depends(require_roles("company", "admin"))
 
 @router.post("", status_code=201)
 async def create_organization(body: OrganizationIn, admin: dict = Depends(require_roles("admin"))):
-    profile_code = body.profile_code
-    if profile_code is None and body.org_type == "cooperative":
-        profile_code = DEFAULT_COOPERATIVE_PROFILE
-    if profile_code:
-        profile = await db.fetch_one("SELECT * FROM org_profiles WHERE code = $1", profile_code)
-        if profile is None:
-            raise HTTPException(status_code=404, detail="Preset introuvable")
-    else:
-        raise HTTPException(
-            status_code=422, detail="Profil requis (sauf coopérative : type « cooperative »)"
-        )
+    if not body.profile_code:
+        raise HTTPException(status_code=422, detail="Profil requis")
+    profile = await db.fetch_one("SELECT * FROM org_profiles WHERE code = $1", body.profile_code)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Preset introuvable")
 
     row = await db.fetch_one(
         """
@@ -105,7 +94,7 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
         body.email,
         body.phone,
         body.address,
-        profile_code,
+        body.profile_code,
         admin["id"],
     )
 
@@ -137,7 +126,7 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
 
 @router.get("/orphans")
 async def orphan_accounts(_admin: dict = Depends(require_roles("admin"))):
-    """Comptes ``company`` / ``cooperative`` actifs encore sans entité légale.
+    """Comptes ``company`` actifs encore sans entité légale.
 
     Legs du temps où le compte *était* l'entité légale (``company_id``
     auto-référencé) : ils n'ont pas d'``organization_id``.
@@ -182,53 +171,14 @@ async def list_organizations(_admin: dict = Depends(require_roles("admin"))):
     return [dict(r) for r in rows]
 
 
-CooperativeProfile = Literal[
-    "agricultural_biochar", "energy_briquettes", "artisan_furniture", "bio_chemical_extraction"
-]
-
-
 class AccountIn(BaseModel):
     email: str = Field(..., min_length=3)
     password: str = Field(..., min_length=8)
-    role: Literal["company", "operator", "cooperative"] = "operator"
+    role: Literal["company", "operator"] = "operator"
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None
     matricule: str | None = None
-    cooperative_profile: CooperativeProfile = "artisan_furniture"
-    latitude: float | None = Field(None, ge=-90, le=90)
-    longitude: float | None = Field(None, ge=-180, le=180)
-
-
-#: Libreville — default location of a cooperative until its site is entered.
-DEFAULT_COOPERATIVE_POINT = (9.4542, 0.3901)
-
-
-async def _community_cooperative(org: dict, body: AccountIn) -> int:
-    """The organisation's community cooperative (residues, collection), created once."""
-    existing = await db.fetch_one(
-        "SELECT id FROM community_cooperatives WHERE organization_id = $1", org["id"]
-    )
-    if existing is not None:
-        return existing["id"]
-    lon, lat = (
-        (body.longitude, body.latitude)
-        if body.longitude is not None and body.latitude is not None
-        else DEFAULT_COOPERATIVE_POINT
-    )
-    row = await db.fetch_one(
-        """
-        INSERT INTO community_cooperatives (geom, cooperative_name, profile_type, organization_id)
-        VALUES (ST_SetSRID(ST_MakePoint($1, $2), 4326), $3, $4, $5)
-        RETURNING id
-        """,
-        lon,
-        lat,
-        org["name"],
-        body.cooperative_profile,
-        org["id"],
-    )
-    return row["id"]
 
 
 async def _labelled_warnings(org_id: int) -> list[dict]:
@@ -283,13 +233,8 @@ async def organisation_sheet(org_id: int, _admin: dict = Depends(require_roles("
         " ORDER BY created_at DESC",
         org_id,
     )
-    sheet_cooperative = None
-    if entries[0].get("org_type") == "cooperative":
-        sheet_cooperative = await cooperative.members_with_aggregates(org_id)
     return {
         **entries[0],
-        "cooperative": sheet_cooperative,
-        "memberships": await cooperative.memberships_of(org_id),
         "titles": [dict(t) for t in titles],
         "accounts": [dict(a) for a in accounts],
         "certifications": [dict(c) for c in certifications],
@@ -321,7 +266,6 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
         display = org["name"]
     if not display:
         raise HTTPException(status_code=422, detail="Prénom et nom requis")
-    cooperative_id = await _community_cooperative(org, body) if body.role == "cooperative" else None
     if body.role == "operator" and employer is None:
         manager = await db.fetch_one(
             "SELECT min(id) AS id FROM users"
@@ -333,10 +277,10 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
         """
         INSERT INTO users
             (email, display_name, role, password_hash, organization_id, first_name, last_name, matricule,
-             cooperative_id, company_id)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             company_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING id, email, display_name, role, organization_id, first_name, last_name, matricule,
-                  cooperative_id, company_id
+                  company_id
         """,
         body.email.strip(),
         display,
@@ -346,7 +290,6 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
         first,
         last,
         (body.matricule or "").strip() or None,
-        cooperative_id,
         employer if body.role == "operator" else None,
     )
     if body.role == "company":
@@ -357,40 +300,6 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
             org["id"],
         )
     return dict(row)
-
-
-class MemberIn(BaseModel):
-    member_org_id: int
-    joined_on: date | None = None
-    notes: str | None = Field(None, max_length=500)
-
-
-class MemberPatch(BaseModel):
-    status: Literal["active", "suspendue", "sortie"]
-    reason: str | None = Field(None, max_length=500)
-    left_on: date | None = None
-
-
-@router.post("/{org_id}/members", status_code=201)
-async def add_member(org_id: int, body: MemberIn, admin: dict = Depends(require_roles("admin"))):
-    """The Ministry adds a member organisation to a cooperative."""
-    return await cooperative.add_member(
-        org_id, body.member_org_id, admin["id"], "ministere", body.joined_on, body.notes
-    )
-
-
-@router.patch("/{org_id}/members/{membership_id}")
-async def update_member(
-    org_id: int,
-    membership_id: int,
-    body: MemberPatch,
-    _admin: dict = Depends(require_roles("admin")),
-):
-    """The Ministry suspends, reactivates or ends a membership (reason required)."""
-    await cooperative.cooperative_org(org_id)
-    return await cooperative.update_member(
-        org_id, membership_id, body.status, body.reason, body.left_on
-    )
 
 
 class AgentIn(BaseModel):

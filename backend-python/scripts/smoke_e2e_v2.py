@@ -29,7 +29,6 @@ async def main() -> None:
         )
         print("bark:", plan["residue_breakdown"]["bark_and_organic_liquids"]["industrial_use_case"])
         print("impact:", plan["win_win_synergy_plan"]["community_impact_plan"])
-        print("coops:", data["matched_cooperatives"][:3])
 
 
 asyncio.run(main())

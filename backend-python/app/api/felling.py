@@ -512,7 +512,7 @@ async def list_trees(
 @router.get("/trees/{tree_code}")
 async def get_tree(
     tree_code: str,
-    user: dict = Depends(require_roles("company", "admin", "operator", "cooperative")),
+    user: dict = Depends(require_roles("company", "admin", "operator")),
 ):
     """One log: holder, status, custody history, open transport and next action."""
     out = await custody.lookup(tree_code.strip(), user)

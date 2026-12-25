@@ -43,12 +43,6 @@
         "fire_hazard_reduction_index": "Reduction de 70% du risque d'incendie local"
       },
       "community_impact_plan": {
-        "target_cooperative_id": 3,
-        "target_cooperative_name": "Coopérative Akanda",
-        "profile_type": "agricultural_biochar",
-        "logistical_distance_km": 8.4,
-        "target_cooperative_latitude": 0.3823,
-        "target_cooperative_longitude": 9.4541,
         "local_economic_value_creation_estimate": "Creation de 3-5 emplois locaux"
       }
     },
@@ -57,18 +51,5 @@
     },
     "references": null
   },
-  "tree_code": null,
-  "matched_cooperatives": [
-    {
-      "id": 3,
-      "name": "Coopérative Akanda",
-      "profile_type": "agricultural_biochar",
-      "distance_km": 8.4,
-      "is_certified": true,
-      "latitude": 0.3823,
-      "longitude": 9.4541,
-      "relevant_mass_kg": 620.0,
-      "match_score": 0.486
-    }
-  ]
+  "tree_code": null
 }

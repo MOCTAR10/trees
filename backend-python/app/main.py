@@ -14,7 +14,6 @@ from app.api import (
     company,
     compliance,
     controls,
-    cooperative,
     dashboard,
     diagnostics,
     docs_ui,
@@ -73,7 +72,7 @@ titres et autorisations, fiscalité, certifications, contrôles, anomalies, regi
 2. `POST /api/auth/login` avec l'email et le mot de passe d'un compte → `access_token` ;
 3. **Bearer** — coller ce jeton.
 
-Chaque point d'accès indique les rôles autorisés (`operator`, `company`, `cooperative`, `admin`) ;
+Chaque point d'accès indique les rôles autorisés (`operator`, `company`, `admin`) ;
 un appel hors rôle répond **403**.
 """
 
@@ -121,7 +120,6 @@ app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(v1.router, prefix="/api/v1", tags=["v1-measurement"])
 app.include_router(v2.router, prefix="/api/v2", tags=["v2-valorization"])
 app.include_router(company.router, prefix="/api/company", tags=["company"])
-app.include_router(cooperative.router, prefix="/api/cooperative", tags=["cooperative"])
 app.include_router(felling.router, prefix="/api/felling", tags=["felling"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(organizations.router, prefix="/api/organizations", tags=["organizations"])

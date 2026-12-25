@@ -25,7 +25,7 @@ def test_appel_sans_jeton_refuse(world):
     assert r.status_code in (401, 403)
 
 
-@pytest.mark.parametrize("actor", ["hob.dg", "hob.agent1", "sdl.dg", "can.pres"])
+@pytest.mark.parametrize("actor", ["hob.dg", "hob.agent1", "sdl.dg"])
 @pytest.mark.parametrize("method,path", ADMIN_ONLY)
 def test_espaces_du_ministere_reserves_au_ministere(world, actor, method, path):
     """Les files, la boussole, les anomalies et les contrôles sont réservés au Ministère."""
@@ -40,7 +40,7 @@ def test_inspecteurs_du_ministere_ont_les_droits_du_ministere(world):
 
 def test_espace_entreprise_reserve_aux_entreprises(world):
     """L'espace « À faire » est réservé aux comptes entreprise."""
-    for actor in ("hob.agent1", "can.pres", "admin"):
+    for actor in ("hob.agent1", "admin"):
         world.p.call(actor, "GET", "/api/company/space", expect=403)
 
 

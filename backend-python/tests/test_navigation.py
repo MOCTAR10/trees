@@ -19,11 +19,9 @@ def _token(user_row: dict) -> str:
     )
 
 
-def _install(monkeypatch, users, coops, scans):
+def _install(monkeypatch, users, scans):
     async def fetch_one(sql, *args):
         s = " ".join(sql.split()).lower()
-        if "from community_cooperatives where id" in s:
-            return coops.get(args[0])
         if "from users u left join organizations o" in s:
             user = users.get(args[0])
             return {"id": user["id"], "display_name": user["display_name"]} if user else None
@@ -34,21 +32,19 @@ def _install(monkeypatch, users, coops, scans):
 
     async def fetch_all(sql, *args):
         s = " ".join(sql.split()).lower()
-        if "from users where cooperative_id" in s:
-            return [u for u in users.values() if u.get("cooperative_id") == args[0]]
         if "from users where company_id" in s:
             return [u for u in users.values() if u.get("company_id") == args[0]]
         if "from tree_scans" in s:
-            if "u.cooperative_id = $1 or u.company_id = $2" in s:
-                coop_id, company_id = args[0], args[1]
+            if "u.company_id = $1 or u.id = $1" in s:
+                company_id = args[0]
                 out = []
                 for x in scans:
                     owner = users.get(x["user_id"])
                     if owner is None:
                         continue
-                    if (coop_id is not None and owner.get("cooperative_id") == coop_id) or (
-                        company_id is not None
-                        and (owner.get("company_id") == company_id or owner["id"] == company_id)
+                    if company_id is not None and company_id in (
+                        owner.get("company_id"),
+                        owner["id"],
                     ):
                         out.append(
                             {**x, "owner_name": owner["display_name"], "owner_id": owner["id"]}
@@ -77,7 +73,6 @@ def _seed():
             "display_name": "Admin",
             "role": "admin",
             "is_active": True,
-            "cooperative_id": None,
             "company_id": None,
         },
         2: {
@@ -86,7 +81,6 @@ def _seed():
             "display_name": "Bois & Cie",
             "role": "company",
             "is_active": True,
-            "cooperative_id": None,
             "company_id": None,
         },
         4: {
@@ -95,7 +89,6 @@ def _seed():
             "display_name": "Field",
             "role": "operator",
             "is_active": True,
-            "cooperative_id": None,
             "company_id": 2,
         },
         5: {
@@ -104,29 +97,8 @@ def _seed():
             "display_name": "Field Two",
             "role": "operator",
             "is_active": True,
-            "cooperative_id": None,
             "company_id": 2,
         },
-        6: {
-            "id": 6,
-            "email": "coop@x",
-            "display_name": "Coop User",
-            "role": "cooperative",
-            "is_active": True,
-            "cooperative_id": 10,
-            "company_id": None,
-        },
-    }
-    coops = {
-        10: {
-            "id": 10,
-            "cooperative_name": "Coop Nkoltang",
-            "profile_type": "agricultural_biochar",
-            "capacity_kg_per_day": 250.0,
-            "is_certified": True,
-            "latitude": 0.4,
-            "longitude": 9.45,
-        }
     }
     scans = [
         {
@@ -157,7 +129,7 @@ def _seed():
             "created_at": "2026-01-03T00:00:00Z",
         },
     ]
-    return users, coops, scans
+    return users, scans
 
 
 @pytest.fixture
@@ -166,9 +138,9 @@ def client():
 
 
 def _setup(monkeypatch):
-    users, coops, scans = _seed()
-    _install(monkeypatch, users, coops, scans)
-    return users, coops, scans
+    users, scans = _seed()
+    _install(monkeypatch, users, scans)
+    return users, scans
 
 
 def _auth(user_row: dict) -> dict:
@@ -181,7 +153,7 @@ def test_species_endpoints_require_auth(client):
 
 
 def test_species_list_and_detail(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/species", headers=_auth(users[1]))
     assert resp.status_code == 200
     body = resp.json()
@@ -195,13 +167,13 @@ def test_species_list_and_detail(client, monkeypatch):
 
 
 def test_species_detail_unknown_404(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/species/Nonexistentus arbor", headers=_auth(users[1]))
     assert resp.status_code == 404
 
 
 def test_my_trees_scopes_to_caller(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/my-trees", headers=_auth(users[4]))
     assert resp.status_code == 200
     ids = [r["id"] for r in resp.json()]
@@ -210,7 +182,7 @@ def test_my_trees_scopes_to_caller(client, monkeypatch):
 
 
 def test_group_company_for_operator(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/group", headers=_auth(users[4]))
     assert resp.status_code == 200
     body = resp.json()
@@ -220,25 +192,15 @@ def test_group_company_for_operator(client, monkeypatch):
     assert {m["id"] for m in body["members"]} == {4, 5}
 
 
-def test_group_cooperative_for_coop_user(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
-    resp = client.get("/api/group", headers=_auth(users[6]))
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["type"] == "cooperative"
-    assert body["name"] == "Coop Nkoltang"
-    assert body["detail"]["is_certified"] is True
-
-
 def test_group_none_for_admin(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/group", headers=_auth(users[1]))
     assert resp.status_code == 200
     assert resp.json()["type"] is None
 
 
 def test_group_trees_for_operator_company(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/group/trees", headers=_auth(users[4]))
     assert resp.status_code == 200
     body = resp.json()
@@ -247,30 +209,29 @@ def test_group_trees_for_operator_company(client, monkeypatch):
 
 
 def test_group_trees_for_company_manager(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/group/trees", headers=_auth(users[2]))
     assert resp.status_code == 200
     assert {s["id"] for s in resp.json()} == {100, 101, 102}
 
 
 def test_group_company_for_manager(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     body = client.get("/api/group", headers=_auth(users[2])).json()
     assert body["type"] == "company"
     assert body["id"] == 2
     assert {m["id"] for m in body["members"]} == {4, 5}
 
 
-def test_group_trees_empty_for_coop_and_admin(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
-    for uid in (6, 1):
-        resp = client.get("/api/group/trees", headers=_auth(users[uid]))
-        assert resp.status_code == 200
-        assert resp.json() == []
+def test_group_trees_empty_for_admin(client, monkeypatch):
+    users, _ = _setup(monkeypatch)
+    resp = client.get("/api/group/trees", headers=_auth(users[1]))
+    assert resp.status_code == 200
+    assert resp.json() == []
 
 
 def test_diagnostics_admin_sees_all(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/diagnostics", headers=_auth(users[1]))
     assert resp.status_code == 200
     body = resp.json()
@@ -282,7 +243,7 @@ def test_diagnostics_admin_sees_all(client, monkeypatch):
 
 
 def test_diagnostics_operator_scopes_to_own(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
+    users, _ = _setup(monkeypatch)
     resp = client.get("/api/diagnostics", headers=_auth(users[4]))
     assert resp.status_code == 200
     body = resp.json()

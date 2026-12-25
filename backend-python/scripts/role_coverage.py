@@ -1,6 +1,6 @@
 """Coverage of the regression run, per role: API endpoints and app screens.
 
-For a role (``admin``, ``company``, ``operator``, ``cooperative``):
+For a role (``admin``, ``company``, ``operator``):
 
 * lists every endpoint that role may call — those whose ``require_roles`` names it,
   plus, for field roles, the endpoints open to any signed-in user (home, projects,
@@ -8,7 +8,7 @@ For a role (``admin``, ``company``, ``operator``, ``cooperative``):
 * marks an endpoint verified when an account of that role called it during the run
   (step logs written by the pilot story and the end-to-end suite; pilot aliases
   ``admin``/``mef.*`` = Ministry, ``*.dg``/``*.chef`` = company, ``*.agent*`` = field
-  agent, ``*.pres`` = cooperative);
+  agent);
 * maps each screen of that role in the mobile app to the API helpers it imports, so
   the report reads « screen → endpoint → tested ».
 
@@ -30,7 +30,6 @@ ROLE_LABEL = {
     "admin": "Ministère (Admin)",
     "company": "Entreprise",
     "operator": "Agent de terrain",
-    "cooperative": "Coopérative",
 }
 
 #: Endpoints outside the administrative workflow (scanner pipeline with images,
@@ -42,7 +41,6 @@ DOMAIN_OF = [
     ("/api/admin/authorities", "Autorités compétentes"),
     ("/api/admin", "Comptes et administration"),
     ("/api/company", "Espace entreprise et résidus"),
-    ("/api/cooperative", "Coopérative et résidus"),
     ("/api/organizations", "Organisations"),
     ("/api/titles", "Titres, UFA, AAC, conventions, études"),
     ("/api/inventory", "Inventaire d'exploitation (import)"),
@@ -79,8 +77,6 @@ def actor_role(alias: str) -> str | None:
         return "company"
     if ".agent" in alias:
         return "operator"
-    if alias.endswith(".pres"):
-        return "cooperative"
     return None
 
 
@@ -196,22 +192,20 @@ def screens(mobile: Path, role: str) -> list[Path]:
             + sorted(c.glob("Org*.tsx"))
             + _shared(src, "company")
         )
-    if role == "operator":
-        return [
-            s / n
-            for n in (
-                "HomeScreen.tsx",
-                "CaptureScreen.tsx",
-                "ChantierScreen.tsx",
-                "CustodyScreen.tsx",
-                "ProjetsScreen.tsx",
-                "ProjectDetailScreen.tsx",
-                "HistoryScreen.tsx",
-                "ProfileScreen.tsx",
-                "ReportScreen.tsx",
-            )
-        ]
-    return [s / "CooperativeScreen.tsx"]
+    return [
+        s / n
+        for n in (
+            "HomeScreen.tsx",
+            "CaptureScreen.tsx",
+            "ChantierScreen.tsx",
+            "CustodyScreen.tsx",
+            "ProjetsScreen.tsx",
+            "ProjectDetailScreen.tsx",
+            "HistoryScreen.tsx",
+            "ProfileScreen.tsx",
+            "ReportScreen.tsx",
+        )
+    ]
 
 
 def main() -> int:

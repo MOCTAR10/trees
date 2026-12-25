@@ -1,4 +1,4 @@
-"""Régression Entreprise · chantiers d'AAC, projets, et économie circulaire (résidus → coopératives)."""
+"""Régression Entreprise · chantiers d'AAC, projets, et résidus de coupe."""
 
 from tests_e2e.helpers import project_scan
 from tools.pilot_client import sql
@@ -90,47 +90,23 @@ def test_scanner_pour_un_projet_ouvert(world):
     assert detail["my_scan_count"] >= 1
 
 
-def _residue(world) -> tuple[int, int]:
-    rows = sql(
+def test_residus_de_coupe_reserves_a_l_entreprise(world):
+    """L'entreprise retrouve ses résidus de coupe ; une autre entreprise ne les voit pas."""
+    residue = sql(
         [
-            (
-                "INSERT INTO community_cooperatives (geom, cooperative_name, profile_type, capacity_kg_per_day,"
-                " is_certified) VALUES (ST_SetSRID(ST_MakePoint(13.62, -0.76), 4326), $1, 'energy_briquettes',"
-                " 800, true) RETURNING id",
-                (world.label(f"Coopérative briquettes {world.code()}"),),
-            ),
             (
                 "INSERT INTO tree_scans_and_residues (user_id, geom, species_scientific_name, measured_dbh_cm,"
                 " weight_branches_fine_kg, weight_branches_thick_kg, status, logging_company_id)"
                 " VALUES ($1, ST_SetSRID(ST_MakePoint(13.61, -0.77), 4326), 'Aucoumea klaineana', 95, 420, 380,"
                 " 'available', $1) RETURNING id",
                 (world.user["hob.dg"],),
-            ),
+            )
         ]
-    )
-    return rows[0][0]["id"], rows[1][0]["id"]
-
-
-def test_residus_attribues_a_une_cooperative_puis_liberes(world):
-    """L'entreprise attribue ses résidus de coupe à une coopérative, puis peut les libérer."""
-    coop, residue = _residue(world)
-    profile = world.p.get("hob.dg", "/api/company/profile")
-    assert profile
-    assert any(r["id"] == residue for r in world.p.get("hob.dg", "/api/company/residues"))
-    coops = {
-        c["id"] for c in world.p.get("hob.dg", f"/api/company/cooperatives?residue_id={residue}")
-    }
-    assert coop in coops
-    out = world.p.post(
-        "hob.dg", f"/api/company/residues/{residue}/allocate", {"cooperative_id": coop}, expect=200
-    )
-    assert out["status"] == "allocated"
-    world.p.call(
-        "cfn.dg", "POST", f"/api/company/residues/{residue}/release", expect=(403, 404, 409)
-    )
-    released = world.p.post("hob.dg", f"/api/company/residues/{residue}/release", expect=200)
-    assert released["status"] == "available"
-    world.p.call("hob.dg", "POST", f"/api/company/residues/{residue}/release", expect=409)
+    )[0][0]["id"]
+    assert world.p.get("hob.dg", "/api/company/profile")
+    mine = {r["id"]: r for r in world.p.get("hob.dg", "/api/company/residues")}
+    assert mine[residue]["residue_biomass_kg"] == 800
+    assert residue not in {r["id"] for r in world.p.get("cfn.dg", "/api/company/residues")}
 
 
 def test_une_entreprise_participe_aux_projets_des_autres(world):

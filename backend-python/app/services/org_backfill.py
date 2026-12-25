@@ -1,6 +1,6 @@
 """Rattachement des comptes legacy aux organisations (Slice 13).
 
-Avant le registre ``organizations``, un compte ``company`` / ``cooperative``
+Avant le registre ``organizations``, un compte ``company``
 *était* l'entité légale : il porte l'auto-référence ``users.company_id`` vers
 ``users.id`` et aucun ``organization_id``. Ces deux opérations, partagées par
 l'endpoint Ministère (``/api/organizations``) et la CLI d'exploitation
@@ -12,7 +12,7 @@ créent une organisation réelle de façon **idempotente** et **auditable**
 from app.services import db
 
 #: Rôles dont le compte était l'entité légale, candidats au rattachement.
-ORPHAN_ROLES: tuple[str, ...] = ("company", "cooperative")
+ORPHAN_ROLES: tuple[str, ...] = ("company",)
 
 _ORPHANS_SELECT = (
     "SELECT id, email, display_name, role, created_at"
@@ -21,20 +21,17 @@ _ORPHANS_SELECT = (
     " ORDER BY role, id"
 )
 
-#: Insère l'organisation propre à chaque compte non rattaché. Le profil suit
-#: l'``org_type`` (l'entreprise prend ``exploitant_forestier`` par défaut ; aucune
-#: presse coopérative n'existe encore → profil ``NULL``, à préciser par le métier).
+#: Insère l'organisation propre à chaque compte non rattaché, au profil
+#: ``exploitant_forestier`` par défaut.
 _BACKFILL_INSERT = """
 INSERT INTO organizations (org_type, name, profile_code, legacy_user_id)
 SELECT
-    CASE WHEN u.role = 'cooperative' THEN 'cooperative' ELSE 'entreprise' END,
+    'entreprise',
     COALESCE(NULLIF(u.display_name, ''), u.email, 'Compte ' || u.id),
-    CASE WHEN u.role = 'cooperative' THEN NULL
-         ELSE (SELECT p.code FROM org_profiles p
-               WHERE p.org_type = 'entreprise'
-               ORDER BY (p.code = 'exploitant_forestier') DESC, p.code
-               LIMIT 1)
-    END,
+    (SELECT p.code FROM org_profiles p
+     WHERE p.org_type = 'entreprise'
+     ORDER BY (p.code = 'exploitant_forestier') DESC, p.code
+     LIMIT 1),
     u.id
 FROM users u
 WHERE u.role = ANY($1::text[])
@@ -56,7 +53,7 @@ RETURNING u.id, u.email, o.id AS organization_id
 
 
 async def list_orphans() -> list[dict]:
-    """Comptes ``company`` / ``cooperative`` actifs encore sans organisation."""
+    """Comptes ``company`` actifs encore sans organisation."""
     rows = await db.fetch_all(_ORPHANS_SELECT, list(ORPHAN_ROLES))
     return [dict(r) for r in rows]
 

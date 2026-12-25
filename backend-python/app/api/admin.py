@@ -1,4 +1,4 @@
-"""Admin interface: user & cooperative management + platform stats."""
+"""Admin interface: user management + platform stats."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -9,9 +9,9 @@ from app.services import authorities, db, decisions, ministry
 
 router = APIRouter()
 
-VALID_ROLES = {"operator", "cooperative", "company", "admin"}
+VALID_ROLES = {"operator", "company", "admin"}
 _USER_COLUMNS = (
-    "id, email, display_name, role, is_active, cooperative_id, company_id, organization_id, "
+    "id, email, display_name, role, is_active, company_id, organization_id, "
     "first_name, last_name, matricule, created_at"
 )
 
@@ -24,7 +24,6 @@ class CreateUserRequest(BaseModel):
     last_name: str | None = None
     matricule: str | None = None
     role: str
-    cooperative_id: int | None = None
     company_id: int | None = None
     organization_id: int | None = None
 
@@ -37,7 +36,6 @@ class UpdateUserRequest(BaseModel):
     matricule: str | None = None
     role: str | None = None
     password: str | None = None
-    cooperative_id: int | None = None
     organization_id: int | None = None
 
 
@@ -45,16 +43,6 @@ class UpdateUserRequest(BaseModel):
 async def create_user(body: CreateUserRequest, _admin: dict = Depends(require_roles("admin"))):
     if body.role not in VALID_ROLES:
         raise HTTPException(status_code=400, detail=f"Rôle invalide: {body.role}")
-    if body.role == "cooperative" and body.cooperative_id is None:
-        raise HTTPException(
-            status_code=400, detail="Un utilisateur coopérative doit référencer une coopérative"
-        )
-    if body.cooperative_id is not None:
-        coop = await db.fetch_one(
-            "SELECT id FROM community_cooperatives WHERE id=$1", body.cooperative_id
-        )
-        if coop is None:
-            raise HTTPException(status_code=404, detail="Coopérative introuvable")
     if body.organization_id is not None:
         org = await db.fetch_one("SELECT id FROM organizations WHERE id=$1", body.organization_id)
         if org is None:
@@ -73,17 +61,16 @@ async def create_user(body: CreateUserRequest, _admin: dict = Depends(require_ro
     row = await db.fetch_one(
         """
         INSERT INTO users
-            (email, display_name, role, password_hash, cooperative_id, company_id, organization_id,
+            (email, display_name, role, password_hash, company_id, organization_id,
              first_name, last_name, matricule)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        RETURNING id, email, display_name, role, cooperative_id, company_id, organization_id,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING id, email, display_name, role, company_id, organization_id,
                   first_name, last_name, matricule, created_at
         """,
         body.email,
         display,
         body.role,
         security.hash_password(body.password),
-        body.cooperative_id,
         body.company_id,
         body.organization_id,
         first,
@@ -133,14 +120,6 @@ async def update_user(
     if body.password is not None:
         sets.append(f"password_hash=${len(values) + 1}")
         values.append(security.hash_password(body.password))
-    if body.cooperative_id is not None:
-        coop = await db.fetch_one(
-            "SELECT id FROM community_cooperatives WHERE id=$1", body.cooperative_id
-        )
-        if coop is None:
-            raise HTTPException(status_code=404, detail="Coopérative introuvable")
-        sets.append(f"cooperative_id=${len(values) + 1}")
-        values.append(body.cooperative_id)
     if body.organization_id is not None:
         org = await db.fetch_one("SELECT id FROM organizations WHERE id=$1", body.organization_id)
         if org is None:
@@ -159,23 +138,12 @@ async def update_user(
     return dict(row)
 
 
-@router.get("/cooperatives")
-async def list_cooperatives(admin: dict = Depends(require_roles("admin"))):
-    rows = await db.fetch_all(
-        "SELECT id, cooperative_name, profile_type, capacity_kg_per_day, is_certified, "
-        "ST_Y(geom) AS latitude, ST_X(geom) AS longitude "
-        "FROM community_cooperatives ORDER BY cooperative_name"
-    )
-    return [dict(r) for r in rows]
-
-
 @router.get("/stats")
 async def stats(admin: dict = Depends(require_roles("admin"))):
     row = await db.fetch_one(
         """
         SELECT
             (SELECT count(*) FROM users) AS users,
-            (SELECT count(*) FROM community_cooperatives) AS cooperatives,
             (SELECT count(*) FROM tree_scans) AS scans,
             (SELECT count(*) FROM tree_scans_and_residues) AS residues,
             (SELECT count(*) FROM tree_scans_and_residues

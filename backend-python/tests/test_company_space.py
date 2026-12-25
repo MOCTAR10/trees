@@ -165,7 +165,6 @@ def test_company_space_without_organisation_is_empty(client, fake):
         "decisions": [],
         "anomalies": [],
         "controls": [],
-        "cooperatives": [],
     }
 
 

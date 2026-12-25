@@ -82,7 +82,7 @@ def test_roles_are_isolated(world, p):
     """Chaque rôle est cantonné à son espace."""
     code = world.trees["d1"][6]
     p.call("cfn.dg", "GET", f"/api/felling/trees/{code}", expect=403)
-    p.call("can.pres", "GET", "/api/company/space", expect=403)
+    p.call("admin", "GET", "/api/company/space", expect=403)
     p.call("hob.agent1", "GET", "/api/admin/inbox", expect=403)
     p.call("hob.dg", "GET", "/api/admin/authorities", expect=403)
 

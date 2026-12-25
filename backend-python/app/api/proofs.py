@@ -14,9 +14,7 @@ RecordType = Literal["document", "authorization", "pao", "study", "certification
 
 
 @router.get("/content/{file_id}")
-async def read_file(
-    file_id: int, user: dict = Depends(require_roles("company", "cooperative", "admin"))
-):
+async def read_file(file_id: int, user: dict = Depends(require_roles("company", "admin"))):
     f = await proofs.content(file_id, user)
     return Response(
         content=bytes(f["content"]),
@@ -33,7 +31,7 @@ async def read_file(
 async def list_files(
     record_type: RecordType,
     record_id: int,
-    user: dict = Depends(require_roles("company", "cooperative", "admin")),
+    user: dict = Depends(require_roles("company", "admin")),
 ):
     await proofs.record(record_type, record_id, user)
     return await proofs.list_files(record_type, record_id)
@@ -44,7 +42,7 @@ async def attach_file(
     record_type: RecordType,
     record_id: int,
     file: UploadFile = File(..., description="PDF, JPEG ou PNG, 10 Mo au plus"),
-    user: dict = Depends(require_roles("company", "cooperative")),
+    user: dict = Depends(require_roles("company")),
 ):
     data = await file.read(proofs.MAX_BYTES + 1)
     return await proofs.attach(record_type, record_id, file.filename or "document", data, user)

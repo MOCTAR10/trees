@@ -98,7 +98,7 @@ jobs:
       - name: Coverage by role — every role held to 100 %
         run: |
           set -o pipefail
-          for role in admin company operator cooperative; do
+          for role in admin company operator; do
             python3 backend-python/scripts/role_coverage.py --role "$role" --repo .               --reports backend-python/reports --min 100 | tee -a "$GITHUB_STEP_SUMMARY"
           done
 

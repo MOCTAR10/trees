@@ -15,7 +15,6 @@ from app.services import (
     authorities,
     compliance,
     controls,
-    cooperative,
     db,
     deadlines,
     mill,
@@ -359,7 +358,6 @@ async def space(user: dict) -> dict:
             "decisions": [],
             "anomalies": [],
             "controls": [],
-            "cooperatives": [],
         }
     org = await db.fetch_one(
         "SELECT id, name, org_type, profile_code FROM organizations WHERE id = $1", org_id
@@ -371,6 +369,5 @@ async def space(user: dict) -> dict:
         "decisions": await decisions(org_id),
         "anomalies": await org_anomalies(org_id),
         "controls": await controls.list_controls(org_id=org_id),
-        "cooperatives": await cooperative.memberships_of(org_id),
         "acting_authority": authorities.ACTING,
     }

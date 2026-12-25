@@ -178,7 +178,7 @@ async def inbox() -> dict:
         )
     summary = anomalies.summarise(await anomalies.collect())
     orphans = await db.fetch_one(
-        "SELECT count(*) AS n FROM users WHERE role IN ('company', 'cooperative')"
+        "SELECT count(*) AS n FROM users WHERE role = 'company'"
         " AND organization_id IS NULL AND is_active"
     )
     open_anomalies = int(summary.get("ouvertes") or 0)

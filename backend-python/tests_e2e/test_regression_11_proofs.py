@@ -97,20 +97,6 @@ def test_a_piece_cannot_be_filed_for_another_organisation(world):
     )
 
 
-def test_a_cooperative_uploads_its_document(world):
-    """Une coopérative téléverse et relit ses propres documents."""
-    org = world.p.get("can.pres", "/api/cooperative/space")["organization"]["id"]
-    body = {
-        "scope_type": "company",
-        "scope_id": org,
-        "doc_type": "pv_ag_constitutive",
-        "reference": "PV-AG",
-    }
-    doc = world.p.post("can.pres", "/api/documents/upload", body)["id"]
-    file = world.p.get("can.pres", f"/api/proofs/document/{doc}")[0]
-    assert world.p.get("can.pres", f"/api/proofs/content/{file['id']}") == SAMPLE_PDF
-
-
 def test_compass_names_the_documents_and_their_legal_basis(world):
     """La boussole donne, par administration, les documents délivrés et leur base légale."""
     rows = {r["code"]: r for r in world.p.get("admin", "/api/admin/authorities")["authorities"]}

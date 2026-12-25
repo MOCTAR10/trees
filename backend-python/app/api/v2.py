@@ -6,7 +6,6 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.core import profiles
 from app.core.chave_allometry import AllometryStrategy
 from app.core.deps import get_optional_user
 from app.models.schemas import ValorizationPlan
@@ -15,8 +14,6 @@ from app.services.biomass_engine import compute_residues
 
 router = APIRouter()
 app_logger = logging.getLogger(__name__)
-
-RADIUS_KM = 15.0
 
 
 class V2ScanRequest(BaseModel):
@@ -63,29 +60,6 @@ async def process_scan_v2(
         strategy=strategy,
     )
 
-    # --- PostGIS: cooperatives within 15 km, ranked by profile affinity ---
-    cooperatives = await db.find_cooperatives_near(
-        request.latitude, request.longitude, radius_km=RADIUS_KM, certified_only=False
-    )
-    if not cooperatives:
-        cooperatives = await db.find_cooperatives_near(
-            request.latitude, request.longitude, radius_km=RADIUS_KM * 3, certified_only=False
-        )
-    cooperatives = [dict(c) for c in cooperatives]
-    residue_row = {
-        "weight_branches_fine_kg": residues.weight_branches_fine_kg,
-        "weight_branches_thick_kg": residues.weight_branches_thick_kg,
-        "weight_foliar_kg": residues.weight_foliar_kg,
-        "weight_bark_kg": residues.weight_bark_kg,
-        "weight_roots_kg": residues.weight_roots_kg,
-        "volume_stump_m3": residues.volume_stump_m3,
-    }
-    for coop in cooperatives:
-        coop["relevant_mass_kg"] = profiles.profile_relevant_mass(residue_row, coop["profile_type"])
-        coop["match_score"] = profiles.match_score(residue_row, coop["profile_type"])
-    cooperatives.sort(key=lambda c: (-c["match_score"], c["distance_km"]))
-    best_coop = cooperatives[0] if cooperatives else None
-
     # --- RAG: per-residue technical/legal context (Phase 2 filters) ---
     rag_context: dict[str, list[str]] = {}
     rag_references: list[str] = []
@@ -121,12 +95,6 @@ async def process_scan_v2(
             rag_context[channel] = []
 
     # --- Agentic LLM: strict-schema Endogenous Action Plan (French values) ---
-    coop_line = (
-        f"{best_coop['cooperative_name']} (id={best_coop['id']}, type={best_coop['profile_type']}, "
-        f"distance={best_coop['distance_km']:.1f} km, certifiée={best_coop['is_certified']})"
-        if best_coop
-        else "aucune coopérative dans le rayon élargi"
-    )
     system_prompt = (
         "Tu es un expert en économie circulaire forestière au Gabon. "
         "Réponds UNIQUEMENT avec un objet JSON valide respectant exactement le schéma demandé. "
@@ -139,8 +107,6 @@ async def process_scan_v2(
 - Souche: {residues.volume_stump_m3:.2f} m3 ({residues.weight_stump_kg:.0f} kg) | Racines: {residues.weight_roots_kg:.0f} kg
 - Sciure (kerf 5mm): {residues.volume_sawdust_m3:.3f} m3
 - Biomasse résiduelle totale: {residues.total_waste_biomass_kg:.0f} kg
-
-Coopérative la plus proche (<{RADIUS_KM} km): {coop_line}
 
 Contexte RAG protocoles/legislation par voie de valorisation:
 BRANCHES: {rag_context["canopy_and_branches"]}
@@ -159,7 +125,7 @@ Schéma JSON exact:
   }},
   "win_win_synergy_plan": {{
     "logging_company_csr_benefits": {{"fsc_criteria_met": string, "gabon_law_016_compliance": string, "fire_hazard_reduction_index": string}},
-    "community_impact_plan": {{"target_cooperative_id": number|null, "target_cooperative_name": string, "profile_type": string, "logistical_distance_km": number|null, "local_economic_value_creation_estimate": string}}
+    "community_impact_plan": {{"local_economic_value_creation_estimate": string}}
   }},
   "carbon_offset_metadata": {{"avoided_methane_emissions_co2eq_kg": number}}
 }}"""
@@ -187,16 +153,6 @@ Schéma JSON exact:
         bark["mass_kg"] = round(residues.weight_bark_kg, 1)
         stump = rb.setdefault("stump_and_roots", {})
         stump["volume_m3"] = round(residues.volume_stump_m3, 3)
-        if best_coop:
-            impact = plan_json.setdefault("win_win_synergy_plan", {}).setdefault(
-                "community_impact_plan", {}
-            )
-            impact["target_cooperative_id"] = best_coop["id"]
-            impact["target_cooperative_name"] = best_coop["cooperative_name"]
-            impact["profile_type"] = best_coop["profile_type"]
-            impact["logistical_distance_km"] = round(best_coop["distance_km"], 2)
-            impact["target_cooperative_latitude"] = best_coop.get("latitude")
-            impact["target_cooperative_longitude"] = best_coop.get("longitude")
         plan_json["references"] = rag_references or None
         plan = ValorizationPlan.model_validate(plan_json)
     except Exception as exc:
@@ -228,11 +184,11 @@ Schéma JSON exact:
                 weight_branches_fine_kg, weight_branches_thick_kg,
                 weight_bark_kg, weight_foliar_kg,
                 volume_stump_m3, weight_roots_kg, volume_sawdust_m3,
-                assigned_community_cooperative_id, valorization_plan,
+                valorization_plan,
                 user_id, logging_company_id, tree_code
             ) VALUES (
                 ST_SetSRID(ST_MakePoint($2, $1), 4326), $3, $4, $5, $6, $7, $8, $9, $10,
-                $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
+                $11, $12, $13, $14, $15, $16, $17, $18, $19
             )
             """,
             request.latitude,
@@ -250,7 +206,6 @@ Schéma JSON exact:
             residues.volume_stump_m3,
             residues.weight_roots_kg,
             residues.volume_sawdust_m3,
-            best_coop["id"] if best_coop else None,
             plan.model_dump_json(),
             user_id,
             company_id,
@@ -263,20 +218,6 @@ Schéma JSON exact:
         "residue_engine": residues.to_dict(),
         "valorization_plan": plan.model_dump(),
         "tree_code": linked_code,
-        "matched_cooperatives": [
-            {
-                "id": c["id"],
-                "name": c["cooperative_name"],
-                "profile_type": c["profile_type"],
-                "distance_km": round(c["distance_km"], 2),
-                "is_certified": c["is_certified"],
-                "latitude": c.get("latitude"),
-                "longitude": c.get("longitude"),
-                "relevant_mass_kg": c.get("relevant_mass_kg", 0.0),
-                "match_score": c.get("match_score", 0.0),
-            }
-            for c in cooperatives[:5]
-        ],
     }
 
 

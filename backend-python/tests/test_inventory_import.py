@@ -395,7 +395,7 @@ def test_error_report_lists_only_error_rows(fake_rules):
     assert len(rows) == 2 and rows[1][0] == 3 and "Position GPS manquante" in rows[1][6]
 
 
-ROLE_IDS = {"admin": 1, "company": 2, "operator": 4, "cooperative": 6}
+ROLE_IDS = {"admin": 1, "company": 2, "operator": 4}
 
 
 def _token(role: str) -> dict:
@@ -429,9 +429,8 @@ def test_model_and_templates_open_to_company_and_ministry_only(client):
     assert resp.json()["max_rows"] == model.MAX_ROWS
     resp = client.get("/api/inventory/template.xlsx", headers=_token("admin"))
     assert resp.content.startswith(b"PK")
-    for role in ("operator", "cooperative"):
-        assert client.get("/api/inventory/model", headers=_token(role)).status_code == 403
-        assert client.get("/api/inventory/template.csv", headers=_token(role)).status_code == 403
+    assert client.get("/api/inventory/model", headers=_token("operator")).status_code == 403
+    assert client.get("/api/inventory/template.csv", headers=_token("operator")).status_code == 403
 
 
 def test_preview_refused_on_closed_aac_but_allowed_without_authorization(

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import conventions, db, links, proofs, studies
+from app.services import compass, conventions, db, links, proofs, studies
 from app.services.compliance import DOC_STATUS_SQL, PROOF_STATE_SQL
 
 router = APIRouter()
@@ -67,11 +67,7 @@ async def _owns_scope(user: dict, scope_type: str, scope_id: int) -> None:
 
 
 @router.post("/upload")
-async def upload(body: DocumentIn, user: dict = Depends(require_roles("company", "cooperative"))):
-    if user["role"] == "cooperative" and body.scope_type != "company":
-        raise HTTPException(
-            status_code=403, detail="Une coopérative ne dépose que les pièces de son organisation"
-        )
+async def upload(body: DocumentIn, user: dict = Depends(require_roles("company"))):
     doc_type = await db.fetch_one("SELECT code FROM document_types WHERE code = $1", body.doc_type)
     if doc_type is None:
         raise HTTPException(status_code=400, detail=f"Type de document inconnu: {body.doc_type}")
@@ -194,6 +190,14 @@ async def my_documents(user: dict = Depends(require_roles("company"))):
         "documents": [dict(r) | {"links": linked.get(r["id"])} for r in rows],
         "targets": [dict(t) for t in targets],
     }
+
+
+@router.get("/compass")
+async def document_compass(
+    user: dict = Depends(require_roles("admin", "company")),
+):
+    """Document compass: circuit of each stakeholder, issuer, article and linked documents."""
+    return await compass.load(user.get("organization_id"))
 
 
 @router.get("/types")

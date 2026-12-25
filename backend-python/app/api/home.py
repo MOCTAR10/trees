@@ -27,15 +27,8 @@ def full_name(user: dict) -> str | None:
 
 
 async def _group(user: dict) -> dict | None:
-    """The person's company or cooperative, its team size and this week's scans."""
-    if user.get("cooperative_id"):
-        name_row = await db.fetch_one(
-            "SELECT cooperative_name AS name FROM community_cooperatives WHERE id=$1",
-            user["cooperative_id"],
-        )
-        member_filter, key = "u.cooperative_id = $1", user["cooperative_id"]
-        kind = "cooperative"
-    elif user.get("company_id"):
+    """The person's company, its team size and this week's scans."""
+    if user.get("company_id"):
         name_row = await db.fetch_one(
             "SELECT COALESCE(o.name, u.display_name) AS name FROM users u"
             " LEFT JOIN organizations o ON o.id = u.organization_id WHERE u.id=$1",
@@ -196,8 +189,8 @@ class NamesUpdate(BaseModel):
 async def update_my_names(body: NamesUpdate, user: dict = Depends(get_current_user)):
     """The person corrects their own first / last name (matricule stays with the admin).
 
-    For an operator the display name follows the person's name; a company or
-    cooperative account keeps its organisation display name.
+    For an operator the display name follows the person's name; a company
+    account keeps its organisation display name.
     """
     first, last = body.first_name.strip(), body.last_name.strip()
     if not first or not last:

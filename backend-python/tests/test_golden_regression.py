@@ -146,18 +146,6 @@ def install_v1_fakes(monkeypatch=None) -> list:
 
 def install_v2_fakes(monkeypatch=None) -> list:
     restores: list = []
-    coop = {
-        "id": 3,
-        "cooperative_name": "Coopérative Akanda",
-        "profile_type": "agricultural_biochar",
-        "is_certified": True,
-        "distance_km": 8.4,
-        "latitude": 0.3823,
-        "longitude": 9.4541,
-    }
-
-    async def fake_coops_near(lat, lon, radius_km=15.0, certified_only=False):
-        return [coop] if radius_km <= 15.0 else []
 
     async def fake_rag_query(**kwargs):
         return []
@@ -188,10 +176,6 @@ def install_v2_fakes(monkeypatch=None) -> list:
                     "fire_hazard_reduction_index": "Reduction de 70% du risque d'incendie local",
                 },
                 "community_impact_plan": {
-                    "target_cooperative_id": None,
-                    "target_cooperative_name": "",
-                    "profile_type": "",
-                    "logistical_distance_km": None,
                     "local_economic_value_creation_estimate": "Creation de 3-5 emplois locaux",
                 },
             },
@@ -202,7 +186,6 @@ def install_v2_fakes(monkeypatch=None) -> list:
         return "INSERT 0 1"
 
     _install(monkeypatch, v2, "compute_residues", lambda **kwargs: _FakeResidues(), restores)
-    _install(monkeypatch, v2.db, "find_cooperatives_near", fake_coops_near, restores)
     _install(monkeypatch, v2.rag, "query_circular_economy", fake_rag_query, restores)
     _install(monkeypatch, v2.groq_llm, "chat_json", fake_chat_json, restores)
     _install(monkeypatch, v2.db, "execute", fake_execute, restores)

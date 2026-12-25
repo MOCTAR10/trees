@@ -258,8 +258,8 @@ def test_unknown_code_scanned_by_a_company_is_inventoried(client, monkeypatch):
 def test_scan_link_rules(client, monkeypatch):
     install_v1_fakes(monkeypatch)
     assert _post(client, tree_code="GA-OWN").status_code == 401
-    coop = {**_COMPANY, "id": 9, "email": "coop@x", "role": "cooperative"}
-    headers = _auth(monkeypatch, coop)
+    ministry = {**_COMPANY, "id": 9, "email": "admin@x", "role": "admin"}
+    headers = _auth(monkeypatch, ministry)
     assert _post(client, headers=headers, tree_code="GA-NOPE").status_code == 404
     headers = _auth(monkeypatch, _COMPANY)
     assert _post(client, headers=headers, tree_code="x").status_code == 404
