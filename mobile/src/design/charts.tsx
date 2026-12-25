@@ -226,38 +226,57 @@ export function Donut({
   );
 }
 
-/** Half-circle cut into its parts; the share of the first part is the rate in the middle. */
-export function Gauge({ data, label, detail, size = 184, testID }: { data: ChartDatum[]; label: string; detail: string; size?: number; testID?: string }) {
+const GAUGE_TICKS = 40;
+
+/** Graduated half-dial cut into its parts; the share of the first part is the rate in the middle. */
+export function Gauge({ data, label, detail, size = 216, testID }: { data: ChartDatum[]; label: string; detail: string; size?: number; testID?: string }) {
   const t = useTheme();
   const s = useStyles();
   const palette = seriesColors(t.c);
   const total = data.reduce((sum, d) => sum + Math.max(0, d.value), 0);
-  const stroke = 16;
-  const r = (size - stroke) / 2;
+  const stroke = 12;
   const c = size / 2;
-  const height = c + 6;
-  const text = total > 0 ? `${dec((data[0].value / total) * 100, 0)} %` : "–";
+  const r = c - 14 - stroke / 2;
+  const height = c + 4;
+  const rate = total > 0 ? data[0].value / total : 0;
+  const text = total > 0 ? dec(rate * 100, 0) : "–";
   let angle = -Math.PI / 2;
   return (
-    <View style={s.gauge} testID={testID} accessible accessibilityLabel={`${label} : ${text}, ${detail}`}>
+    <View style={s.gauge} testID={testID} accessible accessibilityLabel={`${label} : ${text} %, ${detail}`}>
       <View style={{ width: size, height }}>
         <Svg width={size} height={height}>
+          {Array.from({ length: GAUGE_TICKS + 1 }, (_, i) => {
+            const a = Math.PI - (i / GAUGE_TICKS) * Math.PI;
+            const major = i % 10 === 0;
+            const outer = c - 1;
+            const inner = outer - (major ? 8 : 4);
+            return (
+              <Path
+                key={i}
+                d={`M ${c + outer * Math.cos(a)} ${c - outer * Math.sin(a)} L ${c + inner * Math.cos(a)} ${c - inner * Math.sin(a)}`}
+                stroke={total > 0 && i / GAUGE_TICKS <= rate ? t.c.gold : t.c.line}
+                strokeWidth={major ? 2 : 1}
+                fill="none"
+              />
+            );
+          })}
           <Path d={arcPath(c, c, r, -Math.PI / 2, Math.PI / 2)} stroke={t.c.surface2} strokeWidth={stroke} fill="none" />
           {data.map((d, i) => {
             if (d.value <= 0) return null;
             const start = angle;
             angle += (d.value / total) * Math.PI;
-            const end = angle < Math.PI / 2 - 0.001 ? angle - 0.025 : angle;
+            const end = angle < Math.PI / 2 - 0.001 ? angle - 0.02 : angle;
             return <Path key={d.label} d={arcPath(c, c, r, start, end)} stroke={d.color ?? palette[i % palette.length]} strokeWidth={stroke} fill="none" />;
           })}
         </Svg>
         <View style={s.gaugeCenter} pointerEvents="none">
-          <Txt variant="hero" numeric>
+          <Txt variant="hero" numeric style={s.gaugeFigure}>
             {text}
+            {total > 0 ? <Txt variant="title" tone="muted">{" %"}</Txt> : null}
           </Txt>
         </View>
       </View>
-      <Txt variant="caption" tone="muted" numberOfLines={1}>
+      <Txt variant="small" tone="muted" numberOfLines={1}>
         {detail}
       </Txt>
     </View>
@@ -520,6 +539,7 @@ const useStyles = makeStyles((th) => ({
   scrolled: { paddingRight: th.space.md },
   barRowOn: { backgroundColor: th.c.surface2 },
   shareCol: { width: 40, textAlign: "right" },
-  gauge: { alignItems: "center", gap: 2, paddingTop: th.space.sm },
+  gauge: { alignItems: "center", gap: th.space.xs },
   gaugeCenter: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
+  gaugeFigure: { fontSize: 46, lineHeight: 50 },
 }));

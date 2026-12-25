@@ -37,13 +37,15 @@ describe("National rates", () => {
   it("counts missing and expired pieces as not in force", () => {
     const overview = {
       harvest: { stems_felled: 20, by_status: { transforme: 6, abattu: 14 } },
-      taxes: { settled: 2, dues_total: 6 },
-      documents: { total: 31, expired: 2, by_status: { valide: { status: "valide", count: 13 }, manquant: { status: "manquant", count: 15 }, soumis: { status: "soumis", count: 3 } } },
+      taxes: { settled: 2, dues_total: 6, overdue: 3, settled_amount_fcfa: 47_550_000, dues_amount_fcfa: 75_250_000, overdue_amount_fcfa: 26_900_000 },
+      documents: { total: 31, expired: 2, without_file: 11, by_status: { valide: { status: "valide", count: 13 }, manquant: { status: "manquant", count: 15 }, soumis: { status: "soumis", count: 3 } } },
     } as unknown as DashboardOverview;
     const view = render(<DashboardPanels overview={overview} />);
-    expect(view.getByTestId("gauge-panel-compliance")).toHaveTextContent(/35 %.*sur 31 pièces exigées/);
+    expect(view.getByTestId("gauge-panel-compliance")).toHaveTextContent(/35 %.*sur 31 pièces suivies/);
     expect(view.getByTestId("gauge-panel-exploitation")).toHaveTextContent(/30 %/);
-    expect(view.getByTestId("gauge-panel-fiscal")).toHaveTextContent(/33 %/);
+    expect(view.getByTestId("panel-compliance")).toHaveTextContent(/Dont 11 valides sans document joint/);
+    expect(view.getByTestId("gauge-panel-fiscal")).toHaveTextContent(/63 %.*FCFA dus/);
+    expect(view.getByTestId("panel-fiscal")).toHaveTextContent(/art\. 244 et 283.*En retard3 échéances26,9 M FCFA/);
   });
 });
 

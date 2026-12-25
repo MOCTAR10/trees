@@ -3070,12 +3070,16 @@ export interface DashboardOverview {
     by_status: Record<string, StatusRollup>;
     expired: number;
     expiring_soon: number;
+    /** Valid pieces recorded without the document itself. */
+    without_file?: number;
   };
   taxes: {
     dues_total: number;
     overdue: number;
     settled: number;
     overdue_amount_fcfa: number;
+    dues_amount_fcfa?: number;
+    settled_amount_fcfa?: number;
     receipts: number;
     receipts_amount_fcfa: number;
   };

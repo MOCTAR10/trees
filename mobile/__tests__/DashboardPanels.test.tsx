@@ -15,7 +15,7 @@ const FULL: any = {
   titles: { total: 4, surface_ha: 120000, by_status: { actif: { status: "actif", count: 3 } } },
   aac: { total: 6, possibility_m3: 5000, by_status: { ouvert: { status: "ouvert", count: 2 } } },
   documents: { total: 10, expired: 2, expiring_soon: 1, by_status: { valide: { status: "valide", count: 8 } } },
-  taxes: { dues_total: 10, overdue: 2, settled: 5, overdue_amount_fcfa: 3500000, receipts: 4, receipts_amount_fcfa: 38200000 },
+  taxes: { dues_total: 10, overdue: 2, settled: 5, overdue_amount_fcfa: 3500000, dues_amount_fcfa: 20000000, settled_amount_fcfa: 10000000, receipts: 4, receipts_amount_fcfa: 38200000 },
   community: { agreements: 3, active: 2, contribution_fcfa: 1200000, annual_volume_m3: 800, avg_fdl_rate: 4.5 },
   transport: { documents: 7, volume_m3: 300 },
   certifications: { total: 2, by_status: {}, by_scheme: [{ scheme: "FSC", count: 2, surface_ha: 50000 }] },
@@ -32,7 +32,7 @@ describe("DashboardPanels", () => {
     expect(getByText("Okoumé")).toBeTruthy();
     expect(getByTestId("panel-fiscal")).toBeTruthy();
     expect(getByTestId("gauge-panel-fiscal")).toHaveTextContent(/50 %/);
-    expect(getByTestId("panel-compliance")).toHaveTextContent(/Valides6.*Expirées2/);
+    expect(getByTestId("panel-compliance")).toHaveTextContent(/Valides75 %6.*Expirées25 %2/);
     expect(getByText("AAC 07")).toBeTruthy();
   });
 

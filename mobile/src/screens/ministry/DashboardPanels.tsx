@@ -88,13 +88,58 @@ function Rows({ rows, below }: { rows: { label: string; value: string; color?: s
   );
 }
 
-/** One rate and what it is made of: the arc and the list below share the same parts. */
-function Rate({ title, base, data, testID, flex }: { title: string; base: (total: number) => string; data: ChartDatum[]; testID: string; flex?: number }) {
+interface RatePart extends ChartDatum {
+  /** What the figure counts, beside the label. */
+  sub?: string;
+}
+
+interface RateProps {
+  title: string;
+  law: string;
+  base: string;
+  method: string;
+  data: RatePart[];
+  testID: string;
+}
+
+/** One rate: its legal basis, the dial, what it is made of and how it is worked out. */
+function Rate({ title, law, base, method, data, testID }: RateProps) {
+  const s = useStyles();
+  const desktop = useDesktop();
+  const total = data.reduce((sum, row) => sum + row.value, 0);
   return (
-    <Section title={title} testID={testID} flex={flex}>
-      <Gauge data={data} label={title} detail={base(data.reduce((sum, row) => sum + row.value, 0))} testID={`gauge-${testID}`} />
-      <Rows rows={data.map((row) => ({ label: row.label, value: String(row.value), color: row.color }))} />
-    </Section>
+    <View style={[s.rate, desktop && s.flex]} testID={testID}>
+      <View style={s.rateHead}>
+        <Txt variant="heading" accessibilityRole="header" numberOfLines={1} style={s.onBand}>
+          {title}
+        </Txt>
+        <Txt variant="caption" numberOfLines={1} style={s.gold}>
+          {law}
+        </Txt>
+      </View>
+      <View style={s.rateBody}>
+        <Gauge data={data} label={title} detail={base} testID={`gauge-${testID}`} />
+        <View style={s.rows}>
+          {data.map((row) => (
+            <View key={row.label} style={[s.row, s.rowAbove]}>
+              <View style={[s.swatch, { backgroundColor: row.color }]} />
+              <Txt variant="small" numberOfLines={1} style={s.flex}>
+                {row.label}
+              </Txt>
+              <Txt variant="caption" tone="muted" numeric numberOfLines={1}>
+                {row.sub ?? (total > 0 ? `${dec((row.value / total) * 100, 0)} %` : "")}
+              </Txt>
+              <Txt variant="small" bold numeric numberOfLines={1} style={s.rateValue}>
+                {row.text ?? String(row.value)}
+              </Txt>
+            </View>
+          ))}
+        </View>
+        <Txt variant="caption" tone="muted" numberOfLines={1} style={s.method}>
+          {method}
+        </Txt>
+      </View>
+    </View>
   );
 }
 
@@ -198,25 +243,53 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
   const schemes = o.certifications?.by_scheme ?? [];
   const carbon = o.carbon?.by_aac ?? [];
 
-  const exploitation = show("exploitation") ? (
-    <Rate title={d.transformation} base={d.ofFelled} data={stages} testID="panel-exploitation" flex={flex} />
-  ) : null;
-  const fiscal = show("fiscal") ? (
-    <Rate
-      title={d.recovery}
-      base={d.ofDues}
-      data={[
-        { label: d.settled, value: settled, color: c.ok },
-        { label: d.duesPending, value: Math.max(0, dues - settled - late), color: c.gold },
-        { label: d.late, value: late, color: c.risk },
-      ]}
-      testID="panel-fiscal"
-      flex={flex}
-    />
-  ) : null;
-  const compliance = show("compliance") ? (
-    <Rate title={d.docsValid} base={d.ofDocs} data={pieces(o, c)} testID="panel-compliance" flex={flex} />
-  ) : null;
+  const felled = stages.reduce((sum, row) => sum + row.value, 0);
+  const lateAmount = num(o.taxes?.overdue_amount_fcfa);
+  const settledAmount = num(o.taxes?.settled_amount_fcfa);
+  const duesAmount = num(o.taxes?.dues_amount_fcfa);
+  const pending = Math.max(0, dues - settled - late);
+  const amount = (label: string, value: number, count: number, color: string): RatePart => ({
+    label,
+    value,
+    sub: d.dues(count),
+    text: `${short(value)} FCFA`,
+    color,
+  });
+  const filed = pieces(o, c);
+  const withoutFile = num(o.documents?.without_file);
+
+  const rates: RateProps[] = [];
+  if (show("exploitation"))
+    rates.push({
+      title: d.transformation,
+      law: d.law.transformation,
+      base: d.ofFelled(felled),
+      method: d.method.transformation,
+      data: stages,
+      testID: "panel-exploitation",
+    });
+  if (show("fiscal"))
+    rates.push({
+      title: d.recovery,
+      law: d.law.recovery,
+      base: d.ofDues(short(duesAmount)),
+      method: d.method.recovery,
+      data: [
+        amount(d.settled, settledAmount, settled, c.ok),
+        amount(d.duesPending, Math.max(0, duesAmount - settledAmount - lateAmount), pending, c.gold),
+        amount(d.late, lateAmount, late, c.risk),
+      ],
+      testID: "panel-fiscal",
+    });
+  if (show("compliance"))
+    rates.push({
+      title: d.docsValid,
+      law: d.law.docs,
+      base: d.ofDocs(filed.reduce((sum, row) => sum + row.value, 0)),
+      method: withoutFile > 0 ? d.method.docsWithoutFile(withoutFile) : d.method.docs,
+      data: filed,
+      testID: "panel-compliance",
+    });
 
   const speciesPanel =
     show("exploitation") && species.length ? (
@@ -315,12 +388,15 @@ export default function DashboardPanels({ overview: o, panels }: { overview: Das
 
   return (
     <View style={s.stack} testID="ministry-details">
-      {exploitation || fiscal || compliance ? (
-        <View style={desktop ? s.columns : s.stack}>
-          {exploitation}
-          {fiscal}
-          {compliance}
-        </View>
+      {rates.length ? (
+        <Card style={[s.register, desktop && s.registerRow]} testID="national-rates">
+          {rates.map((rate, i) => (
+            <React.Fragment key={rate.testID}>
+              {i > 0 && desktop ? <View style={s.ruleTall} /> : null}
+              <Rate {...rate} />
+            </React.Fragment>
+          ))}
+        </Card>
       ) : null}
       {speciesPanel || registry ? (
         <View style={wide ? s.columns : s.stack}>
@@ -345,6 +421,15 @@ const useStyles = makeStyles((th) => ({
   columns: { flexDirection: "row", alignItems: "stretch", gap: th.space.lg },
   section: { padding: th.space.lg, gap: th.space.md, borderRadius: th.radius.md },
   rows: { flexGrow: 1 },
+  register: { padding: 0, gap: 0, overflow: "hidden", borderRadius: th.radius.md },
+  registerRow: { flexDirection: "row", alignItems: "stretch" },
+  rate: { minWidth: 0 },
+  rateHead: { backgroundColor: th.c.forestDeep, paddingHorizontal: th.space.lg, paddingVertical: th.space.md, gap: 2 },
+  onBand: { color: th.c.onForest },
+  gold: { color: th.c.goldBright },
+  rateBody: { flexGrow: 1, padding: th.space.lg, gap: th.space.lg },
+  rateValue: { minWidth: 44, textAlign: "right" },
+  method: { borderTopWidth: 1, borderTopColor: th.c.line, paddingTop: th.space.sm },
   row: {
     flexGrow: 1,
     flexDirection: "row",
