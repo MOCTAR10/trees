@@ -10,7 +10,7 @@ anomaly reviews → chantier and participatory project → field scans.
 
 Every step goes through the HTTP API with its expected status, so the build is
 also a functional check: forbidden steps (below DME, reserved species, art. 14,
-another holder…) must be refused. Only what the API cannot do (AAC polygons,
+another holder…) must be refused. Only what the API cannot do (UFA and AAC polygons,
 field scans) is written in SQL.
 
 Usage (inside the API container)::
@@ -25,6 +25,7 @@ Logins: ``<alias>@pilote.ga`` / ``Pilote2026!`` (printed at the end).
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -128,6 +129,27 @@ def domain_for(ns: str) -> str:
 def _square(lon: float, lat: float) -> str:
     x2, y2 = lon + SIDE, lat + SIDE
     return f"POLYGON(({lon} {lat},{x2} {lat},{x2} {y2},{lon} {y2},{lon} {lat}))"
+
+
+#: Centre and area (ha) of the outline drawn for each pilot management unit.
+UFA_SITES = {
+    "hob": (13.61, -0.77, 61000),
+    "cfn": (11.26, -2.77, 30000),
+    "mas": (12.71, 0.43, 4800),
+}
+
+
+def _outline(lon: float, lat: float, hectares: float) -> str:
+    """Irregular outline of the given area around a point (illustrative pilot data)."""
+    turns = [2 * math.pi * i / 40 for i in range(40)]
+    shape = [1 + 0.13 * math.sin(3 * a + lon) + 0.07 * math.sin(7 * a + lat) for a in turns]
+    area = sum(shape[i] * shape[i - 1] for i in range(40)) * math.sin(2 * math.pi / 40) / 2
+    radius = math.sqrt(hectares / 100 / area) / 111.2
+    points = [
+        (round(lon + radius * r * math.cos(a), 5), round(lat + radius * r * math.sin(a), 5))
+        for a, r in zip(turns, shape, strict=True)
+    ]
+    return f"POLYGON(({','.join(f'{x} {y}' for x, y in [*points, points[0]])}))"
 
 
 def _point(ctx: Ctx, aac: str, i: int) -> tuple[float, float]:
@@ -481,6 +503,13 @@ def aacs(ctx: Ctx) -> None:
             )
             for k in AAC_SITES
         ]
+        + [
+            (
+                "UPDATE management_units SET geom = ST_GeomFromText($1, 4326) WHERE id = $2",
+                (_outline(*UFA_SITES[k]), ctx.ufa[k]),
+            )
+            for k in UFA_SITES
+        ]
     )
 
     def pao(actor: str, key: str) -> None:
@@ -758,6 +787,17 @@ def _lines(ctx: Ctx, aac: str, specs: list[tuple[str, float]], start: int) -> li
     return out
 
 
+def _felling_log(ctx: Ctx, codes: list[str]) -> bytes:
+    return specimen.render(
+        specimen.RECORD_LABELS["felling_log"],
+        [
+            ("Titre", ctx.ref("CFAD-HO-01")),
+            ("Base légale", "Loi 016/01 art. 49 ; arrêté 001/2023 art. 6"),
+            *((f"Pied {n}", code) for n, code in enumerate(codes, 1)),
+        ],
+    )
+
+
 def _declare(ctx: Ctx, actor: str, aac: str, title: str, lines: list[dict], **kw):
     return ctx.p.post(
         actor,
@@ -929,9 +969,11 @@ def custody(ctx: Ctx) -> None:
                 "latitude": lat,
                 "longitude": lon,
                 "note": "Abattage contrôlé, souche marquée",
+                "sntbg_ref": f"SPECIMEN-SNTBG-{code}" if i < 4 else None,
             },
             expect=200,
         )
+    p.attach("hob.dg", "felling_log", ctx.decl["d1"], content=_felling_log(ctx, d1))
     p.refused(
         "hob.agent1",
         "POST",
@@ -944,9 +986,9 @@ def custody(ctx: Ctx) -> None:
         "hob.agent1",
         "POST",
         "/api/felling/events",
-        {"tree_code": ctx.trees["d4"][0], "event": "abattu"},
+        {"tree_code": d1[0], "event": "abattu"},
         409,
-        "abattage d'une tige non autorisée (art. 14)",
+        "second abattage de la même grume",
     )
     p.refused(
         "cfn.agent1",

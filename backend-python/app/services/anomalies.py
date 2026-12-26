@@ -25,6 +25,7 @@ WARNING = "warning"
 TYPES: dict[str, str] = {
     "below_dme": HARD,
     "felled_without_authorization": HARD,
+    "felled_before_verification": WARNING,
     "abattage_hors_aac": HARD,
     "espece_reservee": HARD,
     "aac_fermee": HARD,
@@ -42,7 +43,8 @@ TYPES: dict[str, str] = {
 
 LABELS: dict[str, str] = {
     "below_dme": "Arbre abattu sous le diamètre minimum (DME)",
-    "felled_without_authorization": "Abattage sans autorisation préalable",
+    "felled_without_authorization": "Abattage sans déclaration conforme",
+    "felled_before_verification": "Abattage avant la vérification de la déclaration",
     "abattage_hors_aac": "Abattage hors assiette annuelle (AAC)",
     "espece_reservee": "Essence protégée abattue",
     "aac_fermee": "Exploitation dans une AAC fermée / non ouverte",
@@ -164,10 +166,19 @@ async def _espece_reservee() -> list[dict]:
     return await _violation_lines("reserved_species", "espece_reservee")
 
 
+_FELLED_DETAIL = {
+    "soumise": "Abattage enregistré alors que la déclaration reste à vérifier",
+    "rejetee": "Abattage enregistré malgré une déclaration non conforme",
+}
+
+
 async def _felled_without_authorization() -> list[dict]:
     rows = await db.fetch_all(
         """
         SELECT c.tree_code, c.created_at, c.actor_id,
+               (SELECT d.status FROM declaration_lines l
+                  JOIN felling_declarations d ON d.id = l.declaration_id
+                 WHERE l.tree_code = c.tree_code ORDER BY d.id DESC LIMIT 1) AS declared,
                o.id AS org_id, o.name AS org_name
         FROM custody_events c
         LEFT JOIN tree_registry tr ON tr.tree_code = c.tree_code
@@ -184,10 +195,12 @@ async def _felled_without_authorization() -> list[dict]:
     )
     return [
         _item(
-            "felled_without_authorization",
+            "felled_before_verification"
+            if r.get("declared") == "soumise"
+            else "felled_without_authorization",
             r["tree_code"],
             r["tree_code"],
-            "Abattage enregistré sans déclaration autorisée",
+            _FELLED_DETAIL.get(r.get("declared"), "Abattage enregistré sans déclaration"),
             org_id=r.get("org_id"),
             org_name=r.get("org_name"),
             detected_at=r.get("created_at"),

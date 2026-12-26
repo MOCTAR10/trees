@@ -34,7 +34,9 @@ async def _tree(code: str) -> dict | None:
     row = await db.fetch_one(
         """
         SELECT r.tree_code, r.status, r.species_scientific_name, r.measured_dbh_cm, r.marking_type,
-               r.hammer_mark, r.df10_entry_no, r.aac_id, b.label AS aac_label, b.status AS aac_status,
+               r.hammer_mark,
+               (SELECT e.sntbg_ref FROM custody_events e WHERE e.tree_code = r.tree_code
+                  AND e.event = 'abattu' ORDER BY e.id DESC LIMIT 1) AS sntbg_ref, r.aac_id, b.label AS aac_label, b.status AS aac_status,
                t.holder_org_id AS org_id, o.name AS org_name
         FROM tree_registry r
         LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
@@ -86,9 +88,11 @@ async def lookup(code: str) -> dict:
         )
         if tree["status"] in _FELLED:
             checks.append(
-                _check("ok", f"Inscrit au DF10 ({tree['df10_entry_no']})")
-                if tree.get("df10_entry_no")
-                else _check("ko", "Abattu sans inscription au carnet DF10")
+                _check("ok", "Référence SNTBG de l'abattage jointe")
+                if tree.get("sntbg_ref")
+                else _check(
+                    "warn", "Référence SNTBG de l'abattage absente (arrêté 001/2023 art. 6)"
+                )
             )
         transport = (
             await _transport_for_tree(code)

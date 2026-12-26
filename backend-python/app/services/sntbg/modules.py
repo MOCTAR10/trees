@@ -1,0 +1,121 @@
+"""The nine modules of the SNTBG (arrêté 001/2023 art. 6) and our records for each.
+
+Field names are ours: the SNTBG has not published its own. ``receive`` marks the modules
+whose data only exists in the SNTBG.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Module:
+    code: str
+    label: str
+    content: str
+    #: SQL giving ``key``, ``payload`` and ``sntbg_ref`` (already recorded there); None: received only.
+    query: str | None = None
+
+
+_PLACE = """
+    LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
+    LEFT JOIN management_units u ON u.id = b.ufa_id
+    LEFT JOIN forest_titles t ON t.id = u.title_id
+    LEFT JOIN organizations o ON o.id = t.holder_org_id
+"""
+_PLACE_FIELDS = "'operator', o.name, 'title', t.reference, 'ufa', u.label, 'aac', b.label"
+
+MODULES: tuple[Module, ...] = (
+    Module(
+        "inventaire",
+        "Inventaire",
+        "Arbres inventoriés : essence, diamètre, position, AAC",
+        f"""
+        SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
+                 'tree_code', r.tree_code, 'painted_number', r.painted_number,
+                 'species', r.species_scientific_name, 'dbh_cm', r.measured_dbh_cm,
+                 'latitude', ST_Y(r.geom), 'longitude', ST_X(r.geom),
+                 'to_fell', r.inventory_destination IS NULL OR r.inventory_destination = 'abattre',
+                 {_PLACE_FIELDS}) AS payload
+        FROM tree_registry r {_PLACE} WHERE r.aac_id IS NOT NULL
+        """,
+    ),
+    Module(
+        "abattage",
+        "Abattage",
+        "Arbres abattus : date, position de la souche, marteau, autorisation",
+        f"""
+        SELECT r.tree_code AS key, e.sntbg_ref, jsonb_build_object(
+                 'tree_code', r.tree_code, 'species', r.species_scientific_name,
+                 'dbh_cm', r.measured_dbh_cm, 'felled_at', r.felled_at,
+                 'stump_latitude', ST_Y(r.stump_geom), 'stump_longitude', ST_X(r.stump_geom),
+                 'hammer_mark', r.hammer_mark,
+                 'authorization', (SELECT a.reference FROM aac_authorizations a
+                    WHERE a.aac_id = r.aac_id AND a.status = 'delivre'
+                    ORDER BY a.valid_to DESC NULLS FIRST, a.id DESC LIMIT 1),
+                 {_PLACE_FIELDS}) AS payload
+        FROM tree_registry r
+        JOIN LATERAL (SELECT c.sntbg_ref FROM custody_events c WHERE c.tree_code = r.tree_code
+                       AND c.event = 'abattu' ORDER BY c.id DESC LIMIT 1) e ON TRUE
+        {_PLACE}
+        """,
+    ),
+    Module(
+        "carnet_chantier",
+        "Carnet de chantier",
+        "Grumes abattues ou abandonnées, avec le motif d'abandon",
+        f"""
+        SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
+                 'tree_code', r.tree_code, 'species', r.species_scientific_name,
+                 'felled_at', r.felled_at, 'hammer_mark', r.hammer_mark,
+                 'abandon_code', r.abandon_code, {_PLACE_FIELDS}) AS payload
+        FROM tree_registry r {_PLACE}
+        WHERE r.felled_at IS NOT NULL OR r.abandon_code IS NOT NULL
+        """,
+    ),
+    Module(
+        "transformation",
+        "Unité de transformation",
+        "Lots produits et grumes consommées",
+        """
+        SELECT 'LOT-' || m.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
+                 'lot', m.lot_reference, 'operator', o.name, 'produced_on', m.produced_on,
+                 'product', m.product_type, 'species', m.species_scientific_name,
+                 'volume_m3', m.volume_m3, 'tree_codes', to_jsonb(m.tree_codes)) AS payload
+        FROM mill_outputs m JOIN organizations o ON o.id = m.org_id
+        """,
+    ),
+    Module(
+        "transport",
+        "Transport",
+        "Bordereaux : grumes, origine, destination, réception",
+        """
+        SELECT 'TRP-' || d.id AS key, d.reference AS sntbg_ref, jsonb_build_object(
+                 'type', d.doc_type, 'reference', d.reference, 'operator', o.name,
+                 'from', d.from_label, 'to', coalesce(dst.name, d.to_label),
+                 'vehicle', d.vehicle_ref, 'issued_at', d.issued_at,
+                 'received_at', d.received_at, 'volume_m3', d.volume_m3,
+                 'tree_codes', d.tree_codes) AS payload
+        FROM transport_documents d
+        LEFT JOIN organizations o ON o.id = d.org_id
+        LEFT JOIN organizations dst ON dst.id = d.destination_org_id
+        WHERE d.status IN ('emis', 'receptionne')
+        """,
+    ),
+    Module("stocks", "Gestion des stocks", "Stocks de grumes et de produits"),
+    Module("colisage", "Colisage", "Colis constitués à partir des produits"),
+    Module("empotage", "Empotage", "Conteneurs chargés pour l'export"),
+    Module(
+        "controle",
+        "Contrôle",
+        "Contrôles de terrain du Ministère et leur résultat",
+        """
+        SELECT 'CTL-' || c.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
+                 'type', c.control_type, 'result', c.result, 'pv', c.pv_reference,
+                 'tree_code', c.tree_code, 'operator', o.name, 'controlled_at', c.controlled_at,
+                 'latitude', ST_Y(c.geom), 'longitude', ST_X(c.geom)) AS payload
+        FROM field_controls c LEFT JOIN organizations o ON o.id = c.org_id
+        """,
+    ),
+)
+
+BY_CODE = {m.code: m for m in MODULES}

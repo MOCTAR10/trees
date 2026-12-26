@@ -12,9 +12,11 @@ from app.services.authorities import codes_from
 REQUIRED = "requis"
 DEPENDS = "cas"
 SUPPLIER = "fournisseur"
+UNCONFIRMED = "a_confirmer"
 
-TO_CONFIRM = "à valider par le métier"
 LAW = "Loi 016/01"
+PLAN = "Décret 689/2004"
+SNTBG = "Arrêté 001/2023"
 
 
 def _doc(code: str, kind: str = REQUIRED, note: str | None = None) -> dict:
@@ -29,18 +31,35 @@ def _stage(key: str, title: str, documents: list[dict], acts: list[dict] | None 
     return {"key": key, "title": title, "documents": documents, "acts": acts or []}
 
 
-_STUDY_CERTIFICATE = f"Base légale du certificat {TO_CONFIRM}"
-_EU = "Bois destiné au marché de l'Union européenne"
+_NO_TEXT = (
+    "Le texte qui impose ce document n'a pas été retrouvé :"
+    " demandez à l'administration s'il est exigé"
+)
+_STUDY_CERTIFICATE = (
+    "Certificat remis après l'étude ; le texte qui l'impose n'a pas été retrouvé :"
+    " demandez à l'administration s'il est exigé"
+)
+_EU = (
+    "Si le bois est vendu dans l'Union européenne"
+    " (RDUE : règlement européen contre la déforestation)"
+)
 
 _EXPORT = [
-    _doc("quittance_taxe_abattage_export", DEPENDS, "En cas d'exportation"),
-    _doc("permis_cites_export", DEPENDS, "Essence inscrite à la CITES"),
+    _doc("quittance_taxe_abattage_export", DEPENDS, "Si le bois est exporté hors du Gabon"),
+    _doc(
+        "permis_cites_export",
+        DEPENDS,
+        "Si l'essence exportée est protégée par la CITES"
+        " (convention sur le commerce des espèces menacées)",
+    ),
 ]
 _WILDLIFE = [
     _doc("plan_protection_faune"),
-    _doc("certificat_conformite_ppf", DEPENDS, _STUDY_CERTIFICATE),
+    _doc("certificat_conformite_ppf", UNCONFIRMED, _STUDY_CERTIFICATE),
 ]
-_IMPACT = "Zone tampon d'un parc ou d'une réserve, ou implantation d'une usine"
+_IMPACT = (
+    "Si vous êtes dans la zone tampon d'un parc ou d'une réserve, ou si vous implantez une usine"
+)
 
 
 def _setup(integrated: bool, title_type: str) -> dict:
@@ -48,14 +67,15 @@ def _setup(integrated: bool, title_type: str) -> dict:
     if integrated:
         documents += [
             _doc("agrement_transformation"),
-            _doc("agrement_vente", DEPENDS, "Vente de produits transformés"),
+            _doc("agrement_vente", DEPENDS, "Si vous vendez des produits transformés"),
         ]
     elif title_type != "PGG":
         documents.append(
             _doc(
                 "agrement_transformation",
                 DEPENDS,
-                "Le plan d'industrialisation joint au plan d'aménagement s'appuie dessus",
+                "Si vous déposez un plan d'industrialisation avec le plan d'aménagement :"
+                " il s'appuie sur cet agrément",
             )
         )
     return _stage("etablir", "S'établir", documents)
@@ -65,8 +85,8 @@ def _industry(integrated: bool, kind: str) -> list[dict]:
     """Impact study, then the industrialisation plan that rests on it (art. 226)."""
     documents = [
         _doc("etude_impact_environnemental", kind, None if kind == REQUIRED else _IMPACT),
-        _doc("certificat_conformite_eie", DEPENDS, _STUDY_CERTIFICATE),
-        _doc("certificat_conformite_pi", kind),
+        _doc("certificat_conformite_eie", UNCONFIRMED, _STUDY_CERTIFICATE),
+        _doc("certificat_conformite_pi", kind, None if kind == REQUIRED else _OWN_PLAN),
     ]
     return [*documents, _doc("certificat_conformite_pdi")] if integrated else documents
 
@@ -88,6 +108,11 @@ def _harvest(annual: list[dict]) -> list[dict]:
             [
                 _act("Délimiter l'assiette sur le terrain avant le PAO", f"{LAW} art. 119"),
                 _act("Achever l'inventaire 3 mois avant l'exploitation", f"{LAW} art. 62"),
+                _act(
+                    "Transmettre la carte des arbres : l'administration a 2 mois pour vérifier"
+                    " l'inventaire et agréer le PAO",
+                    f"{PLAN} art. 58 et 62",
+                ),
                 _act("Notifier le démarrage des activités", f"{LAW} art. 14"),
                 _act("Une assiette reste ouverte 3 ans au plus", "Décret 689/2004 art. 41"),
             ],
@@ -100,11 +125,24 @@ def _felling() -> dict:
     return _stage(
         "exploiter",
         "Abattre et tracer",
-        [_doc("carnet_chantier_df10")],
+        [
+            _doc("carnet_abattage", REQUIRED, "Joignez l'extrait du carnet après chaque abattage"),
+            _doc(
+                "carnet_chantier_df10",
+                REQUIRED,
+                "Un carnet par assiette, coté et paraphé par l'Inspection Provinciale (art. 132)",
+            ),
+        ],
         [
             _act("Marquer les arbres à exploiter et à préserver", f"{LAW} art. 122"),
             _act("N'abattre qu'à partir du diamètre minimum (DME)", f"{LAW} art. 124"),
             _act("Marteau et code sur la souche, la culée et les grumes", f"{LAW} art. 127 et 128"),
+            _act(
+                "Enregistrer l'inventaire, l'abattage et le carnet de chantier dans le SNTBG,"
+                " le système national de traçabilité",
+                f"{SNTBG} art. 6",
+            ),
+            _act("Porter chaque fût au carnet avant la fin de la semaine", f"{LAW} art. 131"),
             _act("Déposer le carnet arrêté avant le 31 janvier", f"{LAW} art. 133"),
         ],
     )
@@ -127,11 +165,27 @@ def _sale() -> dict:
         "vendre",
         "Transporter, vendre, exporter",
         [_doc("bordereau_roulage"), _doc("specification"), *_EXPORT],
+        [
+            _act(
+                "Enregistrer le transport, le colisage et l'empotage dans le SNTBG",
+                f"{SNTBG} art. 6",
+            )
+        ],
     )
 
 
 def _third_parties(with_agreement: bool) -> dict:
-    follow_up = [_doc("pv_cgsp", REQUIRED, "Suivi du cahier des charges")] if with_agreement else []
+    follow_up = (
+        [
+            _doc(
+                "pv_cgsp",
+                REQUIRED,
+                "Suit l'exécution du cahier des charges signé avec les communautés",
+            )
+        ]
+        if with_agreement
+        else []
+    )
     return _stage(
         "tiers",
         "Communautés et RDUE",
@@ -146,9 +200,16 @@ def _third_parties(with_agreement: bool) -> dict:
 
 _ANNUAL_PERMITS = [
     _doc("plan_annuel_operation"),
-    _doc("permis_annuel_operations", REQUIRED, "Titre dont le plan d'aménagement est agréé"),
+    _doc(
+        "permis_annuel_operations",
+        REQUIRED,
+        "C'est l'« autorisation d'exploiter » de la loi, délivrée avec l'approbation du PAO"
+        " une fois le plan d'aménagement agréé ; aussi appelée permis annuel d'opérations",
+    ),
 ]
-_SALE_OF_CUT = _doc("certificat_vente_coupe", DEPENDS, "Vente de coupe")
+_SALE_OF_CUT = _doc(
+    "certificat_vente_coupe", DEPENDS, "Si le bois est vendu sur pied (vente de coupe)"
+)
 
 
 def _cfad(integrated: bool) -> list[dict]:
@@ -158,12 +219,17 @@ def _cfad(integrated: bool) -> list[dict]:
             "convention",
             "Explorer et signer la convention provisoire",
             [
-                _doc("autorisation_exploration", REQUIRED, "Dispense en cas d'adjudication"),
+                _doc(
+                    "autorisation_exploration",
+                    REQUIRED,
+                    "Vous en êtes dispensé si le titre est attribué par adjudication",
+                ),
                 _doc("cpaet"),
                 _doc(
                     "convention_provisoire",
-                    DEPENDS,
-                    f"Désigne le même acte que la CPAET — {TO_CONFIRM}",
+                    UNCONFIRMED,
+                    "Semble désigner le même acte que la CPAET, juste au-dessus :"
+                    " demandez à l'administration avant de fournir les deux",
                 ),
             ],
             [
@@ -198,7 +264,7 @@ def _cfad(integrated: bool) -> list[dict]:
                 _doc(
                     "certificat_annuel_assiette_coupe",
                     DEPENDS,
-                    "Titre encore sous convention provisoire",
+                    "Si le titre est encore sous convention provisoire",
                 ),
                 _SALE_OF_CUT,
             ]
@@ -209,7 +275,10 @@ def _cfad(integrated: bool) -> list[dict]:
     ]
 
 
-_OWN_PLAN = "PFA aménagé par son titulaire ; intégré à une CFAD, il suit le plan de celle-ci"
+_OWN_PLAN = (
+    "Si vous aménagez vous-même le permis ;"
+    " s'il est intégré à une CFAD, c'est le plan de la CFAD qui s'applique"
+)
 
 
 def _pfa(integrated: bool) -> list[dict]:
@@ -244,7 +313,10 @@ def _pfa(integrated: bool) -> list[dict]:
 
 
 def _pgg(integrated: bool) -> list[dict]:
-    unsettled = f"Modalités du PGG fixées par voie réglementaire — {TO_CONFIRM}"
+    unsettled = (
+        "La loi renvoie les modalités du PGG à un règlement :"
+        " demandez à l'administration ce qui est exigé"
+    )
     return [
         _setup(integrated, "PGG"),
         *_plant_of_a_title(integrated),
@@ -264,8 +336,8 @@ def _pgg(integrated: bool) -> list[dict]:
             "campagne",
             "Être autorisé à exploiter",
             [
-                _doc("plan_annuel_operation", DEPENDS, unsettled),
-                _doc("permis_annuel_operations", DEPENDS, unsettled),
+                _doc("plan_annuel_operation", UNCONFIRMED, unsettled),
+                _doc("permis_annuel_operations", UNCONFIRMED, unsettled),
                 _SALE_OF_CUT,
             ],
             [_act("Aucune coupe sans autorisation préalable", f"{LAW} art. 14")],
@@ -285,8 +357,8 @@ def _community_forest() -> list[dict]:
             [
                 _doc("convention_provisoire_gestion_fc"),
                 _doc("pv_materialisation_limites"),
-                _doc("attestation_materialisation_limites", DEPENDS, f"Base légale {TO_CONFIRM}"),
-                _doc("certificat_materialisation_limites", DEPENDS, f"Base légale {TO_CONFIRM}"),
+                _doc("attestation_materialisation_limites", UNCONFIRMED, _NO_TEXT),
+                _doc("certificat_materialisation_limites", UNCONFIRMED, _NO_TEXT),
             ],
             [
                 _act(
@@ -311,8 +383,8 @@ def _community_forest() -> list[dict]:
             "campagne",
             "Être autorisé à exploiter, chaque année",
             [
-                _doc("attestation_expertise_inventaire", DEPENDS, f"Base légale {TO_CONFIRM}"),
-                _doc("certificat_conformite_inventaire", DEPENDS, f"Base légale {TO_CONFIRM}"),
+                _doc("attestation_expertise_inventaire", UNCONFIRMED, _NO_TEXT),
+                _doc("certificat_conformite_inventaire", UNCONFIRMED, _NO_TEXT),
                 _doc("certificat_annuel_exploitation_cae"),
             ],
             [_act("Aucune coupe sans autorisation préalable", f"{LAW} art. 14")],
@@ -352,7 +424,7 @@ def _processor() -> list[dict]:
             "S'établir",
             [
                 _doc("agrement_transformation"),
-                _doc("agrement_vente", DEPENDS, "Vente de produits transformés"),
+                _doc("agrement_vente", DEPENDS, "Si vous vendez des produits transformés"),
             ],
         ),
         _stage("usine", "Implanter l'usine", _industry(True, REQUIRED)),
@@ -363,9 +435,13 @@ def _processor() -> list[dict]:
             [],
             [
                 _act(
+                    "Enregistrer la transformation et les stocks dans le SNTBG",
+                    f"{SNTBG} art. 6",
+                ),
+                _act(
                     "Fournir chaque trimestre les données statistiques et comptables",
                     f"{LAW} art. 230",
-                )
+                ),
             ],
         ),
         _stage("vendre", "Exporter", _EXPORT),

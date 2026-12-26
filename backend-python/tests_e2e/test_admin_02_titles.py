@@ -111,3 +111,18 @@ def test_etudes_d_un_titre(world):
         s["study_type"] == "ppf" and s["status"] == "valide" and s.get("certificate_ref")
         for s in studies
     )
+
+
+def test_titles_register_and_sheet(world):
+    """Registre des titres : échéance, AAC et dossiers à vérifier ; fiche réservée au Ministère."""
+    title = world.title["hob"]
+    line = {t["id"]: t for t in world.p.get("admin", "/api/admin/titles")}[title]
+    assert line["holder_name"] and line["ends_at"] and line["aac"] >= 1
+    sheet = world.p.get("admin", f"/api/admin/titles/{title}")
+    assert sheet["conventions"][0]["convention_type"] == "definitive"
+    assert len(sheet["pending"]) == line["pending"]
+    aacs = {a["id"]: a for u in sheet["units"] for a in u["aacs"]}
+    assert aacs[world.aac["hob1"]]["permit_verified"]
+    assert any(p["aac_id"] == world.aac["hob1"] and p["file_id"] for p in sheet["pieces"])
+    world.p.call("admin", "GET", "/api/admin/titles/0", expect=404)
+    world.p.call("hob.dg", "GET", f"/api/admin/titles/{title}", expect=403)

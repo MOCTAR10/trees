@@ -159,12 +159,11 @@ def _setup(monkeypatch):
                 "volume_m3": args[6],
                 "issued_by": args[7],
                 "status": "brouillon",
-                "qr_payload": args[8],
-                "title_id": args[9],
-                "aac_id": args[10],
-                "transporter": args[11],
-                "vehicle_ref": args[12],
-                "destination_org_id": args[13],
+                "title_id": args[8],
+                "aac_id": args[9],
+                "transporter": args[10],
+                "vehicle_ref": args[11],
+                "destination_org_id": args[12],
                 "issued_at": None,
                 "created_at": "2026-05-10T10:00:00",
             }
@@ -237,6 +236,7 @@ def _create(client, token, **overrides):
         "to_label": "Port d'Owendo",
         "transporter": "Transport Bois",
         "vehicle_ref": "TR-1234",
+        "reference": "SNTBG-T-1",
     }
     payload.update(overrides)
     return client.post(
@@ -253,9 +253,15 @@ def test_create_bordereau_computes_volume(client, monkeypatch):
     assert resp.status_code == 201
     body = resp.json()
     assert body["status"] == "brouillon"
-    assert body["reference"].startswith("BDR-")
+    assert body["reference"] == "SNTBG-T-1"
     assert body["tree_codes"] == ["GA-A1", "GA-A2"]
     assert body["volume_m3"] > 0
+
+
+def test_reference_of_the_sntbg_is_required(client, monkeypatch):
+    users, _ = _setup(monkeypatch)
+    for reference in (None, "", "  "):
+        assert _create(client, _token(users[2]), reference=reference).status_code == 422
 
 
 def test_unknown_tree_refused(client, monkeypatch):

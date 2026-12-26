@@ -16,29 +16,9 @@ from pydantic import BaseModel, Field
 from app.api.organizations import require_org
 from app.core.deps import require_roles
 from app.services import db, pdf_report, proofs
+from app.services.certifications_register import SELECT as _CERT_SELECT
 
 router = APIRouter()
-
-_SCHEMES = ("FSC", "PAFC", "PEFC", "OLB", "LS", "TLV")
-_CERT_TYPES = ("gestion_durable", "legalite_plus")
-
-# An active certificate whose validity has lapsed is shown as expired without
-# mutating the stored row.
-_STATUS_EXPR = (
-    "CASE WHEN c.status = 'actif' AND c.valid_to IS NOT NULL"
-    " AND c.valid_to < CURRENT_DATE THEN 'expire' ELSE c.status END"
-)
-
-_CERT_SELECT = (
-    "SELECT c.id, c.org_id, c.title_id, c.scheme, c.cert_type, c.certificate_ref,"
-    " c.surface_ha, c.valid_from, c.valid_to, c.declared_by, c.verified_by,"
-    " c.verified_at, c.decision_motif, c.created_at,"
-    f" {_STATUS_EXPR} AS status,"
-    " o.name AS org_name, t.reference AS title_ref"
-    " FROM certifications c"
-    " LEFT JOIN organizations o ON o.id = c.org_id"
-    " LEFT JOIN forest_titles t ON t.id = c.title_id"
-)
 
 
 class CertificationIn(BaseModel):
@@ -92,6 +72,8 @@ async def declare_certification(
     user: dict = Depends(require_roles("company")),
 ):
     org_id = require_org(user)
+    if body.valid_from and body.valid_to and body.valid_to <= body.valid_from:
+        raise HTTPException(status_code=400, detail="La fin de validité doit suivre le début")
     if body.title_id is not None:
         title = await db.fetch_one(
             "SELECT holder_org_id FROM forest_titles WHERE id = $1", body.title_id

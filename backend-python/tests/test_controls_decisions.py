@@ -47,7 +47,7 @@ TREES = {
         "measured_dbh_cm": 80,
         "marking_type": "qr",
         "hammer_mark": "HM-1",
-        "df10_entry_no": "DF10-1",
+        "sntbg_ref": "S-1",
         "aac_id": 29,
         "aac_label": "AAC-1",
         "aac_status": "ouvert",
@@ -61,7 +61,6 @@ TREES = {
         "measured_dbh_cm": 80,
         "marking_type": "qr",
         "hammer_mark": None,
-        "df10_entry_no": None,
         "aac_id": 29,
         "aac_label": "AAC-1",
         "aac_status": "ouvert",
@@ -140,12 +139,13 @@ def fake(monkeypatch):
     return f
 
 
-def test_lookup_tree_flags_transport_without_slip_and_missing_df10(client, fake):
+def test_lookup_tree_flags_transport_without_slip_and_missing_sntbg_reference(client, fake):
     ok = client.get("/api/controls/lookup?code=GA-1", headers=_auth()).json()
     assert ok["kind"] == "tree" and all(c["level"] == "ok" for c in ok["checks"])
     bad = client.get("/api/controls/lookup?code=GA-9", headers=_auth()).json()
     levels = {c["label"]: c["level"] for c in bad["checks"]}
-    assert levels["Abattu sans inscription au carnet DF10"] == "ko"
+    missing = "Référence SNTBG de l'abattage absente (arrêté 001/2023 art. 6)"
+    assert levels[missing] == "warn"
     assert levels["En transport sans bordereau / feuille de route"] == "ko"
     assert levels["Empreinte du marteau non saisie"] == "warn"
 

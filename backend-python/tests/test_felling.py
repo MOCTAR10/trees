@@ -165,6 +165,8 @@ def _install_fake_db(monkeypatch, users, state):
             return {"ufa_id": ufa_id} if ufa_id is not None else None
         if "select status from annual_cut_blocks" in s:
             return {"status": state["aac_status"].get(args[0])}
+        if "from aac_authorizations" in s:
+            return {"id": 1, "authorization_type": "permis_annuel_operations", "reference": "A-1"}
         if "select b.label as aac_label" in s:
             return state.get("aac_context", {}).get(args[0])
         if "select t.holder_org_id" in s:
@@ -667,24 +669,13 @@ def test_admin_authorizes_advances_registry(client, monkeypatch):
 
 def test_operator_records_felling_with_proof(client, monkeypatch):
     users, _ = _setup(monkeypatch)
-    co, op, admin = _token(users[2]), _token(users[4]), _token(users[1])
-    decl = client.post(
+    co, op = _token(users[2]), _token(users[4])
+    client.post(
         "/api/felling/declarations",
         json=_declare_payload(),
         headers={"Authorization": f"Bearer {co}"},
-    ).json()
-    # Felling before authorization is refused (Art. 14).
-    early = client.post(
-        "/api/felling/events",
-        json={"tree_code": "GA-2026-0001", "event": "abattu", "latitude": 0.41, "longitude": 9.45},
-        headers={"Authorization": f"Bearer {op}"},
     )
-    assert early.status_code == 409
-    client.patch(
-        f"/api/felling/declarations/{decl['id']}",
-        json={"decision": "autorisee"},
-        headers={"Authorization": f"Bearer {admin}"},
-    )
+    # The AAC is authorized: a declared tree may be cut before the Ministry verified the list.
     done = client.post(
         "/api/felling/events",
         json={
@@ -698,6 +689,12 @@ def test_operator_records_felling_with_proof(client, monkeypatch):
     )
     assert done.status_code == 200
     assert done.json()["event"] == "abattu"
+    again = client.post(
+        "/api/felling/events",
+        json={"tree_code": "GA-2026-0001", "event": "abattu"},
+        headers={"Authorization": f"Bearer {op}"},
+    )
+    assert again.status_code == 409
     # Out-of-order custody transition refused.
     skip = client.post(
         "/api/felling/events",

@@ -132,7 +132,7 @@ def fake(monkeypatch):
                 "period_year": args[1],
                 "stems_felled": args[2],
                 "volume_m3": args[3],
-                "reference": args[4],
+                "reference": None,
                 "filed_at": datetime.now(UTC),
             }
             state["filings"][(args[0], args[1])] = row
@@ -160,7 +160,7 @@ def test_annual_statement_filing(client, fake):
     ok = file(COMPANY, last)
     assert ok.status_code == 201, ok.text
     body = ok.json()
-    assert body["reference"] == f"EA-{last}-0010"
+    assert not body.get("reference")
     assert body["due"] == f"{last + 1}-03-31"
     assert body["late"] == (date.today() > date(last + 1, 3, 31))
     again = file(COMPANY, last)

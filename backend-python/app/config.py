@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     # concessions at the scan point). Create with ``python -m tools.gfw_api_key``.
     gfw_api_key: str = ""
 
+    # SNTBG gateway (arrêté 001/2023 art. 9 and 10). Empty: not connected, nothing leaves.
+    # The address (https) and the token come from the SNTBG; the inbound key is given to it.
+    sntbg_base_url: str = ""
+    sntbg_token: str = ""
+    sntbg_inbound_key: str = ""
+
     # Auth / RBAC (Track F)
     jwt_secret: str = "dev-insecure-secret-change-me"
     jwt_expire_minutes: int = 720

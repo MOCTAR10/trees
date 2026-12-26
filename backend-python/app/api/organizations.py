@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.core import fr_format, security
 from app.core.deps import require_roles
-from app.services import compliance, db, inventory_import, ministry, org_backfill
+from app.services import accounts, compliance, db, inventory_import, ministry, org_backfill
 from app.services.compliance import DOC_STATUS_SQL
 
 router = APIRouter()
@@ -267,12 +267,7 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
     if not display:
         raise HTTPException(status_code=422, detail="Prénom et nom requis")
     if body.role == "operator" and employer is None:
-        manager = await db.fetch_one(
-            "SELECT min(id) AS id FROM users"
-            " WHERE organization_id = $1 AND role = 'company' AND is_active",
-            org["id"],
-        )
-        employer = manager["id"] if manager else None
+        employer = await accounts.employer_of(org["id"])
     row = await db.fetch_one(
         """
         INSERT INTO users
@@ -293,12 +288,7 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
         employer if body.role == "operator" else None,
     )
     if body.role == "company":
-        await db.execute(
-            "UPDATE users SET company_id = $1 WHERE organization_id = $2 AND role = 'operator'"
-            " AND company_id IS NULL",
-            row["id"],
-            org["id"],
-        )
+        await accounts.adopt_agents(org["id"], row["id"])
     return dict(row)
 
 

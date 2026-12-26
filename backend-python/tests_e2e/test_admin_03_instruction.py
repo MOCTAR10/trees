@@ -159,3 +159,62 @@ def test_declaration_rejetee_lisible_par_l_entreprise(world):
     mine = _rows(world.p.get("hob.dg", "/api/felling/declarations"))
     got = next(d for d in mine if d["id"] == out["id"])
     assert got["status"] == "rejetee" and got["decision_motif"] == "Coordonnées à reprendre"
+
+
+def test_registre_des_documents(world):
+    """Registre des documents déposés : à vérifier d'abord ; un document vérifié montre son résultat."""
+    rows = world.p.get("admin", "/api/admin/documents")
+    assert rows and not any(r["status"] == "manquant" for r in rows)
+    waiting = [r["status"] == "soumis" for r in rows]
+    assert waiting == sorted(waiting, reverse=True)
+    mine = {d["id"] for d in world.p.get("hob.dg", "/api/documents/mine")["documents"]}
+    done = next(r for r in rows if r["id"] in mine and r["status"] == "valide")
+    page = world.p.get("admin", f"/api/admin/inbox/documents/{done['id']}")
+    assert page["result"]["status"] == "valide" and page["result"]["verified_by"]
+    again = {"approve": False, "motif": "Déjà vérifié"}
+    world.p.call(
+        "admin", "POST", f"/api/admin/inbox/documents/{done['id']}/decision", json=again, expect=404
+    )
+    world.p.call("hob.dg", "GET", "/api/admin/documents", expect=403)
+
+
+def test_certificat_verifie_garde_sa_page(world):
+    """Un certificat vérifié garde sa page avec le résultat ; il ne se vérifie pas deux fois."""
+    certs = _rows(world.p.get("admin", "/api/certifications"))
+    fsc = next(
+        c for c in certs if c["scheme"] == "FSC" and world.ns in (c.get("certificate_ref") or "")
+    )
+    assert fsc["has_file"] and fsc["title_label"]
+    page = world.p.get("admin", f"/api/admin/inbox/certifications/{fsc['id']}")
+    assert page["result"]["status"] == "actif" and page["result"]["verified_by"]
+    assert page["proof"]["files"] and not page["blocking"]
+    world.p.call(
+        "admin",
+        "POST",
+        f"/api/admin/inbox/certifications/{fsc['id']}/decision",
+        json={"approve": False, "motif": "Déjà vérifié"},
+        expect=404,
+    )
+
+
+def test_declaration_verifiee_reste_lisible(world):
+    """Une déclaration vérifiée garde sa page : résultat, pieds et points relevés ; rien n'y est « autorisé »."""
+    page = world.p.get("admin", f"/api/admin/inbox/declarations/{world.decl['d1']}")
+    assert page["result"]["status"] == "autorisee" and page["result"]["verified_at"]
+    assert page["approve_label"] == "Conforme"
+    assert any("cites_listed" in i["flags"] for i in page["items"])
+    row = next(
+        r for r in world.p.get("admin", "/api/felling/declarations") if r["id"] == world.decl["d1"]
+    )
+    assert row["org_name"] and row["line_count"] == len(page["items"])
+    assert row["flagged_count"] >= 1 and row["felled_count"] >= 1
+
+
+def test_declaration_controle_autorisation_et_inventaire(world):
+    """Avant de conclure, le Ministère voit l'autorisation de l'AAC (art. 14) et l'inventaire (art. 62)."""
+    pending = next(i for i in world.p.get("admin", "/api/admin/inbox/items?type=declarations"))
+    page = world.p.get("admin", f"/api/admin/inbox/declarations/{pending['id']}")
+    labels = [c["label"] for c in page["checks"]]
+    assert page.get("result") is None
+    assert any("art. 14 et 121" in label for label in labels)
+    assert any("art. 62" in label for label in labels)

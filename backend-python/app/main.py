@@ -28,6 +28,7 @@ from app.api import (
     organizations,
     projects,
     proofs,
+    sntbg,
     species,
     taxes,
     titles,
@@ -146,6 +147,7 @@ app.include_router(home.router, prefix="/api/home", tags=["home"])
 app.include_router(controls.router, prefix="/api/controls", tags=["controls"])
 app.include_router(mill.router, prefix="/api/mill", tags=["mill"])
 app.include_router(inventory.router, prefix="/api/inventory", tags=["inventory"])
+app.include_router(sntbg.router, prefix="/api/sntbg", tags=["sntbg"])
 app.include_router(updates.router, prefix="/updates", tags=["mobile-updates"])
 
 

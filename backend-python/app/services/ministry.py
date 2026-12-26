@@ -15,7 +15,9 @@ QUEUES: dict[str, dict] = {
         "label": "Déclarations d'abattage",
         "authority": "Direction Provinciale",
         "sql": """
-            SELECT d.id, 'Déclaration n° ' || d.id || ' · ' || d.permit_type || ' ' || d.permit_number AS label,
+            SELECT d.id, 'Déclaration n° ' || d.id || ' · '
+                   || replace(d.permit_type, 'foret_communautaire', 'Forêt communautaire')
+                   || ' ' || d.permit_number AS label,
                    o.name AS org_name, d.created_at, d.title_id
             FROM felling_declarations d
             LEFT JOIN users u ON u.id = d.company_id
@@ -79,7 +81,7 @@ QUEUES: dict[str, dict] = {
         "label": "Certifications tierces",
         "authority": "DGF",
         "sql": """
-            SELECT c.id, c.scheme || ' · ' || COALESCE(c.certificate_ref, '') AS label,
+            SELECT c.id, c.scheme || COALESCE(' · ' || NULLIF(c.certificate_ref, ''), '') AS label,
                    o.name AS org_name, c.created_at, c.title_id
             FROM certifications c
             LEFT JOIN organizations o ON o.id = c.org_id
@@ -261,14 +263,20 @@ async def organisations(province: str | None = None, org_type: str | None = None
                o.tax_id, o.email, o.phone,
                (SELECT count(*) FROM forest_titles t WHERE t.holder_org_id = o.id) AS titles,
                (SELECT coalesce(sum(t.surface_ha), 0) FROM forest_titles t
-                 WHERE t.holder_org_id = o.id) AS surface_ha,
+                 WHERE t.holder_org_id = o.id
+                   AND t.status IN ('exploration', 'provisoire', 'actif')) AS surface_ha,
                (SELECT array_remove(array_agg(DISTINCT v.province_code), NULL)
                   FROM forest_titles t JOIN v_title_province v ON v.title_id = t.id
                  WHERE t.holder_org_id = o.id) AS provinces,
                (SELECT count(*) FROM users u WHERE u.organization_id = o.id AND u.is_active) AS accounts,
                (SELECT count(*) FROM legal_documents ld
                  WHERE ld.scope_type = 'company' AND ld.scope_id = o.id
-                   AND ld.status IN ('manquant', 'rejete', 'expire')) AS documents_missing,
+                   AND (ld.status IN ('manquant', 'rejete', 'complement', 'expire')
+                        OR (ld.status = 'valide' AND ld.expires_at < CURRENT_DATE)))
+               + (SELECT count(*) FROM unnest(p.doc_required) AS required(code)
+                   WHERE NOT EXISTS (SELECT 1 FROM legal_documents ld
+                     WHERE ld.scope_type = 'company' AND ld.scope_id = o.id
+                       AND ld.doc_type = required.code)) AS documents_missing,
                (SELECT count(*) FROM legal_documents ld
                  WHERE ld.scope_type = 'company' AND ld.scope_id = o.id
                    AND ld.status = 'soumis') AS documents_pending,

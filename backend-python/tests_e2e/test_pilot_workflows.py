@@ -70,10 +70,10 @@ def test_logger_under_provisional_convention(world, p):
 
 
 def test_field_agent_sees_felled_log_and_no_further_action(world, p):
-    """L'agent voit la grume abattue (n° DF10) et qu'aucune action ne lui revient ensuite."""
+    """L'agent voit la grume abattue (suivi) et qu'aucune action ne lui revient ensuite."""
     log = p.get("hob.agent1", f"/api/felling/trees/{world.trees['d1'][6]}")
     assert log["status"] == "abattu" and log["is_holder"]
-    assert log["next_event"] is None and log["df10_entry_no"]
+    assert log["next_event"] is None
     authorised = p.get("hob.agent1", f"/api/felling/trees/{world.trees['d4'][0]}")
     assert authorised["status"] == "declare"
 

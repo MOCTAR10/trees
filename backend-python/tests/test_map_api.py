@@ -73,6 +73,17 @@ def client(monkeypatch):
                     "geojson": SQUARE,
                 }
             ]
+        if "from management_units mu" in s:
+            return [
+                {
+                    "id": 4,
+                    "name": "UFA Okondja",
+                    "title_ref": "DEMO-CFAD-01",
+                    "surface_ha": 61000.0,
+                    "holder": "Société Forestière Démo",
+                    "geojson": SQUARE,
+                }
+            ]
         if "from gfw_features where st_covers" in s:
             return [{"layer": "protected_areas", "name": "Lopé"}]
         if "count(*) as n from gfw_features" in s:
@@ -128,6 +139,13 @@ def test_layers_return_geojson(client):
     }
     assert body["counts"] == {"protected_areas": 61}
     assert body["labels"]["protected_areas"].startswith("Aires protégées")
+
+
+def test_ufa_layer_only_when_asked(client):
+    assert "ufa" not in client.get("/api/map/layers", headers=_auth()).json()["layers"]
+    body = client.get("/api/map/layers?zoom=7&layers=ufa", headers=_auth()).json()
+    unit = body["layers"]["ufa"]["features"][0]["properties"]
+    assert (unit["layer"], unit["name"], unit["surface_ha"]) == ("ufa", "UFA Okondja", 61000.0)
 
 
 def test_layers_follow_viewport_and_zoom(client):

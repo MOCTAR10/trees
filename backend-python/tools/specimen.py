@@ -17,6 +17,7 @@ RECORD_LABELS = {
     "study": "Étude environnementale",
     "certification": "Certificat de certification tierce",
     "title": "Dossier de demande de titre forestier",
+    "felling_log": "Carnet journalier d'abattage (extrait)",
     "pao": "Plan Annuel d'Opération (PAO)",
 }
 

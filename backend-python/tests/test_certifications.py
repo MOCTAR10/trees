@@ -380,3 +380,10 @@ def test_pdf_is_scoped(client, monkeypatch):
 
     forbidden = client.get(f"/api/certifications/{cert_id}/pdf", headers=_auth(other))
     assert forbidden.status_code == 403
+
+
+def test_validity_must_end_after_it_starts(client, monkeypatch):
+    users, state = _setup(monkeypatch)
+    refused = _declare(client, _token(users[2]), valid_from="2026-01-01", valid_to="2025-01-01")
+    assert refused.status_code == 400
+    assert not state["certifications"]

@@ -100,7 +100,11 @@ def felled_trees(world, n: int = 1, agent: str = "hob.agent1") -> list[str]:
 def slip(
     world, codes: list[str], destination: str | None = "sdl", actor: str = "hob.dg", expect=201
 ):
-    body = {"doc_type": "bordereau_roulage", "tree_codes": codes}
+    body = {
+        "doc_type": "bordereau_roulage",
+        "tree_codes": codes,
+        "reference": f"SPECIMEN-{codes[0]}",
+    }
     if destination:
         body["destination_org_id"] = world.org[destination]
     return world.p.post(actor, "/api/transport/documents", body, expect=expect)

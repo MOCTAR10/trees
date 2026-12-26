@@ -12,7 +12,19 @@ from datetime import date, datetime
 from fastapi import HTTPException
 
 from app.core import fr_format
-from app.services import compliance, conventions, db, links, ministry, proofs, studies
+from app.services import (
+    certifications_register,
+    compliance,
+    conventions,
+    custody,
+    db,
+    declarations_register,
+    documents_register,
+    links,
+    ministry,
+    proofs,
+    studies,
+)
 
 #: Readable labels for compliance codes (Loi 016/01 · RDUE).
 CODE_LABELS = {
@@ -29,7 +41,7 @@ CODE_LABELS = {
     "missing_position": "Pied sans position GPS (bloqué : arbre intraçable)",
     "aac_closed": "AAC fermée",
     "title_not_exploitable": "Titre sans droit d'exploiter",
-    "logbook_not_kept": "Carnet de chantier (DF10) non tenu",
+    "logbook_not_kept": "Abattages sans référence SNTBG",
     "document": "Pièce non valide",
     "tax": "Taxe impayée (art. 283)",
     "title": "Titre non actif",
@@ -97,65 +109,115 @@ async def _base(kind: str, item_id: int) -> dict:
 
 async def _declaration(item_id: int) -> tuple[list, list, list]:
     head = await db.fetch_one("SELECT * FROM felling_declarations WHERE id = $1", item_id)
-    lines = await db.fetch_all(
-        "SELECT tree_code, species_scientific_name, measured_dbh_cm, dme_cm, violations"
-        " FROM declaration_lines WHERE declaration_id = $1 ORDER BY id",
-        item_id,
-    )
-    assessment = await compliance.evaluate(item_id) or {"blockers": [], "warnings": []}
+    trees = await declarations_register.trees(item_id)
+    permit = await declarations_register.permit(head.get("aac_id"))
+    felled = sum(t["tree_status"] in custody.FELLED for t in trees)
     facts = _facts(
-        ("Permis", f"{head['permit_type']} {head['permit_number']}"),
+        ("Titre", declarations_register.title_name(head)),
+        ("UFA", head.get("ufa_label")),
         ("AAC", head.get("aac_label")),
         ("Campagne", head.get("campaign_year")),
-        ("Pieds déclarés", len(lines)),
+        (
+            "Autorisation de l'AAC",
+            permit
+            and " · ".join(
+                p
+                for p in (
+                    fr_format.authorization_label(permit.get("authorization_type")),
+                    permit.get("reference"),
+                )
+                if p
+            ),
+        ),
+        ("Fin de l'autorisation", permit and permit.get("valid_to")),
+        ("Pieds déclarés", len(trees)),
+        ("Pieds abattus", f"{felled} sur {len(trees)}" if felled else None),
     )
+    checks = []
+    if head["status"] == "soumise":
+        checks = await _declaration_checks(item_id, head, trees)
+    items = [
+        {
+            "label": t["tree_code"],
+            "detail": " · ".join(
+                p
+                for p in (
+                    t["species_scientific_name"],
+                    f"{fr_format.fr_num(t['measured_dbh_cm'], 1)} cm"
+                    if t["measured_dbh_cm"] is not None
+                    else None,
+                    f"DME {fr_format.fr_num(t['dme_cm'], 1)} cm"
+                    if t["dme_cm"] is not None
+                    else None,
+                    custody.STATUS_LABELS[t["tree_status"]]
+                    if t["tree_status"] in custody.FELLED
+                    else None,
+                )
+                if p
+            ),
+            "flags": compliance.violations(t["violations"]),
+        }
+        for t in trees
+    ]
+    return facts, checks, items
+
+
+async def _declaration_checks(item_id: int, head: dict, trees: list[dict]) -> list[dict]:
+    assessment = await compliance.evaluate(item_id) or {"blockers": [], "warnings": []}
+    gate = await compliance.authorization_gate(head.get("aac_id"), None)
     checks = [
+        _check("ko", compliance.GATE_LABELS.get(gate, gate))
+        if gate
+        else _check("ok", "Autorisation d'exploiter de l'AAC en cours (art. 14 et 121)")
+    ]
+    checks += [
         _check(
             "ko",
             f"{_label(b['code'])} · {b['tree_code']}" if b.get("tree_code") else _label(b["code"]),
         )
         for b in assessment["blockers"]
     ]
+    if not assessment["blockers"]:
+        checks.append(_check("ok", "Diamètres, position et essences conformes (art. 124)"))
+    felled = sum(t["tree_status"] in custody.FELLED for t in trees)
+    if felled:
+        checks.append(_check("warn", f"Pieds abattus avant la vérification : {felled}"))
+    absent = sum(not t["inventoried"] for t in trees)
+    checks.append(
+        _check("warn", f"Pieds absents de l'inventaire d'exploitation : {absent} (art. 62)")
+        if absent
+        else _check("ok", "Pieds repris de l'inventaire d'exploitation (art. 62)")
+    )
+    provisional = sum((t["dme_source"] or "").startswith("provisional") for t in trees)
+    if provisional:
+        checks.append(_check("warn", f"Pieds contrôlés sur un DME provisoire : {provisional}"))
     docs = await _doc_labels()
     for w in assessment["warnings"]:
         label = _label(w.get("code") or w.get("kind"))
         detail = _warning_detail(w, docs)
         checks.append(_check("warn", f"{label} · {detail}" if detail else label))
-    if not checks:
-        checks.append(_check("ok", "Aucune non-conformité détectée"))
-    items = [
-        {
-            "label": ln["tree_code"],
-            "detail": " · ".join(
-                p
-                for p in (
-                    ln["species_scientific_name"],
-                    f"{fr_format.fr_num(ln['measured_dbh_cm'], 1)} cm"
-                    if ln["measured_dbh_cm"] is not None
-                    else None,
-                    f"DME {fr_format.fr_num(ln['dme_cm'], 1)} cm"
-                    if ln["dme_cm"] is not None
-                    else None,
-                )
-                if p
-            ),
-            "flags": list(ln["violations"] or []) if not isinstance(ln["violations"], str) else [],
-        }
-        for ln in lines
-    ]
-    return facts, checks, items
+    return checks
 
 
 async def _document(item_id: int) -> tuple[list, list, list]:
     d = await db.fetch_one(
-        "SELECT ld.*, dt.label AS type_label, dt.legal_ref FROM legal_documents ld"
-        " LEFT JOIN document_types dt ON dt.code = ld.doc_type WHERE ld.id = $1",
+        "SELECT ld.*, dt.label AS type_label, dt.legal_ref, coalesce(b.label, u.label) AS place_label,"
+        " t.title_type || ' · ' || coalesce(t.reference, 'n° ' || t.id) AS title_label"
+        " FROM legal_documents ld"
+        " LEFT JOIN document_types dt ON dt.code = ld.doc_type"
+        " LEFT JOIN v_document_owner x ON x.document_id = ld.id"
+        " LEFT JOIN forest_titles t ON t.id = x.title_id"
+        " LEFT JOIN annual_cut_blocks b ON ld.scope_type = 'aac' AND b.id = ld.scope_id"
+        " LEFT JOIN management_units u ON ld.scope_type = 'ufa' AND u.id = ld.scope_id"
+        " WHERE ld.id = $1",
         item_id,
     )
     facts = _facts(
         ("Pièce", d.get("type_label") or d["doc_type"]),
         ("Référence", d.get("reference")),
-        ("Portée", SCOPE_LABELS.get(d["scope_type"], d["scope_type"])),
+        ("Portée", None if d.get("title_label") else SCOPE_LABELS.get(d["scope_type"])),
+        ("Titre", d.get("title_label")),
+        ("UFA" if d["scope_type"] == "ufa" else "AAC", d.get("place_label")),
         ("Délivrée le", d.get("issued_at")),
         ("Expire le", d.get("expires_at")),
         ("Base légale", d.get("legal_ref")),
@@ -250,19 +312,43 @@ async def _study(item_id: int) -> tuple[list, list, list]:
 
 
 async def _certification(item_id: int) -> tuple[list, list, list]:
-    c = await db.fetch_one("SELECT * FROM certifications WHERE id = $1", item_id)
+    c = await db.fetch_one(
+        "SELECT c.*, t.surface_ha AS title_surface_ha,"
+        " t.title_type || ' · ' || coalesce(t.reference, 'n° ' || t.id) AS title_label"
+        " FROM certifications c LEFT JOIN forest_titles t ON t.id = c.title_id WHERE c.id = $1",
+        item_id,
+    )
     facts = _facts(
-        ("Référentiel", c["scheme"]),
+        ("Référentiel", fr_format.CERT_SCHEME_LABEL.get(c["scheme"], c["scheme"])),
         ("Type", fr_format.CERT_TYPE_LABEL.get(c["cert_type"], c["cert_type"])),
         ("Certificat", c.get("certificate_ref")),
-        ("Surface (ha)", c.get("surface_ha")),
-        ("Valide jusqu'au", c.get("valid_to")),
+        ("Titre", c.get("title_label")),
+        ("Surface certifiée (ha)", c.get("surface_ha")),
+        ("Surface du titre (ha)", c.get("title_surface_ha")),
+        ("Valable à partir du", c.get("valid_from")),
+        ("Valable jusqu'au", c.get("valid_to")),
     )
-    checks = [
-        _check("ko", "Certificat expiré")
-        if _expired(c.get("valid_to"))
-        else _check("ok", "Validité en cours")
-    ]
+    starts, ends = c.get("valid_from"), c.get("valid_to")
+    if _expired(ends):
+        validity = _check("ko", "Certificat expiré")
+    elif starts and starts > date.today():
+        validity = _check("warn", f"Valable seulement à partir du {fr_format.fr_date(starts)}")
+    elif ends:
+        validity = _check("ok", "Validité en cours")
+    else:
+        validity = _check("warn", "Fin de validité non renseignée")
+    checks = [validity]
+    if not c.get("certificate_ref"):
+        checks.append(_check("warn", "Numéro de certificat non renseigné"))
+    if c["cert_type"] == "gestion_durable" and not c.get("title_id"):
+        checks.append(_check("warn", "Titre forestier couvert non précisé"))
+    certified, granted = c.get("surface_ha"), c.get("title_surface_ha")
+    if certified and granted:
+        checks.append(
+            _check("warn", "Surface certifiée supérieure à celle du titre")
+            if certified > granted
+            else _check("ok", "Surface certifiée dans les limites du titre")
+        )
     return facts, checks, []
 
 
@@ -344,11 +430,10 @@ _DETAIL = {
 
 #: Text the Ministry verifies each queue against (documents carry their own).
 LEGAL_BASIS = {
-    "declarations": "Loi 016/01 art. 14, 124 et 130",
+    "declarations": "Loi 016/01 art. 14, 62, 121 et 124 ; décret 689/2004 art. 58",
     "authorizations": "Loi 016/01 art. 14 et 121",
     "pao": "Loi 016/01 art. 45 et 121",
     "studies": "Loi 016/01 · Loi 007/2014",
-    "certifications": "Référentiel de certification du certificat",
     "eudr": "Règlement (UE) 2023/1115 (RDUE)",
     "titles": "Loi 016/01 art. 106 à 110",
     "followups": "Loi 016/01 art. 15",
@@ -358,15 +443,39 @@ LEGAL_BASIS = {
 APPROVE_LABEL = dict.fromkeys(_DETAIL, "Conforme") | {"followups": "Accepter la contestation"}
 
 
+#: Queues whose files keep their page once verified, with the result they received.
+_VERIFIED = {
+    "declarations": declarations_register.verified,
+    "documents": documents_register.verified,
+    "certifications": certifications_register.verified,
+}
+
+
+async def _permit_record(declaration_id: int) -> tuple[str | None, int]:
+    row = await db.fetch_one(
+        "SELECT aac_id FROM felling_declarations WHERE id = $1", declaration_id
+    )
+    permit = await declarations_register.permit(row["aac_id"] if row else None)
+    return ("authorization", permit["id"]) if permit else (None, declaration_id)
+
+
 async def detail(kind: str, item_id: int) -> dict:
     if kind not in _DETAIL:
         raise HTTPException(status_code=404, detail="Type de dossier inconnu")
-    base = await _base(kind, item_id)
+    base = await _VERIFIED[kind](item_id) if kind in _VERIFIED else None
+    decided = base is not None
+    if base is None:
+        base = await _base(kind, item_id)
     facts, checks, items = await _DETAIL[kind](item_id)
     proof = None
-    if kind in proofs.QUEUE_RECORD:
-        record_type = proofs.QUEUE_RECORD[kind]
-        files = await proofs.list_files(record_type, item_id)
+    felling_log = None
+    record_type, record_id = proofs.QUEUE_RECORD.get(kind), item_id
+    if kind == "declarations":
+        # The document proving the right to fell is the authorization of the AAC.
+        record_type, record_id = await _permit_record(item_id)
+        felling_log = await proofs.list_files("felling_log", item_id)
+    if record_type:
+        files = await proofs.list_files(record_type, record_id)
         attached = any(f["superseded_at"] is None for f in files)
         checks.insert(
             0,
@@ -374,7 +483,7 @@ async def detail(kind: str, item_id: int) -> dict:
             if attached
             else _check("ko", "Aucun document joint : vérification impossible"),
         )
-        proof = {"record_type": record_type, "record_id": item_id, "files": files}
+        proof = {"record_type": record_type, "record_id": record_id, "files": files}
     linked = None
     if kind in links.QUEUE_PIECE:
         linked = await links.for_record(links.QUEUE_PIECE[kind], item_id)
@@ -385,7 +494,7 @@ async def detail(kind: str, item_id: int) -> dict:
             if unmet
             else _check("ok", "Documents liés en règle")
         )
-    if kind == "documents":
+    if kind == "documents" and not decided:
         try:
             await conventions.check(item_id)
             await studies.check(item_id)
@@ -396,13 +505,14 @@ async def detail(kind: str, item_id: int) -> dict:
     return {
         **base,
         "proof": proof,
+        "felling_log": felling_log,
         "links": linked,
         "facts": facts,
         "checks": checks,
         "items": items,
         "approve_label": APPROVE_LABEL[kind],
         "can_complement": kind == "documents",
-        "blocking": any(c["level"] == "ko" for c in checks),
+        "blocking": not decided and any(c["level"] == "ko" for c in checks),
     }
 
 

@@ -5,7 +5,15 @@ from pydantic import BaseModel
 
 from app.core import security
 from app.core.deps import require_roles
-from app.services import authorities, db, decisions, ministry
+from app.services import (
+    accounts,
+    authorities,
+    db,
+    decisions,
+    documents_register,
+    ministry,
+    titles_register,
+)
 
 router = APIRouter()
 
@@ -82,7 +90,10 @@ async def create_user(body: CreateUserRequest, _admin: dict = Depends(require_ro
 
 @router.get("/users")
 async def list_users(admin: dict = Depends(require_roles("admin"))):
-    rows = await db.fetch_all(f"SELECT {_USER_COLUMNS} FROM users ORDER BY id")
+    rows = await db.fetch_all(
+        f"SELECT {_USER_COLUMNS}, (SELECT o.name FROM organizations o"
+        " WHERE o.id = users.organization_id) AS organization_name FROM users ORDER BY id"
+    )
     return [dict(r) for r in rows]
 
 
@@ -126,6 +137,9 @@ async def update_user(
             raise HTTPException(status_code=404, detail="Organisation introuvable")
         sets.append(f"organization_id=${len(values) + 1}")
         values.append(body.organization_id)
+        if (body.role or current["role"]) == "operator":
+            sets.append(f"company_id=${len(values) + 1}")
+            values.append(await accounts.employer_of(body.organization_id))
 
     if not sets:
         raise HTTPException(status_code=400, detail="Aucune modification fournie")
@@ -135,6 +149,8 @@ async def update_user(
         f"UPDATE users SET {', '.join(sets)} WHERE id=${len(values)} RETURNING {_USER_COLUMNS}",
         *values,
     )
+    if body.organization_id is not None and row["role"] == "company":
+        await accounts.adopt_agents(body.organization_id, row["id"])
     return dict(row)
 
 
@@ -196,6 +212,27 @@ async def inbox_items(
 async def provinces(_admin: dict = Depends(require_roles("admin"))):
     """The 9 provinces with the organisations holding titles there."""
     return await ministry.provinces_summary()
+
+
+@router.get("/documents")
+async def documents(_admin: dict = Depends(require_roles("admin"))):
+    """National register of the legal documents filed by the companies."""
+    return await documents_register.register()
+
+
+@router.get("/titles")
+async def titles(_admin: dict = Depends(require_roles("admin"))):
+    """National register of forest titles."""
+    return await titles_register.register()
+
+
+@router.get("/titles/{title_id}")
+async def title_sheet(title_id: int, _admin: dict = Depends(require_roles("admin"))):
+    """One title: its right, UFA and AAC, pieces, and the files waiting for a decision."""
+    sheet = await titles_register.sheet(title_id)
+    if sheet is None:
+        raise HTTPException(status_code=404, detail="Titre introuvable")
+    return sheet
 
 
 class DecisionRequest(BaseModel):

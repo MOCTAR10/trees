@@ -39,7 +39,7 @@ def test_registre_des_arbres_de_l_entreprise(world):
 def test_carnet_df10_et_etats_de_l_entreprise(world):
     """L'entreprise tient son carnet DF10 et ses états de production (avec PDF)."""
     rows = _rows(world.p.get("hob.dg", "/api/traceability/df10"))
-    assert any(r.get("df10_entry_no") for r in rows)
+    assert any(r.get("felled_at") for r in rows)
     _pdf(world, "hob.dg", "/api/traceability/df10/pdf")
     st = world.p.get("hob.dg", "/api/traceability/statements?year=2026")
     assert st["totals"]["stems_felled"] >= 7

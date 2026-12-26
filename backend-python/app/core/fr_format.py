@@ -10,9 +10,18 @@ from typing import Any
 
 AUTHORIZATION_TYPE_LABEL = {
     "certificat_assiette": "Certificat annuel d'assiette de coupe",
-    "permis_annuel_operations": "Permis annuel d'opérations",
+    "permis_annuel_operations": "Autorisation de mise en exploitation (AME)",
     "certificat_vente_coupe": "Certificat de vente de coupe",
     "cae": "Cahier des charges (CAE)",
+}
+
+CERT_SCHEME_LABEL = {
+    "FSC": "FSC · Forest Stewardship Council",
+    "PAFC": "PAFC · Pan African Forest Certification",
+    "PEFC": "PEFC · Programme for the Endorsement of Forest Certification",
+    "OLB": "OLB · Origine et légalité des bois",
+    "LS": "LS · LegalSource",
+    "TLV": "TLV · Timber Legality Verification",
 }
 
 CERT_TYPE_LABEL = {
@@ -62,7 +71,7 @@ def authorization_label(code: str | None) -> str:
 
 
 def with_authorization_label(text: str | None) -> str:
-    """``"permis_annuel_operations · AAC-1"`` → ``"Permis annuel d'opérations · AAC-1"``."""
+    """``"permis_annuel_operations · AAC-1"`` → ``"Autorisation de mise en exploitation (AME) · AAC-1"``."""
     text = text or ""
     for code, label in AUTHORIZATION_TYPE_LABEL.items():
         if text.startswith(code):

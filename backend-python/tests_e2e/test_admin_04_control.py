@@ -15,7 +15,7 @@ def _rows(payload):
 def test_carnet_df10_et_son_pdf(world):
     """Le Ministère consulte le carnet DF10 et son PDF."""
     rows = _rows(world.p.get("admin", "/api/traceability/df10"))
-    assert any(r.get("df10_entry_no") for r in rows)
+    assert any(r.get("felled_at") for r in rows)
     _pdf(world, "/api/traceability/df10/pdf")
 
 

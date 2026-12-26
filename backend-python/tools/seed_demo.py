@@ -157,6 +157,7 @@ SEEDED_ANOMALY_TYPES = frozenset(
     {
         "below_dme",
         "felled_without_authorization",
+        "felled_before_verification",
         "abattage_hors_aac",
         "espece_reservee",
         "aac_fermee",
@@ -188,7 +189,8 @@ STEMS: tuple[tuple[str, str, float, str], ...] = (
     ("008", "Milicia excelsa", 90.0, "transforme"),  # no bordereau
     ("009", "Lophira alata", 80.0, "transporte"),  # no bordereau
     ("010", "Dacryodes glaucescens", 75.0, "transporte"),  # covered by bordereau
-    ("011", "Aucoumea klaineana", 85.0, "autorise"),  # authorised, ready to fell
+    ("011", "Aucoumea klaineana", 85.0, "autorise"),  # verified, ready to fell
+    ("012", "Aucoumea klaineana", 92.0, "abattu"),  # declaration still to verify
 )
 
 
@@ -501,12 +503,14 @@ async def _insert_declaration(
     reference: str,
     lines: list[tuple[str, str, float, list[str]]],
     admin_id: int,
+    status: str = "autorisee",
 ) -> None:
+    verified = status != "soumise"
     decl = await _one(
         "INSERT INTO felling_declarations"
         " (company_id, permit_type, permit_number, ufa_label, aac_label, campaign_year,"
         "  status, title_id, aac_id, decided_by, decided_at)"
-        " VALUES ($1, 'CFAD', $2, $3, $4, $5, 'autorisee', $6, $7, $8, now())"
+        " VALUES ($1, 'CFAD', $2, $3, $4, $5, $9, $6, $7, $8, CASE WHEN $10 THEN now() END)"
         " RETURNING id",
         company_id,
         reference,
@@ -515,7 +519,9 @@ async def _insert_declaration(
         TODAY.year,
         title_id,
         aac_id,
-        admin_id,
+        admin_id if verified else None,
+        status,
+        verified,
     )
     # The spatial violation is computed by the production check against the
     # AAC polygon, never hard-coded, so the demo proves the PostGIS gate.
@@ -742,6 +748,15 @@ async def seed() -> None:
         [("006", "Terminalia superba", 100.0, [])],
         admin_id,
     )
+    await _insert_declaration(
+        company_id,
+        title_id,
+        aac_open,
+        "DEMO-DECL-003",
+        [("012", "Aucoumea klaineana", 92.0, [])],
+        admin_id,
+        status="soumise",
+    )
 
     # --- Tree registry (dashboard harvest rollup) ---------------------------
     for suffix, species, dbh, status in STEMS:
@@ -762,7 +777,7 @@ async def seed() -> None:
             aac_closed if suffix == "006" else aac_open,
             f"HM-{suffix}" if status != "autorise" else None,
             datetime.now(UTC) - timedelta(days=10) if status != "autorise" else None,
-            f"DF10-2026-{suffix}" if status != "autorise" else None,
+            None,
         )
     await db.execute(
         "UPDATE tree_registry r SET custodian_org_id = u.organization_id"
@@ -827,7 +842,7 @@ async def seed() -> None:
         )
 
     # --- Custody ledger (incl. one felling without any declaration) ---------
-    for suffix in ("001", "002", "003", "004", "005", "006", "099"):
+    for suffix in ("001", "002", "003", "004", "005", "006", "012", "099"):
         await db.execute(
             "INSERT INTO custody_events (tree_code, event, actor_id, note, created_at)"
             " VALUES ($1, 'abattu', $2, 'Carnet de chantier', $3)",

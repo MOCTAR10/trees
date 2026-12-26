@@ -1,7 +1,8 @@
 """Chain of custody of a log: who holds it, what may happen next, its history.
 
-Status chain (Loi 016/01): ``declare → autorise`` by the Ministry decision,
-``abattu`` recorded at the stump (art. 14 authorization required), ``transporte``
+Status chain (Loi 016/01): ``declare → autorise`` once the Ministry verified the declaration,
+``abattu`` recorded at the stump of a declared tree (art. 14: the AAC must be authorized;
+a declaration not verified yet raises an anomaly, it does not stop the record), ``transporte``
 and ``receptionne`` only through an issued transport document (art. 135), then
 ``transforme`` by the organization that received it.
 """
@@ -10,15 +11,18 @@ from app.services import db
 
 CHAIN = ("inventorie", "declare", "autorise", "abattu", "transporte", "receptionne", "transforme")
 
-EVENT_REQUIRES: dict[str, str] = {
-    "abattu": "autorise",
-    "transforme": "receptionne",
+#: Statuses of a log already cut.
+FELLED = frozenset(CHAIN[CHAIN.index("abattu") :])
+
+EVENT_REQUIRES: dict[str, tuple[str, ...]] = {
+    "abattu": ("declare", "autorise"),
+    "transforme": ("receptionne",),
 }
 
 STATUS_LABELS: dict[str, str] = {
     "inventorie": "Inventorié",
     "declare": "Déclaré",
-    "autorise": "Autorisé",
+    "autorise": "Vérifié",
     "abattu": "Abattu",
     "transporte": "En transport",
     "receptionne": "Réceptionné",
@@ -26,8 +30,8 @@ STATUS_LABELS: dict[str, str] = {
 }
 
 _REFUSALS: dict[str, str] = {
-    "abattu": "Abattage refusé : l'arbre doit figurer dans une déclaration approuvée"
-    " par le Ministère (art. 14).",
+    "abattu": "Abattage refusé : l'arbre doit d'abord figurer dans une déclaration,"
+    " sur une AAC autorisée (art. 14).",
     "transforme": "Transformation refusée : la grume doit d'abord être réceptionnée"
     " à l'usine avec son bordereau.",
 }
@@ -44,7 +48,7 @@ def refusal(event: str, status: str) -> str | None:
     if event in _ROUTED:
         return _ROUTED[event]
     required = EVENT_REQUIRES.get(event)
-    if required is None or status == required:
+    if required is None or status in required:
         return None
     return f"{_REFUSALS[event]} Statut actuel : {STATUS_LABELS.get(status, status)}."
 
@@ -62,7 +66,7 @@ def holds(user: dict, tree: dict) -> bool:
 
 def next_event(tree: dict) -> str | None:
     status = tree.get("status")
-    return next((e for e, req in EVENT_REQUIRES.items() if req == status), None)
+    return next((e for e, req in EVENT_REQUIRES.items() if status in req), None)
 
 
 async def acting_user(user: dict) -> dict:
@@ -80,7 +84,7 @@ async def lookup(code: str, user: dict) -> dict | None:
     tree = await db.fetch_one(
         """
         SELECT r.tree_code, r.status, r.species_scientific_name, r.measured_dbh_cm,
-               r.marking_type, r.hammer_mark, r.df10_entry_no, r.felled_at,
+               r.marking_type, r.hammer_mark, r.felled_at,
                r.company_id, r.custodian_org_id, r.aac_id,
                COALESCE(r.aac_label, (SELECT b.label FROM annual_cut_blocks b WHERE b.id = r.aac_id)) AS aac_label,
                ST_Y(r.geom) AS latitude, ST_X(r.geom) AS longitude,
@@ -96,7 +100,7 @@ async def lookup(code: str, user: dict) -> dict | None:
     out = dict(tree)
     events = await db.fetch_all(
         """
-        SELECT e.event, e.created_at, e.note, e.transport_document_id,
+        SELECT e.event, e.created_at, e.note, e.sntbg_ref, e.transport_document_id,
                COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
                         u.display_name, u.email) AS actor,
                ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude
@@ -122,6 +126,9 @@ async def lookup(code: str, user: dict) -> dict | None:
     nxt = next_event(out) if is_holder else None
     out["status_label"] = STATUS_LABELS.get(out["status"], out["status"])
     out["history"] = [dict(e) for e in events]
+    out["sntbg_ref"] = next(
+        (e.get("sntbg_ref") for e in reversed(out["history"]) if e["event"] == "abattu"), None
+    )
     out["transport"] = dict(doc) if doc is not None else None
     out["is_holder"] = is_holder
     out["next_event"] = nxt

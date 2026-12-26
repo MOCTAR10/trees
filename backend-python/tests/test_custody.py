@@ -113,8 +113,9 @@ def client():
 
 
 def test_refusal_messages_cite_the_right_rule():
-    assert "art. 14" in custody.refusal("abattu", "declare")
-    assert "Déclaré" in custody.refusal("abattu", "declare")
+    assert "art. 14" in custody.refusal("abattu", "inventorie")
+    assert "Inventorié" in custody.refusal("abattu", "inventorie")
+    assert custody.refusal("abattu", "declare") is None
     assert custody.refusal("abattu", "autorise") is None
     assert "bordereau" in custody.refusal("transporte", "abattu")
     assert "destinataire" in custody.refusal("receptionne", "transporte")
@@ -168,7 +169,7 @@ def test_only_the_receiving_mill_processes_the_log(client, state):
 def test_lookup_gives_next_action_to_the_holder_only(client, state):
     mine = client.get("/api/felling/trees/GA-1", headers=_auth(4)).json()
     assert mine["is_holder"] and mine["next_event"] == "abattu"
-    assert mine["status_label"] == "Autorisé"
+    assert mine["status_label"] == "Vérifié"
     assert client.get("/api/felling/trees/GA-1", headers=_auth(6)).status_code == 403
     assert client.get("/api/felling/trees/NOPE", headers=_auth(4)).status_code == 404
     mill = client.get("/api/felling/trees/GA-2", headers=_auth(6)).json()

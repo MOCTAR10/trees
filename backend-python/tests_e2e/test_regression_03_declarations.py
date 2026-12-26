@@ -96,7 +96,7 @@ def test_rejet_de_declaration_sans_motif_refuse(world):
 
 
 def test_declaration_deja_tranchee(world):
-    """Une déclaration déjà tranchée ne peut pas l'être une seconde fois."""
+    """Une déclaration déjà vérifiée ne peut pas l'être une seconde fois."""
     out = declare(world, [line(world, "Aucoumea klaineana", 95)])
     world.p.post(
         "admin",
@@ -111,11 +111,11 @@ def test_declaration_deja_tranchee(world):
         json={"decision": "rejetee", "motif": "x"},
         expect=409,
     )
-    assert "tranchée" in detail(r)
+    assert "déjà vérifiée" in detail(r)
 
 
 def test_approbation_autorise_les_tiges(world):
-    """L'approbation passe les tiges au statut « Autorisé »."""
+    """L'approbation passe les tiges au statut « Vérifié »."""
     ln = line(world, "Aucoumea klaineana", 95)
     out = declare(world, [ln])
     world.p.post(
@@ -134,3 +134,114 @@ def test_page_de_decision_presente_les_verifications(world):
     d = world.p.get("admin", f"/api/admin/inbox/declarations/{out['id']}")
     assert d["checks"] and d["facts"] and d["approve_label"]
     assert "vérifie la conformité" in d["competence_note"]
+
+
+def _conclude(world, declaration_id, approve):
+    world.p.post(
+        "admin",
+        f"/api/admin/inbox/declarations/{declaration_id}/decision",
+        {"approve": approve, "motif": None if approve else "Diamètre à reprendre"},
+        expect=200,
+    )
+
+
+def test_pieds_refuses_declares_a_nouveau(world):
+    """Les pieds d'une déclaration non conforme se déclarent à nouveau, corrigés ; jamais tant qu'elle est en cours."""
+    ln = line(world, "Aucoumea klaineana", 95)
+    first = declare(world, [ln])
+    assert "duplicate_code" in _blockers(declare(world, [ln], expect=422))
+    _conclude(world, first["id"], False)
+    mine = {t["tree_code"]: t for t in world.p.get("hob.dg", "/api/felling/trees?status=declare")}
+    assert mine[ln["tree_code"]]["refused"] is True
+
+    second = declare(world, [{**ln, "measured_dbh_cm": 101}])
+    tree = world.p.get("hob.dg", f"/api/felling/trees/{ln['tree_code']}")
+    assert tree["measured_dbh_cm"] == 101 and tree["status"] == "declare"
+    assert "duplicate_code" in _blockers(declare(world, [ln], expect=422))
+
+    _conclude(world, second["id"], True)
+    world.p.post(
+        "hob.agent1",
+        "/api/felling/events",
+        {"tree_code": ln["tree_code"], "event": "abattu"},
+        expect=200,
+    )
+    rows = {d["id"]: d for d in world.p.get("admin", "/api/felling/declarations")}
+    assert rows[first["id"]]["felled_count"] == 0 and rows[second["id"]]["felled_count"] == 1
+    page = world.p.get("admin", f"/api/admin/inbox/declarations/{second['id']}")
+    assert page["result"]["status"] == "autorisee"
+
+
+def test_pieds_refuses_puis_abattus_non_redeclarables(world):
+    """Un pied abattu malgré une déclaration non conforme ne se déclare plus : l'anomalie reste."""
+    ln = line(world, "Aucoumea klaineana", 95)
+    out = declare(world, [ln])
+    _conclude(world, out["id"], False)
+    world.p.post(
+        "hob.agent1",
+        "/api/felling/events",
+        {"tree_code": ln["tree_code"], "event": "abattu"},
+        expect=200,
+    )
+    assert "duplicate_code" in _blockers(declare(world, [ln], expect=422))
+
+
+def test_declaration_verifiee_sur_l_autorisation_de_l_aac(world):
+    """Le Ministère vérifie une déclaration sur l'autorisation d'exploiter de l'AAC (art. 14 et 121)."""
+    option = next(
+        a for a in world.p.get("hob.dg", "/api/felling/aac-options") if a["id"] == world.aac["hob1"]
+    )
+    out = declare(world, [line(world, "Aucoumea klaineana", 95)])
+    page = world.p.get("admin", f"/api/admin/inbox/declarations/{out['id']}")
+    assert page["proof"]["record_type"] == "authorization"
+    assert page["proof"]["record_id"] == option["authorization"]["id"]
+    assert any(f["superseded_at"] is None for f in page["proof"]["files"])
+    assert page["felling_log"] == []
+
+
+def test_carnet_d_abattage_apres_l_abattage(world):
+    """Le carnet d'abattage (art. 49) se joint après un abattage, jamais avant ; l'entreprise en est avertie."""
+    ln = line(world, "Aucoumea klaineana", 95)
+    out = declare(world, [ln])
+    _conclude(world, out["id"], True)
+    world.p.attach("hob.dg", "felling_log", out["id"], expect=409)
+    world.p.post(
+        "hob.agent1",
+        "/api/felling/events",
+        {"tree_code": ln["tree_code"], "event": "abattu"},
+        expect=200,
+    )
+
+    def reminded():
+        return out["id"] in [
+            t.get("declaration_id")
+            for t in world.p.get("hob.dg", "/api/company/space")["todo"]
+            if t["kind"] == "felling_log"
+        ]
+
+    assert reminded()
+    world.p.attach("hob.dg", "felling_log", out["id"])
+    assert not reminded()
+    world.p.call("sdl.dg", "GET", f"/api/proofs/felling_log/{out['id']}", expect=403)
+    page = world.p.get("admin", f"/api/admin/inbox/declarations/{out['id']}")
+    assert len(page["felling_log"]) == 1
+
+
+def test_reference_sntbg_de_l_abattage(world):
+    """L'abattage porte la référence du SNTBG, jointe aussitôt ou plus tard."""
+    trees = [line(world, "Aucoumea klaineana", 95, i=i) for i in range(2)]
+    declare(world, trees)
+    now, later = (t["tree_code"] for t in trees)
+    path = f"/api/felling/trees/{later}/sntbg"
+    world.p.call("hob.agent1", "PATCH", path, json={"sntbg_ref": "X"}, expect=409)
+    for code, ref in ((now, "SNTBG-A"), (later, None)):
+        world.p.post(
+            "hob.agent1",
+            "/api/felling/events",
+            {"tree_code": code, "event": "abattu", "sntbg_ref": ref},
+            expect=200,
+        )
+    world.p.call("sdl.dg", "PATCH", path, json={"sntbg_ref": "X"}, expect=403)
+    world.p.patch("hob.agent1", path, {"sntbg_ref": "SNTBG-B"})
+    world.p.patch("hob.dg", path, {"sntbg_ref": "SNTBG-C"})
+    assert world.p.get("hob.dg", f"/api/felling/trees/{later}")["sntbg_ref"] == "SNTBG-C"

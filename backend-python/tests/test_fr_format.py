@@ -25,7 +25,7 @@ def test_authorization_labels():
     assert fr_format.authorization_label("autre") == "autre"
     assert (
         fr_format.with_authorization_label("permis_annuel_operations · AAC-1")
-        == "Permis annuel d'opérations · AAC-1"
+        == "Autorisation de mise en exploitation (AME) · AAC-1"
     )
     assert fr_format.with_authorization_label(None) == ""
 

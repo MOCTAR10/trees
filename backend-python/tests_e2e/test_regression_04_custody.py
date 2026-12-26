@@ -4,7 +4,7 @@ from tests_e2e.helpers import authorised_trees, detail, felled_trees, slip
 
 
 def test_abattage_enregistre_le_carnet_df10(world):
-    """L'abattage d'une tige autorisée attribue un n° DF10 et la position de la souche."""
+    """L'abattage d'une tige autorisée enregistre la position, sans jamais créer de n° DF10, de la souche."""
     code = authorised_trees(world)[0]
     world.p.post(
         "hob.agent2",
@@ -13,23 +13,44 @@ def test_abattage_enregistre_le_carnet_df10(world):
         expect=200,
     )
     tree = world.p.get("hob.agent2", f"/api/felling/trees/{code}")
-    assert tree["status"] == "abattu" and tree["df10_entry_no"].startswith("DF10-")
+    assert tree["status"] == "abattu" and "df10_entry_no" not in tree
 
 
-def test_abattage_d_une_tige_non_autorisee_refuse(world):
-    """Abattre une tige non autorisée est refusé en citant l'art. 14."""
+def _anomalies(world, code):
+    return [
+        (a["type"], a["severity"])
+        for a in world.p.get("admin", "/api/anomalies")
+        if a["subject_key"] == code
+    ]
+
+
+def test_abattage_avant_verification_signale(world):
+    """Abattre une tige déclarée mais pas encore vérifiée est enregistré et signalé au Ministère."""
     from tests_e2e.helpers import declare, line
 
     ln = line(world, "Aucoumea klaineana", 95)
-    declare(world, [ln])
-    r = world.p.call(
-        "hob.agent1",
-        "POST",
-        "/api/felling/events",
-        json={"tree_code": ln["tree_code"], "event": "abattu"},
-        expect=409,
+    out = declare(world, [ln])
+    code = ln["tree_code"]
+    world.p.post(
+        "hob.agent1", "/api/felling/events", {"tree_code": code, "event": "abattu"}, expect=200
     )
-    assert "art. 14" in detail(r)
+    assert _anomalies(world, code) == [("felled_before_verification", "warning")]
+    page = world.p.get("admin", f"/api/admin/inbox/declarations/{out['id']}")
+    assert any("avant la vérification" in c["label"] for c in page["checks"])
+    world.p.post(
+        "admin",
+        f"/api/admin/inbox/declarations/{out['id']}/decision",
+        {"approve": False, "motif": "Pied hors inventaire"},
+        expect=200,
+    )
+    assert _anomalies(world, code) == [("felled_without_authorization", "hard")]
+
+
+def test_abattage_d_une_tige_non_declaree_refuse(world):
+    """Abattre une tige inventoriée mais jamais déclarée est refusé en citant l'art. 14."""
+    from app.services import custody
+
+    assert "art. 14" in custody.refusal("abattu", "inventorie")
 
 
 def test_double_abattage_refuse(world):
@@ -63,6 +84,13 @@ def test_bordereau_avec_grume_non_abattue_refuse(world):
     slip(world, [code], expect=409)
 
 
+def test_aucune_reference_de_transport_fabriquee(world):
+    """Un transport se rattache par la référence du document SNTBG ; l'application n'en crée jamais."""
+    code = felled_trees(world)[0]
+    body = {"doc_type": "bordereau_roulage", "tree_codes": [code]}
+    world.p.call("hob.dg", "POST", "/api/transport/documents", json=body, expect=422)
+
+
 def test_destinataire_doit_etre_une_autre_organisation(world):
     """Le destinataire d'un bordereau est une autre organisation existante."""
     code = felled_trees(world)[0]
@@ -73,6 +101,7 @@ def test_destinataire_doit_etre_une_autre_organisation(world):
         json={
             "doc_type": "bordereau_roulage",
             "tree_codes": [code],
+            "reference": "SPECIMEN-X",
             "destination_org_id": world.org["hob"],
         },
         expect=400,

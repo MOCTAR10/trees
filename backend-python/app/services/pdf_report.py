@@ -47,7 +47,7 @@ SEAL = Path(__file__).resolve().parent.parent / "assets" / "seal.jpg"
 TREE_STATUS_LABEL = {
     "inventorie": "Inventorié",
     "declare": "Déclaré",
-    "autorise": "Autorisé",
+    "autorise": "Vérifié",
     "abattu": "Abattu",
     "transporte": "En transport",
     "receptionne": "Réceptionné",
@@ -559,7 +559,7 @@ def render_df10_pdf(
     title_id: int | None = None,
     aac_id: int | None = None,
 ) -> bytes:
-    """Carnet de chantier (DF10) register -> branded A4 PDF."""
+    """Follow-up of the fellings -> branded A4 PDF; the legal book stays the DF10."""
     rows = rows or []
     felled = [
         r for r in rows if r.get("status") in ("abattu", "transporte", "receptionne", "transforme")
@@ -571,7 +571,7 @@ def render_df10_pdf(
     period = f"du {_fmt_date(dates[0])} au {_fmt_date(dates[-1])}" if dates else "—"
 
     story: list = [
-        Paragraph("Carnet de chantier (DF10)", S_TITLE),
+        Paragraph("Suivi des abattages", S_TITLE),
         Paragraph(_safe(TAGLINE), S_SUB),
         Spacer(1, 6 * mm),
         _kv_table(
@@ -608,7 +608,6 @@ def render_df10_pdf(
     story += [Spacer(1, 4 * mm), Paragraph("Registre des arbres marqués", S_H2)]
     grid_rows = [
         [
-            r.get("df10_entry_no") or "—",
             r.get("tree_code"),
             r.get("species_scientific_name"),
             _fr_num(r.get("measured_dbh_cm"), 1),
@@ -621,58 +620,33 @@ def render_df10_pdf(
     if grid_rows:
         story.append(
             _grid_table(
-                ["N° DF10", "Plaque", "Essence", "DBH", "AAC", "Abattu le", "Statut"],
+                ["Plaque", "Essence", "DBH", "AAC", "Abattu le", "Statut"],
                 grid_rows,
-                widths=[34 * mm, 29 * mm, 30 * mm, 12 * mm, 24 * mm, 22 * mm, 23 * mm],
+                widths=[38 * mm, 40 * mm, 16 * mm, 30 * mm, 25 * mm, 25 * mm],
             )
         )
     else:
         story.append(Paragraph("Aucun arbre enregistré pour ce périmètre.", S_BODY))
 
-    visa = Table(
-        [
-            [
-                Paragraph(_safe("Le responsable du chantier"), S_CELLB),
-                Paragraph(_safe("Visa de l'administration forestière"), S_CELLB),
-            ],
-            [
-                Paragraph(_safe("Nom, date et signature"), S_SMALL),
-                Paragraph(_safe("Nom, date, cachet et signature"), S_SMALL),
-            ],
-        ],
-        colWidths=[None, None],
-        rowHeights=[None, 22 * mm],
-    )
-    visa.setStyle(
-        TableStyle(
-            [
-                ("BOX", (0, 0), (0, -1), 0.6, LINE),
-                ("BOX", (1, 0), (1, -1), 0.6, LINE),
-                ("BACKGROUND", (0, 0), (-1, 0), SAND),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ]
-        )
-    )
     story += [
         Spacer(1, 6 * mm),
         KeepTogether(
             [
-                visa,
-                Spacer(1, 4 * mm),
                 Paragraph("Base légale", S_H2),
                 Paragraph(
                     _safe(
                         "Carnet de chantier obligatoire — Code forestier gabonais (Loi 016/01, "
                         "art. 130 à 133). Toute mauvaise tenue du carnet est sanctionnée (art. 275). "
-                        "Le présent carnet numérique reprend les mentions du DF10 papier ; chaque "
-                        "ligne est créée à l'abattage, au pied de l'arbre."
+                        "Ce relevé aide à le remplir et à le contrôler. Il ne remplace ni le carnet "
+                        "coté et paraphé par l'Inspection Provinciale (art. 132), ni "
+                        "l'enregistrement dans le SNTBG (arrêté n° 001 du 3 octobre 2023, art. 6)."
                     ),
                     S_SMALL,
                 ),
             ]
         ),
     ]
-    return _build(story, "Carnet de chantier (DF10)")
+    return _build(story, "Suivi des abattages")
 
 
 def render_transport_pdf(doc: dict, trees: list[dict]) -> bytes:
@@ -682,13 +656,13 @@ def render_transport_pdf(doc: dict, trees: list[dict]) -> bytes:
     doc_type = doc.get("doc_type")
 
     story: list = [
-        Paragraph(_safe(DOC_TYPE_LABEL.get(doc_type, "Document de transport")), S_TITLE),
+        Paragraph("Suivi d'un transport de bois", S_TITLE),
         Paragraph(_safe(TAGLINE), S_SUB),
         Spacer(1, 6 * mm),
         _kv_table(
             [
-                ("Référence", doc.get("reference")),
-                ("Type", DOC_TYPE_LABEL.get(doc_type, doc_type)),
+                ("Référence SNTBG", doc.get("reference")),
+                ("Document", DOC_TYPE_LABEL.get(doc_type, doc_type)),
                 ("Statut", TRANSPORT_STATUS_LABEL.get(doc.get("status"), doc.get("status"))),
                 ("Origine", doc.get("from_label") or doc.get("org_name")),
                 ("Destination", doc.get("to_label") or doc.get("destination_name")),
@@ -731,15 +705,16 @@ def render_transport_pdf(doc: dict, trees: list[dict]) -> bytes:
                 Paragraph(
                     _safe(
                         "Bordereau de roulage (Loi 016/01 art. 135) et spécification à l'export "
-                        "(art. 138 à 140). Ce document doit accompagner chaque mouvement de bois ; "
-                        "son absence constitue une anomalie relevée par l'administration."
+                        "(art. 138 et 234), enregistrés dans le SNTBG (arrêté n° 001 du 3 octobre 2023, "
+                        "art. 6). Ce relevé ne remplace pas le document officiel, qui accompagne "
+                        "le bois."
                     ),
                     S_SMALL,
                 ),
             ]
         ),
     ]
-    return _build(story, "Document de transport")
+    return _build(story, "Suivi d'un transport de bois")
 
 
 def render_statement_pdf(data: dict, org_name: str | None = None) -> bytes:

@@ -295,9 +295,9 @@ async def lines_spatial_context(points: list[tuple[str, float, float]]) -> dict[
 async def assess_traceability_warnings(
     org_id: int | None, aac_id: int | None, lines: list
 ) -> list[dict]:
-    """CITES stems without a valid export permit; felled stems missing from the DF10."""
+    """CITES stems without a valid export permit; felled stems without their SNTBG reference."""
     warnings: list[dict] = []
-    cites = [ln["tree_code"] for ln in lines if "cites_listed" in (_violations(ln["violations"]))]
+    cites = [ln["tree_code"] for ln in lines if "cites_listed" in violations(ln["violations"])]
     if cites and org_id is not None:
         permit = await db.fetch_one(
             "SELECT id FROM legal_documents WHERE scope_id = $1 AND doc_type = 'permis_cites_export'"
@@ -310,17 +310,16 @@ async def assess_traceability_warnings(
         missing = await db.fetch_one(
             "SELECT count(*) AS n FROM tree_registry WHERE aac_id = $1"
             " AND status IN ('abattu', 'transporte', 'receptionne', 'transforme')"
-            " AND (df10_entry_no IS NULL OR df10_entry_no = '')",
+            " AND NOT EXISTS (SELECT 1 FROM custody_events e WHERE e.event = 'abattu'"
+            "   AND e.tree_code = tree_registry.tree_code AND e.sntbg_ref IS NOT NULL)",
             aac_id,
         )
         if missing and missing.get("n"):
-            warnings.append(
-                {"kind": "logbook_not_kept", "status": f"{missing['n']} tige(s) hors DF10"}
-            )
+            warnings.append({"kind": "logbook_not_kept", "status": f"{missing['n']} tige(s)"})
     return warnings
 
 
-def _violations(raw) -> list[str]:
+def violations(raw) -> list[str]:
     if isinstance(raw, str):
         raw = json.loads(raw)
     return list(raw or [])

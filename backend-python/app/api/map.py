@@ -102,7 +102,7 @@ async def _aac_features(bbox, tol: float) -> list[dict]:
     rows = await db.fetch_all(
         f"""
         SELECT a.id, a.label AS name, a.status AS subtitle, ft.reference AS title_ref,
-               o.name AS holder,
+               o.name AS holder, a.campaign_year, mu.id AS ufa_id, mu.label AS ufa,
                ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, {tol}), {PRECISION}) AS geojson
         FROM annual_cut_blocks a
         JOIN management_units mu ON mu.id = a.ufa_id
@@ -114,6 +114,24 @@ async def _aac_features(bbox, tol: float) -> list[dict]:
         *params,
     )
     return [_feature(dict(r), "aac") for r in rows]
+
+
+async def _ufa_features(bbox, tol: float) -> list[dict]:
+    where, params = _envelope_sql(bbox, 1, "mu.geom")
+    rows = await db.fetch_all(
+        f"""
+        SELECT mu.id, mu.label AS name, ft.reference AS title_ref, mu.surface_ha,
+               o.name AS holder,
+               ST_AsGeoJSON(ST_SimplifyPreserveTopology(mu.geom, {tol}), {PRECISION}) AS geojson
+        FROM management_units mu
+        JOIN forest_titles ft ON ft.id = mu.title_id
+        LEFT JOIN organizations o ON o.id = ft.holder_org_id
+        WHERE mu.geom IS NOT NULL{where}
+        LIMIT {MAX_FEATURES}
+        """,
+        *params,
+    )
+    return [_feature(dict(r), "ufa") for r in rows]
 
 
 async def _gfw_features(layer: str, bbox, tol: float) -> list[dict]:
@@ -171,6 +189,8 @@ async def map_layers(
     for layer in wanted:
         if layer == "aac":
             out[layer] = await _aac_features(box, tol)
+        elif layer == "ufa":
+            out[layer] = await _ufa_features(box, tol)
         elif layer in VECTOR_LAYERS:
             out[layer] = await _gfw_features(layer, box, tol)
     counts = {

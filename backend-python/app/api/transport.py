@@ -1,6 +1,8 @@
 """Transport documents: bordereau de roulage / feuille de route / spécification.
 
 Loi 016/01 art. 135 (bordereau de roulage) and art. 138 and 234 (spécification).
+The slip itself is made in the SNTBG (module « Transport », arrêté 001/2023 art. 6): its
+reference is attached here so the Ministry can follow the logs.
 A document groups a set of felled stems owned by the caller's company, carries
 an origin/destination and (optionally) a carrier, and transitions
 ``brouillon → emis → receptionne``. It is the movement leg of the chain of
@@ -15,7 +17,6 @@ are checked against the legacy per-account ``tree_registry.company_id``.
 
 import json
 from typing import Literal
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
@@ -29,11 +30,6 @@ router = APIRouter()
 
 DocType = Literal["bordereau_roulage", "feuille_route", "specification"]
 
-_PREFIX: dict[str, str] = {
-    "bordereau_roulage": "BDR",
-    "feuille_route": "FDR",
-    "specification": "SPC",
-}
 # A bordereau moves felled logs, or logs received at a site and shipped on.
 _TRANSPORTABLE = ("abattu", "receptionne")
 
@@ -47,7 +43,8 @@ class TransportDocIn(BaseModel):
     vehicle_ref: str | None = None
     title_id: int | None = None
     aac_id: int | None = None
-    reference: str | None = None
+    #: Number or QR content of the document made in the SNTBG; never made up here.
+    reference: str = Field(..., min_length=1, max_length=2000, pattern=r"\S")
     destination_org_id: int | None = None
 
 
@@ -183,27 +180,24 @@ async def create_transport_document(
         ),
         3,
     )
-    reference = body.reference or f"{_PREFIX[body.doc_type]}-{uuid4().hex[:6].upper()}"
-    qr_payload = f"{body.doc_type}|{reference}|{len(codes)}|{volume}"
 
     row = await db.fetch_one(
         """
         INSERT INTO transport_documents
             (org_id, doc_type, reference, from_label, to_label, tree_codes, volume_m3,
-             issued_by, status, qr_payload, title_id, aac_id, transporter, vehicle_ref,
+             issued_by, status, title_id, aac_id, transporter, vehicle_ref,
              destination_org_id)
-        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, 'brouillon', $9, $10, $11, $12, $13, $14)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, 'brouillon', $9, $10, $11, $12, $13)
         RETURNING id, doc_type, reference, status, volume_m3, tree_codes, destination_org_id
         """,
         org_id,
         body.doc_type,
-        reference,
+        body.reference.strip(),
         body.from_label,
         body.to_label,
         json.dumps(codes),
         volume,
         user["id"],
-        qr_payload,
         body.title_id,
         body.aac_id,
         body.transporter,

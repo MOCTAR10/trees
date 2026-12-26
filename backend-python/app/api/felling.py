@@ -1,7 +1,8 @@
 """Abattage lifecycle: smart declarations, authorization, custody ledger.
 
 Company declares inventoried stems (QR / paint number / GPS+photo) against a
-permit + AAC; admin authorizes; operators record felling with proof; every
+permit + AAC; the Ministry verifies the list (it authorizes nothing: the right to
+fell comes from the AAC's authorization); operators record felling with proof; every
 handoff appends to the custody ledger. Auto-checks cite Loi 016/01 (Art. 14
 prior authorization, Art. 124 DME floor) with provisional DME defaults until
 the official arrêté arrives.
@@ -19,7 +20,15 @@ from app.core.deps import require_roles
 from app.core.inventory_model import KEPT_DESTINATIONS
 from app.core.reserved_species import reserved_species_for
 from app.core.species_data import resolve_species
-from app.services import compliance, custody, db, dme, plate_print
+from app.services import (
+    compliance,
+    custody,
+    db,
+    declarations_register,
+    dme,
+    plate_print,
+    proofs,
+)
 
 router = APIRouter()
 
@@ -64,6 +73,12 @@ class CustodyIn(BaseModel):
     longitude: float | None = Field(None, ge=-180, le=180)
     photo_url: str | None = None
     note: str | None = None
+    #: Reference or QR content given by the SNTBG (arrêté 001/2023 art. 8).
+    sntbg_ref: str | None = Field(None, max_length=2000)
+
+
+class SntbgRefIn(BaseModel):
+    sntbg_ref: str = Field(..., min_length=1, max_length=2000, pattern=r"\S")
 
 
 def _company_id(user: dict) -> int | None:
@@ -121,7 +136,15 @@ async def _check_line(
         and existing.get("company_id") == company_id
     )
     if existing is not None and not own_inventory:
-        violations.append("duplicate_code")
+        # Trees of a declaration found not compliant may be declared again, corrected.
+        corrected = (
+            existing.get("status") == "declare"
+            and company_id is not None
+            and existing.get("company_id") == company_id
+            and await declarations_register.last_status(line.tree_code) == "rejetee"
+        )
+        if not corrected:
+            violations.append("duplicate_code")
     return dme_cm, source, violations
 
 
@@ -147,6 +170,7 @@ async def aac_options(user: dict = Depends(require_roles("company"))):
     for r in rows:
         item = dict(r)
         item["blocker"] = await compliance.authorization_gate(item["id"], org_id)
+        item["authorization"] = await declarations_register.permit(item["id"])
         out.append(item)
     return out
 
@@ -271,8 +295,24 @@ async def declare(
             ON CONFLICT (tree_code) DO UPDATE SET
                 status = CASE WHEN tree_registry.status = 'inventorie' THEN 'declare'
                               ELSE tree_registry.status END,
-                aac_id = COALESCE(tree_registry.aac_id, EXCLUDED.aac_id),
-                title_id = COALESCE(tree_registry.title_id, EXCLUDED.title_id),
+                geom = CASE WHEN tree_registry.status = 'declare'
+                            THEN COALESCE(EXCLUDED.geom, tree_registry.geom)
+                            ELSE tree_registry.geom END,
+                species_scientific_name = CASE WHEN tree_registry.status = 'declare'
+                    THEN COALESCE(EXCLUDED.species_scientific_name,
+                                  tree_registry.species_scientific_name)
+                    ELSE tree_registry.species_scientific_name END,
+                measured_dbh_cm = CASE WHEN tree_registry.status = 'declare'
+                    THEN COALESCE(EXCLUDED.measured_dbh_cm, tree_registry.measured_dbh_cm)
+                    ELSE tree_registry.measured_dbh_cm END,
+                permit_number = CASE WHEN tree_registry.status = 'declare'
+                    THEN EXCLUDED.permit_number ELSE tree_registry.permit_number END,
+                aac_label = CASE WHEN tree_registry.status = 'declare'
+                    THEN EXCLUDED.aac_label ELSE tree_registry.aac_label END,
+                aac_id = CASE WHEN tree_registry.status = 'declare' THEN EXCLUDED.aac_id
+                              ELSE COALESCE(tree_registry.aac_id, EXCLUDED.aac_id) END,
+                title_id = CASE WHEN tree_registry.status = 'declare' THEN EXCLUDED.title_id
+                                ELSE COALESCE(tree_registry.title_id, EXCLUDED.title_id) END,
                 custodian_org_id = COALESCE(tree_registry.custodian_org_id,
                                             EXCLUDED.custodian_org_id),
                 updated_at = now()
@@ -310,23 +350,18 @@ async def list_declarations(
     user: dict = Depends(require_roles("company", "admin")),
 ):
     if user["role"] == "admin":
-        rows = await db.fetch_all(
-            "SELECT d.*, (SELECT count(*) FROM declaration_lines l WHERE l.declaration_id = d.id) AS line_count,"
-            " (SELECT b.label FROM annual_cut_blocks b WHERE b.id = d.aac_id) AS aac_block_label"
-            " FROM felling_declarations d"
-            + (" WHERE d.status = $1" if status else "")
-            + " ORDER BY d.created_at DESC LIMIT 200",
-            *([status] if status else []),
-        )
-    else:
-        rows = await db.fetch_all(
-            "SELECT d.*, (SELECT count(*) FROM declaration_lines l WHERE l.declaration_id = d.id) AS line_count,"
-            " (SELECT b.label FROM annual_cut_blocks b WHERE b.id = d.aac_id) AS aac_block_label"
-            " FROM felling_declarations d WHERE d.company_id = $1"
-            + (" AND d.status = $2" if status else "")
-            + " ORDER BY d.created_at DESC LIMIT 200",
-            *([_company_id(user)] if status is None else [_company_id(user), status]),
-        )
+        return await declarations_register.register(status)
+    rows = await db.fetch_all(
+        "SELECT d.*, (SELECT count(*) FROM declaration_lines l WHERE l.declaration_id = d.id) AS line_count,"
+        " (SELECT count(*) FROM declaration_lines l JOIN tree_registry r ON r.tree_code = l.tree_code"
+        "   WHERE l.declaration_id = d.id AND r.status IN"
+        "   ('abattu', 'transporte', 'receptionne', 'transforme')) AS felled_count,"
+        " (SELECT b.label FROM annual_cut_blocks b WHERE b.id = d.aac_id) AS aac_block_label"
+        " FROM felling_declarations d WHERE d.company_id = $1"
+        + (" AND d.status = $2" if status else "")
+        + " ORDER BY d.created_at DESC LIMIT 200",
+        *([_company_id(user)] if status is None else [_company_id(user), status]),
+    )
     out = []
     for r in rows:
         item = dict(r)
@@ -390,7 +425,15 @@ async def decide(
     if header is None:
         raise HTTPException(status_code=404, detail="Déclaration introuvable")
     if header["status"] != "soumise":
-        raise HTTPException(status_code=409, detail="Déclaration déjà tranchée")
+        raise HTTPException(status_code=409, detail="Déclaration déjà vérifiée")
+    if body.decision == "autorisee":
+        permit = await declarations_register.permit(header.get("aac_id"))
+        if permit is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Aucune autorisation d'exploiter vérifiée pour cette AAC (art. 14 et 121)",
+            )
+        await proofs.require_file("authorization", permit["id"])
     updated = await db.fetch_one(
         "UPDATE felling_declarations SET status=$1, decision_motif=$2,"
         " decided_by=$3, decided_at=now() WHERE id=$4"
@@ -442,9 +485,9 @@ async def record_event(
             )
     event = await db.fetch_one(
         """
-        INSERT INTO custody_events (tree_code, event, actor_id, geom, photo_url, note)
+        INSERT INTO custody_events (tree_code, event, actor_id, geom, photo_url, note, sntbg_ref)
         VALUES ($1, $2, $3, CASE WHEN $4::float8 IS NULL OR $5::float8 IS NULL THEN NULL
-                                ELSE ST_SetSRID(ST_MakePoint($4::float8, $5::float8), 4326) END, $6, $7)
+                                ELSE ST_SetSRID(ST_MakePoint($4::float8, $5::float8), 4326) END, $6, $7, $8)
         RETURNING id, tree_code, event, created_at
         """,
         body.tree_code.strip(),
@@ -454,6 +497,7 @@ async def record_event(
         body.latitude,
         body.photo_url,
         body.note,
+        (body.sntbg_ref or "").strip() or None,
     )
     await db.execute(
         "UPDATE tree_registry SET status=$1, updated_at=now() WHERE tree_code=$2",
@@ -461,20 +505,42 @@ async def record_event(
         body.tree_code.strip(),
     )
     if body.event == "abattu":
-        # DF10 / carnet de chantier: stamp the felling date, stump location and
-        # a stable register number the first time the stem is cut (art. 130-133).
+        # Felling date and stump location, the first time the stem is cut. No number is made:
+        # the DF10 is the Inspection Provinciale's (art. 132), the reference the SNTBG's.
         await db.execute(
             "UPDATE tree_registry SET felled_at = COALESCE(felled_at, now()),"
             " stump_geom = COALESCE(stump_geom, CASE WHEN $2::float8 IS NULL OR $3::float8 IS NULL"
-            "   THEN NULL ELSE ST_SetSRID(ST_MakePoint($2::float8, $3::float8), 4326) END),"
-            " df10_entry_no = COALESCE(df10_entry_no,"
-            "   'DF10-' || to_char(now(), 'YYYY') || '-' || lpad(id::text, 6, '0'))"
+            "   THEN NULL ELSE ST_SetSRID(ST_MakePoint($2::float8, $3::float8), 4326) END)"
             " WHERE tree_code = $1",
             body.tree_code.strip(),
             body.longitude,
             body.latitude,
         )
     return dict(event)
+
+
+@router.patch("/trees/{tree_code}/sntbg")
+async def set_sntbg_reference(
+    tree_code: str,
+    body: SntbgRefIn,
+    user: dict = Depends(require_roles("operator", "company")),
+):
+    """Reference given by the SNTBG for a felling already followed here."""
+    tree = await db.fetch_one("SELECT * FROM tree_registry WHERE tree_code=$1", tree_code.strip())
+    if tree is None:
+        raise HTTPException(status_code=404, detail="Arbre inconnu au registre")
+    if not custody.holds(await custody.acting_user(user), dict(tree)):
+        raise HTTPException(status_code=403, detail="Grume détenue par une autre organisation")
+    row = await db.fetch_one(
+        "UPDATE custody_events SET sntbg_ref = $2 WHERE id = (SELECT id FROM custody_events"
+        " WHERE tree_code = $1 AND event = 'abattu' ORDER BY id DESC LIMIT 1)"
+        " RETURNING tree_code, sntbg_ref",
+        tree_code.strip(),
+        body.sntbg_ref.strip(),
+    )
+    if row is None:
+        raise HTTPException(status_code=409, detail="Aucun abattage enregistré pour cet arbre")
+    return dict(row)
 
 
 @router.get("/trees")
@@ -498,10 +564,13 @@ async def list_trees(
             "SELECT id, tree_code, marking_type, species_scientific_name, measured_dbh_cm,"
             " status, permit_number, aac_label, aac_id, inventory_destination, painted_number,"
             " ST_Y(geom) AS latitude,"
-            " ST_X(geom) AS longitude, created_at FROM tree_registry"
+            " ST_X(geom) AS longitude, created_at,"
+            " (status = 'declare' AND coalesce("
+            + declarations_register.last_status_sql("tree_registry.tree_code")
+            + " = 'rejetee', FALSE)) AS refused FROM tree_registry"
             " WHERE (custodian_org_id = $2 OR (custodian_org_id IS NULL AND company_id = $1))"
             + (" AND status = $3" if status else "")
-            + " ORDER BY created_at DESC LIMIT 500",
+            + f" ORDER BY created_at DESC LIMIT {2000 if status else 500}",
             company_id,
             user.get("organization_id"),
             *([status] if status else []),

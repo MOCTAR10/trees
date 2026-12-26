@@ -498,7 +498,7 @@ async def _require_verified_authorization(aac_id: int) -> None:
     if row is None:
         raise HTTPException(
             status_code=409,
-            detail="L'AAC s'ouvre après vérification du permis annuel d'opérations"
+            detail="L'AAC s'ouvre après vérification de l'autorisation de mise en exploitation (AME)"
             " téléversé par l'entreprise",
         )
 

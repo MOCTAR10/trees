@@ -75,6 +75,31 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
                 )
             )
 
+    unproved = await db.fetch_all(
+        """
+        SELECT d.id FROM felling_declarations d JOIN users u ON u.id = d.company_id
+        WHERE u.organization_id = $1 AND NOT EXISTS (
+            SELECT 1 FROM proof_files f WHERE f.record_type = 'felling_log'
+               AND f.record_id = d.id AND f.superseded_at IS NULL)
+          AND EXISTS (
+            SELECT 1 FROM declaration_lines l JOIN tree_registry r ON r.tree_code = l.tree_code
+             WHERE l.declaration_id = d.id
+               AND r.status IN ('abattu', 'transporte', 'receptionne', 'transforme'))
+        ORDER BY d.id
+        """,
+        org_id,
+    )
+    for r in unproved:
+        items.append(
+            _todo(
+                "felling_log",
+                "warn",
+                f"Joindre le carnet d'abattage · Déclaration n° {r['id']} (art. 49)",
+                "abattage",
+                declaration_id=r["id"],
+            )
+        )
+
     startup = await db.fetch_all(
         """
         SELECT a.id, a.authorization_type, b.label AS aac_label
@@ -117,7 +142,7 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
             _todo(
                 "to_fell",
                 "info",
-                f"{logs['to_fell']} arbre(s) autorisé(s) à abattre",
+                f"{logs['to_fell']} arbre(s) vérifié(s) à abattre",
                 "grumes",
                 count=logs["to_fell"],
             )
