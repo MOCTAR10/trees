@@ -140,11 +140,27 @@ doc update — as separate logical commits. The full history lives in
   documentaire »; company: Conformité → Boussole): the circuit per activity, per document and per administration. Order of steps in
   `CIRCUITS`, everything else read from `document_types` / `document_links`. It informs, never blocks. Word each step so nobody
   thinks the app issues a document (« Étape suivante, hors de l'application »). A new document type must enter a circuit (`tests_e2e/test_regression_12_compass.py`).
+- **Texts first, nothing made up (26–27 Dec 2026)** — migrations `042_felling_documents.sql`, `043_sntbg_gateway.sql`. The app creates **no
+  official number or document** (DF10 number, slip number, annual statement reference, SNTBG reference): it attaches the ones that exist;
+  `df10_entry_no` stays empty. No text read creates a « déclaration d'abattage » document or an approval per declaration: the right to fell is
+  the AAC authorization (art. 14, 121, 124; professional name **AME**), shown by itself in `DeclareScreen` and required for « Conforme ».
+  Never add a generated reference or an official-looking PDF.
+- **Felling**: the SNTBG first (arrêté 001/2023 art. 6), then the follow-up here with its reference (`custody_events.sntbg_ref`, now or later by
+  `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `felling_log`, record = declaration) is refused before a
+  tree is felled. A felling before verification is recorded and raises `felled_before_verification`, never blocked.
+- **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked or read by QR, one
+  button attaches and confirms the departure.
+- **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG
+  gives its interface), `gateway.py` (register `sntbg_exchanges`). `/api/sntbg` (Ministry), `/api/sntbg/inbound/{module}` (header
+  `X-SNTBG-Key`), screen « Passerelle SNTBG » (`SntbgScreen`). Not connected without `SNTBG_BASE_URL` (https) and `SNTBG_TOKEN`; a record
+  with its SNTBG reference is never sent again. **Frozen until the meeting** (`docs/PASSERELLE_SNTBG_REUNION.md`): work from the laws only.
+- **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Déclarations, Certifications, Comptes are now `ministry/*Screen` with
+  `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 588** (one needs 3 GB of memory, one needs the migrations folder) · **`tests_e2e` 246** · role coverage 100 %
-(admin 104, company 114, operator 36) · **`jest` 293 / 75 suites** · `ruff` and `tsc` clean · `tests_e2e`, role coverage and the pilot story are gated
-by CI (workflow and Régression jobs).
+Latest verified suite counts (27 Dec 2026, local): **`pytest tests` 599** (one needs 3 GB of memory, one needs the migrations folder) · **`tests_e2e` 262** · role coverage 100 %
+(admin 111, company 115, operator 37) · **`jest` 316 / 79 suites** (four time out when the machine is loaded, pass alone) · `ruff` and `tsc` clean · `tests_e2e`, role
+coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
 ### What is left (next candidates)
@@ -165,7 +181,7 @@ slice unprompted.
 - **Matérialisation des limites (forêt communautaire)** (row 216): the CAE
   authorization cycle is complete, but the FC boundary-materialization documents
   (`legal_documents`) are not wired.
-- **“À brancher” items** (rows 208–212): QR code per log, DF10 administration
+- **“À brancher” items** (rows 208–212): DF10 administration
   visa, DGI electronic tax filing, automatic DGF statement transmission, CCC
   revenue split along the agreement.
 - **Native depth (LiDAR / ARCore)** — deferred, Expo Go kept. Plan in
@@ -535,7 +551,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   what the API cannot do (AAC polygons, field scans, reset). Under Git Bash prefix
   `docker exec -w /app …` with `MSYS_NO_PATHCONV=1`.
 - Chain of custody: a log moves `autorise → abattu` (event, holder only) →
-  `transporte` (only by **issuing** a transport document) → `receptionne` (only by the
+  `transporte` (only by confirming the departure of an attached transport document) → `receptionne` (only by the
   **destination** org receiving it; custody moves to that org) → `transforme` (event,
   holder only). Holder = `tree_registry.custodian_org_id`; field agents act for their
   employer's org (`custody.acting_user`). Never set statuses directly outside the seed.
