@@ -52,7 +52,7 @@ describe("Document compass", () => {
     expect(view.queryByText("Par administration")).toBeNull();
   });
 
-  it("shows the circuit of a document: basis, issuer, Ministry, what it opens", async () => {
+  it("shows the circuit of a document: basis, issuer, Ministry, next step", async () => {
     const view = render(<DocumentCompassScreen />);
     await flush();
     fireEvent.press(view.getByText("CFAD"));
@@ -60,7 +60,7 @@ describe("Document compass", () => {
     fireEvent.press(view.getByTestId("compass-doc-convention"));
     expect(view.getByTestId("compass-circuit-convention")).toHaveTextContent(/S'appuie sur.*Plan d'Aménagement.*DGF.*Le Ministère/);
     fireEvent.press(view.getByTestId("compass-doc-plan"));
-    expect(view.getByTestId("compass-circuit-plan")).toHaveTextContent(/Permet d'obtenir.*Convention définitive/);
+    expect(view.getByTestId("compass-circuit-plan")).toHaveTextContent(/Étape suivante, hors de l'application.*pour demander ou établir.*Convention définitive.*Administration compétente : DGF/);
   });
 
   it("says when the document comes from the supplier", async () => {

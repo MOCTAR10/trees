@@ -1,5 +1,5 @@
 import { ArrowDown, ChevronDown, ChevronUp, Compass, Search } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
 import { CompassDocument, CompassLink, CompassNeed, DocumentCompass, getDocumentCompass } from "../api/client";
@@ -12,6 +12,8 @@ import AuthoritiesScreen from "./ministry/AuthoritiesScreen";
 const t = fr.compass;
 const KIND_TONE: Record<CompassNeed["kind"], PillTone> = { requis: "ok", cas: "neutral", fournisseur: "info" };
 const SCOPES = ["company", "title", "ufa", "aac", "product", "social"];
+
+const Cards = createContext<Record<string, CompassDocument>>({});
 
 type View_ = "acteurs" | "documents" | "administrations";
 
@@ -56,9 +58,11 @@ function Links({ links, empty }: { links: CompassLink[]; empty: string }) {
   );
 }
 
-/** Life of one document: what it rests on, who issues it, who files and verifies it, what it opens. */
+/** Life of one document: what it rests on, who issues it, who files and verifies it, which documents require it next. */
 function Circuit({ doc, titleType, supplier }: { doc: CompassDocument; titleType: string | null; supplier?: boolean }) {
   const s = useStyles();
+  const cards = useContext(Cards);
+  const next = doc.required_by.filter((l) => applies(l, titleType));
   return (
     <View style={s.circuit} testID={`compass-circuit-${doc.code}`}>
       <Step label={t.restsOn}>
@@ -73,8 +77,18 @@ function Circuit({ doc, titleType, supplier }: { doc: CompassDocument; titleType
       <Step label={t.verifiedBy}>
         <Txt variant="small">{t.verifiedByMinistry}</Txt>
       </Step>
-      <Step label={t.opens} last>
-        <Links links={doc.required_by.filter((l) => applies(l, titleType))} empty={t.opensNothing} />
+      <Step label={t.next} last>
+        <Txt variant="small">{next.length ? t.nextLead : t.nextNothing}</Txt>
+        {next.map((l) => (
+          <View key={l.code}>
+            <Bullet>{l.label}</Bullet>
+            <Txt variant="caption" tone="muted">
+              {[cards[l.code]?.authority ? t.nextFrom(cards[l.code].authority as string) : null, l.legal_ref, l.title_types?.join(", "), l.optional ? t.optional : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </Txt>
+          </View>
+        ))}
       </Step>
     </View>
   );
@@ -299,7 +313,9 @@ export default function DocumentCompassScreen({ administrations }: { administrat
           {error ? (
             <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
           ) : null}
-          {data ? view === "acteurs" ? <ByActor data={data} cards={cards} /> : <ByDocument data={data} /> : null}
+          <Cards.Provider value={cards}>
+            {data ? view === "acteurs" ? <ByActor data={data} cards={cards} /> : <ByDocument data={data} /> : null}
+          </Cards.Provider>
           <Txt variant="caption" tone="muted">
             {t.footnote}
           </Txt>
