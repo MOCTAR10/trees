@@ -137,9 +137,9 @@ doc update — as separate logical commits. The full history lives in
   profile, 4 document types and residue reservation are gone (their tables stay, unused). Do not add them back without a text; a
   community uses the profile `foret_communautaire`. `/api/company/residues` is a read-only list.
 - **Document compass (25 Dec 2026)** — `services/compass.py`, `GET /api/documents/compass`, `DocumentCompassScreen` (menu « Boussole
-  documentaire »; company: Conformité → Boussole): the circuit per actor, per document and per administration. Order of steps in
-  `CIRCUITS`, everything else read from `document_types` / `document_links`. It informs, never blocks. A new document type must enter
-  a circuit (`tests_e2e/test_regression_12_compass.py`).
+  documentaire »; company: Conformité → Boussole): the circuit per activity, per document and per administration. Order of steps in
+  `CIRCUITS`, everything else read from `document_types` / `document_links`. It informs, never blocks. Word each step so nobody
+  thinks the app issues a document (« Étape suivante, hors de l'application »). A new document type must enter a circuit (`tests_e2e/test_regression_12_compass.py`).
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
 Latest verified suite counts (25 Dec 2026, local): **`pytest tests` 588** (one needs 3 GB of memory, one needs the migrations folder) · **`tests_e2e` 246** · role coverage 100 %
