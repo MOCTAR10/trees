@@ -32,7 +32,7 @@ import { frDate, shown } from "../design/format";
  * Company: declares a PPF (DGFAP) — Plan de Protection de la Faune — or an EIE
  * (DGE) — Étude d'Impact Environnemental — and exports the PDF. Ministry:
  * verifies the study. Once it is compliant, the company uploads the certificat
- * de conformité it received; verifying that document records it on the study. Shared by CompanyTitles and AdminTitles.
+ * de conformité it received; verifying that document records it on the study. Used by CompanyTitles.
  */
 export default function TitleStudies({
   titleId,

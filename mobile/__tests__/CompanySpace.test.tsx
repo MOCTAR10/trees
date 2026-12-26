@@ -15,7 +15,7 @@ jest.mock("../src/api/client", () => ({
     organization: { id: 10, name: "Société Forestière Démo", org_type: "entreprise", profile_code: "integre" },
     todo: [
       { kind: "document", level: "risk", label: "Agrément professionnel : manquant", target: "documents" },
-      { kind: "to_fell", level: "info", label: "1 arbre(s) autorisé(s) à abattre", target: "grumes", count: 1 },
+      { kind: "to_fell", level: "info", label: "1 arbre(s) vérifié(s) à abattre", target: "grumes", count: 1 },
       { kind: "statement", level: "risk", label: "État annuel 2025 à transmettre", target: "tracabilite", year: 2025 },
     ],
     decisions: [

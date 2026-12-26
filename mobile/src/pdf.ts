@@ -168,6 +168,11 @@ export async function exportInventoryTemplate(format: "xlsx" | "csv" | "geojson"
   return getPdfToCache(`/api/inventory/template.${format}`, `modele_inventaire_aac.${format}`);
 }
 
+/** An uploaded document kept locally, to be shown inside the page. */
+export async function loadProofFile(file: { id: number; file_name: string }): Promise<string> {
+  return getPdfToCache(`/api/proofs/content/${file.id}`, file.file_name);
+}
+
 /** Open an uploaded document: a new tab on the web, the share sheet on the phone. */
 export async function openProofFile(file: { id: number; file_name: string; mime_type: string }): Promise<void> {
   if (Platform.OS === "web") {

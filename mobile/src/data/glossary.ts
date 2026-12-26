@@ -18,9 +18,9 @@ export interface FlowStep {
 export const LOG_LIFECYCLE: FlowStep[] = [
   { label: "Inventorié", who: "Agent", detail: "Plaque QR posée et lue : l'arbre entre au registre." },
   { label: "Déclaré", who: "Entreprise", detail: "Diamètre minimum, AAC et essences contrôlés aussitôt." },
-  { label: "Autorisé", who: "Ministère", detail: "Décision motivée ; un refus revient avec son motif." },
-  { label: "Abattu", who: "Agent", detail: "Lecture au pied de l'arbre, inscription au carnet DF10 (art. 14)." },
-  { label: "En transport", who: "Entreprise", detail: "Uniquement en émettant un bordereau de roulage (art. 135)." },
+  { label: "Vérifié", who: "Ministère", detail: "Pieds conformes au titre et à l'AAC autorisée ; un refus revient avec son motif." },
+  { label: "Abattu", who: "Agent", detail: "Enregistré dans le SNTBG et au carnet d'abattage (art. 49), puis confirmé ici avec la référence SNTBG." },
+  { label: "En transport", who: "Entreprise", detail: "Bordereau de roulage fait dans le SNTBG (art. 135), puis rattaché ici." },
   { label: "Réceptionné", who: "Usine", detail: "Le destinataire reçoit la grume et en devient détenteur." },
   { label: "Transformé", who: "Usine", detail: "Lot produit inscrit au registre de transformation." },
 ];
@@ -28,7 +28,7 @@ export const LOG_LIFECYCLE: FlowStep[] = [
 export const FILE_FLOW: FlowStep[] = [
   { label: "Dépôt", who: "Entreprise", detail: "Déclaration, pièce, titre, étude, certification…" },
   { label: "À traiter", who: "Ministère", detail: "Le dossier arrive dans la file, avec l'autorité compétente." },
-  { label: "Décision", who: "Ministère", detail: "Contrôles automatiques, puis autorisation ou refus motivé." },
+  { label: "Décision", who: "Ministère", detail: "Contrôles automatiques, puis conforme ou non conforme, avec le motif." },
   { label: "Retour", who: "Entreprise", detail: "La décision s'affiche dans « Décisions reçues »." },
 ];
 
@@ -40,7 +40,7 @@ export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] =
       { label: "Production", who: "Ministère", detail: "Plaques gravées sur métal ou imprimées, pour les codes du registre." },
       { label: "Pose", who: "Agent", detail: "Clouée et lue : l'arbre entre au registre." },
       { label: "Lectures", who: "Tous", detail: "Mesure, abattage, contrôle, réception : chaque lecture est datée et localisée." },
-      { label: "Fiche", who: "Application", detail: "Essence, titre, AAC, détenteur, DF10, bordereau, historique — selon votre rôle." },
+      { label: "Fiche", who: "Application", detail: "Essence, titre, AAC, détenteur, référence SNTBG, bordereau, historique — selon votre rôle." },
     ],
   },
   {
@@ -135,6 +135,8 @@ export const GLOSSARY: GlossarySection[] = [
       { term: "FC", definition: "Forêt Communautaire, gérée par une communauté villageoise." },
       { term: "UFA / UFG", definition: "Unité Forestière d'Aménagement / de Gestion." },
       { term: "PA / PG", definition: "Plan d'Aménagement / Plan de Gestion." },
+      { term: "AME", definition: "Autorisation de mise en exploitation : l'autorisation d'exploiter une AAC, délivrée par l'Inspection Provinciale avec l'approbation du PAO (art. 14 et 121)." },
+      { term: "Carnet d'abattage", definition: "Carnet journalier des arbres abattus, tenu par l'entreprise (art. 49) ; module « Abattage » du SNTBG." },
       { term: "PAO", definition: "Plan Annuel d'Opérations : la récolte de l'année (art. 45 et 121)." },
       { term: "AAC", definition: "Assiette Annuelle de Coupe : la parcelle de l'année, ouverte 3 ans au plus (décret 689/2004, art. 41)." },
     ],
@@ -143,7 +145,7 @@ export const GLOSSARY: GlossarySection[] = [
     key: "documents",
     title: "Documents et notions",
     entries: [
-      { term: "DF10", definition: "Carnet de chantier : registre des arbres abattus, rempli automatiquement." },
+      { term: "DF10", definition: "Carnet de chantier : un par AAC, tenu par l'entreprise, coté et paraphé par l'Inspection Provinciale (art. 130 à 133). L'application ne le remplace pas." },
       { term: "DME", definition: "Diamètre Minimum d'Exploitabilité : seuil d'abattage par essence (art. 124)." },
       { term: "DBH", definition: "Diamètre à hauteur de poitrine, mesuré à 1,30 m." },
       { term: "Bordereau", definition: "Bordereau de roulage : accompagne tout transport de grumes (art. 135)." },

@@ -62,9 +62,13 @@ import OrganisationsScreen from './src/screens/ministry/OrganisationsScreen';
 import OrganisationScreen from './src/screens/ministry/OrganisationScreen';
 import { useInboxBadges } from './src/web/useInboxBadges';
 import MenuScreen, { MENU_GROUPS } from './src/screens/ministry/MenuScreen';
+import TitleScreen from './src/screens/ministry/TitleScreen';
 import DomainScreen from './src/screens/ministry/DomainScreen';
 import DecisionScreen from './src/screens/ministry/DecisionScreen';
 import CustodyScreen from './src/screens/CustodyScreen';
+import { DeclarationFilters, NO_DECLARATION_FILTER } from './src/screens/ministry/DeclarationsScreen';
+import { DocumentFilters, NO_DOCUMENT_FILTER } from './src/screens/ministry/DocumentsScreen';
+import { CertificationFilters, NO_CERTIFICATION_FILTER } from './src/screens/ministry/CertificationsScreen';
 import type { DomainKey } from './src/screens/ministry/shared';
 import { applySession, clearSession, loadSession, saveSession, Session } from './src/storage/session';
 import { clearScans, deleteScan, loadScans, newScanId, saveScan, StoredScan, updateScanValorization } from './src/storage/history';
@@ -95,12 +99,13 @@ type Phase =
   | 'decision'
   | 'custody'
   | 'organisation'
+  | 'title'
   | 'glossary'
   | 'about'
   | 'plant';
 
 const TAB_PHASES: Phase[] = ['home', 'species', 'map', 'history', 'inbox', 'orgs', 'menu'];
-const DESIGNED_PHASES: Phase[] = ['report', 'profile', 'valorization', 'analyzing', 'valorizing', 'error', 'capture', 'chantier', 'domain', 'decision', 'custody', 'organisation', 'glossary', 'about', 'plant'];
+const DESIGNED_PHASES: Phase[] = ['report', 'profile', 'valorization', 'analyzing', 'valorizing', 'error', 'capture', 'chantier', 'domain', 'decision', 'custody', 'organisation', 'title', 'glossary', 'about', 'plant'];
 
 
 function Shell({ band, children }: { band: boolean; children: React.ReactNode }) {
@@ -147,8 +152,15 @@ export default function App() {
   const [inboxKey, setInboxKey] = useState(0);
   const [orgProvince, setOrgProvince] = useState<string | null>(null);
   const [domainKey, setDomainKey] = useState<DomainKey>("titres");
+  const [documentFilters, setDocumentFilters] = useState<DocumentFilters>(NO_DOCUMENT_FILTER);
+  const [declarationFilters, setDeclarationFilters] = useState<DeclarationFilters>(NO_DECLARATION_FILTER);
+  const [certificationFilters, setCertificationFilters] = useState<CertificationFilters>(NO_CERTIFICATION_FILTER);
   const [domainReturn, setDomainReturn] = useState<Phase>("menu");
   const [orgId, setOrgId] = useState<number | null>(null);
+  const [orgReturn, setOrgReturn] = useState<Phase>("orgs");
+  const [titleId, setTitleId] = useState<number | null>(null);
+  const [titleReturn, setTitleReturn] = useState<Phase>("domain");
+  const [decisionReturn, setDecisionReturn] = useState<Phase>("inbox");
   const [historyReturn, setHistoryReturn] = useState(false);
   const [scans, setScans] = useState<StoredScan[]>([]);
   const [queueCount, setQueueCount] = useState(0);
@@ -647,9 +659,12 @@ export default function App() {
   const isTab = TAB_PHASES.includes(phase);
   const designed = isTab || DESIGNED_PHASES.includes(phase);
   // Desktop web: the side menu stays on sub-pages, with their parent area highlighted.
-  const DESKTOP_PARENT: Partial<Record<Phase, Phase>> = { decision: 'inbox', organisation: 'orgs', domain: domainReturn, profile: 'menu' };
+  const DESKTOP_PARENT: Partial<Record<Phase, Phase>> = { decision: decisionReturn === 'inbox' ? 'inbox' : 'domain', title: 'domain', organisation: 'orgs', domain: domainReturn, profile: 'menu' };
   const desktopFrame = desktop && (isTab || phase in DESKTOP_PARENT);
-  const desktopActive = user.role === 'admin' && phase === 'domain' ? 'domain' : (DESKTOP_PARENT[phase] ?? phase);
+  const onTitle = phase === 'title' || (phase === 'decision' && decisionReturn === 'title');
+  const onDocument = phase === 'decision' && decisionReturn === 'domain';
+  const sideDomain: DomainKey | null = onTitle ? 'titres' : phase === 'domain' || onDocument ? domainKey : null;
+  const desktopActive = user.role === 'admin' && sideDomain ? 'domain' : (DESKTOP_PARENT[phase] ?? phase);
   const COMPANY_ICONS = { accueil: House, exploitation: Axe, conformite: ShieldCheck, finances: Wallet, circulaire: Recycle };
   const companySections: SideSection[] | undefined =
     user.role === 'company'
@@ -678,17 +693,32 @@ export default function App() {
               key,
               label: fr.ministry.domains[key],
               icon,
-              active: phase === 'domain' && domainKey === key,
+              active: sideDomain === key,
               onPress: () => openDomain(key, 'home'),
             })),
           ],
         }))
       : undefined;
 
-  const openDomain = (key: DomainKey, from: Phase) => {
+  const openDomain = (key: DomainKey, from: Phase, documents = NO_DOCUMENT_FILTER) => {
     setDomainKey(key);
+    setDocumentFilters(documents);
+    setCertificationFilters(NO_CERTIFICATION_FILTER);
+    setDeclarationFilters(NO_DECLARATION_FILTER);
     setDomainReturn(from);
     requestPhase("domain");
+  };
+
+  /** A title and its holder lead to each other: going back never loops between them. */
+  const openTitle = (id: number, from: Phase) => {
+    setTitleId(id);
+    if (!(from === "organisation" && orgReturn === "title")) setTitleReturn(from);
+    requestPhase("title");
+  };
+  const openOrganisation = (id: number, from: Phase) => {
+    setOrgId(id);
+    if (!(from === "title" && titleReturn === "organisation")) setOrgReturn(from);
+    requestPhase("organisation");
   };
 
   const renderHome = () => {
@@ -751,7 +781,7 @@ export default function App() {
               setOrgProvince(province ?? null);
               requestPhase("orgs");
             }}
-            onOpenDomain={(key) => openDomain(key, "home")}
+            onOpenDomain={(key, documents) => openDomain(key, "home", documents)}
           />
         );
     }
@@ -766,8 +796,10 @@ export default function App() {
           enabled={desktopFrame}
           sections={companySections}
           sectionsTitle={user.role === 'company' ? fr.web.companySpace : undefined}
+          tabsTitle={ministryGroups ? fr.ministry.menuPilot : undefined}
           groups={ministryGroups}
           hiddenTabs={ministryGroups ? ['menu', 'orgs'] : undefined}
+          contours={user.role === 'admin'}
           user={user}
           active={desktopActive}
           badges={badges}
@@ -843,6 +875,7 @@ export default function App() {
           onOpenDomain={(key) => openDomain(key, "inbox")}
           onOpenItem={(type, id) => {
             setDecisionItem({ type, id });
+            setDecisionReturn("inbox");
             requestPhase("decision");
           }}
         />
@@ -851,8 +884,7 @@ export default function App() {
         <OrganisationsScreen
           initialProvince={orgProvince}
           onOpen={(org) => {
-            setOrgId(org.id);
-            requestPhase("organisation");
+            openOrganisation(org.id, "orgs");
           }}
         />
       )}
@@ -862,16 +894,56 @@ export default function App() {
         <DecisionScreen
           type={decisionItem.type}
           id={decisionItem.id}
-          onBack={() => requestPhase("inbox")}
+          onBack={() => requestPhase(decisionReturn)}
           onDecided={() => {
             setInboxKey((k) => k + 1);
-            requestPhase("inbox");
+            requestPhase(decisionReturn);
           }}
         />
       )}
-      {phase === "domain" && <DomainScreen domain={domainKey} onBack={() => requestPhase(domainReturn)} />}
+      {phase === "domain" && (
+        <DomainScreen
+          domain={domainKey}
+          onBack={() => requestPhase(domainReturn)}
+          onOpenOrganisation={(id) => openOrganisation(id, "domain")}
+          onOpenTitle={(id) => openTitle(id, "domain")}
+          documentFilters={documentFilters}
+          onDocumentFilters={setDocumentFilters}
+          onOpenDocument={(id) => {
+            setDecisionItem({ type: "documents", id });
+            setDecisionReturn("domain");
+            requestPhase("decision");
+          }}
+          declarationFilters={declarationFilters}
+          onDeclarationFilters={setDeclarationFilters}
+          onOpenDeclaration={(id) => {
+            setDecisionItem({ type: "declarations", id });
+            setDecisionReturn("domain");
+            requestPhase("decision");
+          }}
+          certificationFilters={certificationFilters}
+          onCertificationFilters={setCertificationFilters}
+          onOpenCertification={(id) => {
+            setDecisionItem({ type: "certifications", id });
+            setDecisionReturn("domain");
+            requestPhase("decision");
+          }}
+        />
+      )}
+      {phase === "title" && titleId != null && (
+        <TitleScreen
+          id={titleId}
+          onBack={() => requestPhase(titleReturn)}
+          onOpenItem={(type, id) => {
+            setDecisionItem({ type, id });
+            setDecisionReturn("title");
+            requestPhase("decision");
+          }}
+          onOpenOrganisation={(id) => openOrganisation(id, "title")}
+        />
+      )}
       {phase === "organisation" && orgId != null && (
-        <OrganisationScreen id={orgId} onBack={() => requestPhase("orgs")} />
+        <OrganisationScreen id={orgId} onBack={() => requestPhase(orgReturn)} onOpenTitle={(id) => openTitle(id, "organisation")} />
       )}
       {phase === "map" && (
         <Suspense fallback={<RouteLoader message={fr.common.openingMap} />}>

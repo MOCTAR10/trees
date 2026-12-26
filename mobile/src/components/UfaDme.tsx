@@ -28,7 +28,7 @@ function originTone(origin: UfaDmeEntry["origin"]): Tone {
  * The list is the *effective* matrix: official values fixed for this UFA
  * (origin „ufa") merged over the provisional literature defaults. Ministry
  * users fix or clear an entry; the owning company sees the values that will be
- * enforced when it declares felling. Shared by CompanyTitles and AdminTitles.
+ * enforced when it declares felling. Shared by CompanyTitles and TitleScreen.
  */
 export default function UfaDme({ ufaId, mode }: { ufaId: number; mode: "company" | "admin" }) {
   const th = useTheme();

@@ -1,15 +1,28 @@
-import { ChevronRight } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { ChevronRight, FileText } from "lucide-react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { getInboxItems, getProvinces, InboxItem, InboxQueueKey, ProvinceSummary } from "../../api/client";
-import { DataTable, useDesktop } from "../../design/layout";
+import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { EmptyState, Pill, Txt } from "../../design/ui";
+import { Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { haptic } from "../../utils/haptics";
+import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
+import { BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import { QUEUE_ICON } from "./queueIcons";
+import SectionHead from "./SectionHead";
 import { daysSince, DECIDABLE, DomainKey, QUEUE_DOMAIN } from "./shared";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
 
 const t = fr.ministry;
+
+type Wait = "late" | "soon" | "recent";
+const WAITS: Wait[] = ["late", "soon", "recent"];
+
+function waitOf(days: number | null): Wait {
+  return days == null || days < 3 ? "recent" : days >= 7 ? "late" : "soon";
+}
 
 interface Props {
   initialType?: InboxQueueKey | null;
@@ -18,33 +31,22 @@ interface Props {
   now?: Date;
 }
 
-function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
-  const s = useStyles();
-  return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      style={[s.chip, on && s.chipOn]}
-      hitSlop={4}
-    >
-      <Txt variant="caption" bold={on} tone={on ? "onOlive" : "muted"}>
-        {label}
-      </Txt>
-    </Pressable>
-  );
-}
-
-/** Every file waiting for a Ministry decision, filterable by type and province. */
+/** Every file waiting for a Ministry decision, filterable by waiting time, type and province. */
 export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
+  const { width } = useWindowDimensions();
+  const { folded, onScroll } = useBandFold();
+  const pinned = usePinnedColumn();
+  const page = useRef<ScrollView>(null);
+  const wide = width >= 1240;
+  useDesktopBleed();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [type, setType] = useState<InboxQueueKey | null>(initialType ?? null);
   const [province, setProvince] = useState<string | null>(null);
+  const [wait, setWait] = useState<Wait | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -70,208 +72,345 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
     void load();
   }, [load]);
 
-  const counts = useMemo(() => {
-    const c: Partial<Record<InboxQueueKey, number>> = {};
-    for (const i of items) c[i.type] = (c[i.type] ?? 0) + 1;
-    return c;
-  }, [items]);
-  const types = (Object.keys(counts) as InboxQueueKey[]).sort();
-  const usedProvinces = provinces.filter((p) => items.some((i) => i.province_code === p.code));
-  const shown = items.filter((i) => (!type || i.type === type) && (!province || i.province_code === province));
-  const open = (i: InboxItem) =>
-    onOpenItem && DECIDABLE.includes(i.type) ? onOpenItem(i.type, i.id) : onOpenDomain(QUEUE_DOMAIN[i.type]);
-  const ageTone = (days: number | null) => (days == null ? "muted" : days >= 7 ? "risk" : days >= 3 ? "warn" : "muted");
+  const rows = useMemo(
+    () => items.map((item) => ({ item, days: daysSince(item.created_at, now) })).sort((a, b) => (b.days ?? -1) - (a.days ?? -1)),
+    [items, now],
+  );
+  type Row = (typeof rows)[number];
+  const isType = (r: Row) => !type || r.item.type === type;
+  const isProvince = (r: Row) => !province || r.item.province_code === province;
+  const isWait = (r: Row) => !wait || waitOf(r.days) === wait;
+  const shown = rows.filter((r) => isType(r) && isProvince(r) && isWait(r));
+  const forType = rows.filter((r) => isProvince(r) && isWait(r));
+  const forProvince = rows.filter((r) => isType(r) && isWait(r));
+  const forWait = rows.filter((r) => isType(r) && isProvince(r));
+
+  const ready = items.length > 0 || (!loading && !error);
+  const filtered = !!(type || province || wait);
+  const typeName = (key: InboxQueueKey) => t.types[key] ?? key;
+  const open = ({ item }: Row) =>
+    onOpenItem && DECIDABLE.includes(item.type) ? onOpenItem(item.type, item.id) : onOpenDomain(QUEUE_DOMAIN[item.type]);
+  /** Applies one filter; the others are dropped when nothing would match all of them, so a choice never leads nowhere. */
+  const pick = (next: { type?: InboxQueueKey | null; province?: string | null; wait?: Wait | null }) => () => {
+    haptic("select");
+    const all = { type, province, wait, ...next };
+    const matches = (f: typeof all) =>
+      rows.some((r) => (!f.type || r.item.type === f.type) && (!f.province || r.item.province_code === f.province) && (!f.wait || waitOf(r.days) === f.wait));
+    const kept = matches(all) ? all : { type: null, province: null, wait: null, ...next };
+    setType(kept.type);
+    setProvince(kept.province);
+    setWait(kept.wait);
+    if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
+  };
+
+  const present = new Set(items.map((i) => i.type));
+  const others = [...present].filter((k) => !DECIDABLE.includes(k));
+  const typeKeys = [...DECIDABLE, ...others].filter((k) => desktop || present.has(k) || k === type);
+  const typeOptions: Option[] = [
+    { key: "all", testID: "inbox-type-all", label: t.allTypes, count: forType.length, on: !type, onPress: pick({ type: null }) },
+    ...typeKeys.map((k) => ({
+      key: k,
+      testID: `inbox-type-${k}`,
+      label: typeName(k),
+      count: forType.filter((r) => r.item.type === k).length,
+      on: type === k,
+      onPress: pick({ type: type === k ? null : k }),
+      Icon: QUEUE_ICON[k] ?? FileText,
+    })),
+  ];
+  const provinceOptions: Option[] = [
+    { key: "all", testID: "inbox-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
+    ...provinces
+      .filter((p) => (desktop && wide) || items.some((i) => i.province_code === p.code))
+      .map((p) => ({
+        key: p.code,
+        testID: `inbox-province-${p.code}`,
+        label: p.name,
+        count: forProvince.filter((r) => r.item.province_code === p.code).length,
+        on: province === p.code,
+        onPress: pick({ province: province === p.code ? null : p.code }),
+      })),
+  ];
+
+  const pinProvinces = provinceOptions.length > 1;
+
+  const signal: Record<Wait, string> = { late: theme.c.risk, soon: theme.c.gold, recent: theme.c.ok };
+  const onBand: Record<Wait, string> = { late: theme.c.riskOnForest, soon: theme.c.goldBright, recent: theme.c.okOnForest };
+  const waitCounts = WAITS.map((key) => ({ key, count: forWait.filter((r) => waitOf(r.days) === key).length }));
+
+  const summary = (
+    <View style={desktop ? s.flex : null}>
+      <View style={s.count}>
+        <Txt variant="hero" numeric style={[s.white, s.figure, desktop && s.figureDesktop, desktop && motion("font-size, line-height", 260), folded && s.figureFolded]} testID="inbox-total">
+          {ready ? String(items.length) : "–"}
+        </Txt>
+        <View style={s.flex}>
+          <Txt variant={desktop && !folded ? "title" : "heading"} tone="onForest" accessibilityRole="header">
+            {t.briefing(items.length)}
+          </Txt>
+          {!folded && rows.length && rows[0].days != null ? (
+            <Txt variant="small" style={s.soft}>
+              {t.inbox.oldest(rows[0].days)}
+            </Txt>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+
+  const waits = (
+    <BandCells
+      title={t.inbox.wait}
+      folded={folded}
+      ready={ready}
+      selected={wait}
+      onSelect={(key) => pick({ wait: wait === key ? null : key })()}
+      cells={waitCounts.map(({ key, count }) => ({
+        key,
+        testID: `inbox-wait-${key}`,
+        label: desktop ? t.inbox.waits[key] : t.inbox.waits[key].replace("jours", "j"),
+        count,
+        color: onBand[key],
+      }))}
+    />
+  );
+
+  const clear = () => {
+    setType(null);
+    setProvince(null);
+    setWait(null);
+  };
+  const heading =
+    [type && typeName(type), province && provinces.find((p) => p.code === province)?.name, wait && t.inbox.waits[wait]].filter(Boolean).join(" · ") ||
+    t.inbox.all;
+
+  const status =
+    loading && items.length === 0 ? (
+      <ActivityIndicator color={theme.c.olive} />
+    ) : error ? (
+      <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
+    ) : shown.length === 0 ? (
+      <Card style={s.empty}>
+        <Txt tone="muted" testID="inbox-empty">
+          {items.length === 0 ? t.nothingToDecide : t.nothingPending}
+        </Txt>
+      </Card>
+    ) : null;
+
+  const disc = (key: InboxQueueKey) => {
+    const Icon = QUEUE_ICON[key] ?? FileText;
+    return (
+      <View style={s.disc}>
+        <Icon size={18} color={theme.c.olive} strokeWidth={1.7} />
+      </View>
+    );
+  };
+
+  const refresh = <RefreshControl refreshing={loading && items.length > 0} onRefresh={() => void load()} />;
+
+  if (desktop) {
+    const columns: TableColumn<Row>[] = [
+      {
+        key: "file",
+        title: t.cols.file,
+        flex: 3,
+        sortValue: ({ item }) => item.label,
+        render: ({ item }) => (
+          <View style={s.fileCell}>
+            {disc(item.type)}
+            <View style={s.flex}>
+              <Txt variant="small" bold numberOfLines={2}>
+                {item.label}
+              </Txt>
+              <Txt variant="caption" tone="muted" numberOfLines={1}>
+                {typeName(item.type)}
+              </Txt>
+            </View>
+          </View>
+        ),
+      },
+      {
+        key: "org",
+        title: t.cols.org,
+        flex: 2,
+        sortValue: ({ item }) => item.org_name,
+        render: ({ item }) => (
+          <>
+            <Txt variant="small" numberOfLines={2}>
+              {item.org_name ?? "—"}
+            </Txt>
+            {item.province_name ? (
+              <Txt variant="caption" tone="muted" numberOfLines={1}>
+                {item.province_name}
+              </Txt>
+            ) : null}
+          </>
+        ),
+      },
+      {
+        key: "authority",
+        title: t.queueCols.authority,
+        width: wide ? 170 : 130,
+        sortValue: ({ item }) => item.authority,
+        render: ({ item }) => (
+          <Txt variant="small" tone="muted" numberOfLines={2}>
+            {item.authority}
+          </Txt>
+        ),
+      },
+      {
+        key: "age",
+        title: t.inbox.wait,
+        width: 104,
+        sortValue: ({ days }) => days,
+        render: ({ days }) =>
+          days != null ? (
+            <View style={s.waitLabel}>
+              <View style={[s.dot, { backgroundColor: signal[waitOf(days)] }]} />
+              <Txt variant="small" bold={days >= 3} tone={days >= 7 ? "risk" : "ink"} numberOfLines={1}>
+                {t.waitDays(days)}
+              </Txt>
+            </View>
+          ) : null,
+      },
+    ];
+    return (
+      <ScrollView
+        ref={page}
+        style={[s.screen, THIN_SCROLL]}
+        contentContainerStyle={s.page}
+        refreshControl={refresh}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        testID="inbox-screen"
+      >
+        <StickyBand folded={folded}>
+          {summary}
+          {waits}
+        </StickyBand>
+        <View style={s.body}>
+          <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
+            <FilterRegister title={t.inbox.kind} options={typeOptions} />
+          </View>
+          <View style={s.main}>
+            <SectionHead title={heading} action={filtered ? t.inbox.clear : undefined} onAction={clear} testID="inbox-clear" />
+            {pinProvinces ? <FilterStrip title={t.cols.province} options={provinceOptions} stuck={folded} testID="inbox-provinces" /> : null}
+            {status}
+            {shown.length ? (
+              <DataTable
+                official
+                pinHead={{ top: PIN_TOP + (pinProvinces ? STRIP_HEIGHT : 0), stuck: folded }}
+                testID="inbox-table"
+                rows={shown}
+                rowKey={({ item }) => `${item.type}-${item.id}`}
+                rowTestID={({ item }) => `inbox-item-${item.type}-${item.id}`}
+                onRowPress={open}
+                initialSort={{ key: "age", dir: -1 }}
+                columns={columns}
+              />
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
       style={s.screen}
       contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => void load()} />}
+      refreshControl={refresh}
+      stickyHeaderIndices={items.length ? [1] : undefined}
       testID="inbox-screen"
     >
-      <Txt variant="title">{t.toProcess(items.length)}</Txt>
-      <View style={s.chips}>
-        <Chip testID="inbox-type-all" label={`${t.allTypes} ${items.length}`} on={!type} onPress={() => setType(null)} />
-        {types.map((k) => (
-          <Chip
-            key={k}
-            testID={`inbox-type-${k}`}
-            label={`${t.types[k] ?? k} ${counts[k]}`}
-            on={type === k}
-            onPress={() => setType(k)}
-          />
-        ))}
+      <View style={s.bandCard}>
+        {summary}
+        {waits}
       </View>
-      {usedProvinces.length ? (
-        <View style={s.chips}>
-          <Chip testID="inbox-province-all" label={t.allProvinces} on={!province} onPress={() => setProvince(null)} />
-          {usedProvinces.map((p) => (
-            <Chip
-              key={p.code}
-              testID={`inbox-province-${p.code}`}
-              label={p.name}
-              on={province === p.code}
-              onPress={() => setProvince(p.code)}
-            />
-          ))}
-        </View>
-      ) : null}
-
-      {loading && items.length === 0 ? <ActivityIndicator color={theme.c.olive} /> : null}
-      {error ? (
-        <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
-      ) : !loading && shown.length === 0 ? (
-        <Txt tone="muted" testID="inbox-empty">
-          {items.length === 0 ? t.nothingToDecide : t.nothingPending}
-        </Txt>
-      ) : null}
-
-      {shown.length && desktop ? (
-        <DataTable
-          testID="inbox-table"
-          rows={shown}
-          rowKey={(i) => `${i.type}-${i.id}`}
-          rowTestID={(i) => `inbox-item-${i.type}-${i.id}`}
-          onRowPress={open}
-          initialSort={{ key: "age", dir: -1 }}
-          columns={[
-            {
-              key: "file",
-              title: t.cols.file,
-              flex: 3,
-              sortValue: (i) => i.label,
-              render: (i) => (
-                <Txt variant="small" bold numberOfLines={2}>
-                  {i.label}
-                </Txt>
-              ),
-            },
-            {
-              key: "type",
-              title: t.cols.type,
-              width: 150,
-              sortValue: (i) => t.types[i.type] ?? i.type,
-              render: (i) => <Pill tone="neutral" label={t.types[i.type] ?? i.type} />,
-            },
-            {
-              key: "org",
-              title: t.cols.org,
-              flex: 2,
-              sortValue: (i) => i.org_name,
-              render: (i) => (
-                <Txt variant="small" numberOfLines={2}>
-                  {i.org_name ?? "—"}
-                </Txt>
-              ),
-            },
-            {
-              key: "province",
-              title: t.cols.province,
-              width: 140,
-              sortValue: (i) => i.province_name,
-              render: (i) => (
-                <Txt variant="small" tone={i.province_name ? "ink" : "muted"} numberOfLines={1}>
-                  {i.province_name ?? "—"}
-                </Txt>
-              ),
-            },
-            {
-              key: "authority",
-              title: t.cols.authority,
-              flex: 1.5,
-              sortValue: (i) => i.authority,
-              render: (i) => (
-                <Txt variant="caption" tone="muted" numberOfLines={2}>
-                  {i.authority}
-                </Txt>
-              ),
-            },
-            {
-              key: "age",
-              title: t.cols.age,
-              width: 110,
-              align: "right",
-              sortValue: (i) => daysSince(i.created_at, now),
-              render: (i) => {
-                const days = daysSince(i.created_at, now);
-                return days != null ? (
-                  <Txt variant="small" tone={ageTone(days)} bold={days >= 3}>
-                    {t.age(days)}
-                  </Txt>
-                ) : null;
-              },
-            },
-          ]}
-        />
-      ) : shown.length ? (
-        <View style={s.list}>
-          {shown.map((i) => {
-            const days = daysSince(i.created_at, now);
+      {items.length ? <ChipStrip options={typeOptions} /> : null}
+      {items.length && provinceOptions.length > 1 ? <ChipStrip options={provinceOptions} /> : null}
+      {status}
+      {shown.length ? (
+        <Card style={s.register}>
+          {shown.map((r, i) => {
+            const { item, days } = r;
             return (
               <Pressable
-                key={`${i.type}-${i.id}`}
-                testID={`inbox-item-${i.type}-${i.id}`}
-                onPress={() => open(i)}
+                key={`${item.type}-${item.id}`}
+                testID={`inbox-item-${item.type}-${item.id}`}
+                onPress={() => open(r)}
                 accessibilityRole="button"
-                style={({ pressed }) => [s.row, pressed && s.pressed]}
+                style={({ pressed }) => [s.row, i > 0 && s.rule, pressed && s.pressed]}
               >
-                <View style={s.flex}>
+                {disc(item.type)}
+                <View style={[s.flex, s.rowText]}>
                   <Txt variant="small" bold>
-                    {i.label}
+                    {item.label}
                   </Txt>
                   <Txt variant="caption" tone="muted">
-                    {[i.org_name, i.province_name, t.authorityLine(i.authority)].filter(Boolean).join(" · ")}
+                    {[item.org_name, item.province_name, t.authorityLine(item.authority)].filter(Boolean).join(" · ")}
                   </Txt>
-                </View>
-                <View style={s.right}>
-                  <Pill tone="neutral" label={t.types[i.type] ?? i.type} />
                   {days != null ? (
-                    <Txt variant="caption" tone={days >= 7 ? "risk" : days >= 3 ? "warn" : "muted"} bold={days >= 3}>
-                      {t.age(days)}
-                    </Txt>
+                    <View style={s.waitLabel}>
+                      <View style={[s.dot, { backgroundColor: signal[waitOf(days)] }]} />
+                      <Txt variant="caption" bold={days >= 3} tone={days >= 7 ? "risk" : "ink"}>
+                        {t.age(days)}
+                      </Txt>
+                    </View>
                   ) : null}
                 </View>
                 <ChevronRight size={16} color={theme.c.muted} />
               </Pressable>
             );
           })}
-        </View>
+        </Card>
       ) : null}
     </ScrollView>
   );
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
-  content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
-  flex: { flex: 1 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
-  chip: {
-    minHeight: 32,
-    paddingHorizontal: th.space.md,
-    borderRadius: th.radius.pill,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
-  list: {
-    backgroundColor: th.c.surface,
-    borderRadius: th.radius.lg,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    paddingHorizontal: th.space.md,
-  },
-  row: {
+  screen: { flex: 1, backgroundColor: th.c.page },
+  content: { padding: th.space.lg, gap: th.space.lg, paddingBottom: th.space.xxl },
+  page: { paddingBottom: 56 },
+  flex: { flex: 1, minWidth: 0 },
+  white: { color: th.c.onForest },
+  soft: { color: th.c.onForestMuted },
+  bandCard: { backgroundColor: th.c.forestDeep, borderRadius: th.radius.md, padding: th.space.lg, gap: th.space.lg },
+  count: { flexDirection: "row", alignItems: "center", gap: th.space.lg },
+  figure: { fontSize: 44, lineHeight: 50 },
+  figureDesktop: { fontSize: 64, lineHeight: 70 },
+  figureFolded: { fontSize: 32, lineHeight: 38 },
+  waitLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  body: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH + 2 * th.space.xl,
+    alignSelf: "center",
     flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.sm,
-    paddingVertical: th.space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: th.c.line,
+    alignItems: "flex-start",
+    gap: th.space.xl,
+    paddingHorizontal: th.space.xl,
+    paddingTop: th.space.xl,
   },
-  right: { alignItems: "flex-end", gap: 4 },
+  side: { width: 216, borderRadius: th.radius.md, gap: th.space.lg },
+  sideWide: { width: 264 },
+  main: { flex: 1, minWidth: 0, gap: th.space.md },
+  register: {
+    padding: 0,
+    gap: 0,
+    borderRadius: th.radius.md,
+    overflow: "hidden",
+    shadowColor: th.c.shadow,
+    shadowOpacity: th.scheme === "dark" ? 0.3 : 0.07,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  rule: { borderTopWidth: 1, borderTopColor: th.c.line },
+  empty: { padding: th.space.xl, borderRadius: th.radius.md },
+  fileCell: { flexDirection: "row", alignItems: "center", gap: th.space.md, alignSelf: "stretch" },
+  disc: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: th.c.oliveSoft, borderWidth: 1, borderColor: th.c.line },
+  row: { flexDirection: "row", alignItems: "center", gap: th.space.md, padding: th.space.md },
+  rowText: { gap: 3 },
   pressed: { opacity: 0.7 },
 }));

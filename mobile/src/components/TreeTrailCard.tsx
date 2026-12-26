@@ -35,7 +35,7 @@ export default function TreeTrailCard({ code }: { code: string }) {
         <Txt variant="heading">{t.title}</Txt>
         <Pill tone="gold" label={tree.status_label} />
       </View>
-      <KeyValue label={t.df10} value={tree.df10_entry_no ?? t.none} />
+      <KeyValue label={fr.custody.sntbgRef} value={tree.sntbg_ref ?? (tree.felled_at ? fr.custody.sntbgMissing : t.none)} />
       <KeyValue label={t.aac} value={tree.aac_label ?? t.none} />
       <KeyValue label={t.holder} value={tree.custodian_name ?? t.none} />
       <KeyValue label={t.felled} value={day(tree.felled_at)} />

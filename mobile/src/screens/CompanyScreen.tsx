@@ -26,6 +26,7 @@ import OrgTaxes from "../components/OrgTaxes";
 import CompanyAgents from "../components/CompanyAgents";
 import CompanyNav, { CompanyTab } from "../components/CompanyNav";
 import MillRegister from "../components/MillRegister";
+import ProofFiles from "../components/ProofFiles";
 import CompanyHomeScreen from "./CompanyHomeScreen";
 import CustodyScreen from "./CustodyScreen";
 import DocumentCompassScreen from "./DocumentCompassScreen";
@@ -213,6 +214,17 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
                       <Txt variant="small" tone={item.status === "rejetee" ? "risk" : "muted"}>
                         {item.decision_motif}
                       </Txt>
+                    ) : null}
+                    {item.felled_count ? (
+                      <View testID={`felling-log-${item.id}`}>
+                        <Txt variant="small" bold>
+                          {fr.felling.logTitle}
+                        </Txt>
+                        <Txt variant="caption" tone="muted">
+                          {fr.felling.logHint}
+                        </Txt>
+                        <ProofFiles type="felling_log" id={item.id} canAttach />
+                      </View>
                     ) : null}
                     <Button
                       compact

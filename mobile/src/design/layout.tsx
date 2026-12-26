@@ -139,6 +139,8 @@ export function DataTable<T>({
   rowTestID,
   initialSort,
   empty,
+  official,
+  pinHead,
   testID,
 }: {
   columns: TableColumn<T>[];
@@ -148,6 +150,10 @@ export function DataTable<T>({
   rowTestID?: (row: T) => string;
   initialSort?: { key: string; dir?: 1 | -1 };
   empty?: string;
+  /** Register of the Ministry: forest header, gold mark on the row under the mouse. */
+  official?: boolean;
+  /** Browser: the header stays at this height while the rows scroll; `stuck` squares its corners. */
+  pinHead?: { top: number; stuck: boolean };
   testID?: string;
 }) {
   const t = useTheme();
@@ -167,12 +173,22 @@ export function DataTable<T>({
   });
 
   return (
-    <View style={s.table} testID={testID}>
-      <View style={s.headRow}>
+    <View style={[s.table, official && s.tableOfficial, pinHead && s.tablePinned]} testID={testID}>
+      <View style={[
+          s.headRow,
+          official && s.headOfficial,
+          pinHead && s.headPinned,
+          pinHead && ({ position: "sticky", top: pinHead.top } as unknown as ViewStyle),
+          pinHead?.stuck && s.headStuck,
+        ]}>
         {columns.map((c) => {
           const on = sort?.key === c.key;
           const Arrow = on && sort?.dir === -1 ? ArrowDown : ArrowUp;
-          const title = (
+          const title = official ? (
+            <Txt variant="caption" bold tone="onForest" numberOfLines={1}>
+              {c.title}
+            </Txt>
+          ) : (
             <Txt variant="label" tone={on ? "olive" : "muted"} numberOfLines={1}>
               {c.title}
             </Txt>
@@ -187,7 +203,7 @@ export function DataTable<T>({
             >
               <View style={s.sortInner}>
                 {title}
-                <Arrow size={12} color={on ? t.c.olive : "transparent"} />
+                <Arrow size={12} color={on ? (official ? t.c.goldBright : t.c.olive) : "transparent"} />
               </View>
             </Pressable>
           ) : (
@@ -225,7 +241,14 @@ export function DataTable<T>({
             testID={rowTestID?.(row)}
             accessibilityRole="button"
             onPress={() => onRowPress(row)}
-            style={(state) => [s.row, last && s.lastRow, (state as Hoverable).hovered && s.rowHover, state.pressed && s.rowPressed]}
+            style={(state) => [
+              s.row,
+              official && s.rowOfficial,
+              last && s.lastRow,
+              last && pinHead && s.lastPinned,
+              (state as Hoverable).hovered && (official ? s.rowHoverOfficial : s.rowHover),
+              state.pressed && s.rowPressed,
+            ]}
           >
             {content}
           </Pressable>
@@ -304,6 +327,20 @@ const useStyles = makeStyles((th) => ({
     borderBottomWidth: 1,
     borderBottomColor: th.c.line,
   },
+  tableOfficial: {
+    borderRadius: th.radius.md,
+    shadowColor: th.c.shadow,
+    shadowOpacity: th.scheme === "dark" ? 0.3 : 0.07,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  tablePinned: { overflow: "visible" },
+  headPinned: { zIndex: 2, borderTopLeftRadius: th.radius.md - 1, borderTopRightRadius: th.radius.md - 1 },
+  headStuck: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  lastPinned: { borderBottomLeftRadius: th.radius.md - 1, borderBottomRightRadius: th.radius.md - 1 },
+  headOfficial: { minHeight: 38, paddingVertical: 0, borderBottomWidth: 0, backgroundColor: th.c.forestDeep, borderLeftWidth: 3, borderLeftColor: th.c.forestDeep },
+  rowOfficial: { minHeight: 64, paddingVertical: th.space.sm + 2, borderLeftWidth: 3, borderLeftColor: "transparent" },
+  rowHoverOfficial: { backgroundColor: th.c.surface2, borderLeftColor: th.c.gold },
   sortable: { cursor: "pointer" } as ViewStyle,
   sortInner: { flexDirection: "row", alignItems: "center", gap: 4 },
   row: {

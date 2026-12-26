@@ -8,9 +8,10 @@ jest.mock("expo-location", () => ({
 }));
 
 jest.mock("../src/api/client", () => ({
+  listProofFiles: jest.fn(async () => [{ id: 1, file_name: "ame.pdf", mime_type: "application/pdf", size_bytes: 10, created_at: "2026-10-01", superseded_at: null }]),
   parseScannedCode: (raw: string) => ({ kind: "tree", code: raw.trim() }),
   listFellingAacOptions: jest.fn(async () => [
-    { id: 29, label: "DEMO-AAC-2026-01", status: "ouvert", campaign_year: 2026, ufa_label: "UFA Démo 1", title_id: 3, title_type: "CFAD", title_reference: "DEMO-CFAD-01", blocker: null },
+    { id: 29, label: "DEMO-AAC-2026-01", status: "ouvert", campaign_year: 2026, ufa_label: "UFA Démo 1", title_id: 3, title_type: "CFAD", title_reference: "DEMO-CFAD-01", blocker: null, authorization: { id: 50, authorization_type: "permis_annuel_operations", reference: "AME-2026-01", valid_to: "2027-10-01" } },
     { id: 30, label: "DEMO-AAC-2026-02", status: "ferme", campaign_year: 2026, ufa_label: "UFA Démo 1", title_id: 3, title_type: "CFAD", title_reference: "DEMO-CFAD-01", blocker: "no_authorization" },
     { id: 31, label: "FC-AAC-2026", status: "ouvert", campaign_year: 2026, ufa_label: "FC Oyem", title_id: 9, title_type: "FC", title_reference: "FC-OI-03", blocker: null },
   ]),
@@ -31,7 +32,7 @@ jest.mock("../src/api/client", () => ({
   })),
 }));
 
-import { createDeclaration } from "../src/api/client";
+import { createDeclaration, listRegistryTrees } from "../src/api/client";
 import DeclareScreen from "../src/screens/DeclareScreen";
 
 describe("DeclareScreen", () => {
@@ -125,5 +126,31 @@ describe("DeclareScreen", () => {
 
     fireEvent.press(getByTestId("locate-0"));
     await waitFor(() => expect(getByText("Position : -0,71234, 13,61234")).toBeTruthy());
+  });
+
+  it("shows the authorization already filed for the AAC", async () => {
+    const view = render(<DeclareScreen onDone={jest.fn()} onBack={jest.fn()} />);
+    await waitFor(() => expect(view.getByTestId("aac-option-29")).toBeTruthy());
+    fireEvent.press(view.getByTestId("aac-option-29"));
+    expect(view.getByText("Autorisation de mise en exploitation (AME)")).toBeTruthy();
+    expect(view.getByText("AME-2026-01")).toBeTruthy();
+    await waitFor(() => expect(view.getByText("ame.pdf")).toBeTruthy());
+    expect(view.queryByTestId("proof-attach-authorization-50")).toBeNull();
+    fireEvent.press(view.getByTestId("aac-option-30"));
+    expect(view.getByTestId("declare-authorization-missing")).toBeTruthy();
+  });
+
+  it("picks up again the trees of a refused declaration", async () => {
+    const tree = { id: 4, tree_code: "GA-REF-01", marking_type: "qr" as const, species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "declare" as const, permit_number: null, aac_label: null, aac_id: 29, latitude: -0.7, longitude: 13.6, created_at: "2026-10-01" };
+    (listRegistryTrees as jest.Mock).mockImplementation(async (status: string) =>
+      status === "declare" ? [{ ...tree, refused: true }, { ...tree, id: 5, tree_code: "GA-WAIT-01", refused: false }] : [],
+    );
+    const view = render(<DeclareScreen onDone={jest.fn()} onBack={jest.fn()} />);
+    await waitFor(() => expect(view.getByTestId("aac-option-29")).toBeTruthy());
+    fireEvent.press(view.getByTestId("aac-option-29"));
+    expect(view.getByText("Reprendre les pieds refusés (1)")).toBeTruthy();
+    fireEvent.press(view.getByTestId("declare-from-refused"));
+    expect(view.getByDisplayValue("GA-REF-01")).toBeTruthy();
+    expect(view.queryByTestId("declare-from-refused")).toBeNull();
   });
 });

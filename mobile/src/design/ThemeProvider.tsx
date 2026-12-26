@@ -32,6 +32,13 @@ export function ThemeProvider({ force, children }: { force?: Scheme; children: R
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** Lets what the frame draws behind the pages show through them. */
+export function ClearPage({ children }: { children: React.ReactNode }) {
+  const theme = useContext(ThemeContext);
+  const value = useMemo(() => ({ ...theme, c: { ...theme.c, page: "transparent" } }), [theme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 export function useTheme(): Theme {
   return useContext(ThemeContext);
 }

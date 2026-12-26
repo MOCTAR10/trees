@@ -21,7 +21,6 @@ const DF10 = [
     status: "abattu",
     hammer_mark: "M-1",
     felled_at: "2026-03-01T10:00:00",
-    df10_entry_no: "DF10-2026-000001",
     abandon_code: null,
     abandon_label: null,
     df10_notes: null,
@@ -53,7 +52,7 @@ describe("AdminTraceability", () => {
 
   it("lists the national DF10 register and exports it", async () => {
     const { getByTestId, getByText } = render(<AdminTraceability />);
-    await waitFor(() => expect(getByText("DF10-2026-000001 · GA-1")).toBeTruthy());
+    await waitFor(() => expect(getByText("GA-1")).toBeTruthy());
 
     fireEvent.press(getByTestId("export-df10"));
     await waitFor(() => expect(mockedPdf.exportDf10Pdf).toHaveBeenCalled());

@@ -25,7 +25,7 @@ const DATA = {
     {
       code: "integre", label: "Exploitant intégré", description: null,
       circuits: [
-        { title_type: "CFAD", stages: [stage("concession", "Obtenir la concession", [need("plan"), need("convention")])] },
+        { title_type: "CFAD", stages: [stage("concession", "Obtenir la concession", [need("plan"), need("convention")]), stage("vendre", "Vendre", [need("spec")])] },
         { title_type: "PFA", stages: [stage("titre", "Obtenir le permis", [], [{ text: "Réservé aux nationaux", legal_ref: "Loi 016/01 art. 96" }])] },
       ],
     },
@@ -46,8 +46,11 @@ describe("Document compass", () => {
     const view = render(<DocumentCompassScreen />);
     await flush();
     expect(view.getByTestId("compass-actor-integre")).toHaveTextContent("Exploitant intégré (votre profil)");
-    expect(view.getByTestId("compass-stage-titre")).toHaveTextContent(/Réservé aux nationaux · Loi 016\/01 art\. 96/);
+    expect(view.getByTestId("compass-stage-titre")).toHaveTextContent(/Réservé aux nationaux.*Loi 016\/01 art\. 96/);
+    expect(view.getByTestId("compass-title-PFA")).toHaveTextContent(/Votre titre.*Permis forestier associé/);
+    expect(view.getByTestId("compass-title-CFAD")).not.toHaveTextContent(/Votre titre/);
     fireEvent.press(view.getByText("CFAD"));
+    expect(view.getByTestId("compass-title-CFAD").props.accessibilityState).toEqual({ selected: true });
     expect(view.getByTestId("compass-stage-concession")).toHaveTextContent(/Plan d'Aménagement/);
     expect(view.queryByText("Par administration")).toBeNull();
   });
@@ -72,10 +75,40 @@ describe("Document compass", () => {
     expect(view.getByTestId("compass-circuit-spec")).toHaveTextContent(/Le fournisseur/);
   });
 
+  it("opens the first step only, then any step or all of them", async () => {
+    const view = render(<DocumentCompassScreen />);
+    await flush();
+    fireEvent.press(view.getByText("CFAD"));
+    expect(view.getByTestId("compass-doc-plan")).toBeTruthy();
+    expect(view.queryByTestId("compass-doc-spec")).toBeNull();
+    fireEvent.press(view.getByTestId("compass-stage-toggle-vendre"));
+    expect(view.getByTestId("compass-doc-spec")).toBeTruthy();
+    fireEvent.press(view.getByText("Tout fermer"));
+    expect(view.queryByTestId("compass-doc-plan")).toBeNull();
+    fireEvent.press(view.getByText("Tout ouvrir"));
+    expect(view.getByTestId("compass-doc-plan")).toBeTruthy();
+  });
+
+  it("explains only the labels used in the circuit on screen", async () => {
+    const view = render(<DocumentCompassScreen />);
+    await flush();
+    expect(view.queryByTestId("compass-legend")).toBeNull();
+    fireEvent.press(view.getByTestId("compass-actor-negoce_export"));
+    expect(view.getByTestId("compass-legend")).toHaveTextContent(/1 À demander au fournisseur/);
+    expect(view.getByTestId("compass-legend")).not.toHaveTextContent(/vous en remet une copie/);
+    fireEvent.press(view.getByTestId("compass-legend-toggle"));
+    expect(view.getByTestId("compass-legend")).toHaveTextContent(/votre fournisseur vous en remet une copie/);
+    expect(view.getByTestId("compass-legend")).not.toHaveTextContent(/Obligatoire/);
+  });
+
   it("searches documents without accents and lists the administrations for the Ministry", async () => {
     const view = render(<DocumentCompassScreen administrations />);
     await flush();
     fireEvent.press(view.getByText("Par document"));
+    expect(view.queryByTestId("compass-doc-plan")).toBeNull();
+    fireEvent.press(view.getByTestId("compass-scope-toggle-title"));
+    expect(view.getByTestId("compass-doc-plan")).toBeTruthy();
+    fireEvent.press(view.getByTestId("compass-scope-toggle-title"));
     fireEvent.changeText(view.getByTestId("compass-search"), "amenagement");
     expect(view.getByTestId("compass-doc-plan")).toBeTruthy();
     expect(view.queryByTestId("compass-doc-spec")).toBeNull();

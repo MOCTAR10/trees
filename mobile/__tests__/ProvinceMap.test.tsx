@@ -1,8 +1,9 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 
-import { AdminInbox, DashboardOverview, ProvinceSummary } from "../src/api/client";
+import { AdminInbox, DashboardOverview, MapLayers, ProvinceSummary } from "../src/api/client";
 import { provinceColor, PROVINCE_SHAPES, sharesOf } from "../src/components/gabon/geometry";
+import { plotAt, plotsFrom } from "../src/components/gabon/plots";
 import DashboardPanels from "../src/screens/ministry/DashboardPanels";
 import ProvinceMap from "../src/screens/ministry/ProvinceMap";
 import { badgesFrom } from "../src/web/useInboxBadges";
@@ -13,16 +14,70 @@ const PROVINCES: ProvinceSummary[] = [
   { code: "GA-1", name: "Estuaire", organisations: 0, titles: 0, surface_ha: 0, aac: 0, aac_open: 0 },
 ];
 
-describe("Province map", () => {
-  it("switches between area, AAC and organisations", () => {
+const feature = (properties: Record<string, unknown>, x: number, y: number, side: number) => ({
+  type: "Feature" as const,
+  geometry: { type: "Polygon", coordinates: [[[x, y], [x + side, y], [x + side, y + side], [x, y + side], [x, y]]] },
+  properties,
+});
+const mockLayers: MapLayers = {
+  labels: {},
+  layers: {
+    ufa: { type: "FeatureCollection", features: [feature({ id: 4, name: "UFA Okondja", holder: "Bois du Haut-Ogooué", title_ref: "CFAD-01" }, 13.4, -1, 0.4)] },
+    aac: {
+      type: "FeatureCollection",
+      features: [
+        feature({ id: 9, name: "AAC 2026-2", subtitle: "soumis", campaign_year: 2026, ufa_id: 4, ufa: "UFA Okondja" }, 13.6, -0.8, 0.02),
+        feature({ id: 8, name: "AAC 2026-1", subtitle: "ouvert", campaign_year: 2026, ufa_id: 4, ufa: "UFA Okondja" }, 13.5, -0.8, 0.02),
+        feature({ id: 7, name: "AAC FC", subtitle: "ouvert", ufa_id: 5, ufa: "Série Massaha" }, 12.7, 0.4, 0.02),
+      ],
+    },
+    logging_concessions: { type: "FeatureCollection", features: [feature({ id: 1, name: "Concession A" }, 13, -2, 2)] },
+    protected_areas: {
+      type: "FeatureCollection",
+      features: [
+        feature({ id: 2, name: "Parc national de la Lopé", subtitle: "Parc national" }, 11.4, -0.8, 0.5),
+        feature({ id: 3, name: "Bas Ogooué", subtitle: "Wetland" }, 10, -1, 0.5),
+      ],
+    },
+  },
+};
+jest.mock("../src/api/client", () => ({ getMapLayers: jest.fn(async () => mockLayers) }));
+
+describe("Plots of the map", () => {
+  it("groups the cut blocks under their unit and keeps the national parks only", () => {
+    const { plots, sites } = plotsFrom(mockLayers);
+    expect(sites.map((s) => [s.name, s.blocks.map((b) => `${b.name} ${b.status}`)])).toEqual([
+      ["UFA Okondja", ["AAC 2026-1 ouvert", "AAC 2026-2 soumis"]],
+      ["Série Massaha", ["AAC FC ouvert"]],
+    ]);
+    expect(plots.filter((p) => p.kind === "parks").map((p) => p.name)).toEqual(["Parc national de la Lopé"]);
+    expect(plotsFrom(null)).toEqual({ plots: [], sites: [] });
+  });
+
+  it("finds the topmost plot shown under the mouse", () => {
+    const { plots } = plotsFrom(mockLayers);
+    const at: [number, number] = [13.5 - 11.6, -0.9 + 0.82];
+    expect(plotAt(plots, { units: true, concessions: true, parks: true }, at)?.name).toBe("UFA Okondja");
+    expect(plotAt(plots, { units: false, concessions: true, parks: true }, at)?.name).toBe("Concession A");
+    expect(plotAt(plots, { units: false, concessions: false, parks: true }, at)).toBeNull();
+  });
+
+  it("has a single filter: the outlines, concessions off at first", async () => {
     const view = render(<ProvinceMap provinces={PROVINCES} height={280} />);
+    await waitFor(() => view.getByTestId("map-layer-units"));
+    expect(view.queryAllByRole("tab")).toHaveLength(0);
+    const checked = () => view.getAllByRole("checkbox").map((box) => box.props.accessibilityState.checked);
+    expect(checked()).toEqual([true, false, true]);
+    fireEvent.press(view.getByTestId("map-layer-concessions"));
+    expect(checked()).toEqual([true, true, true]);
+  });
+});
+
+describe("Province map", () => {
+  it("shows the area under title", async () => {
+    const view = render(<ProvinceMap provinces={PROVINCES} height={280} />);
+    await waitFor(() => view.getByTestId("map-layer-units"));
     expect(view.getByTestId("map-total")).toHaveTextContent("Superficie sous titre : 183 k ha");
-    fireEvent.press(view.getByTestId("map-metric-aac"));
-    expect(view.getByTestId("map-metric-aac").props.accessibilityState).toEqual({ selected: true });
-    expect(view.getByTestId("map-total")).toHaveTextContent("Assiettes annuelles de coupe : 6");
-    expect(view.queryByTestId("map-metric-possibility")).toBeNull();
-    fireEvent.press(view.getByTestId("map-metric-organisations"));
-    expect(view.getByTestId("map-total")).toHaveTextContent("Organisations titulaires par province");
   });
 
   it("knows the nine provinces and keeps the lightest tint for the largest figure", () => {

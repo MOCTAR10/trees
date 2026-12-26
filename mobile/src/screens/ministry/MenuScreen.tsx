@@ -1,17 +1,18 @@
 import {
+  Award,
+  Axe,
   BookOpen,
   ClipboardCheck,
-  Compass,
   Coins,
-  FileCheck2,
-  FileText,
-  Landmark,
+  Compass,
+  FolderCheck,
+  Link2,
   LogOut,
-  ScanSearch,
-  ShieldAlert,
-  Trees,
-  Truck,
-  Users,
+  Route,
+  ScrollText,
+  TreeDeciduous,
+  TriangleAlert,
+  UsersRound,
 } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -27,29 +28,36 @@ type Icon = React.ComponentType<{ size?: number; color?: string; strokeWidth?: n
 
 /** Groups follow the Ministry's work; one entry per screen, none repeated elsewhere (profile: header, report: Accueil). */
 export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[] }[] = [
-  { key: "acteurs", items: [{ key: "comptes", icon: Users }, { key: "autorites", icon: Compass }] },
+  { key: "acteurs", items: [{ key: "comptes", icon: UsersRound }] },
   {
     key: "titres",
     items: [
-      { key: "titres", icon: Landmark },
-      { key: "documents", icon: FileText },
-      { key: "certifications", icon: FileCheck2 },
+      { key: "titres", icon: ScrollText },
+      { key: "documents", icon: FolderCheck },
+      { key: "certifications", icon: Award },
     ],
   },
   {
     key: "filiere",
     items: [
-      { key: "declarations", icon: ClipboardCheck },
-      { key: "tracabilite", icon: Truck },
-      { key: "especes", icon: Trees },
+      { key: "declarations", icon: Axe },
+      { key: "tracabilite", icon: Route },
+      { key: "sntbg", icon: Link2 },
     ],
   },
   {
     key: "controle",
     items: [
-      { key: "controles", icon: ScanSearch },
-      { key: "anomalies", icon: ShieldAlert },
+      { key: "controles", icon: ClipboardCheck },
+      { key: "anomalies", icon: TriangleAlert },
       { key: "fiscal", icon: Coins },
+    ],
+  },
+  {
+    key: "reference",
+    items: [
+      { key: "autorites", icon: Compass },
+      { key: "especes", icon: TreeDeciduous },
     ],
   },
 ];
@@ -110,7 +118,7 @@ export default function MenuScreen({ onOpen, onLogout }: Props) {
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
+  screen: { flex: 1, backgroundColor: th.c.page },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },

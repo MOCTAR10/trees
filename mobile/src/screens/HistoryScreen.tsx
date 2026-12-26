@@ -199,7 +199,7 @@ export default function HistoryScreen({ scans: stored, onOpen, onDelete, onClear
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
+  screen: { flex: 1, backgroundColor: th.c.page },
   top: {
     flexDirection: "row",
     alignItems: "center",

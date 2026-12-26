@@ -25,6 +25,7 @@ jest.mock("../src/api/client", () => ({
     taxes: { receipts_amount_fcfa: 38200000, overdue: 6 },
     carbon: { co2e_kg: 412000 },
   })),
+  getMapLayers: jest.fn(async () => ({ labels: {}, layers: {} })),
   getProvinces: jest.fn(async () => [
     { code: "GA-6", name: "Ogooué-Ivindo", organisations: 2, titles: 3, surface_ha: 90000 },
     { code: "GA-7", name: "Ogooué-Lolo", organisations: 1, titles: 1, surface_ha: 60000 },
@@ -49,7 +50,7 @@ jest.mock("../src/api/client", () => ({
     inventoryImports: [
       { id: 3, organization_id: 10, organization_name: "Société Forestière Démo", aac_id: 29, aac_label: "AAC 2026-2", title_id: 5, title_reference: "CFAD-01", imported_by: 14, imported_by_name: "SFD", imported_by_email: "co@x", file_name: "inventaire_AAC.csv", file_format: "csv", model_version: "proposition-2026-10", rows_total: 6, stems_created: 6, to_fell_count: 3, kept_count: 3, warnings_count: 0, created_at: "2026-10-18T09:00:00Z" },
     ],
-    warnings: [{ kind: "tax", tax_type: "superficie", period_year: 2026 }],
+    warnings: [{ kind: "tax", tax_type: "superficie", period_year: 2026, label: "Taxe de superficie", status: "en_retard" }],
   })),
   registerTitle: jest.fn(async () => ({ id: 6, status: "actif", province_code: "GA-7" })),
   createOrganisationAccount: jest.fn(async () => ({ id: 30, email: "agent@x", display_name: "Nzé Obiang" })),
@@ -148,7 +149,7 @@ describe("Ministry space", () => {
     const onOpenDomain = jest.fn();
     const view = render(<InboxScreen onOpenDomain={onOpenDomain} now={NOW} />);
     await flush();
-    expect(view.getByText("À traiter · 2")).toBeTruthy();
+    expect(view.getByTestId("inbox-total")).toHaveTextContent("2");
     expect(view.getByTestId("inbox-item-declarations-41")).toHaveTextContent(/SFD · Ogooué-Ivindo · Compétence : Direction Provinciale · via le Ministère/);
     expect(view.getByTestId("inbox-item-declarations-41")).toHaveTextContent(/il y a 10 j/);
     fireEvent.press(view.getByTestId("inbox-type-studies"));
@@ -175,12 +176,13 @@ describe("Ministry space", () => {
     const onOpen = jest.fn();
     const view = render(<OrganisationsScreen onOpen={onOpen} />);
     await flush();
-    expect(view.getByText("Organisations · 3")).toBeTruthy();
+    expect(view.getByTestId("org-total")).toHaveTextContent("3");
+    expect(view.getByTestId("org-state-fix")).toHaveTextContent(/^1/);
     expect(view.getByTestId("org-11")).toHaveTextContent(/1 taxe en retard/);
     expect(view.getByTestId("org-13")).toHaveTextContent(/province non renseignée/);
-    fireEvent.press(view.getByTestId("org-type-communaute"));
+    fireEvent.press(view.getByTestId("org-profile-foret_communautaire"));
     expect(view.queryByTestId("org-10")).toBeNull();
-    fireEvent.press(view.getByTestId("org-type-all"));
+    fireEvent.press(view.getByTestId("org-profile-all"));
     fireEvent.press(view.getByTestId("org-province-GA-6"));
     expect(view.queryByTestId("org-11")).toBeNull();
     fireEvent.press(view.getByTestId("org-province-all"));
@@ -204,7 +206,7 @@ describe("Ministry space", () => {
     const view = render(<OrganisationScreen id={10} onBack={jest.fn()} />);
     await flush();
     expect(view.getByTestId("org-title-5")).toHaveTextContent(/Ogooué-Ivindo \(déduite de la géométrie\)/);
-    expect(view.getByTestId("org-compliance")).toHaveTextContent(/Taxe superficie 2026 en retard/);
+    expect(view.getByTestId("org-compliance")).toHaveTextContent(/Taxe de superficie 2026Taxe en retard/);
     expect(view.getByTestId("org-inventory-import-3")).toHaveTextContent(/inventaire_AAC\.csv · 18\/10\/2026/);
     expect(view.getByTestId("org-inventory-import-3")).toHaveTextContent(/AAC 2026-2 · 6 tiges dont 3 à préserver/);
 
@@ -245,7 +247,7 @@ describe("Ministry space", () => {
     const keys = MENU_GROUPS.flatMap((g) => g.items.map((item) => item.key));
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual([
-      "anomalies", "autorites", "certifications", "comptes", "controles", "declarations", "documents", "especes", "fiscal", "titres", "tracabilite",
+      "anomalies", "autorites", "certifications", "comptes", "controles", "declarations", "documents", "especes", "fiscal", "sntbg", "titres", "tracabilite",
     ]);
     for (const key of keys) {
       fireEvent.press(view.getByTestId(`menu-${key}`));

@@ -1,6 +1,6 @@
-import { Building2, ChevronRight, Plus } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { Building2, ChevronRight, Factory, Layers, LucideIcon, Plus, Search, Ship, TreePine, Trees, Users } from "lucide-react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import {
   createOrganisation,
@@ -9,70 +9,85 @@ import {
   listOrgProfiles,
   OrganisationEntry,
   OrgProfileDefinition,
-  OrgType,
   ProvinceSummary,
 } from "../../api/client";
-import { DataTable, useDesktop, useDialog } from "../../design/layout";
+import { DataTable, TableColumn, useDesktop, useDesktopBleed, useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, EmptyState, Pill, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { haptic } from "../../utils/haptics";
+import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
+import { BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import OrgSeal from "./OrgSeal";
+import SectionHead from "./SectionHead";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
 
 const t = fr.ministry;
-const TYPES: OrgType[] = ["entreprise", "communaute"];
+const NO_PROFILE = "none";
+
+type State = "fix" | "check" | "ok";
+const STATES: State[] = ["fix", "check", "ok"];
+
+function stateOf(o: OrganisationEntry): State {
+  return o.documents_missing || o.taxes_overdue ? "fix" : o.documents_pending ? "check" : "ok";
+}
+
+const PROFILE_ICON: Record<string, LucideIcon> = {
+  exploitant_forestier: TreePine,
+  transformateur: Factory,
+  integre: Trees,
+  negoce_export: Ship,
+  foret_communautaire: Users,
+};
+const profileIcon = (code: string): LucideIcon => PROFILE_ICON[code] ?? Layers;
+
+interface Filters {
+  profile: string | null;
+  province: string | null;
+  state: State | null;
+}
 
 interface Props {
   initialProvince?: string | null;
   onOpen: (org: OrganisationEntry) => void;
 }
 
-function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
-  const s = useStyles();
-  return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      style={[s.chip, on && s.chipOn]}
-      hitSlop={4}
-    >
-      <Txt variant="caption" bold={on} tone={on ? "onOlive" : "muted"}>
-        {label}
-      </Txt>
-    </Pressable>
-  );
-}
-
-function initials(name: string): string {
-  const words = name.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter((w) => w.length > 2);
-  return (words.slice(0, 3).map((w) => w[0]).join("") || name.slice(0, 2)).toUpperCase();
-}
-
-/** Legal entities (companies, communities) by province and type. */
+/** Legal entities (companies, communities) by state of compliance, profile and province. */
 export default function OrganisationsScreen({ initialProvince, onOpen }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
+  const { width } = useWindowDimensions();
+  const wide = width >= 1240;
+  const { folded, onScroll } = useBandFold();
+  const pinned = usePinnedColumn();
+  const page = useRef<ScrollView>(null);
+  useDesktopBleed();
   const [orgs, setOrgs] = useState<OrganisationEntry[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
-  const [province, setProvince] = useState<string | null>(initialProvince ?? null);
-  const [type, setType] = useState<OrgType | null>(null);
+  const [profiles, setProfiles] = useState<OrgProfileDefinition[]>([]);
+  const [filters, setFilters] = useState<Filters>({ profile: null, province: initialProvince ?? null, state: null });
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    setProvince(initialProvince ?? null);
+    setFilters((f) => ({ ...f, province: initialProvince ?? null }));
   }, [initialProvince]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
     try {
-      const [rows, provs] = await Promise.all([getOrganisationDirectory(), getProvinces().catch(() => [])]);
+      const [rows, provs, profs] = await Promise.all([
+        getOrganisationDirectory(),
+        getProvinces().catch(() => []),
+        listOrgProfiles().catch(() => []),
+      ]);
       setOrgs(rows);
       setProvinces(provs);
+      setProfiles(profs);
     } catch {
       setError(true);
     } finally {
@@ -84,211 +99,320 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
     void load();
   }, [load]);
 
-  const provinceName = useMemo(() => new Map(provinces.map((p) => [p.code, p.name])), [provinces]);
+  const { profile, province, state } = filters;
+  const provinceName = (code: string) => provinces.find((p) => p.code === code)?.name ?? code;
+  const profileOf = (o: OrganisationEntry) => o.profile_code ?? NO_PROFILE;
+  const profileText = (o: OrganisationEntry) => o.profile_label ?? t.orgTypeOne[o.org_type];
+  const provinceText = (o: OrganisationEntry) => (o.provinces.length ? o.provinces.map(provinceName).join(", ") : t.noProvince);
+
+  const isProfile = (o: OrganisationEntry, f: Filters) => !f.profile || profileOf(o) === f.profile;
+  const isProvince = (o: OrganisationEntry, f: Filters) => !f.province || o.provinces.includes(f.province);
+  const isState = (o: OrganisationEntry, f: Filters) => !f.state || stateOf(o) === f.state;
   const q = query.trim().toLowerCase();
-  const shown = orgs.filter(
-    (o) =>
-      (!province || o.provinces.includes(province)) &&
-      (!type || o.org_type === type) &&
-      (!q || o.name.toLowerCase().includes(q)),
+  const found = q ? orgs.filter((o) => o.name.toLowerCase().includes(q)) : orgs;
+  const shown = found.filter((o) => isProfile(o, filters) && isProvince(o, filters) && isState(o, filters));
+  const forProfile = found.filter((o) => isProvince(o, filters) && isState(o, filters));
+  const forProvince = found.filter((o) => isProfile(o, filters) && isState(o, filters));
+  const forState = found.filter((o) => isProfile(o, filters) && isProvince(o, filters));
+
+  const ready = orgs.length > 0 || (!loading && !error);
+  /** Applies one filter; the others are dropped when nothing would match all of them, so a choice never leads nowhere. */
+  const pick = (next: Partial<Filters>) => () => {
+    haptic("select");
+    const all = { ...filters, ...next };
+    const matches = found.some((o) => isProfile(o, all) && isProvince(o, all) && isState(o, all));
+    setFilters(matches ? all : { profile: null, province: null, state: null, ...next });
+    if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
+  };
+  const clear = () => {
+    setFilters({ profile: null, province: null, state: null });
+    setQuery("");
+  };
+
+  const profileLabels = new Map(profiles.map((p) => [p.code, p.label]));
+  orgs.forEach((o) => {
+    if (!profileLabels.has(profileOf(o))) profileLabels.set(profileOf(o), o.profile_label ?? t.orgs.noProfile);
+  });
+  const profileOptions: Option[] = [
+    { key: "all", testID: "org-profile-all", label: t.orgs.allProfiles, count: forProfile.length, on: !profile, onPress: pick({ profile: null }) },
+    ...[...profileLabels]
+      .filter(([code]) => desktop || orgs.some((o) => profileOf(o) === code))
+      .map(([code, label]) => ({
+        key: code,
+        testID: `org-profile-${code}`,
+        label,
+        count: forProfile.filter((o) => profileOf(o) === code).length,
+        on: profile === code,
+        onPress: pick({ profile: profile === code ? null : code }),
+        Icon: profileIcon(code),
+      })),
+  ];
+  const provinceOptions: Option[] = [
+    { key: "all", testID: "org-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
+    ...provinces
+      .filter((p) => (desktop && wide) || p.code === province || orgs.some((o) => o.provinces.includes(p.code)))
+      .map((p) => ({
+        key: p.code,
+        testID: `org-province-${p.code}`,
+        label: p.name,
+        count: forProvince.filter((o) => o.provinces.includes(p.code)).length,
+        on: province === p.code,
+        onPress: pick({ province: province === p.code ? null : p.code }),
+      })),
+  ];
+  const pinProvinces = provinceOptions.length > 1;
+
+  const onBand: Record<State, string> = { fix: theme.c.riskOnForest, check: theme.c.goldBright, ok: theme.c.okOnForest };
+  const surface = orgs.reduce((sum, o) => sum + o.surface_ha, 0);
+
+  const summary = (
+    <View style={desktop ? s.flex : null}>
+      <View style={s.count}>
+        <Txt
+          variant="hero"
+          numeric
+          style={[s.white, s.figure, desktop && s.figureDesktop, desktop && motion("font-size, line-height", 260), folded && s.figureFolded]}
+          testID="org-total"
+        >
+          {ready ? String(orgs.length) : "–"}
+        </Txt>
+        <View style={s.flex}>
+          <Txt variant={desktop && !folded ? "title" : "heading"} tone="onForest" accessibilityRole="header">
+            {t.orgs.registered(orgs.length)}
+          </Txt>
+          {!folded && surface ? (
+            <Txt variant="small" style={s.soft}>
+              {t.orgs.granted(t.surface(surface))}
+            </Txt>
+          ) : null}
+        </View>
+      </View>
+    </View>
   );
-  const typeCount = (k: OrgType) => orgs.filter((o) => o.org_type === k).length;
-  const provinceList = (o: OrganisationEntry) =>
-    o.provinces.length ? o.provinces.map((c) => provinceName.get(c) ?? c).join(", ") : t.noProvince;
-  const statePill = (o: OrganisationEntry) =>
-    o.documents_missing || o.taxes_overdue ? (
-      <Pill
-        tone={o.taxes_overdue ? "risk" : "warn"}
-        label={(o.documents_missing ? t.docsMissing(o.documents_missing) : t.taxesOverdue(o.taxes_overdue)) as string}
+  const states = (
+    <BandCells
+      title={t.cols.state}
+      folded={folded}
+      ready={ready}
+      selected={state}
+      onSelect={(key) => pick({ state: state === key ? null : key })()}
+      cells={STATES.map((key) => ({
+        key,
+        testID: `org-state-${key}`,
+        label: t.orgs.states[key],
+        count: forState.filter((o) => stateOf(o) === key).length,
+        color: onBand[key],
+      }))}
+    />
+  );
+
+  const search = (
+    <View style={[s.search, desktop && s.flex]}>
+      <Search size={18} color={theme.c.muted} strokeWidth={1.8} />
+      <TextInput
+        testID="org-search"
+        style={s.searchInput}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t.search}
+        accessibilityLabel={t.search}
+        placeholderTextColor={theme.c.muted}
       />
-    ) : o.documents_pending ? (
-      <Pill tone="info" label={t.docsPending(o.documents_pending)} />
-    ) : (
-      <Pill tone="ok" label={t.upToDate} />
+    </View>
+  );
+  const add = (
+    <Button
+      testID="org-new"
+      label={t.newOrg}
+      compact
+      onPress={() => setCreating(true)}
+      icon={<Plus size={16} color={theme.c.onOlive} />}
+      style={s.add}
+    />
+  );
+
+  const stateLines = (o: OrganisationEntry) => {
+    const lines: { color: string; text: string; tone: "risk" | "ink" | "ok" }[] = [];
+    if (o.taxes_overdue) lines.push({ color: theme.c.risk, text: t.taxesOverdue(o.taxes_overdue), tone: "risk" });
+    if (o.documents_missing) lines.push({ color: theme.c.risk, text: t.orgs.docsToFix(o.documents_missing), tone: "risk" });
+    if (o.documents_pending) lines.push({ color: theme.c.gold, text: t.docsPending(o.documents_pending), tone: "ink" });
+    if (!lines.length) lines.push({ color: theme.c.ok, text: t.upToDate, tone: "ok" });
+    return (
+      <View style={s.lines}>
+        {lines.map(({ color, text, tone }) => (
+          <View key={text} style={s.line}>
+            <View style={[s.dot, { backgroundColor: color }]} />
+            <Txt variant={desktop ? "small" : "caption"} bold={tone === "risk"} tone={tone}>
+              {text}
+            </Txt>
+          </View>
+        ))}
+      </View>
     );
-  const stateRank = (o: OrganisationEntry) => (o.taxes_overdue ? 0 : o.documents_missing ? 1 : o.documents_pending ? 2 : 3);
+  };
+
+  const status =
+    loading && orgs.length === 0 ? (
+      <ActivityIndicator color={theme.c.olive} />
+    ) : error ? (
+      <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
+    ) : shown.length === 0 ? (
+      <Card style={s.empty}>
+        <Txt tone="muted" testID="org-empty">
+          {orgs.length === 0 ? t.orgs.none : t.orgs.noMatch}
+        </Txt>
+      </Card>
+    ) : null;
+
+  const refresh = <RefreshControl refreshing={loading && orgs.length > 0} onRefresh={() => void load()} />;
+  const dialog = <CreateOrganisation visible={creating} onClose={() => setCreating(false)} onCreated={() => void load()} />;
+
+  if (desktop) {
+    const heading =
+      [profile && profileLabels.get(profile), province && provinceName(province), state && t.orgs.states[state]].filter(Boolean).join(" · ") ||
+      t.orgs.all;
+    const columns: TableColumn<OrganisationEntry>[] = [
+      {
+        key: "name",
+        title: t.cols.org,
+        flex: 2.6,
+        sortValue: (o) => o.name,
+        render: (o) => (
+          <View style={s.nameCell}>
+            <OrgSeal name={o.name} />
+            <View style={s.flex}>
+              <Txt variant="small" bold numberOfLines={2}>
+                {o.name}
+              </Txt>
+              <Txt variant="caption" tone="muted" numberOfLines={1}>
+                {profileText(o)}
+              </Txt>
+            </View>
+          </View>
+        ),
+      },
+      {
+        key: "province",
+        title: t.cols.province,
+        flex: 1.2,
+        sortValue: (o) => (o.provinces.length ? provinceText(o) : null),
+        render: (o) => (
+          <Txt variant="small" tone={o.provinces.length ? "ink" : "muted"} numberOfLines={2}>
+            {o.provinces.length ? provinceText(o) : "—"}
+          </Txt>
+        ),
+      },
+      {
+        key: "surface",
+        title: t.orgs.surface,
+        width: wide ? 130 : 100,
+        sortValue: (o) => o.surface_ha,
+        render: (o) => (
+          <>
+            <Txt variant="small" numeric tone={o.surface_ha ? "ink" : "muted"}>
+              {o.surface_ha ? t.surface(o.surface_ha) : "—"}
+            </Txt>
+            <Txt variant="caption" tone="muted">
+              {o.titles ? t.titlesCount(o.titles) : t.orgs.noTitle}
+            </Txt>
+          </>
+        ),
+      },
+      {
+        key: "state",
+        title: t.cols.state,
+        width: wide ? 220 : 172,
+        sortValue: (o) => STATES.indexOf(stateOf(o)) * 1000 - o.documents_missing - o.taxes_overdue,
+        render: stateLines,
+      },
+    ];
+    return (
+      <View style={s.screen} testID="organisations-screen">
+        <ScrollView
+          ref={page}
+          style={[s.flex, THIN_SCROLL]}
+          contentContainerStyle={s.page}
+          refreshControl={refresh}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          keyboardShouldPersistTaps="handled"
+        >
+          <StickyBand folded={folded}>
+            {summary}
+            {states}
+          </StickyBand>
+          <View style={s.body}>
+            <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
+              <FilterRegister title={t.orgProfile} options={profileOptions} />
+            </View>
+            <View style={s.main}>
+              <SectionHead title={heading} action={profile || province || state || q ? t.inbox.clear : undefined} onAction={clear} testID="org-clear" />
+              <View style={s.tools}>
+                {search}
+                {add}
+              </View>
+              {pinProvinces ? <FilterStrip title={t.cols.province} options={provinceOptions} stuck={folded} testID="org-provinces" /> : null}
+              {status}
+              {shown.length ? (
+                <DataTable
+                  official
+                  pinHead={{ top: PIN_TOP + (pinProvinces ? STRIP_HEIGHT : 0), stuck: folded }}
+                  testID="org-table"
+                  rows={shown}
+                  rowKey={(o) => String(o.id)}
+                  rowTestID={(o) => `org-${o.id}`}
+                  onRowPress={onOpen}
+                  initialSort={{ key: "name" }}
+                  columns={columns}
+                />
+              ) : null}
+            </View>
+          </View>
+        </ScrollView>
+        {dialog}
+      </View>
+    );
+  }
 
   return (
     <View style={s.screen} testID="organisations-screen">
-      <ScrollView
-        contentContainerStyle={s.content}
-        refreshControl={<RefreshControl refreshing={loading && orgs.length > 0} onRefresh={() => void load()} />}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={s.titleRow}>
-          <Txt variant="title" style={s.titleText} numberOfLines={1}>{`${t.orgsTitle} · ${orgs.length}`}</Txt>
-          <Button
-            testID="org-new"
-            label={t.newOrg}
-            compact
-            onPress={() => setCreating(true)}
-            icon={<Plus size={16} color={theme.c.onOlive} />}
-          />
+      <ScrollView contentContainerStyle={s.content} refreshControl={refresh} keyboardShouldPersistTaps="handled">
+        <View style={s.bandCard}>
+          {summary}
+          {states}
         </View>
-        <TextInput
-          testID="org-search"
-          style={s.search}
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t.search}
-          placeholderTextColor={theme.c.muted}
-        />
-        <View style={s.chips}>
-          <Chip testID="org-type-all" label={t.allOrgTypes} on={!type} onPress={() => setType(null)} />
-          {TYPES.map((k) => (
-            <Chip key={k} testID={`org-type-${k}`} label={`${t.orgTypes[k]} ${typeCount(k)}`} on={type === k} onPress={() => setType(k)} />
-          ))}
-        </View>
-        {provinces.length ? (
-          <View style={s.chips}>
-            <Chip testID="org-province-all" label={t.allProvinces} on={!province} onPress={() => setProvince(null)} />
-            {provinces.map((p) => (
-              <Chip
-                key={p.code}
-                testID={`org-province-${p.code}`}
-                label={`${p.name}${p.organisations ? ` ${p.organisations}` : ""}`}
-                on={province === p.code}
-                onPress={() => setProvince(p.code)}
-              />
+        {search}
+        {orgs.length ? <ChipStrip options={profileOptions} /> : null}
+        {orgs.length && pinProvinces ? <ChipStrip options={provinceOptions} /> : null}
+        {status}
+        {shown.length ? (
+          <Card style={s.register}>
+            {shown.map((o, i) => (
+              <Pressable
+                key={o.id}
+                testID={`org-${o.id}`}
+                onPress={() => onOpen(o)}
+                accessibilityRole="button"
+                style={({ pressed }) => [s.row, i > 0 && s.rule, pressed && s.pressed]}
+              >
+                <OrgSeal name={o.name} />
+                <View style={[s.flex, s.rowText]}>
+                  <Txt variant="small" bold>
+                    {o.name}
+                  </Txt>
+                  <Txt variant="caption" tone="muted">
+                    {[profileText(o), o.surface_ha ? t.surface(o.surface_ha) : null, provinceText(o)].filter(Boolean).join(" · ")}
+                  </Txt>
+                  {stateLines(o)}
+                </View>
+                <ChevronRight size={16} color={theme.c.muted} />
+              </Pressable>
             ))}
-          </View>
+          </Card>
         ) : null}
-
-        {loading && orgs.length === 0 ? <ActivityIndicator color={theme.c.olive} /> : null}
-        {error ? (
-          <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
-        ) : !loading && shown.length === 0 ? (
-          <Txt tone="muted" testID="org-empty">
-            {t.nothingPending}
-          </Txt>
-        ) : null}
-
-        {shown.length && desktop ? (
-          <DataTable
-            testID="org-table"
-            rows={shown}
-            rowKey={(o) => String(o.id)}
-            rowTestID={(o) => `org-${o.id}`}
-            onRowPress={onOpen}
-            initialSort={{ key: "name" }}
-            columns={[
-              {
-                key: "name",
-                title: t.cols.org,
-                flex: 3,
-                sortValue: (o) => o.name,
-                render: (o) => (
-                  <View style={s.nameCell}>
-                    <View style={s.logo}>
-                      <Txt variant="caption" bold style={s.logoText}>
-                        {initials(o.name)}
-                      </Txt>
-                    </View>
-                    <Txt variant="small" bold style={s.flex} numberOfLines={2}>
-                      {o.name}
-                    </Txt>
-                  </View>
-                ),
-              },
-              {
-                key: "profile",
-                title: t.cols.profile,
-                flex: 1.6,
-                sortValue: (o) => o.profile_label ?? t.orgTypeOne[o.org_type],
-                render: (o) => (
-                  <Txt variant="small" numberOfLines={2}>
-                    {o.profile_label ?? t.orgTypeOne[o.org_type]}
-                  </Txt>
-                ),
-              },
-              {
-                key: "province",
-                title: t.cols.province,
-                flex: 1.6,
-                sortValue: (o) => (o.provinces.length ? provinceList(o) : null),
-                render: (o) => (
-                  <Txt variant="small" tone={o.provinces.length ? "ink" : "muted"} numberOfLines={2}>
-                    {provinceList(o)}
-                  </Txt>
-                ),
-              },
-              {
-                key: "titles",
-                title: t.cols.titles,
-                width: 80,
-                align: "right",
-                sortValue: (o) => o.titles,
-                render: (o) => (
-                  <Txt variant="small" numeric>
-                    {String(o.titles)}
-                  </Txt>
-                ),
-              },
-              {
-                key: "surface",
-                title: t.cols.surface,
-                width: 120,
-                align: "right",
-                sortValue: (o) => o.surface_ha,
-                render: (o) => (
-                  <Txt variant="small" numeric tone={o.surface_ha ? "ink" : "muted"}>
-                    {o.surface_ha ? t.surface(o.surface_ha) : "—"}
-                  </Txt>
-                ),
-              },
-              { key: "state", title: t.cols.state, width: 190, sortValue: stateRank, render: statePill },
-            ]}
-          />
-        ) : shown.length ? (
-          <View style={s.list}>
-            {shown.map((o) => {
-              const issues = [
-                o.documents_missing ? t.docsMissing(o.documents_missing) : null,
-                o.taxes_overdue ? t.taxesOverdue(o.taxes_overdue) : null,
-              ].filter(Boolean) as string[];
-              return (
-                <Pressable
-                  key={o.id}
-                  testID={`org-${o.id}`}
-                  onPress={() => onOpen(o)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [s.row, pressed && s.pressed]}
-                >
-                  <View style={s.logo}>
-                    <Txt variant="caption" bold style={s.logoText}>
-                      {initials(o.name)}
-                    </Txt>
-                  </View>
-                  <View style={s.flex}>
-                    <Txt variant="small" bold>
-                      {o.name}
-                    </Txt>
-                    <Txt variant="caption" tone="muted">
-                      {[
-                        o.profile_label ?? t.orgTypeOne[o.org_type],
-                        o.titles ? t.titlesCount(o.titles) : null,
-                        o.surface_ha ? t.surface(o.surface_ha) : null,
-                        o.provinces.length ? o.provinces.map((c) => provinceName.get(c) ?? c).join(", ") : t.noProvince,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Txt>
-                  </View>
-                  {issues.length ? (
-                    <Pill tone={o.taxes_overdue ? "risk" : "warn"} label={issues[0]} />
-                  ) : o.documents_pending ? (
-                    <Pill tone="info" label={t.docsPending(o.documents_pending)} />
-                  ) : (
-                    <Pill tone="ok" label={t.upToDate} />
-                  )}
-                  <ChevronRight size={16} color={theme.c.muted} />
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+        {add}
       </ScrollView>
-      <CreateOrganisation visible={creating} onClose={() => setCreating(false)} onCreated={() => void load()} />
+      {dialog}
     </View>
   );
 }
@@ -353,16 +477,33 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
             <Txt variant="caption" tone="muted">
               {t.orgProfile}
             </Txt>
-            <View style={s.chips}>
-              {profiles.map((p) => (
-                <Chip
-                  key={p.code}
-                  testID={`org-create-profile-${p.code}`}
-                  label={p.label}
-                  on={profile === p.code}
-                  onPress={() => setProfile(p.code)}
-                />
-              ))}
+            <View style={s.profiles} accessibilityRole="radiogroup" accessibilityLabel={t.orgProfile}>
+              {profiles.map((p) => {
+                const on = profile === p.code;
+                const Icon = profileIcon(p.code);
+                return (
+                  <Pressable
+                    key={p.code}
+                    testID={`org-create-profile-${p.code}`}
+                    onPress={() => setProfile(p.code)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    style={(state) => [s.profile, (state as { hovered?: boolean }).hovered && s.profileHover, on && s.profileOn]}
+                  >
+                    <Icon size={20} color={on ? theme.c.goldBright : theme.c.olive} strokeWidth={1.7} />
+                    <View style={s.flex}>
+                      <Txt variant="small" bold tone={on ? "onForest" : "ink"}>
+                        {p.label}
+                      </Txt>
+                      {p.description ? (
+                        <Txt variant="caption" tone="muted" style={on && s.soft}>
+                          {p.description}
+                        </Txt>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
             <Txt variant="caption" tone="muted">
               {t.taxId}
@@ -385,60 +526,69 @@ function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean;
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
-  content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
-  flex: { flex: 1 },
-  titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
-  titleText: { flexGrow: 1, flexShrink: 0 },
+  screen: { flex: 1, backgroundColor: th.c.page },
+  content: { padding: th.space.lg, gap: th.space.lg, paddingBottom: th.space.xxl },
+  page: { paddingBottom: 56 },
+  flex: { flex: 1, minWidth: 0 },
+  white: { color: th.c.onForest },
+  soft: { color: th.c.onForestMuted },
+  bandCard: { backgroundColor: th.c.forestDeep, borderRadius: th.radius.md, padding: th.space.lg, gap: th.space.lg },
+  count: { flexDirection: "row", alignItems: "center", gap: th.space.lg },
+  figure: { fontSize: 44, lineHeight: 50 },
+  figureDesktop: { fontSize: 64, lineHeight: 70 },
+  figureFolded: { fontSize: 32, lineHeight: 38 },
+  body: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH + 2 * th.space.xl,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: th.space.xl,
+    paddingHorizontal: th.space.xl,
+    paddingTop: th.space.xl,
+  },
+  side: { width: 216, borderRadius: th.radius.md },
+  sideWide: { width: 264 },
+  main: { flex: 1, minWidth: 0, gap: th.space.md },
+  tools: { flexDirection: "row", alignItems: "center", gap: th.space.md },
   search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.sm,
     minHeight: 44,
     borderRadius: th.radius.md,
     borderWidth: 1,
     borderColor: th.c.line,
     backgroundColor: th.c.surface,
-    color: th.c.ink,
-    fontFamily: th.fonts.body,
-    fontSize: 15,
     paddingHorizontal: th.space.md,
   },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
-  chip: {
-    minHeight: 32,
-    paddingHorizontal: th.space.md,
-    borderRadius: th.radius.pill,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
-  list: {
-    backgroundColor: th.c.surface,
-    borderRadius: th.radius.lg,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    paddingHorizontal: th.space.md,
-  },
-  row: {
+  searchInput: { flex: 1, minWidth: 0, minHeight: 42, color: th.c.ink, fontFamily: th.fonts.body, fontSize: 15 },
+  add: { minHeight: 44 },
+  nameCell: { flexDirection: "row", alignItems: "center", gap: th.space.md, alignSelf: "stretch" },
+  lines: { gap: 2 },
+  line: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  empty: { padding: th.space.xl, borderRadius: th.radius.md },
+  register: { padding: 0, gap: 0, borderRadius: th.radius.md, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: th.space.md, padding: th.space.md },
+  rowText: { gap: 3 },
+  rule: { borderTopWidth: 1, borderTopColor: th.c.line },
+  pressed: { opacity: 0.7 },
+  profiles: { gap: th.space.xs },
+  profile: {
     flexDirection: "row",
     alignItems: "center",
-    gap: th.space.sm,
-    paddingVertical: th.space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: th.c.line,
-  },
-  pressed: { opacity: 0.7 },
-  nameCell: { flexDirection: "row", alignItems: "center", gap: th.space.md, alignSelf: "stretch" },
-  logo: {
-    width: 38,
-    height: 38,
+    gap: th.space.md,
+    minHeight: 52,
+    paddingHorizontal: th.space.md,
+    paddingVertical: th.space.sm,
     borderRadius: th.radius.md,
-    backgroundColor: th.c.forest,
-    alignItems: "center",
-    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: th.c.line,
+    backgroundColor: th.c.surface,
   },
-  logoText: { color: th.c.gold },
+  profileHover: { borderColor: th.c.gold },
+  profileOn: { backgroundColor: th.c.forest, borderColor: th.c.forest },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
   sheet: {
     maxHeight: "88%",

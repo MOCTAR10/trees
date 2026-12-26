@@ -337,7 +337,7 @@ function MotifModal({
 }
 
 const useStyles = makeStyles((th) => ({
-  container: { flex: 1, backgroundColor: th.c.bg },
+  container: { flex: 1, backgroundColor: th.c.page },
   summary: { padding: th.space.lg, paddingBottom: 0 },
   summaryCells: { flexDirection: "row", gap: th.space.xs },
   cell: {

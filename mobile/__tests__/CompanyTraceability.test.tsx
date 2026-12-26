@@ -21,7 +21,6 @@ const DF10 = [
     status: "declare",
     hammer_mark: "M-1",
     felled_at: null,
-    df10_entry_no: null,
     abandon_code: null,
     abandon_label: null,
     df10_notes: null,
@@ -79,31 +78,48 @@ describe("CompanyTraceability", () => {
     );
   });
 
-  it("creates a transport document from tree codes", async () => {
+  it("attaches a slip to the felled logs, picked and never typed", async () => {
     mocked.createTransportDocument.mockResolvedValue(DOCS[0]);
-
-    const { getByTestId, getByPlaceholderText } = render(<CompanyTraceability />);
-    fireEvent.press(getByTestId("seg-transport"));
-    await waitFor(() => expect(getByTestId("new-transport")).toBeTruthy());
-
-    fireEvent.press(getByTestId("new-transport"));
-    fireEvent.changeText(
-      getByPlaceholderText("Codes arbres (séparés par des virgules)"),
-      "GA-1, GA-2",
+    mocked.actOnTransportDocument.mockResolvedValue(DOCS[0] as never);
+    const log = (tree_code: string, aac_label: string, aac_id: number) => ({ ...DF10[0], id: 1, tree_code, aac_label, aac_id }) as never;
+    mocked.listRegistryTrees.mockImplementation(async (status) =>
+      status === "abattu" ? [log("GA-1", "AAC-1", 40), log("GA-2", "AAC-1", 40), log("GA-3", "AAC-1", 40), log("GA-9", "AAC-2", 41)] : [],
     );
-    await waitFor(() => expect(getByTestId("transport-dest-20")).toBeTruthy());
+
+    const { getByTestId, getByText, queryByTestId } = render(<CompanyTraceability />);
+    fireEvent.press(getByTestId("seg-transport"));
+    await waitFor(() => expect(getByTestId("transport-pdf-1")).toBeTruthy());
+    fireEvent.press(getByTestId("new-transport"));
+    await waitFor(() => expect(getByTestId("transport-log-GA-2")).toBeTruthy());
+    expect(queryByTestId("transport-log-GA-1")).toBeNull();
+
+    fireEvent.press(getByTestId("transport-submit"));
+    expect(getByText("Indiquez la référence du document SNTBG.")).toBeTruthy();
+    fireEvent.changeText(getByTestId("transport-reference"), "SNTBG-T-1");
+    fireEvent.press(getByTestId("transport-submit"));
+    expect(getByText("Choisissez au moins une grume.")).toBeTruthy();
+
+    fireEvent.press(getByText("AAC-1"));
+    expect(queryByTestId("transport-log-GA-9")).toBeNull();
+    fireEvent.press(getByTestId("transport-pick-all"));
+    expect(getByTestId("transport-picked")).toHaveTextContent("2 grumes choisies");
     fireEvent.press(getByTestId("transport-dest-20"));
     fireEvent.press(getByTestId("transport-submit"));
 
     await waitFor(() =>
       expect(mocked.createTransportDocument).toHaveBeenCalledWith(
         expect.objectContaining({
-          doc_type: "bordereau_roulage",
-          tree_codes: ["GA-1", "GA-2"],
+          tree_codes: ["GA-2", "GA-3"],
+          reference: "SNTBG-T-1",
+          from_label: "AAC-1",
+          aac_id: 40,
+          to_label: "Scierie Demo",
           destination_org_id: 20,
         }),
       ),
     );
+    await waitFor(() => expect(mocked.actOnTransportDocument).toHaveBeenCalledWith(1, "emis"));
+    await waitFor(() => expect(getByText("Départ confirmé : les grumes sont en route.")).toBeTruthy());
   });
 
   it("advances a document and exports its PDF", async () => {

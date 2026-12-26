@@ -11,7 +11,8 @@ export type DomainKey =
   | "controles"
   | "autorites"
   | "fiscal"
-  | "especes";
+  | "especes"
+  | "sntbg";
 
 /** Where a pending file of each queue is decided. */
 export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {

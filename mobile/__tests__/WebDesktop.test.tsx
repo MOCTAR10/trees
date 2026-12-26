@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 import { Linking, Text } from "react-native";
 
@@ -55,25 +55,44 @@ describe("Web desktop layout", () => {
     expect(view.getByText("contenu")).toBeTruthy();
   });
 
-  it("folds the side menu into a rail of icons and opens it again", () => {
+  it("is a rail of icons that opens under the mouse and folds when it leaves", () => {
+    jest.useFakeTimers();
     const onChange = jest.fn();
     const view = render(
-      <DesktopFrame enabled user={admin} active="home" roleLabel="Ministère" onChange={onChange} onLogout={jest.fn()}>
+      <DesktopFrame enabled user={admin} active="home" roleLabel="Ministère" badges={{ inbox: 13 }} onChange={onChange} onLogout={jest.fn()}>
         <Text>contenu</Text>
       </DesktopFrame>,
     );
-    expect(view.getByTestId("side-ministry")).toHaveTextContent("Ministère des Eaux et Forêts");
-    expect(view.queryByTestId("desktop-topbar")?.findAll((n) => n.props.testID === "sidebar-toggle")).toEqual([]);
-    fireEvent.press(view.getByLabelText("Masquer le menu"));
-    expect(view.getByTestId("desktop-side").props.accessibilityState).toEqual({ expanded: false });
-    expect(view.queryByTestId("side-ministry")).toBeNull();
-    expect(view.getByLabelText("Organisations")).toBeTruthy();
+    const expanded = () => view.getByTestId("desktop-side").props.accessibilityState.expanded;
+    const side = () => view.getByTestId("desktop-side");
+    expect(expanded()).toBe(false);
+    expect(view.getByLabelText("À traiter (13)")).toBeTruthy();
+    fireEvent(side(), "mouseEnter");
+    fireEvent(side(), "mouseLeave");
+    act(() => jest.advanceTimersByTime(1000));
+    expect(expanded()).toBe(false);
+    fireEvent(side(), "mouseEnter");
+    act(() => jest.advanceTimersByTime(200));
+    expect(expanded()).toBe(true);
     fireEvent.press(view.getByTestId("side-orgs"));
     expect(onChange).toHaveBeenCalledWith("orgs");
-    expect(view.getByLabelText("Déconnexion")).toBeTruthy();
-    expect(view.getByText("contenu")).toBeTruthy();
-    fireEvent.press(view.getByLabelText("Afficher le menu"));
-    expect(view.getByTestId("side-ministry")).toBeTruthy();
+    fireEvent(side(), "mouseLeave");
+    act(() => jest.advanceTimersByTime(400));
+    expect(expanded()).toBe(false);
+    jest.useRealTimers();
+  });
+
+  it("stays open once pinned", () => {
+    const view = render(
+      <DesktopFrame enabled user={admin} active="home" roleLabel="Ministère" onChange={jest.fn()} onLogout={jest.fn()}>
+        <Text>contenu</Text>
+      </DesktopFrame>,
+    );
+    fireEvent.press(view.getByLabelText("Garder le menu ouvert"));
+    expect(view.getByTestId("desktop-side").props.accessibilityState).toEqual({ expanded: true });
+    expect(view.getByTestId("sidebar-toggle").props.accessibilityState).toEqual({ checked: true });
+    fireEvent.press(view.getByLabelText("Garder le menu ouvert"));
+    expect(view.getByTestId("desktop-side").props.accessibilityState).toEqual({ expanded: false });
   });
 
   it("lists every Ministry domain in the side menu instead of the Menu tab", () => {

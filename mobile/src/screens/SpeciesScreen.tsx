@@ -629,7 +629,7 @@ const FilterButton = React.memo(function FilterButton({
 });
 
 const useStyles = makeStyles((th) => ({
-  container: { flex: 1, backgroundColor: th.c.bg },
+  container: { flex: 1, backgroundColor: th.c.page },
   topBar: { padding: th.space.lg, borderBottomWidth: 1, borderBottomColor: th.c.line },
   link: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
   segmentBar: { padding: th.space.lg, paddingBottom: 0 },

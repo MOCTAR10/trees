@@ -1,6 +1,6 @@
 import React from "react";
 
-import type { AacStatus, AuthorizationStatus, CertStatus, ConventionStatus, DocStatus, StudyStatus, TaxStatus, TitleStatus } from "../api/client";
+import type { AacStatus, AuthorizationStatus, ConventionStatus, DocStatus, StudyStatus, TaxStatus, TitleStatus } from "../api/client";
 import { Pill, PillTone } from "../design/ui";
 
 export type Tone = "neutral" | "success" | "warning" | "danger" | "accent";
@@ -60,13 +60,6 @@ export function authTone(status: AuthorizationStatus): Tone {
   if (status === "delivre") return "success";
   if (status === "rejete") return "danger";
   return "warning";
-}
-
-export function certTone(status: CertStatus): Tone {
-  if (status === "actif") return "success";
-  if (status === "rejete" || status === "expire") return "danger";
-  if (status === "suspendu") return "warning";
-  return "accent";
 }
 
 export function conventionTone(status: ConventionStatus): Tone {

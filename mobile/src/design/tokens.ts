@@ -21,12 +21,15 @@ export interface Palette {
   goldBright: string;
   /** Risk readable as a figure on the forest band. */
   riskOnForest: string;
+  okOnForest: string;
   /** Authority accent: seals, measurement guides, active marks. Never large areas. */
   gold: string;
   /** Gold readable as text on the surface. */
   goldInk: string;
   goldSoft: string;
   bg: string;
+  /** Ground of a whole page: `bg`, or transparent over the contour lines of the desktop frame. */
+  page: string;
   surface: string;
   surface2: string;
   line: string;
@@ -53,10 +56,12 @@ export const light: Palette = {
   onForestMuted: "#C3D0BC",
   goldBright: "#D9B44A",
   riskOnForest: "#F29A91",
+  okOnForest: "#8CCB9E",
   gold: "#C99A1E",
   goldInk: "#8A6A0E",
   goldSoft: "#F5E9C4",
   bg: "#F5F6F0",
+  page: "#F5F6F0",
   surface: "#FFFFFF",
   surface2: "#EEF0E6",
   line: "#D9DECB",
@@ -83,10 +88,12 @@ export const dark: Palette = {
   onForestMuted: "#B4C2AD",
   goldBright: "#D9B44A",
   riskOnForest: "#F29A91",
+  okOnForest: "#8CCB9E",
   gold: "#D9B44A",
   goldInk: "#D9B44A",
   goldSoft: "#3A3114",
   bg: "#0F130C",
+  page: "#0F130C",
   surface: "#182014",
   surface2: "#1F2919",
   line: "#2E3A26",
@@ -111,6 +118,7 @@ export const radius = { sm: 6, md: 10, lg: 14, xl: 20, pill: 999 } as const;
 export const fonts = {
   display: "BarlowSemiCondensed_700Bold",
   displaySemi: "BarlowSemiCondensed_600SemiBold",
+  displayMedium: "BarlowSemiCondensed_500Medium",
   body: "AtkinsonHyperlegible_400Regular",
   bodyBold: "AtkinsonHyperlegible_700Bold",
   bodyItalic: "AtkinsonHyperlegible_400Regular_Italic",

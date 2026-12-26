@@ -78,7 +78,6 @@ jest.mock("../src/api/client", () => ({
       status: "transporte",
       species_scientific_name: "Aucoumea klaineana",
       hammer_mark: null,
-      df10_entry_no: null,
       aac_id: 29,
       aac_label: "AAC 2026",
       org_id: 10,

@@ -545,6 +545,14 @@ export interface Declaration {
   decision_motif: string | null;
   line_count?: number;
   created_at: string;
+  /** Read by the Ministry only. */
+  org_name?: string | null;
+  title_label?: string | null;
+  province_name?: string | null;
+  decided_at?: string | null;
+  /** Trees carrying a point to check (CITES, protected area…). */
+  flagged_count?: number;
+  felled_count?: number;
 }
 
 export interface RegistryTree {
@@ -559,6 +567,8 @@ export interface RegistryTree {
   aac_id?: number | null;
   inventory_destination?: InventoryDestination | null;
   painted_number?: string | null;
+  /** Its declaration was found not compliant: it may be declared again. */
+  refused?: boolean;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
@@ -604,20 +614,6 @@ export async function getDeclaration(
   return resp.json();
 }
 
-export async function decideDeclaration(
-  id: number,
-  decision: "autorisee" | "rejetee",
-  motif?: string | null,
-): Promise<{ id: number; status: DeclarationStatus }> {
-  const resp = await timedFetch(`${API_BASE}/api/felling/declarations/${id}`, {
-    method: "PATCH",
-    headers: headers(true),
-    body: JSON.stringify({ decision, motif: motif ?? null }),
-  });
-  if (!resp.ok) throw new Error(`Decision ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
 export async function recordCustodyEvent(input: {
   tree_code: string;
   event: CustodyEventKind;
@@ -625,8 +621,22 @@ export async function recordCustodyEvent(input: {
   longitude?: number | null;
   photo_url?: string | null;
   note?: string | null;
+  /** Reference or QR content given by the SNTBG for this felling. */
+  sntbg_ref?: string | null;
 }): Promise<{ id: number; tree_code: string; event: CustodyEventKind }> {
   return postJson("/api/felling/events", input, "Custody");
+}
+
+export async function setSntbgReference(treeCode: string, sntbgRef: string): Promise<void> {
+  const resp = await timedFetch(`${API_BASE}/api/felling/trees/${encodeURIComponent(treeCode)}/sntbg`, {
+    method: "PATCH",
+    headers: headers(true),
+    body: JSON.stringify({ sntbg_ref: sntbgRef }),
+  });
+  if (!resp.ok) {
+    const detail = await resp.json().then((b) => b?.detail, () => null);
+    throw new Error(typeof detail === "string" ? detail : `SNTBG ${resp.status}`);
+  }
 }
 
 export interface CustodyHistoryEntry {
@@ -641,13 +651,13 @@ export interface CustodyHistoryEntry {
 
 export interface TreeCustody {
   tree_code: string;
+  sntbg_ref?: string | null;
   status: RegistryStatus;
   status_label: string;
   species_scientific_name: string | null;
   measured_dbh_cm: number | null;
   marking_type: MarkingType | null;
   hammer_mark: string | null;
-  df10_entry_no: string | null;
   felled_at: string | null;
   aac_label: string | null;
   custodian_name: string | null;
@@ -900,6 +910,8 @@ export interface AdminUser {
   role: Role;
   is_active: boolean;
   company_id: number | null;
+  organization_id?: number | null;
+  organization_name?: string | null;
   created_at?: string;
   first_name?: string | null;
   last_name?: string | null;
@@ -923,23 +935,20 @@ export interface CreateUserPayload {
   company_id?: number | null;
 }
 
-export async function createUser(payload: CreateUserPayload): Promise<AdminUser> {
-  const resp = await timedFetch(`${API_BASE}/api/admin/users`, {
-    method: "POST",
-    headers: headers(true),
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) throw new Error(`Create user ${resp.status}: ${await resp.text()}`);
-  return resp.json();
+export function createUser(payload: CreateUserPayload): Promise<AdminUser> {
+  return postJson("/api/admin/users", payload, "Create user");
 }
 
-export async function setUserActive(userId: number, isActive: boolean): Promise<AdminUser> {
+export async function updateUser(
+  userId: number,
+  changes: { is_active?: boolean; organization_id?: number; password?: string },
+): Promise<AdminUser> {
   const resp = await timedFetch(`${API_BASE}/api/admin/users/${userId}`, {
     method: "PATCH",
     headers: headers(true),
-    body: JSON.stringify({ is_active: isActive }),
+    body: JSON.stringify(changes),
   });
-  if (!resp.ok) throw new Error(`Update user ${resp.status}: ${await resp.text()}`);
+  if (!resp.ok) throw new Error(`Update user ${resp.status}`);
   return resp.json();
 }
 
@@ -1699,7 +1708,7 @@ export async function uploadDocument(input: UploadDocumentInput): Promise<LegalD
   return resp.json();
 }
 
-export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title";
+export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "felling_log";
 
 /** A file the company uploaded; `superseded_at` marks a version replaced since. */
 export interface ProofFile {
@@ -1745,33 +1754,6 @@ export interface FiledDocument extends LegalDocument {
 
 export const listMyDocuments = () =>
   getLabeled<{ documents: FiledDocument[]; targets: FilingTarget[] }>("/api/documents/mine", "My documents");
-
-export async function listDocuments(
-  params: { scope_type?: DocScopeType; status?: DocStatus; org_id?: number } = {},
-): Promise<LegalDocument[]> {
-  const qs = new URLSearchParams();
-  if (params.scope_type) qs.set("scope_type", params.scope_type);
-  if (params.status) qs.set("status", params.status);
-  if (params.org_id != null) qs.set("org_id", String(params.org_id));
-  const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  const resp = await timedFetch(`${API_BASE}/api/documents${suffix}`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Documents ${resp.status}`);
-  return resp.json();
-}
-
-export async function verifyDocument(
-  id: number,
-  status: "valide" | "rejete" | "complement",
-  notes?: string | null,
-): Promise<LegalDocument> {
-  const resp = await timedFetch(`${API_BASE}/api/documents/${id}`, {
-    method: "PATCH",
-    headers: headers(true),
-    body: JSON.stringify({ status, notes: notes ?? null }),
-  });
-  if (!resp.ok) throw new Error(`Verify ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
 
 export type TitleType = "CFAD" | "PFA" | "PGG" | "FC";
 export type TitleZone = "permanent" | "rural";
@@ -2275,7 +2257,6 @@ export interface Df10Entry {
   status: string;
   hammer_mark: string | null;
   felled_at: string | null;
-  df10_entry_no: string | null;
   abandon_code: AbandonCode | null;
   abandon_label: string | null;
   df10_notes: string | null;
@@ -2364,6 +2345,8 @@ export interface TransportDocumentDetail {
 export async function createTransportDocument(input: {
   doc_type: TransportDocType;
   tree_codes: string[];
+  /** Number or QR content of the document made in the SNTBG. */
+  reference: string;
   from_label?: string | null;
   to_label?: string | null;
   transporter?: string | null;
@@ -2712,12 +2695,8 @@ export interface Certification {
   created_at: string;
   org_name?: string | null;
   title_ref?: string | null;
-}
-
-export interface CertificationSummary {
-  by_status: { status: CertStatus; count: number; surface_ha: number }[];
-  by_scheme: { scheme: CertScheme; count: number }[];
-  total_count: number;
+  title_label?: string | null;
+  has_file?: boolean;
 }
 
 export async function listCertifications(
@@ -2766,17 +2745,10 @@ export async function decideCertification(
   return resp.json();
 }
 
-export async function certificationSummary(): Promise<CertificationSummary> {
-  const resp = await timedFetch(`${API_BASE}/api/certifications/summary`, {
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Summary ${resp.status}`);
-  return resp.json();
-}
-
 export type AnomalyType =
   | "below_dme"
   | "felled_without_authorization"
+  | "felled_before_verification"
   | "abattage_hors_aac"
   | "espece_reservee"
   | "aac_fermee"
@@ -3137,6 +3109,124 @@ export function createOrganisationAccount(
   return postJson(`/api/organizations/${orgId}/accounts`, input, "Create account");
 }
 
+/** One line of the national register of titles. */
+export interface TitleEntry {
+  id: number;
+  title_type: TitleType;
+  reference: string | null;
+  status: TitleStatus;
+  zone: TitleZone;
+  surface_ha: number | null;
+  created_at: string;
+  exploration_start: string | null;
+  exploration_end: string | null;
+  pa_approved_at: string | null;
+  grant_ref: string | null;
+  grant_date: string | null;
+  decision_motif: string | null;
+  decided_at: string | null;
+  holder_org_id: number | null;
+  holder_name: string | null;
+  province_code: string | null;
+  province_source: string | null;
+  province_name: string | null;
+  aac: number;
+  aac_open: number;
+  /** End of the right in force: exploration permit or convention. */
+  ends_at: string | null;
+  pending: number;
+}
+
+export interface TitleFile {
+  file_id: number;
+  file_name: string;
+  mime_type: string;
+}
+
+export interface TitlePiece {
+  record_type: "document" | "authorization" | "pao" | "study";
+  record_id: number;
+  code: string;
+  label: string;
+  reference: string | null;
+  status: "soumis" | "valide" | "rejete" | "complement" | "expire";
+  /** A provisional step that ended normally: nothing to renew. */
+  finished: boolean;
+  ufa_id: number | null;
+  aac_id: number | null;
+  expires_at: string | null;
+  motif: string | null;
+  file_id: number | null;
+  file_name: string | null;
+  mime_type: string | null;
+}
+
+export interface TitleBlock {
+  id: number;
+  ufa_id: number;
+  label: string;
+  campaign_year: number | null;
+  surface_ha: number | null;
+  possibility_m3: number | null;
+  origin: AacOrigin;
+  status: AacStatus;
+  pao_reference: string | null;
+  opened_at: string | null;
+  closed_at: string | null;
+  close_by: string | null;
+  permit_verified: boolean;
+}
+
+export interface TitleUnit {
+  id: number;
+  label: string;
+  surface_ha: number | null;
+  plan_amenagement_ref: string | null;
+  rotation_years: number | null;
+  aacs: TitleBlock[];
+}
+
+export interface TitleSheet extends Omit<TitleEntry, "pending"> {
+  act: TitleFile | null;
+  conventions: Omit<TitleConvention, "title_id" | "created_at">[];
+  units: TitleUnit[];
+  pieces: TitlePiece[];
+  pending: InboxItem[];
+}
+
+/** A filed document in the national register. */
+export interface DocumentEntry {
+  id: number;
+  scope_type: DocScopeType;
+  doc_type: string;
+  label: string;
+  reference: string | null;
+  issued_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+  status: Exclude<DocStatus, "manquant">;
+  /** Provisional step that ended normally: nothing to renew. */
+  finished: boolean;
+  authority: string;
+  org_id: number | null;
+  org_name: string | null;
+  title_label: string | null;
+  place_label: string | null;
+  has_file: boolean;
+}
+
+export function getDocumentsRegister(): Promise<DocumentEntry[]> {
+  return getLabeled<DocumentEntry[]>("/api/admin/documents", "Documents");
+}
+
+export function getTitlesRegister(): Promise<TitleEntry[]> {
+  return getLabeled<TitleEntry[]>("/api/admin/titles", "Titles");
+}
+
+export function getTitleSheet(id: number): Promise<TitleSheet> {
+  return getLabeled<TitleSheet>(`/api/admin/titles/${id}`, "Title");
+}
+
 export function registerTitle(input: {
   holder_org_id: number;
   title_type: "CFAD" | "PFA" | "PGG" | "FC";
@@ -3172,6 +3262,8 @@ export interface FellingAacOption {
   title_type: string;
   title_reference: string | null;
   blocker: AacBlocker | null;
+  /** The authorization verified for the AAC (AME, CAE…). */
+  authorization?: { id: number; authorization_type: AuthorizationType; reference: string | null; valid_to: string | null } | null;
 }
 
 export const listFellingAacOptions = () => getLabeled<FellingAacOption[]>("/api/felling/aac-options", "AAC options");
@@ -3191,6 +3283,16 @@ export interface InboxDetail extends InboxItem {
   blocking: boolean;
   links?: DocumentLinks | null;
   proof?: { record_type: ProofRecordType; record_id: number; files: ProofFile[] } | null;
+  /** Felling book of a declaration, uploaded once trees are felled. */
+  felling_log?: ProofFile[] | null;
+  /** Set once a document, a certificate or a declaration was verified: the page then shows the result instead of asking for it. */
+  result?: {
+    status: Exclude<DocStatus | CertStatus | DeclarationStatus, "manquant" | "soumis" | "soumise">;
+    finished: boolean;
+    motif: string | null;
+    verified_at: string | null;
+    verified_by: string | null;
+  } | null;
 }
 
 export const getInboxDetail = (type: InboxQueueKey, id: number) =>
@@ -3221,7 +3323,6 @@ export interface ControlLookup {
     status: string;
     species_scientific_name: string | null;
     hammer_mark: string | null;
-    df10_entry_no: string | null;
     aac_id: number | null;
     aac_label: string | null;
     org_id: number | null;
@@ -3361,7 +3462,7 @@ export interface CompassDocument {
 
 export interface CompassNeed {
   code: string;
-  kind: "requis" | "cas" | "fournisseur";
+  kind: "requis" | "cas" | "fournisseur" | "a_confirmer";
   note: string | null;
   in_checklist: boolean;
 }
@@ -3573,3 +3674,43 @@ export async function sendClientLog(entry: ClientLogEntry): Promise<void> {
     // diagnostics must never disturb the user
   }
 }
+
+export interface SntbgModule {
+  code: string;
+  label: string;
+  content: string;
+  /** False: the data only exists in the SNTBG. */
+  sends: boolean;
+  outgoing: { pret: number; connu: number; envoye: number; simule: number; refuse: number };
+  incoming: { recu: number; rapproche: number; ecart: number; inconnu: number };
+  last_at: string | null;
+}
+export interface SntbgGateway {
+  connected: boolean;
+  inbound_ready: boolean;
+  layout: string;
+  legal_ref: string;
+  modules: SntbgModule[];
+}
+export interface SntbgRecord {
+  id: number;
+  direction: "sortant" | "entrant";
+  record_key: string;
+  status: string;
+  simulated: boolean;
+  sntbg_ref: string | null;
+  message: string | null;
+  updated_at: string;
+}
+export interface SntbgSendResult {
+  simulated: boolean;
+  sent: number;
+  refused: number;
+  remaining: number;
+  stopped: string | null;
+}
+
+export const getSntbgGateway = () => getLabeled<SntbgGateway>("/api/sntbg", "SNTBG");
+export const prepareSntbg = () => postJson<SntbgGateway>("/api/sntbg/prepare", {}, "SNTBG");
+export const sendSntbg = (simulate: boolean) => postJson<SntbgSendResult>("/api/sntbg/send", { simulate }, "SNTBG");
+export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/api/sntbg/modules/${module}`, "SNTBG");

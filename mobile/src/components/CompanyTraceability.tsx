@@ -12,19 +12,16 @@ import {
 import {
   AbandonCode,
   actOnTransportDocument,
-  createTransportDocument,
   Df10Entry,
   listDf10,
-  listTransportDestinations,
   listTransportDocuments,
   setDf10Abandon,
-  TransportDocType,
-  TransportDestination,
   TransportDocument,
 } from "../api/client";
 import { exportDf10Pdf, exportTransportPdf, sharePdf } from "../pdf";
 import { fr } from "../i18n/fr";
 import Badge, { Tone } from "./Badge";
+import TransportForm from "./TransportForm";
 import { frDate } from "../design/format";
 import { CardGrid, useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -40,7 +37,6 @@ const ABANDON_CHOICES: AbandonCode[] = [
   "dommage",
   "autre",
 ];
-const DOC_TYPES: TransportDocType[] = ["bordereau_roulage", "feuille_route", "specification"];
 
 function transportTone(status: string): Tone {
   if (status === "receptionne") return "success";
@@ -138,6 +134,10 @@ export default function CompanyTraceability() {
         (e) => (aacFilter == null || e.aac_id === aacFilter) && (statusFilter == null || e.status === statusFilter),
       ),
     [entries, aacFilter, statusFilter],
+  );
+  const openCodes = useMemo(
+    () => new Set(docs.filter((d) => d.direction !== "entrant" && d.status !== "receptionne").flatMap((d) => d.tree_codes)),
+    [docs],
   );
   const filtering = aacFilter != null || statusFilter != null;
 
@@ -280,9 +280,7 @@ export default function CompanyTraceability() {
                   <View key={entry.tree_code} style={styles.card}>
                     <View style={styles.cardTop}>
                       <Text style={styles.title}>
-                        {entry.df10_entry_no
-                          ? `${entry.df10_entry_no} · ${entry.tree_code}`
-                          : entry.tree_code}
+                        {entry.tree_code}
                       </Text>
                       <Badge
                         label={fr.traceability.registryStatus[entry.status] ?? entry.status}
@@ -350,7 +348,7 @@ export default function CompanyTraceability() {
                 <View key={doc.id} style={styles.card}>
                   <View style={styles.cardTop}>
                     <Text style={styles.title}>
-                      {`${doc.reference} · ${doc.direction === "entrant" ? fr.traceability.incoming : fr.traceability.outgoing}`}
+                      {`${doc.reference ?? `#${doc.id}`} · ${doc.direction === "entrant" ? fr.traceability.incoming : fr.traceability.outgoing}`}
                     </Text>
                     <Badge
                       label={fr.traceability.transportStatus[doc.status] ?? doc.status}
@@ -410,15 +408,18 @@ export default function CompanyTraceability() {
           void loadDf10();
         }}
       />
-      <TransportModal
-        visible={creating}
-        onClose={() => setCreating(false)}
-        onSaved={() => {
-          setCreating(false);
-          setMessage(fr.traceability.saved);
-          void loadDocs();
-        }}
-      />
+      {creating ? (
+        <TransportForm
+          busyCodes={openCodes}
+          onClose={() => setCreating(false)}
+          onSaved={(done) => {
+            setCreating(false);
+            setMessage(done);
+            void loadDocs();
+            void loadDf10();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -505,180 +506,6 @@ function AbandonModal({
                   <ActivityIndicator color={theme.c.forest} />
                 ) : (
                   <Text style={styles.submitText}>{fr.traceability.abandon}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-function TransportModal({
-  visible,
-  onClose,
-  onSaved,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const dialog = useDialog();
-  const styles = useStyles();
-  const theme = useTheme();
-  const [docType, setDocType] = useState<TransportDocType>("bordereau_roulage");
-  const [fromLabel, setFromLabel] = useState("");
-  const [toLabel, setToLabel] = useState("");
-  const [transporter, setTransporter] = useState("");
-  const [vehicle, setVehicle] = useState("");
-  const [codes, setCodes] = useState("");
-  const [destinations, setDestinations] = useState<TransportDestination[]>([]);
-  const [destination, setDestination] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    setDocType("bordereau_roulage");
-    setFromLabel("");
-    setToLabel("");
-    setTransporter("");
-    setVehicle("");
-    setCodes("");
-    setDestination(null);
-    setError(null);
-    listTransportDestinations()
-      .then(setDestinations)
-      .catch(() => setDestinations([]));
-  }, [visible]);
-
-  const submit = async () => {
-    if (busy) return;
-    const treeCodes = codes
-      .split(",")
-      .map((c) => c.trim())
-      .filter(Boolean);
-    if (treeCodes.length === 0) {
-      setError(fr.traceability.codesRequired);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await createTransportDocument({
-        doc_type: docType,
-        tree_codes: treeCodes,
-        from_label: fromLabel.trim() || null,
-        to_label: toLabel.trim() || null,
-        transporter: transporter.trim() || null,
-        vehicle_ref: vehicle.trim() || null,
-        destination_org_id: destination,
-      });
-      onSaved();
-    } catch (err) {
-      console.error("transport create failed", err);
-      setError(err instanceof Error && err.message ? err.message : fr.traceability.error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>{fr.traceability.newDocument}</Text>
-          <ScrollView contentContainerStyle={styles.form}>
-            <Text style={styles.fieldLabel}>{fr.traceability.docType}</Text>
-            <View style={styles.chips}>
-              {DOC_TYPES.map((t) => (
-                <TouchableOpacity
-                  key={t}
-                  style={[styles.chip, docType === t && styles.chipOn]}
-                  onPress={() => setDocType(t)}
-                >
-                  <Text style={[styles.chipText, docType === t && styles.chipTextOn]}>
-                    {fr.traceability.docTypeLabel[t]}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <TextInput
-              style={styles.input}
-              placeholder={fr.traceability.treeCodes}
-              placeholderTextColor={theme.c.muted}
-              value={codes}
-              onChangeText={setCodes}
-              autoCapitalize="characters"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.traceability.from}
-              placeholderTextColor={theme.c.muted}
-              value={fromLabel}
-              onChangeText={setFromLabel}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.traceability.to}
-              placeholderTextColor={theme.c.muted}
-              value={toLabel}
-              onChangeText={setToLabel}
-            />
-            <Text style={styles.fieldLabel}>{fr.traceability.destinationOrg}</Text>
-            <View style={styles.chips}>
-              <TouchableOpacity
-                style={[styles.chip, destination == null && styles.chipOn]}
-                onPress={() => setDestination(null)}
-                testID="transport-dest-none"
-              >
-                <Text style={[styles.chipText, destination == null && styles.chipTextOn]}>
-                  {fr.traceability.destinationNone}
-                </Text>
-              </TouchableOpacity>
-              {destinations.map((d) => (
-                <TouchableOpacity
-                  key={d.id}
-                  style={[styles.chip, destination === d.id && styles.chipOn]}
-                  onPress={() => setDestination(d.id)}
-                  testID={`transport-dest-${d.id}`}
-                >
-                  <Text style={[styles.chipText, destination === d.id && styles.chipTextOn]}>{d.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Text style={styles.dim}>{fr.traceability.issueNote}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={fr.traceability.transporter}
-              placeholderTextColor={theme.c.muted}
-              value={transporter}
-              onChangeText={setTransporter}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.traceability.vehicle}
-              placeholderTextColor={theme.c.muted}
-              value={vehicle}
-              onChangeText={setVehicle}
-              autoCapitalize="characters"
-            />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
-                <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.submitBtn, busy && styles.disabled]}
-                onPress={submit}
-                disabled={busy}
-                testID="transport-submit"
-              >
-                {busy ? (
-                  <ActivityIndicator color={theme.c.forest} />
-                ) : (
-                  <Text style={styles.submitText}>{fr.traceability.newDocument}</Text>
                 )}
               </TouchableOpacity>
             </View>

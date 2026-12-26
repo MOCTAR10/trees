@@ -19,6 +19,7 @@ import { checkEmail, EmailCheckResponse, getMe, login, setAuthToken } from "../a
 import { fr } from "../i18n/fr";
 import { Session } from "../storage/session";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import ContourBackdrop from "../web/ContourBackdrop";
 
 /** Gabonese flag colours (fixed, not themed). */
 const FLAG = { green: "#009E60", gold: "#FEED01", blue: "#4664B2" };
@@ -190,6 +191,8 @@ export default function LoginScreen({ onLogin }: Props) {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       {split ? header : null}
+      <View style={styles.formSide}>
+      {split ? <ContourBackdrop /> : null}
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[styles.scroll, compact && styles.scrollCompact]}
@@ -329,6 +332,7 @@ export default function LoginScreen({ onLogin }: Props) {
         </View>
 
       </ScrollView>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -343,6 +347,7 @@ const useStyles = makeStyles((th) => ({
   scrollCompact: { paddingBottom: th.space.sm },
   officialTyping: { paddingTop: th.space.md, paddingBottom: th.space.md, marginBottom: th.space.sm },
   screenSplit: { flexDirection: "row" },
+  formSide: { flex: 1 },
   forestClip: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" },
   forest: { width: "100%", height: "100%", opacity: 0.22 },
   forestPhone: { opacity: 0.28 },

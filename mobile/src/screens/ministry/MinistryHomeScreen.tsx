@@ -1,16 +1,7 @@
 import {
-  CalendarRange,
   ChevronRight,
-  ClipboardCheck,
-  FileCheck2,
   FileDown,
   FileText,
-  Gavel,
-  Globe,
-  Landmark,
-  ScrollText,
-  Stamp,
-  Users,
 } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -45,6 +36,9 @@ import { haptic } from "../../utils/haptics";
 import DashboardPanels, { GRANTED, PanelKey, sumOf } from "./DashboardPanels";
 import { CONTENT_MAX_WIDTH } from "../../web/DesktopFrame";
 import ProvinceMap from "./ProvinceMap";
+import { QUEUE_ICON } from "./queueIcons";
+import SectionHead, { BAND_LIGHT, BAND_RULE } from "./SectionHead";
+import type { DocumentFilters } from "./DocumentsScreen";
 import { daysSince, DECIDABLE, DomainKey, pendingFiles, QUEUE_DOMAIN } from "./shared";
 
 const t = fr.ministry;
@@ -65,29 +59,16 @@ interface Props {
   firstName?: string | null;
   onOpenInbox: (type?: InboxQueueKey) => void;
   onOpenOrgs: (province?: string) => void;
-  onOpenDomain: (key: DomainKey) => void;
+  onOpenDomain: (key: DomainKey, documents?: DocumentFilters) => void;
   now?: Date;
 }
-
-const QUEUE_ICON: Partial<Record<InboxQueueKey, React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>>> = {
-  declarations: ClipboardCheck,
-  documents: FileText,
-  authorizations: Stamp,
-  pao: CalendarRange,
-  studies: ScrollText,
-  certifications: FileCheck2,
-  eudr: Globe,
-  titles: Landmark,
-  followups: Gavel,
-  orphans: Users,
-};
 
 type AlertKind = AdminInbox["alerts"][number]["kind"];
 
 /** The controls watched on the Accueil, always in this order. */
-const ALERTS: { kind: AlertKind; domain: DomainKey }[] = [
+const ALERTS: { kind: AlertKind; domain: DomainKey; documents?: DocumentFilters }[] = [
   { kind: "anomalies_hard", domain: "anomalies" },
-  { kind: "documents_expired", domain: "documents" },
+  { kind: "documents_expired", domain: "documents", documents: { scope: null, state: "expire" } },
   { kind: "taxes_overdue", domain: "fiscal" },
   { kind: "statements_overdue", domain: "anomalies" },
   { kind: "aac_open_too_long", domain: "anomalies" },
@@ -127,28 +108,6 @@ function Kpi({ value, unit, label, hint, right, lower, testID }: KpiProps) {
         <Txt variant="caption" style={s.onBandMuted}>
           {hint}
         </Txt>
-      ) : null}
-    </View>
-  );
-}
-
-/** Title of a section of the page, on a rule, with its link at the end. */
-function SectionHead({ title, action, onAction, testID }: { title: string; action?: string; onAction?: () => void; testID?: string }) {
-  const theme = useTheme();
-  const s = useStyles();
-  return (
-    <View style={s.head}>
-      <Txt variant="title" accessibilityRole="header" numberOfLines={1}>
-        {title}
-      </Txt>
-      <View style={s.headRule} />
-      {action ? (
-        <Pressable testID={testID} onPress={onAction} accessibilityRole="button" accessibilityLabel={`${action} : ${title}`} hitSlop={8} style={s.link}>
-          <Txt variant="small" tone="olive" bold>
-            {action}
-          </Txt>
-          <ChevronRight size={16} color={theme.c.olive} />
-        </Pressable>
       ) : null}
     </View>
   );
@@ -388,7 +347,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
       <View style={s.block} testID="ministry-alerts">
         <SectionHead title={t.watchTitle} />
         <Card style={[s.register, desktop && s.alertCells]}>
-          {watched.map(({ kind, domain, alert }, i) => {
+          {watched.map(({ kind, domain, documents, alert }, i) => {
             const count = alert?.count ?? 0;
             const item = t.alertItems[kind];
             const detail =
@@ -404,7 +363,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
               <Pressable
                 key={kind}
                 testID={`alert-${kind}`}
-                onPress={() => onOpenDomain(domain)}
+                onPress={() => (documents ? onOpenDomain(domain, documents) : onOpenDomain(domain))}
                 accessibilityRole="button"
                 accessibilityLabel={`${count} ${item.title}, ${detail}`}
                 style={(state) => [desktop ? s.alertCell : s.row, i > 0 && (desktop ? s.alertCellRule : s.rowRule), ...hoverStyle(state)]}
@@ -483,7 +442,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
   ) : null;
 
   if (desktop) {
-    const mapHeight = wide ? 330 : 300;
+    const mapHeight = wide ? 480 : 360;
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.page} refreshControl={refresh} testID="ministry-home">
         <View style={[s.band, BAND_LIGHT]}>
@@ -495,11 +454,12 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
                 {kpis}
               </View>
               <View style={s.bandMap}>
-                <ProvinceMap provinces={provinces} unplacedHa={unplaced} focus={focus} onFocus={setFocus} onOpen={onOpenOrgs} height={mapHeight} />
+                <ProvinceMap provinces={provinces} unplacedHa={unplaced} focus={focus} onFocus={setFocus} onOpen={onOpenOrgs} height={mapHeight} floating={wide} />
               </View>
             </View>
           </View>
         </View>
+        <View style={BAND_RULE} />
         <View style={s.body}>
           {failure}
           {alertsCard}
@@ -696,13 +656,8 @@ function HomePager({
   );
 }
 
-/** Soft light behind the map (browser only: React Native has no CSS gradients). */
-const BAND_LIGHT = {
-  backgroundImage: "radial-gradient(60% 90% at 70% 45%, rgba(92,122,66,0.42), rgba(92,122,66,0) 70%)",
-} as ViewStyle;
-
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
+  screen: { flex: 1, backgroundColor: th.c.page },
   content: { padding: th.space.lg, gap: th.space.lg, paddingBottom: th.space.xxl },
   page: { paddingBottom: 56 },
   flex: { flex: 1, minWidth: 0 },
@@ -774,10 +729,17 @@ const useStyles = makeStyles((th) => ({
   colMain: { flex: 29, minWidth: 0 },
   colSide: { flex: 20, minWidth: 0 },
   block: { gap: th.space.md },
-  head: { flexDirection: "row", alignItems: "center", gap: th.space.md, minHeight: 36 },
-  headRule: { flex: 1, height: 1, backgroundColor: th.c.line },
-  link: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32 },
-  register: { flexGrow: 1, padding: 0, gap: 0, borderRadius: th.radius.md, overflow: "hidden" },
+  register: {
+    flexGrow: 1,
+    padding: 0,
+    gap: 0,
+    borderRadius: th.radius.md,
+    overflow: "hidden",
+    shadowColor: th.c.shadow,
+    shadowOpacity: th.scheme === "dark" ? 0.3 : 0.07,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 8 },
+  },
   colHead: {
     flexDirection: "row",
     alignItems: "center",

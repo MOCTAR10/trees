@@ -10,10 +10,10 @@ describe("AboutScreen", () => {
     const { getByText, getByTestId, queryByText } = render(<AboutScreen onBack={jest.fn()} />);
     expect(getByText("Pour qui")).toBeTruthy();
     fireEvent.press(getByText("Questions fréquentes"));
-    expect(getByText(/Les scans et l'abattage s'enregistrent/)).toBeTruthy();
+    expect(getByText(/les scans s'enregistrent/)).toBeTruthy();
     fireEvent.press(getByTestId("faq-2"));
     expect(getByText(/Uniquement le code national/)).toBeTruthy();
-    expect(queryByText(/Les scans et l'abattage s'enregistrent/)).toBeNull();
+    expect(queryByText(/les scans s'enregistrent/)).toBeNull();
   });
 });
 

@@ -1,35 +1,69 @@
 /**
  * Desktop layout of the web app (web, width ≥ 1024 px): a side menu in the
- * Ministry colours (forest band, seal, gold rule) and a top bar carrying the
+ * Ministry colours (a rail of icons that slides open over the page under the
+ * mouse, or stays open once pinned) and a top bar carrying the
  * page title, the screens of the current area and the signed-in user, instead
  * of the phone's header and bottom bar. On the phone and on narrow windows
  * nothing changes.
  */
-import { Building2, Inbox, LogOut, Map, Menu, PanelLeftClose, PanelLeftOpen, TreeDeciduous, Trees, House, ScanLine } from "lucide-react-native";
+import { Building2, Inbox, LayoutDashboard, LogOut, MapPinned, Menu, Pin, ScanLine, TreeDeciduous, Trees } from "lucide-react-native";
 import React from "react";
 import { Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import { AuthUser } from "../api/client";
-import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { ClearPage, makeStyles, useTheme } from "../design/ThemeProvider";
 import { fr } from "../i18n/fr";
 import { TabKey, tabsForRole } from "../navigation/tabs";
 import { haptic } from "../utils/haptics";
+import ContourBackdrop from "./ContourBackdrop";
 
 const SEAL = require("../../assets/leaf_logo.jpg");
 export const DESKTOP_MIN_WIDTH = 1024;
 export const CONTENT_MAX_WIDTH = 1280;
-const COLLAPSED_KEY = "fn.sidebar.collapsed";
+const PINNED_KEY = "fn.sidebar.pinned";
+const SIDE_WIDTH = 276;
+const RAIL_WIDTH = 76;
 
-/** The side menu deepens towards the bottom (browser only: no CSS gradient in React Native). */
-const SIDE_SHADE = { backgroundImage: "linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(8,24,14,0.5) 100%)" } as ViewStyle;
+/**
+ * Heights of the menu, spread over the window: airy when there is room, tight
+ * enough for the whole Ministry menu to show on a laptop (768 px).
+ */
+function menuRhythm(windowHeight: number, entries: number, titles: number) {
+  const at = (k: number) => ({ item: 30 + 8 * k, head: 24 + 16 * k, headFoot: 3 + 3 * k, pad: 4 + 4 * k });
+  const needed = (k: number) => {
+    const h = at(k);
+    return 72 + 4 * h.pad + (entries + 2) * h.item + entries + titles * (h.head + 2);
+  };
+  const k = (windowHeight - needed(0)) / (needed(1) - needed(0));
+  return at(Math.min(1, Math.max(0, k)));
+}
 
-/** A thin gold scrollbar for the side menu (the browser default is wide and grey). */
+/** Crossing the rail does not open it; leaving it by accident does not close it. */
+const OPEN_DELAY_MS = 90;
+const CLOSE_DELAY_MS = 260;
+
+/** Browser-only styles: no CSS gradient nor transition in React Native. */
+const css = (style: object) => style as ViewStyle;
+const SIDE_SHADE = css({ backgroundImage: "linear-gradient(180deg, rgba(8,24,14,0.18) 0%, rgba(8,24,14,0.52) 100%)" });
+const SIDE_FLOAT = css({ boxShadow: "16px 0 48px rgba(8,24,14,0.28)" });
+/** Hairlines and washes of the menu: white at low strength, so gold stays for the active entry and the group names. */
+const HAIRLINE = "rgba(255,255,255,0.10)";
+const WASH = "rgba(255,255,255,0.09)";
+const WASH_HOVER = "rgba(255,255,255,0.05)";
+
+export function motion(property: string, ms = 220): ViewStyle | null {
+  if (Platform.OS !== "web") return null;
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
+  return css({ transitionProperty: property, transitionDuration: `${ms}ms`, transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" });
+}
+
+/** A thin, discreet scrollbar for the side menu (the browser default is wide and grey). */
 const SIDE_SCROLL_CSS = [
-  "[data-sidescroll]{scrollbar-width:thin;scrollbar-color:rgba(217,180,74,0.5) transparent}",
+  "[data-sidescroll]{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.2) transparent}",
   "[data-sidescroll]::-webkit-scrollbar{width:6px}",
   "[data-sidescroll]::-webkit-scrollbar-track{background:transparent}",
-  "[data-sidescroll]::-webkit-scrollbar-thumb{background:rgba(217,180,74,0.45);border-radius:3px}",
-  "[data-sidescroll]::-webkit-scrollbar-thumb:hover{background:rgba(217,180,74,0.75)}",
+  "[data-sidescroll]::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.18);border-radius:3px}",
+  "[data-sidescroll]::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.32)}",
 ].join("");
 
 function useSideScrollStyle(enabled: boolean): void {
@@ -43,28 +77,55 @@ function useSideScrollStyle(enabled: boolean): void {
   }, [enabled]);
 }
 
-function readCollapsed(): boolean {
+function readPinned(): boolean {
   try {
-    return typeof localStorage !== "undefined" && localStorage.getItem(COLLAPSED_KEY) === "1";
+    return typeof localStorage !== "undefined" && localStorage.getItem(PINNED_KEY) === "1";
   } catch {
     return false;
   }
 }
 
-function storeCollapsed(collapsed: boolean): void {
+function storePinned(pinned: boolean): void {
   try {
-    if (typeof localStorage !== "undefined") localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
+    if (typeof localStorage !== "undefined") localStorage.setItem(PINNED_KEY, pinned ? "1" : "0");
   } catch {
-    // Private window or blocked storage: the menu simply reopens next time.
+    // Private window or blocked storage: the menu simply folds again next time.
   }
+}
+
+/** Open while the mouse is over the menu, or while the keyboard moves through it. */
+function useHoverOpen() {
+  const [over, setOver] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const later = (next: boolean, ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOver(next), ms);
+  };
+  React.useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const handlers = {
+    onMouseEnter: () => later(true, OPEN_DELAY_MS),
+    onMouseLeave: () => later(false, CLOSE_DELAY_MS),
+    onFocus: (e: { target?: unknown }) => {
+      const el = e.target as { matches?: (selector: string) => boolean } | undefined;
+      if (el?.matches?.(":focus-visible")) setFocused(true);
+    },
+    onBlur: () => setFocused(false),
+  };
+  return { open: over || focused, handlers: handlers as object };
 }
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 const ICONS: Record<TabKey, IconComponent> = {
-  home: House,
+  home: LayoutDashboard,
   species: TreeDeciduous,
   identify: ScanLine,
-  map: Map,
+  map: MapPinned,
   history: Trees,
   inbox: Inbox,
   orgs: Building2,
@@ -133,10 +194,14 @@ interface Props {
   /** Role-specific areas shown first (company: Accueil, Exploitation…); they replace the « home » entry. */
   sections?: SideSection[];
   sectionsTitle?: string;
+  /** Title of the entries every page shares (Accueil, Carte…). */
+  tabsTitle?: string;
   groups?: SideGroup[];
   hiddenTabs?: TabKey[];
   /** Pending files shown beside an entry, by entry key. */
   badges?: Record<string, number>;
+  /** Contour lines behind the pages (Ministry space). */
+  contours?: boolean;
   user: AuthUser;
   active: string;
   roleLabel: string;
@@ -159,9 +224,11 @@ export default function DesktopFrame({
   enabled,
   sections,
   sectionsTitle,
+  tabsTitle,
   groups,
   hiddenTabs,
   badges,
+  contours = false,
   user,
   active,
   roleLabel,
@@ -177,165 +244,191 @@ export default function DesktopFrame({
   const s = useStyles();
   const [topTabs, setTopTabs] = React.useState<TopTab[] | null>(null);
   const [bleed, setBleed] = React.useState(false);
-  const [collapsed, setCollapsed] = React.useState(readCollapsed);
-  const [hint, setHint] = React.useState<{ label: string; top: number } | null>(null);
+  const [pinned, setPinned] = React.useState(readPinned);
+  const hover = useHoverOpen();
+  const open = pinned || hover.open;
+  const { height } = useWindowDimensions();
   useSideScrollStyle(enabled);
   if (!enabled) return <>{children}</>;
-  const showHint = (label: string, e: unknown) => {
-    const el = (e as { currentTarget?: { getBoundingClientRect?: () => { top: number; height: number } } }).currentTarget;
-    const box = el?.getBoundingClientRect?.();
-    if (box) setHint({ label, top: box.top + box.height / 2 });
-  };
-  const toggleSide = () => {
+  const togglePin = () => {
     haptic("tap");
-    setHint(null);
-    setCollapsed((v) => {
-      storeCollapsed(!v);
-      return !v;
-    });
+    storePinned(!pinned);
+    setPinned(!pinned);
   };
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.display_name;
   const tabs = tabsForRole(user.role).filter((tab) => !(sections?.length && tab.key === "home") && !hiddenTabs?.includes(tab.key));
+  const tabLabel = (key: TabKey, label: string) => fr.web.tabLabels[key] ?? label;
+  const activeTab = tabs.find((tab) => tab.key === active);
   const pageTitle =
     sections?.find((sec) => sec.active)?.label ??
     groups?.flatMap((g) => g.items).find((sec) => sec.active)?.label ??
-    tabs.find((tab) => tab.key === active)?.label ??
+    (activeTab ? tabLabel(activeTab.key, activeTab.label) : undefined) ??
     roleLabel;
-  const eyebrow = sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? roleLabel;
+  const eyebrow = sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? tabsTitle ?? roleLabel;
   const shownTabs = showTopTabs && topTabs && topTabs.length > 1 ? topTabs : null;
 
+  const entries = tabs.length + (sections?.length ?? 0) + (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0);
+  const rhythm = menuRhythm(height, entries, 1 + (groups?.length ?? 0) + (sections?.length ? 1 : 0));
+  const rowHeight = { height: rhythm.item };
+
+  const fade = [motion("opacity", 160), { opacity: open ? 1 : 0 }];
   const item = (key: string, testID: string, label: string, Icon: IconComponent, on: boolean, onPress: () => void) => {
     const count = badges?.[key] ?? 0;
     const main = key === "inbox";
-    return collapsed ? (
+    return (
       <Pressable
         key={key}
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={count > 0 ? `${label} (${count})` : label}
         accessibilityState={{ selected: on }}
         onPress={onPress}
-        onHoverIn={(e) => showHint(label, e)}
-        onHoverOut={() => setHint(null)}
-        style={(state) => [s.railItem, (state as { hovered?: boolean }).hovered && !on && s.itemHover]}
+        style={[s.item, rowHeight]}
       >
-        <View style={[s.railChip, on && s.itemOn]}>
-          <Icon size={20} color={on ? t.c.goldBright : t.c.onForest} strokeWidth={on ? 2.3 : 1.8} />
-          {count > 0 && main ? <View style={s.railDot} /> : null}
-        </View>
-      </Pressable>
-    ) : (
-      <Pressable
-        key={key}
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityState={{ selected: on }}
-        onPress={onPress}
-        style={(state) => [s.item, on && s.itemOn, (state as { hovered?: boolean }).hovered && !on && s.itemHover]}
-      >
-        <View style={[s.mark, on && s.markOn]} />
-        <Icon size={19} color={on ? t.c.goldBright : t.c.onForestMuted} strokeWidth={on ? 2.3 : 1.8} />
-        <Text style={[s.itemLabel, on && s.itemLabelOn]} numberOfLines={1}>
-          {label}
-        </Text>
-        {count > 0 ? (
-          <View style={[s.badge, main && s.badgeMain]} testID={`${testID}-badge`}>
-            <Text style={[s.badgeText, main && s.badgeTextMain]}>{count > 99 ? "99+" : count}</Text>
-          </View>
-        ) : null}
+        {(state) => {
+          const hovered = (state as { hovered?: boolean }).hovered && !on;
+          return (
+            <>
+              <View style={[s.plate, motion("width"), { width: open ? SIDE_WIDTH - 20 : RAIL_WIDTH - 20 }, on && s.plateOn, hovered && s.itemHover]} />
+              <View style={[s.mark, on && s.markOn]} />
+              <View style={s.iconBox}>
+                <Icon size={19} color={on ? t.c.goldBright : hovered ? t.c.onForest : t.c.onForestMuted} strokeWidth={1.6} />
+                {count > 0 ? <View style={[s.railDot, !main && s.railDotSoft, motion("opacity", 160), { opacity: open ? 0 : 1 }]} /> : null}
+              </View>
+              <View style={[s.itemText, ...fade]}>
+                <Text style={[s.itemLabel, (on || hovered) && s.itemLabelOn]} numberOfLines={1}>
+                  {label}
+                </Text>
+                {count > 0 ? (
+                  <View style={[s.badge, main && s.badgeMain]} testID={`${testID}-badge`}>
+                    <Text style={[s.badgeText, main && s.badgeTextMain]}>{count > 99 ? "99+" : count}</Text>
+                  </View>
+                ) : null}
+              </View>
+            </>
+          );
+        }}
       </Pressable>
     );
   };
-  const groupTitle = (title: string, first = false) =>
-    collapsed ? <View style={s.railRule} /> : <Text style={[s.sectionTitle, !first && s.sectionRule]}>{title}</Text>;
-  const toggle = (
+  /** Bottom actions: a setting and the way out, drawn apart from the pages. */
+  const footPlate = (hovered: boolean | undefined, extra?: object) => (
+    <View style={[s.plate, motion("width"), { width: open ? SIDE_WIDTH - 20 : RAIL_WIDTH - 20 }, extra, hovered && s.itemHover]} />
+  );
+  const pinSwitch = (
     <Pressable
       testID="sidebar-toggle"
-      accessibilityRole="button"
-      accessibilityLabel={collapsed ? fr.web.showMenu : fr.web.hideMenu}
-      accessibilityState={{ expanded: !collapsed }}
-      onPress={toggleSide}
-      onHoverIn={(e) => (collapsed ? showHint(fr.web.showMenu, e) : undefined)}
-      onHoverOut={() => setHint(null)}
-      style={(state) => [s.toggle, (state as { hovered?: boolean }).hovered && s.itemHover]}
+      accessibilityRole="switch"
+      accessibilityLabel={fr.web.pinMenu}
+      accessibilityState={{ checked: pinned }}
+      onPress={togglePin}
+      style={[s.item, rowHeight]}
     >
-      {collapsed ? <PanelLeftOpen size={20} color={t.c.gold} /> : <PanelLeftClose size={20} color={t.c.onForest} />}
+      {(state) => (
+        <>
+          {footPlate((state as { hovered?: boolean }).hovered)}
+          <View style={s.iconBox}>
+            <Pin size={17} color={pinned ? t.c.goldBright : t.c.onForestMuted} strokeWidth={1.6} />
+          </View>
+          <View style={[s.itemText, ...fade]}>
+            <Text style={s.footLabel} numberOfLines={1}>
+              {fr.web.pinMenu}
+            </Text>
+            <View style={[s.track, motion("background-color"), pinned && s.trackOn]}>
+              <View style={[s.thumb, motion("transform"), pinned && s.thumbOn]} />
+            </View>
+          </View>
+        </>
+      )}
     </Pressable>
+  );
+  const logout = (
+    <Pressable
+      testID="side-logout"
+      accessibilityRole="button"
+      accessibilityLabel={fr.common.logout}
+      onPress={onLogout}
+      style={[s.item, rowHeight]}
+    >
+      {(state) => {
+        const hovered = (state as { hovered?: boolean }).hovered;
+        return (
+          <>
+            {footPlate(false, hovered ? s.logoutHover : undefined)}
+            <View style={s.iconBox}>
+              <LogOut size={17} color={hovered ? t.c.riskOnForest : t.c.onForestMuted} strokeWidth={1.6} />
+            </View>
+            <View style={[s.itemText, ...fade]}>
+              <Text style={[s.footLabel, hovered && s.logoutText]} numberOfLines={1}>
+                {fr.common.logout}
+              </Text>
+            </View>
+          </>
+        );
+      }}
+    </Pressable>
+  );
+  const groupTitle = (title: string) => (
+    <View style={[s.groupHead, { height: rhythm.head, paddingBottom: rhythm.headFoot }]}>
+      <View style={[s.groupRule, motion("opacity", 160), { opacity: open ? 0 : 1 }]} />
+      <View style={[s.groupTitle, ...fade]}>
+        <Text style={s.sectionTitle} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+    </View>
   );
 
   return (
     <TopTabsContext.Provider value={setTopTabs}>
       <View style={s.row} testID="desktop-frame">
-        <View style={[s.side, SIDE_SHADE, collapsed && s.rail]} testID="desktop-side" accessibilityState={{ expanded: !collapsed }}>
-          <ScrollView contentContainerStyle={[s.sideContent, collapsed && s.railContent]} {...({ dataSet: { sidescroll: "1" } } as object)}>
-            {collapsed ? (
-              <View style={s.railBrand}>
-                <Image source={SEAL} style={s.seal} resizeMode="contain" accessibilityLabel={fr.header.ministry} />
-              </View>
-            ) : (
-              <View style={s.brand}>
+        <View style={[motion("width"), { width: pinned ? SIDE_WIDTH : RAIL_WIDTH }]} />
+        <View
+          style={[s.side, SIDE_SHADE, motion("width, box-shadow"), { width: open ? SIDE_WIDTH : RAIL_WIDTH }, open && !pinned && SIDE_FLOAT]}
+          testID="desktop-side"
+          accessibilityState={{ expanded: open }}
+          {...hover.handlers}
+        >
+          <View style={s.sideInner}>
+            <View style={s.brand}>
+              <View style={s.brandSeal}>
                 <Image source={SEAL} style={s.flag} resizeMode="contain" accessibilityLabel={fr.header.ministry} />
-                <View style={s.brandText}>
-                  <Text style={s.appName} numberOfLines={1}>
-                    {fr.appTitle}
-                  </Text>
-                  <Text style={s.ministry} numberOfLines={2} testID="side-ministry">
-                    {fr.header.ministry}
-                  </Text>
-                </View>
               </View>
-            )}
-            <View style={s.rule} />
-            {sections?.length ? (
-              <View style={s.nav}>
-                {sectionsTitle ? groupTitle(sectionsTitle, true) : null}
-                {sections.map((sec) => item(sec.key, `side-section-${sec.key}`, sec.label, sec.icon, sec.active, sec.onPress))}
+              <View style={[s.brandText, ...fade]}>
+                <Text style={s.appName} numberOfLines={1}>
+                  {fr.appTitle}
+                </Text>
+                <Text style={s.ministry} numberOfLines={2} testID="side-ministry">
+                  {fr.header.ministry}
+                </Text>
               </View>
-            ) : null}
-            <View style={s.nav}>
-              {sections?.length ? groupTitle(fr.web.tools) : null}
-              {tabs.map((tab) =>
-                item(
-                  tab.key,
-                  `side-${tab.key}`,
-                  tab.label,
-                  ICONS[tab.key],
-                  active === tab.key,
-                  () => onChange(tab.key),
-                ),
-              )}
             </View>
-            {groups?.map((g) => (
-              <View key={g.key} style={s.nav}>
-                {groupTitle(g.title)}
-                {g.items.map((sec) => item(sec.key, `side-domain-${sec.key}`, sec.label, sec.icon, sec.active, sec.onPress))}
+            <ScrollView style={s.scroll} contentContainerStyle={[s.sideContent, { paddingVertical: rhythm.pad }]} {...({ dataSet: { sidescroll: "1" } } as object)}>
+              {sections?.length ? (
+                <View style={s.nav}>
+                  {sectionsTitle ? groupTitle(sectionsTitle) : null}
+                  {sections.map((sec) => item(sec.key, `side-section-${sec.key}`, sec.label, sec.icon, sec.active, sec.onPress))}
+                </View>
+              ) : null}
+              <View style={s.nav}>
+                {sections?.length ? groupTitle(fr.web.tools) : tabsTitle ? groupTitle(tabsTitle) : null}
+                {tabs.map((tab) =>
+                  item(tab.key, `side-${tab.key}`, tabLabel(tab.key, tab.label), ICONS[tab.key], active === tab.key, () => onChange(tab.key)),
+                )}
               </View>
-            ))}
-          </ScrollView>
-          <View style={[s.footer, collapsed && s.railFooter]}>
-            {collapsed ? toggle : null}
-            <Pressable
-              testID="side-logout"
-              accessibilityRole="button"
-              accessibilityLabel={fr.common.logout}
-              onPress={onLogout}
-              onHoverIn={(e) => (collapsed ? showHint(fr.common.logout, e) : undefined)}
-              onHoverOut={() => setHint(null)}
-              style={(state) => [s.logout, collapsed && s.railLogout, (state as { hovered?: boolean }).hovered && s.itemHover]}
-            >
-              <LogOut size={collapsed ? 18 : 16} color={t.c.onForest} />
-              {collapsed ? null : <Text style={s.logoutText}>{fr.common.logout}</Text>}
-            </Pressable>
-            {collapsed ? null : toggle}
+              {groups?.map((g) => (
+                <View key={g.key} style={s.nav}>
+                  {groupTitle(g.title)}
+                  {g.items.map((sec) => item(sec.key, `side-domain-${sec.key}`, sec.label, sec.icon, sec.active, sec.onPress))}
+                </View>
+              ))}
+            </ScrollView>
+            <View style={[s.footer, { paddingVertical: rhythm.pad }]}>
+              {pinSwitch}
+              {logout}
+            </View>
           </View>
         </View>
-        {collapsed && hint ? (
-          <View pointerEvents="none" style={[s.hint, { top: hint.top - 16 }]} testID="side-hint">
-            <Text style={s.hintText} numberOfLines={1}>
-              {hint.label}
-            </Text>
-          </View>
-        ) : null}
         <View style={s.main}>
           <View style={s.topbar} testID="desktop-topbar">
             <View style={s.topInner}>
@@ -400,8 +493,11 @@ export default function DesktopFrame({
               </View>
             </View>
           </View>
-          <View style={[s.content, bleed && s.contentBleed]}>
-            <BleedContext.Provider value={setBleed}>{children}</BleedContext.Provider>
+          <View style={s.stage}>
+            {contours ? <ContourBackdrop /> : null}
+            <View style={[s.content, bleed && s.contentBleed]}>
+              <BleedContext.Provider value={setBleed}>{contours ? <ClearPage>{children}</ClearPage> : children}</BleedContext.Provider>
+            </View>
           </View>
         </View>
       </View>
@@ -411,93 +507,64 @@ export default function DesktopFrame({
 
 const useStyles = makeStyles((th) => ({
   row: { flex: 1, flexDirection: "row", backgroundColor: th.c.bg, position: "relative" },
-  side: { width: 264, backgroundColor: th.c.forest, borderRightWidth: 2, borderRightColor: th.c.gold },
-  sideContent: { paddingTop: th.space.lg, paddingBottom: th.space.xl, gap: th.space.md },
-  brand: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingHorizontal: th.space.lg },
-  brandText: { flex: 1, minWidth: 0, gap: 1 },
-  seal: { width: 40, height: 40 },
-  flag: { width: 57, height: 38, borderRadius: 3 },
-  appName: { color: th.c.onForest, fontFamily: th.fonts.display, fontSize: 18, lineHeight: 21 },
-  ministry: { color: th.c.onForestMuted, fontFamily: th.fonts.body, fontSize: 12, lineHeight: 15 },
-  toggle: {
-    width: 36,
-    height: 36,
-    borderRadius: th.radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  rail: { width: 72 },
-  hint: {
+  side: {
     position: "absolute",
-    left: 80,
-    height: 32,
-    justifyContent: "center",
-    paddingHorizontal: th.space.md,
-    borderRadius: th.radius.md,
-    backgroundColor: th.c.forest,
-    borderWidth: 1,
-    borderColor: th.c.gold,
-    zIndex: 20,
-  },
-  hintText: { color: th.c.onForest, fontFamily: th.fonts.bodyBold, fontSize: 13 },
-  railContent: { paddingVertical: th.space.md, gap: th.space.md },
-  railBrand: { alignItems: "center", gap: th.space.sm },
-  railItem: { alignItems: "center", paddingVertical: 3, marginHorizontal: 6, borderRadius: th.radius.md },
-  railChip: { width: 44, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  railRule: { height: 1, backgroundColor: "rgba(217,180,74,0.45)", marginHorizontal: th.space.md, marginVertical: 4 },
-  railFooter: { flexDirection: "column", padding: th.space.sm, gap: th.space.xs },
-  railLogout: { flex: 0, justifyContent: "center", paddingHorizontal: 10 },
-  rule: { height: 1, backgroundColor: th.c.goldBright, marginHorizontal: th.space.lg, opacity: 0.6 },
-  nav: { gap: 1, paddingHorizontal: th.space.sm },
-  sectionTitle: {
-    color: th.c.goldBright,
-    fontFamily: th.fonts.displaySemi,
-    fontSize: 13,
-    letterSpacing: 0.3,
-    marginHorizontal: th.space.md,
-    marginBottom: 4,
-  },
-  sectionRule: { paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)" },
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.md,
-    minHeight: 36,
-    paddingRight: th.space.md,
-    borderRadius: th.radius.md,
+    top: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 30,
     overflow: "hidden",
+    backgroundColor: th.c.forest,
   },
-  itemOn: { backgroundColor: "rgba(217,180,74,0.18)" },
-  itemHover: { backgroundColor: "rgba(255,255,255,0.07)" },
-  mark: { width: 3, alignSelf: "stretch", backgroundColor: "transparent" },
-  markOn: { backgroundColor: th.c.gold },
-  badge: { minWidth: 24, paddingHorizontal: 6, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.13)" },
+  sideInner: { width: SIDE_WIDTH, flex: 1 },
+  scroll: { flex: 1 },
+  sideContent: { gap: 2 },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 68,
+    borderBottomWidth: 1,
+    borderBottomColor: HAIRLINE,
+  },
+  brandSeal: { width: RAIL_WIDTH, alignItems: "center" },
+  brandText: { flex: 1, minWidth: 0, gap: 1, paddingRight: th.space.md },
+  flag: { width: 52, height: 35, borderRadius: 4 },
+  appName: { color: th.c.onForest, fontFamily: th.fonts.displaySemi, fontSize: 18.5, lineHeight: 23, letterSpacing: 0.2 },
+  ministry: { color: th.c.onForestMuted, fontFamily: th.fonts.body, fontSize: 12, lineHeight: 15 },
+  nav: { gap: 1 },
+  groupHead: { justifyContent: "flex-end" },
+  groupRule: { position: "absolute", left: 28, top: "50%", width: 20, height: 1, backgroundColor: "rgba(255,255,255,0.18)" },
+  groupTitle: { paddingLeft: 28, paddingRight: 20 },
+  sectionTitle: { color: "#D8C48A", fontFamily: th.fonts.displayMedium, fontSize: 14, lineHeight: 18, letterSpacing: 0.3 },
+  item: { flexDirection: "row", alignItems: "center", position: "relative" },
+  plate: { position: "absolute", left: 10, top: 0, bottom: 0, borderRadius: th.radius.md },
+  plateOn: { backgroundColor: WASH },
+  itemHover: { backgroundColor: WASH_HOVER },
+  mark: { position: "absolute", left: 10, top: 9, bottom: 9, width: 2, borderRadius: 1 },
+  markOn: { backgroundColor: th.c.goldBright },
+  iconBox: { width: RAIL_WIDTH, alignItems: "center", justifyContent: "center" },
+  itemText: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: th.space.sm, marginLeft: -8, paddingRight: 22 },
+  itemLabel: { flex: 1, color: "rgba(255,255,255,0.82)", fontFamily: th.fonts.body, fontSize: 14.5 },
+  itemLabelOn: { color: th.c.onForest },
+  badge: { minWidth: 24, paddingHorizontal: 6, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   badgeMain: { backgroundColor: th.c.goldBright },
-  badgeText: { color: th.c.onForest, fontFamily: th.fonts.displaySemi, fontSize: 12.5, fontVariant: ["tabular-nums"] },
+  badgeText: { color: th.c.onForestMuted, fontFamily: th.fonts.displaySemi, fontSize: 12.5, fontVariant: ["tabular-nums"] },
   badgeTextMain: { color: "#1B2114" },
-  railDot: { position: "absolute", top: 3, right: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: th.c.goldBright },
-  itemLabel: { flex: 1, color: th.c.onForest, fontFamily: th.fonts.body, fontSize: 14.5, opacity: 0.94 },
-  itemLabelOn: { fontFamily: th.fonts.bodyBold, opacity: 1 },
+  railDot: { position: "absolute", top: -2, right: 24, width: 6, height: 6, borderRadius: 3, backgroundColor: th.c.goldBright },
+  railDotSoft: { backgroundColor: th.c.onForestMuted },
   footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.sm,
-    padding: th.space.md,
+    gap: 1,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.15)",
+    borderTopColor: HAIRLINE,
   },
-  logout: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: th.space.md,
-    borderRadius: th.radius.md,
-  },
-  logoutText: { color: th.c.onForest, fontFamily: th.fonts.displaySemi, fontSize: 14 },
-  main: { flex: 1, alignItems: "stretch" },
+  footLabel: { flex: 1, color: th.c.onForestMuted, fontFamily: th.fonts.body, fontSize: 13.5 },
+  logoutText: { color: th.c.riskOnForest },
+  logoutHover: { backgroundColor: "rgba(242,154,145,0.10)" },
+  track: { width: 30, height: 16, borderRadius: 8, padding: 2, backgroundColor: "rgba(255,255,255,0.18)" },
+  trackOn: { backgroundColor: th.c.goldBright },
+  thumb: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#FFFFFF" },
+  thumbOn: { transform: [{ translateX: 14 }] },
+  main: { flex: 1, minWidth: 0, alignItems: "stretch" },
   topbar: {
     backgroundColor: th.c.surface,
     borderBottomWidth: 1,
@@ -568,6 +635,7 @@ const useStyles = makeStyles((th) => ({
   userText: { flexShrink: 1 },
   user: { color: th.c.ink, fontFamily: th.fonts.bodyBold, fontSize: 14 },
   role: { color: th.c.muted, fontFamily: th.fonts.body, fontSize: 12 },
+  stage: { flex: 1, minHeight: 0 },
   content: { flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH, alignSelf: "center" },
   contentBleed: { maxWidth: "100%" },
 }));

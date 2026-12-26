@@ -17,6 +17,8 @@ interface Props {
   id: number;
   /** The company can attach the document as long as it is not verified. */
   canAttach?: boolean;
+  /** Already verified: a file can only be added when there is none. */
+  canAttachMissing?: boolean;
   /** Files already known (decision page): nothing is fetched. */
   files?: ProofFile[];
   onAttached?: () => void;
@@ -25,7 +27,7 @@ interface Props {
 }
 
 /** The uploaded document of a record: opened by the Ministry, attached by the company. */
-export default function ProofFiles({ type, id, canAttach, files: known, onAttached, optional }: Props) {
+export default function ProofFiles({ type, id, canAttach, canAttachMissing, files: known, onAttached, optional }: Props) {
   const s = useStyles();
   const theme = useTheme();
   const [files, setFiles] = useState<ProofFile[] | null>(known ?? null);
@@ -95,7 +97,7 @@ export default function ProofFiles({ type, id, canAttach, files: known, onAttach
           {t.none}
         </Txt>
       ) : null}
-      {canAttach && files ? (
+      {files && (canAttach || (canAttachMissing && !current)) ? (
         <Button
           compact
           variant="secondary"

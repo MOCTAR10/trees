@@ -9,6 +9,7 @@ import {
   listTransportDocuments,
   parseScannedCode,
   recordCustodyEvent,
+  setSntbgReference,
   TransportDocument,
   TreeCustody,
   listRegistryTrees,
@@ -59,6 +60,8 @@ export default function CustodyScreen({ onBack }: Props) {
   const [loading, setLoading] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [note, setNote] = useState("");
+  const [sntbgRef, setSntbgRef] = useState("");
+  const [scanningSntbg, setScanningSntbg] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -84,6 +87,7 @@ export default function CustodyScreen({ onBack }: Props) {
     setInfo(null);
     setTree(null);
     setSlip(null);
+    setSntbgRef("");
     try {
       if (parsed.kind === "slip" || /^(BDR|FDR|SPC)-/i.test(parsed.code)) {
         const docs = await listTransportDocuments().catch(() => [] as TransportDocument[]);
@@ -123,9 +127,27 @@ export default function CustodyScreen({ onBack }: Props) {
         latitude: coords?.latitude ?? null,
         longitude: coords?.longitude ?? null,
         note: note.trim() || null,
+        sntbg_ref: tree.next_event === "abattu" ? sntbgRef.trim() || null : null,
       });
       setNote("");
+      setSntbgRef("");
       setInfo(`${t.recorded}${tree.next_event === "abattu" ? ` · ${coords ? t.gpsAttached : t.gpsMissing}` : ""}`);
+      setTree(await getTreeCustody(tree.tree_code));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : fr.traceability.error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveSntbgRef = async () => {
+    if (!tree || !sntbgRef.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await setSntbgReference(tree.tree_code, sntbgRef.trim());
+      setSntbgRef("");
+      setInfo(t.sntbgSaved);
       setTree(await getTreeCustody(tree.tree_code));
     } catch (err) {
       setError(err instanceof Error ? err.message : fr.traceability.error);
@@ -148,6 +170,29 @@ export default function CustodyScreen({ onBack }: Props) {
       setBusy(false);
     }
   };
+
+  const felled = !!tree && tree.history.some((h) => h.event === "abattu");
+  const sntbgField = (
+    <View style={s.codeRow}>
+      <TextInput
+        testID="custody-sntbg-ref"
+        style={[s.input, s.flex]}
+        value={sntbgRef}
+        onChangeText={setSntbgRef}
+        placeholder={t.sntbgRef}
+        placeholderTextColor={theme.c.muted}
+      />
+      <Pressable
+        testID="custody-sntbg-scan"
+        onPress={() => setScanningSntbg(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t.sntbgScan}
+        style={s.squareBtn}
+      >
+        <QrCode size={20} color={theme.c.onOlive} />
+      </Pressable>
+    </View>
+  );
 
   return (
     <View style={s.screen} testID="custody-screen">
@@ -242,7 +287,9 @@ export default function CustodyScreen({ onBack }: Props) {
               <Steps status={tree.status} />
               {tree.custodian_name ? <KeyValue label={t.holder} value={tree.custodian_name} /> : null}
               {tree.aac_label ? <KeyValue label={t.aac} value={tree.aac_label} /> : null}
-              {tree.df10_entry_no ? <KeyValue label={t.df10} value={tree.df10_entry_no} /> : null}
+              {felled ? (
+                <KeyValue label={t.sntbgRef} value={tree.sntbg_ref ? tree.sntbg_ref.slice(0, 60) : t.sntbgMissing} />
+              ) : null}
               {tree.hammer_mark ? <KeyValue label={t.hammer} value={tree.hammer_mark} /> : null}
             </Card>
 
@@ -270,9 +317,24 @@ export default function CustodyScreen({ onBack }: Props) {
 
             {tree.is_holder && tree.next_event ? (
               <Card testID="custody-action">
+                {tree.next_event === "abattu" ? (
+                  <>
+                    <Txt bold>{t.sntbgStep}</Txt>
+                    <Txt variant="small">{t.sntbgStepHint}</Txt>
+                    <Divider />
+                    <Txt bold>{t.followStep}</Txt>
+                    <Txt variant="small">{t.followStepHint}</Txt>
+                    {sntbgField}
+                  </>
+                ) : null}
                 <Txt variant="caption" tone="muted">
                   {t.recordHint[tree.next_event]}
                 </Txt>
+                {tree.status === "declare" ? (
+                  <Txt variant="small" tone="warn" testID="custody-not-verified">
+                    {t.notVerified}
+                  </Txt>
+                ) : null}
                 <TextInput
                   testID="custody-note"
                   style={s.input}
@@ -294,6 +356,21 @@ export default function CustodyScreen({ onBack }: Props) {
                 {!tree.is_holder ? t.readOnly : tree.status === "abattu" ? t.transportHint : t.noAction}
               </Txt>
             )}
+
+            {felled && tree.is_holder && !tree.sntbg_ref ? (
+              <Card testID="custody-sntbg-missing">
+                <Txt variant="small">{t.sntbgStepHint}</Txt>
+                {sntbgField}
+                <Button
+                  testID="custody-sntbg-save"
+                  variant="secondary"
+                  label={t.sntbgSave}
+                  loading={busy}
+                  disabled={busy || !sntbgRef.trim()}
+                  onPress={() => void saveSntbgRef()}
+                />
+              </Card>
+            ) : null}
 
             <Card>
               <Txt variant="label" tone="muted">
@@ -381,6 +458,18 @@ export default function CustodyScreen({ onBack }: Props) {
             void open(value);
           }}
           onClose={() => setScanning(false)}
+        />
+      ) : null}
+      {scanningSntbg ? (
+        <QrScanner
+          testID="custody-sntbg-qr"
+          hint={t.sntbgScanHint}
+          cancelLabel={t.scanCancel}
+          onCode={(value) => {
+            setScanningSntbg(false);
+            setSntbgRef(value.trim());
+          }}
+          onClose={() => setScanningSntbg(false)}
         />
       ) : null}
     </View>

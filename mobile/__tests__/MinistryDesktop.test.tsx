@@ -20,6 +20,7 @@ jest.mock("../src/api/client", () => ({
     alerts: [{ level: "risk", kind: "anomalies_hard", count: 8 }],
   })),
   dashboardOverview: jest.fn(async () => ({ harvest: { estimated_volume_m3: 147, registry_stems: 35 } })),
+  getMapLayers: jest.fn(async () => ({ labels: {}, layers: {} })),
   getProvinces: jest.fn(async () =>
     Array.from({ length: 9 }, (_, i) => ({ code: `GA-${i + 1}`, name: `Province ${i + 1}`, organisations: i === 0 ? 2 : 0, titles: 0, surface_ha: 0 })),
   ),

@@ -1,8 +1,8 @@
-import { Compass } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
 import { AuthorityEntry, getAuthorityCompass } from "../../api/client";
+import CompassHero from "../../components/CompassHero";
 import { CardGrid } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Bullet, Card, EmptyState, Pill, Txt } from "../../design/ui";
@@ -42,12 +42,7 @@ export default function AuthoritiesScreen() {
       refreshControl={<RefreshControl refreshing={loading && rows.length > 0} onRefresh={() => void load()} />}
       testID="authorities-screen"
     >
-      <View style={s.intro}>
-        <Compass size={20} color={theme.c.goldInk} />
-        <Txt variant="small" style={s.flex}>
-          {t.intro}
-        </Txt>
-      </View>
+      <CompassHero eyebrow={fr.compass.title} title={fr.compass.headline.administrations} text={t.intro} />
       {loading && rows.length === 0 ? <ActivityIndicator color={theme.c.olive} /> : null}
       {error ? (
         <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
@@ -103,19 +98,9 @@ export default function AuthoritiesScreen() {
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
+  screen: { flex: 1, backgroundColor: th.c.page },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
-  intro: {
-    flexDirection: "row",
-    gap: th.space.sm,
-    alignItems: "flex-start",
-    backgroundColor: th.c.goldSoft,
-    borderColor: th.c.gold,
-    borderWidth: 1,
-    borderRadius: th.radius.md,
-    padding: th.space.md,
-  },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: th.space.sm },
   code: { letterSpacing: 0.5 },
   section: { marginTop: th.space.xs },

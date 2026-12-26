@@ -37,7 +37,7 @@ const TYPES: AuthorizationType[] = [
  *
  * Company: requests an authorization (assiette / PAO / vente de coupe / CAE)
  * and notifies the start of activities once delivered. Ministry: delivers or
- * rejects a pending request. Shared by CompanyTitles and AdminTitles.
+ * rejects a pending request. Shared by CompanyTitles and TitleScreen.
  */
 export default function AacAuthorizations({
   aacId,

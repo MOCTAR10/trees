@@ -8,7 +8,7 @@ jest.mock("../src/api/client", () => ({
     tree_code: "GA-PILOTE-0004",
     status: "transporte",
     status_label: "En transport",
-    df10_entry_no: "DF10-2026-000004",
+    sntbg_ref: "SNTBG-4",
     aac_label: "PILOTE-AAC 2026-1",
     custodian_name: "Bois du Haut-Ogooué",
     felled_at: "2026-10-15T15:59:24Z",
@@ -39,7 +39,7 @@ describe("Mes scans demo data", () => {
       <ReportScreen report={DEMO_SCANS[0].report} onValorize={null} />,
     );
     await findByTestId("tree-trail");
-    await waitFor(() => expect(getByText("DF10-2026-000004")).toBeTruthy());
+    await waitFor(() => expect(getByText("SNTBG-4")).toBeTruthy());
     expect(getByText("PILOTE-BDR-002 → Scierie de Lambaréné")).toBeTruthy();
   });
 });

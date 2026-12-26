@@ -15,7 +15,9 @@ import {
   parseScannedCode,
   RegistryTree,
 } from "../api/client";
+import ProofFiles from "../components/ProofFiles";
 import QrScanner from "../components/QrScanner";
+import { frDate } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, KeyValue, Pill, ScreenHeader, Segmented, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
@@ -51,6 +53,7 @@ export default function DeclareScreen({ onDone, onBack }: Props) {
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<DeclarationCreated | null>(null);
   const [inventory, setInventory] = React.useState<RegistryTree[]>([]);
+  const [refusedTrees, setRefusedTrees] = React.useState<RegistryTree[]>([]);
   const [scanning, setScanning] = React.useState<string | null>(null);
   const [locating, setLocating] = React.useState<string | null>(null);
   const [locError, setLocError] = React.useState<string | null>(null);
@@ -62,17 +65,21 @@ export default function DeclareScreen({ onDone, onBack }: Props) {
     listRegistryTrees("inventorie")
       .then(setInventory)
       .catch(() => setInventory([]));
+    listRegistryTrees("declare")
+      .then((trees) => setRefusedTrees(trees.filter((tree) => tree.refused)))
+      .catch(() => setRefusedTrees([]));
   }, []);
 
   const selectedAac = aacOptions?.find((a) => a.id === aacId) ?? null;
   const listed = new Set(lines.map((l) => l.tree_code.trim()));
-  const pending = inventory.filter(
-    (tree) => isFellable(tree) && !listed.has(tree.tree_code) && (tree.aac_id == null || tree.aac_id === aacId),
-  );
+  const available = (tree: RegistryTree) =>
+    isFellable(tree) && !listed.has(tree.tree_code) && (tree.aac_id == null || tree.aac_id === aacId);
+  const pending = inventory.filter(available);
+  const refused = refusedTrees.filter(available);
 
-  const takeInventory = () => {
+  const take = (trees: RegistryTree[]) => {
     lineSeq += 1;
-    const added: LineDraft[] = pending.map((tree, i) => ({
+    const added: LineDraft[] = trees.map((tree, i) => ({
       key: `inv-${lineSeq}-${i}`,
       tree_code: tree.tree_code,
       marking_type: tree.marking_type,
@@ -269,6 +276,33 @@ export default function DeclareScreen({ onDone, onBack }: Props) {
         )}
 
         <Txt variant="label" tone="olive" style={s.step}>
+          {t.stepDocument}
+        </Txt>
+        {!selectedAac ? (
+          <Txt variant="small" tone="muted">
+            {t.chooseAacFirst}
+          </Txt>
+        ) : selectedAac.authorization ? (
+          <Card testID="declare-authorization">
+            <Pill label={fr.titles.auth.type[selectedAac.authorization.authorization_type]} tone="gold" />
+            <View>
+              <KeyValue label={t.authorizationRef} value={selectedAac.authorization.reference ?? "—"} />
+              {selectedAac.authorization.valid_to ? (
+                <KeyValue label={t.authorizationEnd} value={frDate(selectedAac.authorization.valid_to)} />
+              ) : null}
+            </View>
+            <ProofFiles key={selectedAac.authorization.id} type="authorization" id={selectedAac.authorization.id} canAttachMissing />
+            <Txt variant="caption" tone="muted">
+              {t.documentHint}
+            </Txt>
+          </Card>
+        ) : (
+          <Txt variant="small" tone="warn" testID="declare-authorization-missing">
+            {t.documentMissing}
+          </Txt>
+        )}
+
+        <Txt variant="label" tone="olive" style={s.step}>
           {`${t.stepTrees} (${lines.length})`}
         </Txt>
         {pending.length > 0 ? (
@@ -280,8 +314,22 @@ export default function DeclareScreen({ onDone, onBack }: Props) {
               variant="secondary"
               compact
               label={t.fromInventory(pending.length)}
-              onPress={takeInventory}
+              onPress={() => take(pending)}
               testID="declare-from-inventory"
+            />
+          </Card>
+        ) : null}
+        {aacId && refused.length ? (
+          <Card>
+            <Txt variant="small" tone="muted">
+              {t.refusedHint}
+            </Txt>
+            <Button
+              variant="secondary"
+              compact
+              label={t.fromRefused(refused.length)}
+              onPress={() => take(refused)}
+              testID="declare-from-refused"
             />
           </Card>
         ) : null}

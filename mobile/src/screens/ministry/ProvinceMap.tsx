@@ -1,10 +1,12 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 
-import { ProvinceSummary } from "../../api/client";
+import { getMapLayers, ProvinceSummary } from "../../api/client";
 import GabonMap from "../../components/gabon/GabonMap";
 import { provinceColor } from "../../components/gabon/geometry";
+import { NO_PLOTS, PLOT_COLORS, PLOT_KINDS, PLOT_LAYERS, PlotKind, PlotSet, plotsFrom } from "../../components/gabon/plots";
 import { short } from "../../design/format";
+import { useDesktop } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
@@ -12,21 +14,7 @@ import { haptic } from "../../utils/haptics";
 
 const t = fr.ministry.map;
 
-export type MapMetric = "surface" | "aac" | "organisations";
-
-const METRICS: MapMetric[] = ["surface", "aac", "organisations"];
-
-const VALUE: Record<MapMetric, (p: ProvinceSummary) => number> = {
-  surface: (p) => p.surface_ha || 0,
-  aac: (p) => p.aac ?? 0,
-  organisations: (p) => p.organisations || 0,
-};
-
-const DETAIL: Record<MapMetric, (p: ProvinceSummary) => string> = {
-  surface: (p) => (p.surface_ha > 0 ? t.titled(short(p.surface_ha), p.titles) : t.noTitle),
-  aac: (p) => (p.aac ? t.aac(p.aac, p.aac_open ?? 0) : t.noAac),
-  organisations: (p) => (p.organisations ? t.organisations(p.organisations) : t.noOrganisation),
-};
+const detail = (p: ProvinceSummary) => (p.surface_ha > 0 ? t.titled(short(p.surface_ha), p.titles) : t.noTitle);
 
 interface Props {
   provinces: ProvinceSummary[];
@@ -36,64 +24,78 @@ interface Props {
   focus?: string | null;
   onFocus?: (code: string | null) => void;
   onOpen?: (code: string) => void;
+  /** Switches and legend laid over the map (wide desktop) instead of around it. */
+  floating?: boolean;
 }
 
-/** Map of the provinces with a choice of figure, its legend and its total. */
-export default function ProvinceMap({ provinces, height, unplacedHa = 0, focus, onFocus, onOpen }: Props) {
+/** Map of the area under title by province, with one filter: the outlines laid over it. */
+export default function ProvinceMap({ provinces, height, unplacedHa = 0, focus, onFocus, onOpen, floating = false }: Props) {
   const s = useStyles();
-  const [metric, setMetric] = React.useState<MapMetric>("surface");
-  const value = VALUE[metric];
-  const values = React.useMemo(() => Object.fromEntries(provinces.map((p) => [p.code, value(p)])), [provinces, value]);
+  const desktop = useDesktop();
+  const [plots, setPlots] = React.useState<PlotSet>(NO_PLOTS);
+  const [shown, setShown] = React.useState<Record<PlotKind, boolean>>({ units: true, concessions: false, parks: true });
+  React.useEffect(() => {
+    let gone = false;
+    getMapLayers({ zoom: 7, layers: PLOT_LAYERS })
+      .then((data) => !gone && setPlots(plotsFrom(data)))
+      .catch((err) => console.warn("map plots unavailable", err));
+    return () => {
+      gone = true;
+    };
+  }, []);
+  const kinds = PLOT_KINDS.filter((kind) => plots.plots.some((p) => p.kind === kind));
+  const values = React.useMemo(() => Object.fromEntries(provinces.map((p) => [p.code, p.surface_ha || 0])), [provinces]);
   const figures = Object.values(values);
   const total = figures.reduce((sum, v) => sum + v, 0);
   const max = Math.max(0, ...figures);
-  const text = t.metrics[metric];
 
   return (
     <View style={s.root} testID="province-map">
-      <View style={s.switch} accessibilityRole="tablist" accessibilityLabel={t.choose}>
-        {METRICS.map((key) => {
-          const on = key === metric;
-          return (
+      {kinds.length ? (
+        <View style={[s.layers, floating && s.layersOver]} accessibilityLabel={t.plots.choose}>
+          {kinds.map((kind) => (
             <Pressable
-              key={key}
-              testID={`map-metric-${key}`}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
+              key={kind}
+              testID={`map-layer-${kind}`}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: shown[kind] }}
               onPress={() => {
-                if (!on) haptic("select");
-                setMetric(key);
+                haptic("select");
+                setShown((prev) => ({ ...prev, [kind]: !prev[kind] }));
               }}
-              style={(state) => [s.option, on && s.optionOn, (state as { hovered?: boolean }).hovered && !on && s.optionHover]}
+              style={(state) => [s.layer, !shown[kind] && s.layerOff, (state as { hovered?: boolean }).hovered && s.layerHover]}
             >
-              <Txt variant="small" bold={on} style={on ? s.optionTextOn : s.optionText}>
-                {t.metrics[key].tab}
+              <View style={[s.swatch, { borderColor: PLOT_COLORS[kind] }, shown[kind] && { backgroundColor: `${PLOT_COLORS[kind]}66` }]} />
+              <Txt variant="small" style={s.light}>
+                {t.plots.kinds[kind]}
               </Txt>
             </Pressable>
-          );
-        })}
-      </View>
+          ))}
+        </View>
+      ) : null}
       <GabonMap
         provinces={provinces}
         values={values}
-        detail={DETAIL[metric]}
+        detail={detail}
         focus={focus}
         onFocus={onFocus}
         onOpen={onOpen}
         height={height}
+        plots={plots}
+        shown={shown}
       />
-      <View style={s.legend}>
+      <View style={[s.legend, floating && s.legendOver]} pointerEvents="none">
         <View style={s.legendText}>
           <Txt variant="small" bold style={s.light} testID="map-total">
-            {metric === "organisations" ? text.title : `${text.title} : ${short(total)}${text.unit}`}
+            {t.total(short(total))}
           </Txt>
-          {metric === "surface" && unplacedHa >= 1 ? (
+          {unplacedHa >= 1 ? (
             <Txt variant="caption" style={s.light} testID="map-unplaced">
               {t.unplaced(short(unplacedHa))}
             </Txt>
           ) : null}
           <Txt variant="caption" style={s.muted}>
-            {t.credit}
+            {[t.credit, desktop ? t.creditRelief : null, kinds.length ? t.creditPlots : null].filter(Boolean).join(" · ")}
           </Txt>
         </View>
         <View style={s.scale}>
@@ -106,7 +108,7 @@ export default function ProvinceMap({ provinces, height, unplacedHa = 0, focus, 
             ))}
           </View>
           <Txt variant="caption" style={s.muted}>
-            {`${short(max)}${text.unit}`}
+            {`${short(max)} ha`}
           </Txt>
         </View>
       </View>
@@ -118,22 +120,20 @@ const useStyles = makeStyles((th) => ({
   root: { gap: th.space.sm },
   light: { color: th.c.onForest },
   muted: { color: th.c.onForestMuted },
-  switch: {
+  layers: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", maxWidth: "100%", zIndex: 2 },
+  layersOver: { position: "absolute", top: 0, left: 0, right: 0 },
+  layer: {
     flexDirection: "row",
-    alignSelf: "center",
-    maxWidth: "100%",
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    padding: 3,
-    gap: 2,
-    zIndex: 1,
+    alignItems: "center",
+    gap: 7,
+    minHeight: 34,
+    paddingHorizontal: th.space.md,
+    borderRadius: th.radius.sm + 1,
   },
-  option: { minHeight: 34, justifyContent: "center", paddingHorizontal: th.space.md, borderRadius: th.radius.sm + 1, flexShrink: 1 },
-  optionOn: { backgroundColor: th.c.goldBright },
-  optionHover: { backgroundColor: "rgba(255,255,255,0.1)" },
-  optionText: { color: th.c.onForest },
-  optionTextOn: { color: "#1B2114" },
+  layerOff: { opacity: 0.6 },
+  layerHover: { backgroundColor: "rgba(255,255,255,0.1)" },
+  swatch: { width: 14, height: 14, borderRadius: 3, borderWidth: 1.5 },
+  legendOver: { position: "absolute", bottom: 0, left: 0, right: 0, alignItems: "flex-end", zIndex: 1 },
   legend: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -141,7 +141,7 @@ const useStyles = makeStyles((th) => ({
     justifyContent: "space-between",
     gap: th.space.md,
   },
-  legendText: { gap: 1, flexShrink: 1, minHeight: 54, justifyContent: "center" },
+  legendText: { gap: 1, flexShrink: 1, justifyContent: "center" },
   scale: { flexDirection: "row", alignItems: "center", gap: 6 },
   ramp: { flexDirection: "row", borderRadius: 2, overflow: "hidden" },
   step: { width: 20, height: 10 },

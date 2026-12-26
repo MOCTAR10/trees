@@ -1,0 +1,64 @@
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+
+import type { ProofFile } from "../api/client";
+import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { Txt } from "../design/ui";
+import { fr } from "../i18n/fr";
+import { loadProofFile } from "../pdf";
+
+/** The document read inside the page, beside the decision it is needed for. */
+export default function ProofPreview({ file, height }: { file: ProofFile; height: number }) {
+  const s = useStyles();
+  const theme = useTheme();
+  const [uri, setUri] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { id, file_name, mime_type } = file;
+
+  useEffect(() => {
+    let live = true;
+    let url: string | null = null;
+    setUri(null);
+    setFailed(false);
+    loadProofFile({ id, file_name })
+      .then((loaded) => {
+        if (!live) {
+          URL.revokeObjectURL(loaded);
+          return;
+        }
+        url = loaded;
+        setUri(loaded);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, file_name]);
+
+  return (
+    <View style={[s.frame, { height }]} testID="proof-preview">
+      {uri && mime_type === "application/pdf" ? (
+        <iframe title={file_name} src={`${uri}#toolbar=0&navpanes=0&view=FitH`} style={{ border: 0, width: "100%", height: "100%" }} />
+      ) : uri ? (
+        <img alt={file_name} src={uri} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+      ) : failed ? (
+        <Txt variant="small" tone="risk">
+          {fr.proofs.loadError}
+        </Txt>
+      ) : (
+        <ActivityIndicator color={theme.c.olive} />
+      )}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((th) => ({
+  frame: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: th.c.surface2,
+  },
+}));

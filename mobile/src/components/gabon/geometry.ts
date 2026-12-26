@@ -1,5 +1,6 @@
 import type { ProvinceSummary } from "../../api/client";
 import { PROVINCE_RINGS } from "../../data/gabonProvinces";
+import type { PlotKind, PlotSet } from "./plots";
 
 export interface GabonMapProps {
   provinces: ProvinceSummary[];
@@ -12,6 +13,9 @@ export interface GabonMapProps {
   focus?: string | null;
   onFocus?: (code: string | null) => void;
   height: number;
+  /** Management units, cut blocks, concessions and parks laid over the provinces. */
+  plots?: PlotSet;
+  shown?: Record<PlotKind, boolean>;
 }
 
 /** Centre of the country, used as the origin of the drawing plane. */

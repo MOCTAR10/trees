@@ -161,9 +161,7 @@ export default function AdminTraceability() {
                   <View key={entry.tree_code} style={styles.card}>
                     <View style={styles.cardTop}>
                       <Text style={styles.title}>
-                        {entry.df10_entry_no
-                          ? `${entry.df10_entry_no} · ${entry.tree_code}`
-                          : entry.tree_code}
+                        {entry.tree_code}
                       </Text>
                       <Badge
                         label={fr.traceability.registryStatus[entry.status] ?? entry.status}

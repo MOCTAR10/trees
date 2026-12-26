@@ -168,7 +168,7 @@ export default function ProfileScreen({ user, onLogout, onBack, onUserUpdate, on
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
+  screen: { flex: 1, backgroundColor: th.c.page },
   content: { padding: th.space.lg, gap: th.space.lg },
   flex: { flex: 1 },
   identity: { flexDirection: "row", alignItems: "center", gap: th.space.md, marginBottom: th.space.sm },

@@ -20,7 +20,6 @@ const tree = (over: Record<string, unknown> = {}) => ({
   measured_dbh_cm: 90,
   marking_type: "qr",
   hammer_mark: null,
-  df10_entry_no: null,
   felled_at: null,
   aac_label: "DEMO-AAC-2026-01",
   custodian_name: "Société Forestière Démo",
@@ -38,6 +37,7 @@ jest.mock("../src/api/client", () => {
     parseScannedCode: actual.parseScannedCode,
     getTreeCustody: jest.fn(),
     recordCustodyEvent: jest.fn(async () => ({ id: 1 })),
+    setSntbgReference: jest.fn(async () => undefined),
     listTransportDocuments: jest.fn(async () => []),
     actOnTransportDocument: jest.fn(async () => ({ id: 18, status: "receptionne" })),
     listRegistryTrees: jest.fn(async () => [
@@ -63,6 +63,26 @@ describe("CustodyScreen", () => {
     expect(client.parseScannedCode("bordereau_roulage|BDR-AB12|3|7.5")).toEqual({ kind: "slip", code: "BDR-AB12" });
   });
 
+  it("completes the SNTBG reference of a tree already felled", async () => {
+    const felled = {
+      status: "abattu",
+      next_event: null,
+      history: [{ event: "abattu", created_at: "2026-10-14T10:00:00Z", note: null, transport_document_id: null, actor: null, latitude: null, longitude: null }],
+    };
+    mocked.getTreeCustody.mockResolvedValueOnce(tree(felled) as never).mockResolvedValueOnce(tree({ ...felled, sntbg_ref: "SNTBG-9" }) as never);
+    const view = render(<CustodyScreen />);
+    fireEvent.changeText(view.getByTestId("custody-code"), "GA-DEMO-004");
+    fireEvent.press(view.getByTestId("custody-check"));
+    await flush();
+    expect(view.getByText("À compléter")).toBeTruthy();
+    fireEvent.changeText(view.getByTestId("custody-sntbg-ref"), "SNTBG-9");
+    fireEvent.press(view.getByTestId("custody-sntbg-save"));
+    await flush();
+    expect(mocked.setSntbgReference).toHaveBeenCalledWith("GA-DEMO-004", "SNTBG-9");
+    expect(view.queryByTestId("custody-sntbg-missing")).toBeNull();
+    expect(view.getByText("SNTBG-9")).toBeTruthy();
+  });
+
   it("records the felling of an authorised tree with GPS", async () => {
     mocked.getTreeCustody
       .mockResolvedValueOnce(tree() as never)
@@ -71,7 +91,6 @@ describe("CustodyScreen", () => {
           status: "abattu",
           status_label: "Abattu",
           next_event: null,
-          df10_entry_no: "DF10-2026-000004",
           history: [{ event: "abattu", created_at: "2026-10-14T10:00:00Z", note: null, transport_document_id: null, actor: "Nzé Obiang", latitude: -0.22, longitude: 11.5 }],
         }) as never,
       );
@@ -80,11 +99,13 @@ describe("CustodyScreen", () => {
     fireEvent.press(view.getByTestId("custody-check"));
     await flush();
     expect(mocked.getTreeCustody).toHaveBeenCalledWith("GA-DEMO-004");
-    expect(view.getByTestId("custody-record")).toHaveTextContent("Enregistrer l'abattage");
+    expect(view.getByTestId("custody-record")).toHaveTextContent("Confirmer l'abattage dans le suivi");
+    expect(view.getByText(/module « Abattage »/)).toBeTruthy();
+    fireEvent.changeText(view.getByTestId("custody-sntbg-ref"), " SNTBG-77 ");
     fireEvent.press(view.getByTestId("custody-record"));
     await flush();
     expect(mocked.recordCustodyEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ tree_code: "GA-DEMO-004", event: "abattu", latitude: -0.22, longitude: 11.5 }),
+      expect.objectContaining({ tree_code: "GA-DEMO-004", event: "abattu", latitude: -0.22, longitude: 11.5, sntbg_ref: "SNTBG-77" }),
     );
     expect(view.getByTestId("custody-info")).toHaveTextContent(/Position GPS jointe/);
     expect(view.getByTestId("custody-history-abattu")).toHaveTextContent(/Nzé Obiang/);

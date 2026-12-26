@@ -376,7 +376,7 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.bg },
+  screen: { flex: 1, backgroundColor: th.c.page },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
   compact: { padding: th.space.md, gap: th.space.xs },

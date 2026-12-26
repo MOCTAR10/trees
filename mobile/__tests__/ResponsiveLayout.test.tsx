@@ -172,7 +172,13 @@ describe("Ministry screens on the desktop", () => {
     await act(async () => {});
     expect(view.getByTestId("inbox-table")).toBeTruthy();
     expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-declarations-41", "inbox-item-studies-3"]);
-    expect(view.getByText("il y a 10 j")).toBeTruthy();
+    expect(view.getByText("10 jours")).toBeTruthy();
+    fireEvent.press(view.getByTestId("inbox-wait-recent"));
+    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-studies-3"]);
+    fireEvent.press(view.getByTestId("inbox-type-declarations"));
+    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-declarations-41"]);
+    fireEvent.press(view.getByTestId("inbox-clear"));
+    expect(view.getAllByTestId(/^inbox-item-/)).toHaveLength(2);
     fireEvent.press(view.getByTestId("inbox-item-studies-3"));
     expect(onOpenItem).toHaveBeenCalledWith("studies", 3);
   });
@@ -184,8 +190,14 @@ describe("Ministry screens on the desktop", () => {
     expect(view.getByTestId("org-table")).toBeTruthy();
     expect(view.getByText("1 taxe en retard")).toBeTruthy();
     expect(view.getByText("64 000 ha")).toBeTruthy();
+    fireEvent.press(view.getByTestId("org-state-ok"));
+    expect(view.queryByTestId("org-11")).toBeNull();
+    fireEvent.press(view.getByTestId("org-profile-foret_communautaire"));
+    expect(view.queryByTestId("org-10")).toBeNull();
     fireEvent.press(view.getByTestId("org-11"));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }));
+    fireEvent.press(view.getByTestId("org-clear"));
+    expect(view.getByTestId("org-10")).toBeTruthy();
   });
 
   it("keeps the decision panel beside the file", async () => {
@@ -194,7 +206,15 @@ describe("Ministry screens on the desktop", () => {
     expect(mocked.getInboxDetail).toHaveBeenCalledWith("declarations", 41);
     expect(view.getByTestId("decision-side")).toBeTruthy();
     expect(view.getByText("Résultat de la vérification")).toBeTruthy();
-    expect(view.getByTestId("decision-approve")).toBeTruthy();
+    expect(view.getByTestId("decision-confirm")).toBeDisabled();
+    fireEvent.press(view.getByTestId("decision-reject"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
+    await act(async () => {});
+    expect(mocked.decideInbox).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByTestId("decision-motif"), "Tiges sous le DME");
+    fireEvent.press(view.getByTestId("decision-confirm"));
+    await act(async () => {});
+    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, false, "Tiges sous le DME", false);
   });
 
   it("never lets the Ministry conclude « conforme » without the document", async () => {
@@ -211,7 +231,8 @@ describe("Ministry screens on the desktop", () => {
     expect(without.getByTestId("decision-approve")).toBeDisabled();
     without.unmount();
     const withFile = await open([file]);
-    expect(withFile.getByTestId("proof-open-5")).toHaveTextContent(/agrement\.pdf/);
+    expect(withFile.getByTestId("proof-open-5")).toBeTruthy();
+    expect(withFile.getByTestId("decision-proof")).toHaveTextContent(/agrement\.pdf/);
     expect(withFile.getByTestId("decision-approve")).not.toBeDisabled();
   });
 });
