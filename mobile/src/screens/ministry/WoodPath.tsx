@@ -1,4 +1,4 @@
-import { Axe, ChevronRight, Factory, LucideIcon, PackageCheck, TreePine, Truck } from "lucide-react-native";
+import { Axe, ChevronRight, TreePine } from "lucide-react-native";
 import React from "react";
 import { Pressable, View } from "react-native";
 
@@ -6,18 +6,19 @@ import { RegistryStatus } from "../../api/client";
 import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
+import { IconProps, LogsReceivedIcon, LogTruckIcon, SawmillIcon } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { motion } from "../../web/DesktopFrame";
 
 const u = fr.timber;
 
 export const STAGES: RegistryStatus[] = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
-export const STAGE_ICONS: Record<string, LucideIcon> = {
+export const STAGE_ICONS: Record<string, React.ComponentType<IconProps>> = {
   inventorie: TreePine,
   abattu: Axe,
-  transporte: Truck,
-  receptionne: PackageCheck,
-  transforme: Factory,
+  transporte: LogTruckIcon,
+  receptionne: LogsReceivedIcon,
+  transforme: SawmillIcon,
 };
 
 interface Props {
@@ -63,7 +64,7 @@ export default function WoodPath({ count, selected, onSelect, folded, ready }: P
             >
               {!desktop && i > 0 ? <View style={s.link} /> : null}
               <View style={[s.icon, (folded || !desktop) && s.iconFolded, on && s.iconOn]}>
-                <Icon size={folded || !desktop ? 15 : 18} color={on ? theme.c.forestDeep : theme.c.goldBright} strokeWidth={1.7} />
+                <Icon size={folded || !desktop ? 17 : 21} color={on ? theme.c.forestDeep : theme.c.goldBright} strokeWidth={1.7} />
               </View>
               {desktop ? (
                 <View style={s.text}>

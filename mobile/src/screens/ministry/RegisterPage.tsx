@@ -1,10 +1,11 @@
-import { LucideIcon, Search, SlidersHorizontal } from "lucide-react-native";
+import { Search, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Card, EmptyState, Txt } from "../../design/ui";
+import { IconProps } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
 import { BandCell, BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
@@ -244,7 +245,7 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
 }
 
 /** First cell of a row: a seal, the name of the record and what it is about. */
-export function NameCell({ Icon, title, detail, tone = "forest" }: { Icon: LucideIcon; title: string; detail?: string | null; tone?: "forest" | "risk" }) {
+export function NameCell({ Icon, title, detail, tone = "forest" }: { Icon: React.ComponentType<IconProps>; title: string; detail?: string | null; tone?: "forest" | "risk" }) {
   const theme = useTheme();
   const s = useStyles();
   return (
