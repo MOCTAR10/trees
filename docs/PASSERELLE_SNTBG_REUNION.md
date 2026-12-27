@@ -13,7 +13,7 @@ Le SNTBG peut utiliser les API du Ministère s'il en a besoin.
 | Module SNTBG (art. 6) | Règle | Texte |
 | --- | --- | --- |
 | Inventaire | Chaque arbre numéroté dans son AAC | Loi 016/01, art. 122 |
-| Abattage | Coupe autorisée, enregistrée au SNTBG | Loi, art. 14 ; arrêté, art. 6 |
+| Abattage | Coupe autorisée et enregistrée | Loi, art. 14 ; arrêté, art. 6 |
 | Carnet de chantier | Un carnet par AAC, coté et paraphé | Loi, art. 130 à 133 |
 | Transport | Un bordereau pour tout transport de grumes | Loi, art. 135 |
 | Transformation, Stocks, Colisage, Empotage, Contrôle | Enregistrement au SNTBG | Arrêté, art. 6 |

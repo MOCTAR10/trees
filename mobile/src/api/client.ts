@@ -3583,6 +3583,10 @@ export interface SntbgModule {
   followed: number;
   at_sntbg: number;
   without_ref: number;
+  /** The record must carry its SNTBG reference. */
+  referenced: boolean;
+  /** Trees felled without a valid authorization of their AAC. */
+  unlawful: number;
   /** Received from the SNTBG and different from the register, or unknown to it. */
   gaps: number;
   last_at: string | null;
@@ -3604,7 +3608,7 @@ export interface SntbgRecord {
     lot?: string | null;
     trees?: { painted_number: string | null }[] | null;
   };
-  status: "suivi" | "reference" | "sans_reference" | "recu" | "rapproche" | "ecart" | "inconnu";
+  status: "suivi" | "reference" | "sans_reference" | "sans_autorisation" | "recu" | "rapproche" | "ecart" | "inconnu";
   sntbg_ref: string | null;
   message: string | null;
 }

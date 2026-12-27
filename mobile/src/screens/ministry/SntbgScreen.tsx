@@ -15,7 +15,7 @@ import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 import SntbgBridge from "./SntbgBridge";
 
 const t = fr.sntbg;
-const WARN = ["sans_reference", "ecart", "inconnu"];
+const WARN = ["sans_reference", "sans_autorisation", "ecart", "inconnu"];
 const ICONS: Record<string, React.ComponentType<IconProps>> = {
   inventaire: ForestTreeIcon,
   abattage: StumpIcon,
@@ -33,8 +33,25 @@ const CELLS: Cell[] = ["reference", "sans", "ecart"];
 const COUNT: Record<Cell, (m: SntbgModule) => number> = {
   reference: (m) => m.at_sntbg,
   sans: (m) => m.without_ref,
-  ecart: (m) => m.gaps,
+  ecart: (m) => m.gaps + m.unlawful,
 };
+
+type Finding = { text: string; tone: "risk" | "warn" | "ok" | "muted" };
+
+/** Where a module stands, in words; what calls for a decision comes first. */
+function situation(m: SntbgModule): Finding[] {
+  const u = t.situation;
+  const found: Finding[] = [];
+  if (m.unlawful) found.push({ text: u.unlawful(m.unlawful), tone: "risk" });
+  if (m.gaps) found.push({ text: u.gaps(m.gaps), tone: "risk" });
+  if (m.without_ref) found.push({ text: u.withoutRef(m.without_ref), tone: "warn" });
+  if (found.length) return found;
+  if (m.referenced && m.followed) return [{ text: u.allThere, tone: "ok" }];
+  if (m.followed) return [{ text: u.followed, tone: "muted" }];
+  return [{ text: m.at_sntbg ? u.received : u.none, tone: "muted" }];
+}
+const urgency = (m: SntbgModule) => (m.unlawful || m.gaps ? 0 : m.without_ref ? 1 : 2);
+const records = (m: SntbgModule) => m.followed || m.at_sntbg;
 
 /** What people know the record by: the number painted on the trunk, the slip or the lot. */
 function nameOf(r: SntbgRecord): string {
@@ -132,10 +149,18 @@ export default function SntbgScreen() {
   const total = sum((m) => m.followed);
   const onBand: Record<Cell, string> = { reference: theme.c.okOnForest, sans: theme.c.goldBright, ecart: theme.c.riskOnForest };
   const name = (m: SntbgModule) => <NameCell Icon={ICONS[m.code] ?? Boxes} title={m.label} detail={m.content} />;
-  const figure = (count: (m: SntbgModule) => number, warn = false) => (m: SntbgModule) => (
-    <Txt variant="small" numeric bold={count(m) > 0} tone={!count(m) ? "muted" : warn ? "warn" : "ink"} style={s.right}>
-      {count(m) ? String(count(m)) : "—"}
-    </Txt>
+  const dots = { risk: theme.c.risk, warn: theme.c.gold, ok: theme.c.ok, muted: theme.c.line };
+  const state = (m: SntbgModule) => (
+    <View style={s.states}>
+      {situation(m).map((f) => (
+        <View key={f.text} style={s.state}>
+          <View style={[s.dot, { backgroundColor: dots[f.tone] }]} />
+          <Txt variant="small" bold={f.tone === "risk" || f.tone === "warn"} tone={f.tone === "ok" ? "ink" : f.tone} style={s.flex}>
+            {f.text}
+          </Txt>
+        </View>
+      ))}
+    </View>
   );
 
   return (
@@ -158,25 +183,30 @@ export default function SntbgScreen() {
       active={activeFilters(["cell", cell && t.cells[cell], () => setCell(null)])}
       onClear={cell ? () => setCell(null) : undefined}
       notice={<SntbgBridge connected={data?.connected ?? false} legalRef={data?.legal_ref} />}
-      rows={modules.filter((m) => !cell || COUNT[cell](m) > 0)}
+      rows={modules.filter((m) => !cell || COUNT[cell](m) > 0).sort((a, b) => urgency(a) - urgency(b))}
       rowKey={(m) => m.code}
       rowTestID={(m) => `sntbg-module-${m.code}`}
       onOpen={setOpened}
       columns={[
         { key: "module", title: t.cols.module, flex: 1.5, render: name },
         { key: "rule", title: t.cols.rule, flex: 1.5, render: (m) => <TextCell text={m.rule} note={m.legal_ref} /> },
-        { key: "followed", title: t.cols.followed, width: 76, align: "right", render: figure((m) => m.followed) },
-        { key: "reference", title: t.cells.reference, width: 96, align: "right", render: figure(COUNT.reference) },
-        { key: "sans", title: t.cells.sans, width: 122, align: "right", render: figure(COUNT.sans, true) },
-        { key: "ecart", title: t.cells.ecart, width: 76, align: "right", render: figure(COUNT.ecart, true) },
+        {
+          key: "records",
+          title: t.cols.records,
+          width: 140,
+          render: (m) => (
+            <Txt variant="small" numeric bold={records(m) > 0} tone={records(m) ? "ink" : "muted"}>
+              {records(m) ? String(records(m)) : "—"}
+            </Txt>
+          ),
+        },
+        { key: "situation", title: t.cols.situation, flex: 1, render: state },
       ]}
       phoneRow={(m) => (
         <>
           {name(m)}
           <Txt variant="caption">{`${m.rule} (${m.legal_ref})`}</Txt>
-          <Txt variant="caption" tone={m.without_ref || m.gaps ? "warn" : "muted"}>
-            {[m.followed ? `${t.cols.followed} : ${m.followed}` : null, ...CELLS.map((k) => (COUNT[k](m) ? `${t.cells[k]} : ${COUNT[k](m)}` : null))].filter(Boolean).join(" · ") || t.nothing}
-          </Txt>
+          {state(m)}
         </>
       )}
       ready={data != null}
@@ -192,6 +222,8 @@ export default function SntbgScreen() {
 
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
-  right: { textAlign: "right" },
+  states: { gap: 2 },
+  state: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   record: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
 }));

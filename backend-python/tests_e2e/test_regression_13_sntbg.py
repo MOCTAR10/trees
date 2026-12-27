@@ -5,6 +5,7 @@ from starlette.testclient import TestClient
 
 from app.config import get_settings
 from tests_e2e.helpers import authorised_trees, fell
+from tools.pilot_client import sql
 
 
 @pytest.fixture
@@ -42,6 +43,21 @@ def test_un_abattage_sans_reference_est_a_verifier(world, felled):
         for r in rows
         if r["source"] == "foresterie"
     )
+
+
+def test_une_coupe_hors_autorisation_est_signalee(world, felled):
+    """Un arbre abattu hors de la période d'autorisation de son AAC est signalé en premier (art. 14)."""
+    before = _count(world, "abattage")["unlawful"]
+    done = sql([("SELECT felled_at FROM tree_registry WHERE tree_code = $1", (felled[0],))])[0][0]
+    move = "UPDATE tree_registry SET felled_at = $2::timestamptz WHERE tree_code = $1"
+    sql([(move, (felled[0], done["felled_at"].replace(year=2100)))])
+    try:
+        assert _count(world, "abattage")["unlawful"] == before + 1
+        rows = world.p.get("admin", "/api/sntbg/modules/abattage")
+        row = next(r for r in rows if r["record_key"] == felled[0] and r["source"] == "foresterie")
+        assert row["status"] == "sans_autorisation" and "art. 14" in row["message"]
+    finally:
+        sql([(move, (felled[0], done["felled_at"]))])
 
 
 def test_le_sntbg_lit_les_api_avec_sa_cle(world, felled, monkeypatch):

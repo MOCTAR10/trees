@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.services import db
 from app.services.sntbg.modules import BY_CODE, MODULES, Module
 
+UNLAWFUL = "Aucune autorisation de l'AAC valable le jour de l'abattage (art. 14)"
 LEGAL_REF = "Arrêté n° 001 du 3 octobre 2023, art. 6, 9 et 10"
 
 
@@ -112,20 +113,25 @@ async def receive(module_code: str, records: list[dict]) -> dict[str, int]:
     return results
 
 
+def _unlawful(module: Module) -> str:
+    return "q.unlawful" if module.checked else "FALSE"
+
+
 async def overview() -> dict:
-    """Each module: records followed here, with or without their SNTBG reference, and gaps."""
+    """Each module: records followed, without their SNTBG reference, against the rule, and gaps."""
     rows = await db.fetch_all(
         "SELECT module, status, count(*) AS n, max(updated_at) AS last_at"
         " FROM sntbg_exchanges WHERE direction = 'entrant' GROUP BY 1, 2"
     )
     modules = []
     for m in MODULES:
-        followed = with_ref = 0
+        followed = with_ref = unlawful = 0
         if m.query is not None:
             count = await db.fetch_one(
-                f"SELECT count(*) AS n, count(q.sntbg_ref) AS with_ref FROM ({m.query}) q"
+                "SELECT count(*) AS n, count(q.sntbg_ref) AS with_ref,"
+                f" count(*) FILTER (WHERE {_unlawful(m)}) AS unlawful FROM ({m.query}) q"
             )
-            followed, with_ref = count["n"], count["with_ref"]
+            followed, with_ref, unlawful = count["n"], count["with_ref"], count["unlawful"]
         got = {"recu": 0, "rapproche": 0, "ecart": 0, "inconnu": 0}
         own = [r for r in rows if r["module"] == m.code]
         for r in own:
@@ -140,6 +146,8 @@ async def overview() -> dict:
                 "followed": followed,
                 "at_sntbg": with_ref if m.referenced else got["recu"] + got["rapproche"],
                 "without_ref": followed - with_ref if m.referenced else 0,
+                "referenced": m.referenced,
+                "unlawful": unlawful,
                 "gaps": got["ecart"] + got["inconnu"],
                 "last_at": max((r["last_at"] for r in own), default=None),
             }
@@ -164,14 +172,17 @@ async def records(module_code: str, limit: int = 50) -> list[dict]:
     out = [dict(r) | {"source": "sntbg", "payload": _loads(r["payload"])} for r in received]
     if module.query is not None:
         followed = await db.fetch_all(
-            f"SELECT q.key, q.sntbg_ref, q.payload FROM ({module.query}) q"
-            " ORDER BY q.sntbg_ref IS NULL DESC, q.key LIMIT $1",
+            f"SELECT q.key, q.sntbg_ref, q.payload, {_unlawful(module)} AS unlawful"
+            f" FROM ({module.query}) q"
+            " ORDER BY 4 DESC, q.sntbg_ref IS NULL DESC, q.key LIMIT $1",
             limit,
         )
         for r in followed:
             status = "suivi"
             if module.referenced:
                 status = "reference" if r["sntbg_ref"] else "sans_reference"
+            if r["unlawful"]:
+                status = "sans_autorisation"
             out.append(
                 {
                     "source": "foresterie",
@@ -179,7 +190,7 @@ async def records(module_code: str, limit: int = 50) -> list[dict]:
                     "payload": _loads(r["payload"]),
                     "status": status,
                     "sntbg_ref": r["sntbg_ref"],
-                    "message": None,
+                    "message": UNLAWFUL if r["unlawful"] else None,
                 }
             )
     return out

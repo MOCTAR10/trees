@@ -179,8 +179,8 @@ doc update — as separate logical commits. The full history lives in
   Only « Abattage » and « Transport » must carry an SNTBG reference (`referenced`). Rows `sortant` of `sntbg_exchanges` are unused.
 - **Matching**: every tree carries its **painted number and AAC** (art. 122); a received one is matched the same way, `tree_code` being only ours. A number without its AAC, or found
   twice, is an `ecart`, never guessed; a reference received never replaces ours.
-- **Page « Suivi du SNTBG »** (`SntbgScreen`, `SntbgBridge`): kept simple. Followed, at the SNTBG, without reference, gaps; the pill « Données simulées » until the key is set; show « n° 12 »,
-  never `record_key`. **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » /
+- **Page « Suivi du SNTBG »** (`SntbgScreen`, `SntbgBridge`): kept simple. Four columns, the last one « Situation » in words, modules to look at first; a felling without an authorization of its AAC valid that day is `unlawful` (art. 14); the pill « Données simulées » until the key is set; show « n° 12 »,
+  never `record_key`. Say « référence fournie / manquante », not « au SNTBG »: a missing reference does not prove the record is absent there. **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » /
   « chez nous », and never justify the app in front of the SNTBG.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.

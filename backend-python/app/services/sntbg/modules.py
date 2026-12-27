@@ -19,6 +19,8 @@ class Module:
     query: str | None = None
     #: The record must carry its SNTBG reference.
     referenced: bool = False
+    #: The query also gives ``unlawful``: the record breaks the rule of the module.
+    checked: bool = False
 
 
 _PLACE = """
@@ -60,10 +62,17 @@ MODULES: tuple[Module, ...] = (
         "abattage",
         "Abattage",
         "Arbres abattus : date, position de la souche, marteau, autorisation",
-        "Coupe autorisée, enregistrée au SNTBG",
+        "Coupe autorisée et enregistrée",
         "Loi 016/01, art. 14 ; arrêté n° 001/2023, art. 6",
         f"""
-        SELECT r.tree_code AS key, e.sntbg_ref, jsonb_build_object(
+        SELECT r.tree_code AS key, e.sntbg_ref,
+               NOT EXISTS (SELECT 1 FROM aac_authorizations a
+                 WHERE a.aac_id = r.aac_id AND a.status = 'delivre'
+                   AND (r.felled_at IS NULL
+                        OR r.felled_at::date BETWEEN coalesce(a.valid_from, '-infinity'::date)
+                                                 AND coalesce(a.valid_to, 'infinity'::date))
+               ) AS unlawful,
+               jsonb_build_object(
                  'tree_code', r.tree_code, 'painted_number', r.painted_number,
                  'species', r.species_scientific_name,
                  'dbh_cm', r.measured_dbh_cm, 'felled_at', r.felled_at,
@@ -79,6 +88,7 @@ MODULES: tuple[Module, ...] = (
         {_PLACE}
         """,
         referenced=True,
+        checked=True,
     ),
     Module(
         "carnet_chantier",
@@ -100,7 +110,7 @@ MODULES: tuple[Module, ...] = (
         "transformation",
         "Unité de transformation",
         "Lots produits et grumes consommées",
-        "Production enregistrée au SNTBG",
+        "Production enregistrée",
         "Arrêté n° 001/2023, art. 6",
         f"""
         SELECT 'LOT-' || m.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
@@ -135,28 +145,28 @@ MODULES: tuple[Module, ...] = (
         "stocks",
         "Gestion des stocks",
         "Stocks de grumes et de produits",
-        "Stocks enregistrés au SNTBG",
+        "Stocks enregistrés",
         "Arrêté n° 001/2023, art. 6",
     ),
     Module(
         "colisage",
         "Colisage",
         "Colis constitués à partir des produits",
-        "Colis enregistrés au SNTBG",
+        "Colis enregistrés",
         "Arrêté n° 001/2023, art. 6",
     ),
     Module(
         "empotage",
         "Empotage",
         "Conteneurs chargés pour l'export",
-        "Conteneurs enregistrés au SNTBG",
+        "Conteneurs enregistrés",
         "Arrêté n° 001/2023, art. 6",
     ),
     Module(
         "controle",
         "Contrôle",
         "Contrôles de terrain du Ministère et leur résultat",
-        "Contrôles enregistrés au SNTBG",
+        "Contrôles enregistrés",
         "Arrêté n° 001/2023, art. 6",
         """
         SELECT 'CTL-' || c.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
