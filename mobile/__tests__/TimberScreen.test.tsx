@@ -86,6 +86,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   mocked.getTimberRegister.mockResolvedValue(REGISTER);
   mocked.getTimberSheet.mockResolvedValue(SHEET);
+  mocked.getProvinces.mockResolvedValue([
+    { code: "GA-1", name: "Estuaire" },
+    { code: "GA-6", name: "Ogooué-Ivindo" },
+  ] as client.ProvinceSummary[]);
   mocked.getLiveFellings.mockResolvedValue({ today: { announced: 0, felled: 0, unannounced: 0, without_ref: 0 }, items: [] });
   mocked.getStatement.mockResolvedValue({
     period: { year: 2026, quarter: null },
@@ -160,6 +164,14 @@ describe("Traçabilité du bois", () => {
     expect(view.getByTestId("timber-filters")).toHaveTextContent("1");
     fireEvent.press(view.getByTestId("timber-aac-40"));
     await waitFor(() => expect(lastFilters()).toMatchObject({ org_id: 7, aac_id: 40 }));
+  });
+
+  it("shows every province, those without a tree included", async () => {
+    const view = render(<TimberScreen />);
+    await waitFor(() => expect(view.getByTestId("timber-province-GA-1")).toHaveTextContent("Estuaire0"));
+    expect(view.getByTestId("timber-province-GA-6")).toHaveTextContent("Ogooué-Ivindo8");
+    fireEvent.press(view.getByTestId("timber-province-GA-1"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ province: "GA-1" }));
   });
 
   it("asks the server once the typing stops", async () => {

@@ -2,7 +2,7 @@ import { Axe, Building2, FileDown, Layers, ScanLine, ShieldCheck } from "lucide-
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { getTimberRegister, TimberFilters, TimberFlag, TimberGroup, TimberRegister as Register, TimberTree } from "../../api/client";
+import { getProvinces, getTimberRegister, ProvinceSummary, TimberFilters, TimberFlag, TimberGroup, TimberRegister as Register, TimberTree } from "../../api/client";
 import { dec, frDate } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { useTheme } from "../../design/ThemeProvider";
@@ -42,6 +42,7 @@ export default function TimberRegister() {
   const theme = useTheme();
   const desktop = useDesktop();
   const [data, setData] = useState<Register | null>(null);
+  const [areas, setAreas] = useState<ProvinceSummary[]>([]);
   const [filters, setFilters] = useState<Filters>(NONE);
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
@@ -52,6 +53,10 @@ export default function TimberRegister() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const asked = useRef(0);
+
+  useEffect(() => {
+    getProvinces().then(setAreas, () => undefined);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setQ(query.trim()), TYPING_MS);
@@ -155,7 +160,13 @@ export default function TimberRegister() {
     onPress: pick({ flag: filters.flag === key ? null : key }),
     Icon,
   }));
-  const provinces = [...new Map(groups.filter((g) => g.province_code).map((g) => [g.province_code as string, g.province_name ?? ""]))].sort((a, b) =>
+  /** Every province of the country, those without a tree included, so the row never changes with the data. */
+  const provinces = [
+    ...new Map([
+      ...groups.filter((g) => g.province_code).map((g): [string, string] => [g.province_code as string, g.province_name ?? ""]),
+      ...areas.map((a): [string, string] => [a.code, a.name]),
+    ]),
+  ].sort((a, b) =>
     a[1].localeCompare(b[1], "fr"),
   );
   const provinceOptions: Option[] = [
