@@ -17,8 +17,8 @@ import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
-import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveChoice, ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT, toggle } from "./filters";
 import OrgSeal from "./OrgSeal";
 import SectionHead from "./SectionHead";
 import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
@@ -44,7 +44,7 @@ const profileIcon = (code: string): LucideIcon => PROFILE_ICON[code] ?? Layers;
 
 interface Filters {
   profile: string | null;
-  province: string | null;
+  provinces: string[];
   state: State | null;
 }
 
@@ -66,14 +66,14 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   const [orgs, setOrgs] = useState<OrganisationEntry[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [profiles, setProfiles] = useState<OrgProfileDefinition[]>([]);
-  const [filters, setFilters] = useState<Filters>({ profile: null, province: initialProvince ?? null, state: null });
+  const [filters, setFilters] = useState<Filters>({ profile: null, provinces: initialProvince ? [initialProvince] : [], state: null });
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    setFilters((f) => ({ ...f, province: initialProvince ?? null }));
+    setFilters((f) => ({ ...f, provinces: initialProvince ? [initialProvince] : [] }));
   }, [initialProvince]);
 
   const load = useCallback(async () => {
@@ -99,14 +99,14 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
     void load();
   }, [load]);
 
-  const { profile, province, state } = filters;
+  const { profile, provinces: picked, state } = filters;
   const provinceName = (code: string) => provinces.find((p) => p.code === code)?.name ?? code;
   const profileOf = (o: OrganisationEntry) => o.profile_code ?? NO_PROFILE;
   const profileText = (o: OrganisationEntry) => o.profile_label ?? t.orgTypeOne[o.org_type];
   const provinceText = (o: OrganisationEntry) => (o.provinces.length ? o.provinces.map(provinceName).join(", ") : t.noProvince);
 
   const isProfile = (o: OrganisationEntry, f: Filters) => !f.profile || profileOf(o) === f.profile;
-  const isProvince = (o: OrganisationEntry, f: Filters) => !f.province || o.provinces.includes(f.province);
+  const isProvince = (o: OrganisationEntry, f: Filters) => !f.provinces.length || o.provinces.some((code) => f.provinces.includes(code));
   const isState = (o: OrganisationEntry, f: Filters) => !f.state || stateOf(o) === f.state;
   const q = query.trim().toLowerCase();
   const found = q ? orgs.filter((o) => o.name.toLowerCase().includes(q)) : orgs;
@@ -123,7 +123,7 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
-    setFilters({ profile: null, province: null, state: null });
+    setFilters({ profile: null, provinces: [], state: null });
     setQuery("");
   };
 
@@ -145,16 +145,16 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
       })),
   ];
   const provinceOptions: Option[] = [
-    { key: "all", testID: "org-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
+    { key: "all", testID: "org-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !picked.length, onPress: pick({ provinces: [] }) },
     ...provinces
-      .filter((p) => desktop || p.code === province || orgs.some((o) => o.provinces.includes(p.code)))
+      .filter((p) => desktop || picked.includes(p.code) || orgs.some((o) => o.provinces.includes(p.code)))
       .map((p) => ({
         key: p.code,
         testID: `org-province-${p.code}`,
         label: p.name,
         count: forProvince.filter((o) => o.provinces.includes(p.code)).length,
-        on: province === p.code,
-        onPress: pick({ province: province === p.code ? null : p.code }),
+        on: picked.includes(p.code),
+        onPress: pick({ provinces: toggle(picked, p.code) }),
       })),
   ];
   const pinProvinces = provinceOptions.length > 1;
@@ -258,7 +258,7 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
         <Txt tone="muted" testID="org-empty">
           {orgs.length === 0 ? t.orgs.none : t.orgs.noMatch}
         </Txt>
-        {profile || province || state || q ? (
+        {profile || picked.length || state || q ? (
           <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
         ) : null}
       </Card>
@@ -269,7 +269,9 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
 
   const active = activeFilters(
     ["profile", profile && profileLabels.get(profile), pick({ profile: null })],
-    ["province", province && provinceName(province), pick({ province: null })],
+    ...provinces
+      .filter((p) => picked.includes(p.code))
+      .map((p): ActiveChoice => [`province-${p.code}`, p.name, pick({ provinces: toggle(picked, p.code) })]),
     ["state", state && t.orgs.states[state], pick({ state: null })],
   );
 
@@ -348,7 +350,7 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
             <FilterPanel sections={[{ title: t.orgProfile, options: profileOptions }]} />
             <View style={s.main}>
               <SectionHead
-                title={profile || province || state || q ? t.panel.results(shown.length) : t.orgs.all}
+                title={profile || picked.length || state || q ? t.panel.results(shown.length) : t.orgs.all}
                 action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="org-clear"

@@ -17,6 +17,7 @@ import { finishBoot, installErrorReporting, markBoot } from './src/utils/diagnos
 
 installErrorReporting();
 import { useServerStatus } from './src/utils/useServerStatus';
+import { CompanyForestIcon } from './src/design/MinistryIcons';
 import { ThemeProvider, useTheme } from './src/design/ThemeProvider';
 import { EmptyState } from './src/design/ui';
 import { fr } from './src/i18n/fr';
@@ -35,7 +36,7 @@ import BottomNav from './src/components/BottomNav';
 import DesktopFrame, { SideGroup, SideSection, useDesktop } from './src/web/DesktopFrame';
 import { useAppUpdate } from './src/utils/useAppUpdate';
 import { COMPANY_GROUPS, CompanyTab, groupOf } from './src/components/CompanyNav';
-import { Axe, Building2, House, Recycle, ShieldCheck, Wallet } from 'lucide-react-native';
+import { Axe, House, Recycle, ShieldCheck, Wallet } from 'lucide-react-native';
 import WebFieldNotice from './src/web/WebFieldNotice';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import LoadingScreen from './src/components/LoadingScreen';
@@ -688,7 +689,7 @@ export default function App() {
           title: fr.ministry.menuGroups[g.key] ?? g.key,
           items: [
             ...(g.key === 'acteurs'
-              ? [{ key: 'orgs', label: fr.ministry.orgsTitle, icon: Building2, active: desktopActive === 'orgs', onPress: () => handleTabChange('orgs') }]
+              ? [{ key: 'orgs', label: fr.ministry.orgsTitle, icon: CompanyForestIcon, active: desktopActive === 'orgs', onPress: () => handleTabChange('orgs') }]
               : []),
             ...g.items.map(({ key, icon }) => ({
               key,

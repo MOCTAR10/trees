@@ -3658,7 +3658,7 @@ export type TimberFlag = "sans_reference" | "sans_scan" | "a_preserver";
 export interface TimberFilters {
   q?: string;
   stage?: RegistryStatus | null;
-  province?: string | null;
+  provinces?: string[];
   org_id?: number | null;
   aac_id?: number | null;
   flag?: TimberFlag | null;
@@ -3749,7 +3749,7 @@ export interface TimberSheet extends TimberTree {
 export function timberQuery(filters: TimberFilters): string {
   const qs = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {
-    if (value != null && value !== "") qs.set(key, String(value));
+    if (value != null && String(value) !== "") qs.set(key, String(value));
   });
   return qs.toString();
 }

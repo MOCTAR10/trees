@@ -9,8 +9,8 @@ import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
-import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveChoice, ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT, toggle } from "./filters";
 import { QUEUE_ICON } from "./queueIcons";
 import SectionHead from "./SectionHead";
 import { daysSince, DECIDABLE, DomainKey, QUEUE_DOMAIN } from "./shared";
@@ -45,7 +45,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   const [items, setItems] = useState<InboxItem[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [type, setType] = useState<InboxQueueKey | null>(initialType ?? null);
-  const [province, setProvince] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   const [wait, setWait] = useState<Wait | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -78,7 +78,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   );
   type Row = (typeof rows)[number];
   const isType = (r: Row) => !type || r.item.type === type;
-  const isProvince = (r: Row) => !province || r.item.province_code === province;
+  const isProvince = (r: Row) => !picked.length || (r.item.province_code != null && picked.includes(r.item.province_code));
   const isWait = (r: Row) => !wait || waitOf(r.days) === wait;
   const shown = rows.filter((r) => isType(r) && isProvince(r) && isWait(r));
   const forType = rows.filter((r) => isProvince(r) && isWait(r));
@@ -86,16 +86,16 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   const forWait = rows.filter((r) => isType(r) && isProvince(r));
 
   const ready = items.length > 0 || (!loading && !error);
-  const filtered = !!(type || province || wait);
+  const filtered = !!(type || picked.length || wait);
   const typeName = (key: InboxQueueKey) => t.types[key] ?? key;
   const open = ({ item }: Row) =>
     onOpenItem && DECIDABLE.includes(item.type) ? onOpenItem(item.type, item.id) : onOpenDomain(QUEUE_DOMAIN[item.type]);
   /** Applies one filter with those already in use: a choice never takes another one away. */
-  const pick = (next: { type?: InboxQueueKey | null; province?: string | null; wait?: Wait | null }) => () => {
+  const pick = (next: { type?: InboxQueueKey | null; picked?: string[]; wait?: Wait | null }) => () => {
     haptic("select");
-    const kept = { type, province, wait, ...next };
+    const kept = { type, picked, wait, ...next };
     setType(kept.type);
-    setProvince(kept.province);
+    setPicked(kept.picked);
     setWait(kept.wait);
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
@@ -115,16 +115,16 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
     })),
   ];
   const provinceOptions: Option[] = [
-    { key: "all", testID: "inbox-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
+    { key: "all", testID: "inbox-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !picked.length, onPress: pick({ picked: [] }) },
     ...provinces
-      .filter((p) => desktop || items.some((i) => i.province_code === p.code))
+      .filter((p) => desktop || picked.includes(p.code) || items.some((i) => i.province_code === p.code))
       .map((p) => ({
         key: p.code,
         testID: `inbox-province-${p.code}`,
         label: p.name,
         count: forProvince.filter((r) => r.item.province_code === p.code).length,
-        on: province === p.code,
-        onPress: pick({ province: province === p.code ? null : p.code }),
+        on: picked.includes(p.code),
+        onPress: pick({ picked: toggle(picked, p.code) }),
       })),
   ];
 
@@ -173,7 +173,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
 
   const clear = () => {
     setType(null);
-    setProvince(null);
+    setPicked([]);
     setWait(null);
   };
 
@@ -206,7 +206,9 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
 
   const active = activeFilters(
     ["type", type && typeName(type), pick({ type: null })],
-    ["province", province && provinces.find((p) => p.code === province)?.name, pick({ province: null })],
+    ...provinces
+      .filter((p) => picked.includes(p.code))
+      .map((p): ActiveChoice => [`province-${p.code}`, p.name, pick({ picked: toggle(picked, p.code) })]),
     ["wait", wait && t.inbox.waits[wait], pick({ wait: null })],
   );
 

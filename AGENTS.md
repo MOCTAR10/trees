@@ -168,7 +168,8 @@ doc update — as separate logical commits. The full history lives in
   their order, each one a filter); `StageProgress` draws the step on each row; provinces on a row above the table (`strip`), the other filters in the side column
   (`FilterPanel`: whole under the band, its choices scroll inside the card when longer than the window; phone: behind « Filtrer »).
   Every register uses `FilterPanel` (one card, sections that fold, search beyond ten choices, dependent choices under their parent) and shows the filters
-  in use as tags beside the title (`activeFilters`, `ActiveFilters`); « N résultats » replaces the title once filtered; filters always add up (never drop one silently), « Tout effacer » shows from two on. `FilterRegister` is gone. The transformation rate shows its basis (« 4 sur 10 abattus »). Page tabs are slim, underlined in gold: `useDesktopTopTabs`, `SlimTabs` on the phone.
+  in use as tags beside the title (`activeFilters`, `ActiveFilters`); « N résultats » replaces the title once filtered; filters always add up (never drop one silently), « Tout effacer » shows from two on. Several provinces can be chosen together (`toggle`, `provinces=GA-5,GA-6` on `/api/admin/timber`).
+  Own icons: `design/WoodIcons.tsx` (stages of the wood) and `design/MinistryIcons.tsx` (side menu), drawn on the Lucide grid. `FilterRegister` is gone. The transformation rate shows its basis (« 4 sur 10 abattus »). Page tabs are slim, underlined in gold: `useDesktopTopTabs`, `SlimTabs` on the phone.
 - **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked by number, one
   button attaches and confirms the departure.
 - **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG

@@ -37,10 +37,12 @@ def test_register_passes_every_filter(monkeypatch):
         return [{"tree_code": "A", "species_scientific_name": "Aucoumea klaineana"}]
 
     monkeypatch.setattr(db, "fetch_all", fetch_all)
-    out = asyncio.run(timber_register.register("12", "abattu", "GA-6", 3, 4, "sans_reference", 50))
+    out = asyncio.run(
+        timber_register.register("12", "abattu", ["GA-6", "GA-2"], 3, 4, "sans_reference", 50)
+    )
     assert out["groups"][0]["trees"] == 1 and out["items"][0]["species_common"] == "Okoumé"
     assert calls[0][1] == ("12", "12", None, None)
-    assert calls[1][1] == ("12", "12", None, None, "abattu", "GA-6", 3, 4, 50)
+    assert calls[1][1] == ("12", "12", None, None, "abattu", ["GA-6", "GA-2"], 3, 4, 50)
     assert "AND needs_ref" in calls[1][0]
 
 

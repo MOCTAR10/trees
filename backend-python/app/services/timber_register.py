@@ -65,7 +65,7 @@ _FILTERED = f"""
     SELECT * FROM ({_TREES}) x
     WHERE {_FOUND}
       AND ($5::text IS NULL OR status = $5)
-      AND ($6::text IS NULL OR province_code = $6)
+      AND ($6::text[] IS NULL OR province_code = ANY($6))
       AND ($7::int IS NULL OR org_id = $7)
       AND ($8::int IS NULL OR aac_id = $8)
 """
@@ -94,7 +94,7 @@ def search_terms(query: str | None) -> tuple[str | None, str | None, str | None,
 async def _trees(
     query: str | None,
     stage: str | None,
-    province: str | None,
+    provinces: list[str] | None,
     org_id: int | None,
     aac_id: int | None,
     flag: str | None,
@@ -105,7 +105,7 @@ async def _trees(
         " ORDER BY updated_at DESC, tree_code LIMIT $9",
         *search_terms(query),
         stage,
-        province,
+        provinces or None,
         org_id,
         aac_id,
         limit,
@@ -116,7 +116,7 @@ async def _trees(
 async def register(
     query: str | None = None,
     stage: str | None = None,
-    province: str | None = None,
+    provinces: list[str] | None = None,
     org_id: int | None = None,
     aac_id: int | None = None,
     flag: str | None = None,
@@ -141,7 +141,7 @@ async def register(
     )
     return {
         "groups": [dict(g) for g in groups],
-        "items": await _trees(query, stage, province, org_id, aac_id, flag, limit),
+        "items": await _trees(query, stage, provinces, org_id, aac_id, flag, limit),
     }
 
 
@@ -171,13 +171,13 @@ async def positions(limit: int = 3000) -> dict:
 async def pdf(
     query: str | None = None,
     stage: str | None = None,
-    province: str | None = None,
+    provinces: list[str] | None = None,
     org_id: int | None = None,
     aac_id: int | None = None,
     flag: str | None = None,
 ) -> bytes:
     """The trees selected on the screen, as the follow-up PDF."""
-    rows = await _trees(query, stage, province, org_id, aac_id, flag, PDF_LIMIT)
+    rows = await _trees(query, stage, provinces, org_id, aac_id, flag, PDF_LIMIT)
     for row in rows:
         row["abandon_label"] = df10.abandon_code_label(row["abandon_code"])
     names = sorted({r["org_name"] for r in rows if r["org_name"]})

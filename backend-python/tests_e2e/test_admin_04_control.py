@@ -119,6 +119,10 @@ def test_registre_du_bois_filtre_et_compte(world):
         if g["status"] == "abattu" and g["aac_id"] == tree["aac_id"]
     )
     assert counted == len(found["items"])
+    everywhere = _timber(world)["groups"]
+    codes = sorted({g["province_code"] for g in everywhere if g["province_code"]})[:2]
+    several = _timber(world, provinces=",".join(codes))["items"]
+    assert {t["province_code"] for t in several} == set(codes)
     pdf = world.p.call("admin", "GET", f"/api/admin/timber/pdf?aac_id={tree['aac_id']}", expect=200)
     assert bytes(pdf).startswith(b"%PDF")
 

@@ -1,6 +1,4 @@
 import {
-  Building2,
-  Inbox,
   House,
   Map,
   Menu,
@@ -19,6 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { AuthUser } from "../api/client";
+import { CompanyForestIcon, StampIcon } from "../design/MinistryIcons";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { TabDef, TabKey, tabsForRole } from "../navigation/tabs";
 import { haptic } from "../utils/haptics";
@@ -41,8 +40,8 @@ const ICONS: Record<TabKey, IconComponent> = {
   identify: ScanLine,
   map: Map,
   history: Trees,
-  inbox: Inbox,
-  orgs: Building2,
+  inbox: StampIcon,
+  orgs: CompanyForestIcon,
   menu: Menu,
 };
 

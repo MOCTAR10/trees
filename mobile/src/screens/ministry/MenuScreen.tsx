@@ -1,21 +1,20 @@
-import {
-  Award,
-  Axe,
-  BookOpen,
-  ClipboardCheck,
-  Coins,
-  Compass,
-  FolderCheck,
-  Link2,
-  LogOut,
-  ScrollText,
-  TreeDeciduous,
-  TriangleAlert,
-  UsersRound,
-} from "lucide-react-native";
+import { BookOpen, LogOut } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import {
+  CheckedPapersIcon,
+  FieldCheckIcon,
+  FootbridgeIcon,
+  ForestAlertIcon,
+  ForestCoinsIcon,
+  ForestTitleIcon,
+  LeafCompassIcon,
+  LeafRosetteIcon,
+  MarkedLogIcon,
+  OfficerIcon,
+  VeinedLeafIcon,
+} from "../../design/MinistryIcons";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
@@ -27,35 +26,35 @@ type Icon = React.ComponentType<{ size?: number; color?: string; strokeWidth?: n
 
 /** Groups follow the Ministry's work; one entry per screen, none repeated elsewhere (profile: header, report: Accueil). */
 export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[] }[] = [
-  { key: "acteurs", items: [{ key: "comptes", icon: UsersRound }] },
+  { key: "acteurs", items: [{ key: "comptes", icon: OfficerIcon }] },
   {
     key: "titres",
     items: [
-      { key: "titres", icon: ScrollText },
-      { key: "documents", icon: FolderCheck },
-      { key: "certifications", icon: Award },
+      { key: "titres", icon: ForestTitleIcon },
+      { key: "documents", icon: CheckedPapersIcon },
+      { key: "certifications", icon: LeafRosetteIcon },
     ],
   },
   {
     key: "filiere",
     items: [
-      { key: "tracabilite", icon: Axe },
-      { key: "sntbg", icon: Link2 },
+      { key: "tracabilite", icon: MarkedLogIcon },
+      { key: "sntbg", icon: FootbridgeIcon },
     ],
   },
   {
     key: "controle",
     items: [
-      { key: "controles", icon: ClipboardCheck },
-      { key: "anomalies", icon: TriangleAlert },
-      { key: "fiscal", icon: Coins },
+      { key: "controles", icon: FieldCheckIcon },
+      { key: "anomalies", icon: ForestAlertIcon },
+      { key: "fiscal", icon: ForestCoinsIcon },
     ],
   },
   {
     key: "reference",
     items: [
-      { key: "autorites", icon: Compass },
-      { key: "especes", icon: TreeDeciduous },
+      { key: "autorites", icon: LeafCompassIcon },
+      { key: "especes", icon: VeinedLeafIcon },
     ],
   },
 ];

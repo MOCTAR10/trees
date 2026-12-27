@@ -171,7 +171,13 @@ describe("Traçabilité du bois", () => {
     await waitFor(() => expect(view.getByTestId("timber-province-GA-1")).toHaveTextContent("Estuaire0"));
     expect(view.getByTestId("timber-province-GA-6")).toHaveTextContent("Ogooué-Ivindo8");
     fireEvent.press(view.getByTestId("timber-province-GA-1"));
-    await waitFor(() => expect(lastFilters()).toMatchObject({ province: "GA-1" }));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ provinces: ["GA-1"] }));
+    fireEvent.press(view.getByTestId("timber-province-GA-6"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ provinces: ["GA-1", "GA-6"] }));
+    fireEvent.press(view.getByTestId("timber-province-GA-1"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ provinces: ["GA-6"] }));
+    fireEvent.press(view.getByTestId("timber-province-all"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ provinces: [] }));
   });
 
   it("asks the server once the typing stops", async () => {

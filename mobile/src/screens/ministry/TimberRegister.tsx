@@ -11,8 +11,8 @@ import { fr } from "../../i18n/fr";
 import { exportTimberPdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
 import { treeLabel } from "../../utils/trees";
-import { activeFilters } from "./FilterPanel";
-import { Option } from "./filters";
+import { activeFilters, ActiveChoice } from "./FilterPanel";
+import { Option, toggle } from "./filters";
 import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 import TreeSheet from "./TreeSheet";
 import WoodPath, { STAGE_ICONS, StageProgress, STAGES } from "./WoodPath";
@@ -26,7 +26,7 @@ const CHOICES = 8;
 const TYPING_MS = 300;
 
 type Filters = Required<Omit<TimberFilters, "q">>;
-const NONE: Filters = { stage: null, province: null, org_id: null, aac_id: null, flag: null };
+const NONE: Filters = { stage: null, provinces: [], org_id: null, aac_id: null, flag: null };
 
 interface Choice {
   id: number;
@@ -82,7 +82,7 @@ export default function TimberRegister() {
   const items = data?.items ?? [];
   const matches = (g: TimberGroup, f: Filters) =>
     (!f.stage || g.status === f.stage) &&
-    (!f.province || g.province_code === f.province) &&
+    (!f.provinces.length || (g.province_code != null && f.provinces.includes(g.province_code))) &&
     (f.org_id == null || g.org_id === f.org_id) &&
     (f.aac_id == null || g.aac_id === f.aac_id);
   /** Trees behind a choice, the other filters staying as they are. */
@@ -93,7 +93,7 @@ export default function TimberRegister() {
   const total = count({});
   const everything = groups.reduce((sum, g) => sum + g.trees, 0);
   const ready = data != null;
-  const filtered = q !== "" || Object.values(filters).some((v) => v != null);
+  const filtered = q !== "" || Object.values(filters).some((v) => (Array.isArray(v) ? v.length : v != null));
 
   /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<Filters>) => () => {
@@ -166,14 +166,14 @@ export default function TimberRegister() {
     a[1].localeCompare(b[1], "fr"),
   );
   const provinceOptions: Option[] = [
-    { key: "all", testID: "timber-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: count({ province: null }), on: !filters.province, onPress: pick({ province: null }) },
+    { key: "all", testID: "timber-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: count({ provinces: [] }), on: !filters.provinces.length, onPress: pick({ provinces: [] }) },
     ...provinces.map(([code, name]) => ({
       key: code,
       testID: `timber-province-${code}`,
       label: name,
-      count: count({ province: code }),
-      on: filters.province === code,
-      onPress: pick({ province: filters.province === code ? null : code }),
+      count: count({ provinces: [code] }),
+      on: filters.provinces.includes(code),
+      onPress: pick({ provinces: toggle(filters.provinces, code) }),
     })),
   ];
 
@@ -182,7 +182,9 @@ export default function TimberRegister() {
     ["flag", filters.flag && u.flags[filters.flag], pick({ flag: null })],
     ["org", companies.find((c) => c.id === filters.org_id)?.label, pick({ org_id: null, aac_id: null })],
     ["aac", aacs.find((c) => c.id === filters.aac_id)?.label, pick({ aac_id: null })],
-    ["province", provinces.find(([code]) => code === filters.province)?.[1], pick({ province: null })],
+    ...provinces
+      .filter(([code]) => filters.provinces.includes(code))
+      .map(([code, name]): ActiveChoice => [`province-${code}`, name, pick({ provinces: toggle(filters.provinces, code) })]),
   );
 
   const exportPdf = async () => {

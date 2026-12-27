@@ -27,7 +27,8 @@ export interface ActiveFilter {
 }
 
 /** Tags of the filters in use: those without a label are not. */
-export const activeFilters = (...list: [key: string, label: string | false | null | undefined, onRemove: () => void][]): ActiveFilter[] =>
+export type ActiveChoice = [key: string, label: string | false | null | undefined, onRemove: () => void];
+export const activeFilters = (...list: ActiveChoice[]): ActiveFilter[] =>
   list.flatMap(([key, label, onRemove]) => (label ? [{ key, label, onRemove }] : []));
 
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

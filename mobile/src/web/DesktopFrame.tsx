@@ -6,11 +6,12 @@
  * of the phone's header and bottom bar. On the phone and on narrow windows
  * nothing changes.
  */
-import { Building2, Inbox, LayoutDashboard, LogOut, MapPinned, Menu, Pin, ScanLine, TreeDeciduous, Trees } from "lucide-react-native";
+import { LogOut, Menu, Pin, ScanLine, TreeDeciduous, Trees } from "lucide-react-native";
 import React from "react";
 import { Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import { AuthUser } from "../api/client";
+import { CompanyForestIcon, GabonIcon, HomeLeafIcon, StampIcon } from "../design/MinistryIcons";
 import { ClearPage, makeStyles, useTheme } from "../design/ThemeProvider";
 import { fr } from "../i18n/fr";
 import { TabKey, tabsForRole } from "../navigation/tabs";
@@ -122,13 +123,13 @@ function useHoverOpen() {
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 const ICONS: Record<TabKey, IconComponent> = {
-  home: LayoutDashboard,
+  home: HomeLeafIcon,
   species: TreeDeciduous,
   identify: ScanLine,
-  map: MapPinned,
+  map: GabonIcon,
   history: Trees,
-  inbox: Inbox,
-  orgs: Building2,
+  inbox: StampIcon,
+  orgs: CompanyForestIcon,
   menu: Menu,
 };
 

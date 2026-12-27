@@ -10,8 +10,8 @@ import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
-import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveChoice, ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT, toggle } from "./filters";
 import SectionHead from "./SectionHead";
 import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 import { RegisterTitle } from "./TitleForms";
@@ -39,7 +39,7 @@ export function daysUntil(iso: string, now: Date = new Date()): number {
 
 interface Filters {
   type: TitleType | null;
-  province: string | null;
+  provinces: string[];
   state: State | null;
 }
 
@@ -56,7 +56,7 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
   const [titles, setTitles] = useState<TitleEntry[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [orgs, setOrgs] = useState<OrganisationEntry[]>([]);
-  const [filters, setFilters] = useState<Filters>({ type: null, province: null, state: null });
+  const [filters, setFilters] = useState<Filters>({ type: null, provinces: [], state: null });
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -85,9 +85,9 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
     void load();
   }, [load]);
 
-  const { type, province, state } = filters;
+  const { type, provinces: picked, state } = filters;
   const isType = (e: TitleEntry, f: Filters) => !f.type || e.title_type === f.type;
-  const isProvince = (e: TitleEntry, f: Filters) => !f.province || e.province_code === f.province;
+  const isProvince = (e: TitleEntry, f: Filters) => !f.provinces.length || (e.province_code != null && f.provinces.includes(e.province_code));
   const isState = (e: TitleEntry, f: Filters) => !f.state || stateOf(e) === f.state;
   const q = query.trim().toLowerCase();
   const found = q ? titles.filter((e) => [nameOf(e), e.holder_name].some((v) => v?.toLowerCase().includes(q))) : titles;
@@ -104,7 +104,7 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
-    setFilters({ type: null, province: null, state: null });
+    setFilters({ type: null, provinces: [], state: null });
     setQuery("");
   };
 
@@ -120,16 +120,16 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
     })),
   ];
   const provinceOptions: Option[] = [
-    { key: "all", testID: "title-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
+    { key: "all", testID: "title-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !picked.length, onPress: pick({ provinces: [] }) },
     ...provinces
-      .filter((p) => desktop || p.code === province || titles.some((e) => e.province_code === p.code))
+      .filter((p) => desktop || picked.includes(p.code) || titles.some((e) => e.province_code === p.code))
       .map((p) => ({
         key: p.code,
         testID: `title-province-${p.code}`,
         label: p.name,
         count: forProvince.filter((e) => e.province_code === p.code).length,
-        on: province === p.code,
-        onPress: pick({ province: province === p.code ? null : p.code }),
+        on: picked.includes(p.code),
+        onPress: pick({ provinces: toggle(picked, p.code) }),
       })),
   ];
   const pinProvinces = provinceOptions.length > 1;
@@ -244,7 +244,7 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
         <Txt tone="muted" testID="title-empty">
           {titles.length === 0 ? u.none : u.noMatch}
         </Txt>
-        {type || province || state || q ? (
+        {type || picked.length || state || q ? (
           <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
         ) : null}
       </Card>
@@ -255,7 +255,9 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
 
   const active = activeFilters(
     ["type", type && u.types[type], pick({ type: null })],
-    ["province", province && provinces.find((p) => p.code === province)?.name, pick({ province: null })],
+    ...provinces
+      .filter((p) => picked.includes(p.code))
+      .map((p): ActiveChoice => [`province-${p.code}`, p.name, pick({ provinces: toggle(picked, p.code) })]),
     ["state", state && u.states[state], pick({ state: null })],
   );
 
@@ -353,7 +355,7 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
             <FilterPanel sections={[{ title: u.type, options: typeOptions }]} />
             <View style={s.main}>
               <SectionHead
-                title={type || province || state || q ? t.panel.results(shown.length) : u.all}
+                title={type || picked.length || state || q ? t.panel.results(shown.length) : u.all}
                 action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="title-clear"

@@ -94,6 +94,9 @@ export function FilterStrip({ title, options, stuck, testID }: { title: string; 
   );
 }
 
+/** Adds a choice to those in use, or takes it back. */
+export const toggle = (list: string[], key: string): string[] => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
+
 export interface BandCell<K extends string> {
   key: K;
   testID: string;

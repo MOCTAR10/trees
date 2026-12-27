@@ -241,10 +241,16 @@ async def title_sheet(title_id: int, _admin: dict = Depends(require_roles("admin
 class TimberFilters(BaseModel):
     q: str | None = Field(None, max_length=80)
     stage: str | None = None
-    province: str | None = None
+    provinces: str | None = Field(
+        None, max_length=120, description="Codes, séparés par des virgules"
+    )
     org_id: int | None = None
     aac_id: int | None = None
     flag: Literal["sans_reference", "sans_scan", "a_preserver"] | None = None
+
+    @property
+    def province_codes(self) -> list[str]:
+        return [code for code in (self.provinces or "").split(",") if code]
 
 
 @router.get("/timber")
@@ -255,14 +261,14 @@ async def timber(
 ):
     """National register of the trees followed, from the inventory to the mill."""
     return await timber_register.register(
-        f.q, f.stage, f.province, f.org_id, f.aac_id, f.flag, limit
+        f.q, f.stage, f.province_codes, f.org_id, f.aac_id, f.flag, limit
     )
 
 
 @router.get("/timber/pdf")
 async def timber_pdf(f: TimberFilters = Depends(), _admin: dict = Depends(require_roles("admin"))):
     """The trees selected in the register, as a PDF."""
-    content = await timber_register.pdf(f.q, f.stage, f.province, f.org_id, f.aac_id, f.flag)
+    content = await timber_register.pdf(f.q, f.stage, f.province_codes, f.org_id, f.aac_id, f.flag)
     return Response(
         content=content,
         media_type="application/pdf",
