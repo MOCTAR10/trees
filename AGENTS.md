@@ -47,7 +47,7 @@ per-role containers (`CompanyScreen`, `AdminScreen`, …) that expose tabs.
 ## 2. Where we are (as of 25 Dec 2026)
 
 > **Public again since 27 Dec 2026** on the new VPS (`https://foresterie-app.greenleaves.ga`, PILOTE demo data). `main` is the public
-> version: `trees-autodeploy.timer` deploys it once its CI is green, so **ask before pushing to `main`**. All work is done **on the VPS**, in
+> version: `trees-autodeploy.timer` deploys it once its CI is green, and the owner agreed (27 Dec 2026) that **each finished and tested topic goes to `main` without asking again**, as long as the site only holds demo data. All work is done **on the VPS**, in
 > `/var/www/trees-dev`, branch `dev` (end of §2); nothing is developed on a local PC.
 
 The product is built as **vertical slices**: each slice ships a DB migration, the
@@ -243,6 +243,7 @@ the domain points to the VPS. The former server and its keys are lost: new Andro
 (leave it running: `Ctrl+B` then `D`). The account has no root and no Docker rights and cannot read the public app, its `.env`, the backups or the signing keys.
 Under that account `docker exec` is refused: use `sudo trees-dev` (`mobile`, `api`, `gateway`, `sql`, `browser`, `logs`, `restart`, `ps`), for example
 `sudo trees-dev mobile npx tsc --noEmit`. Screenshots: `sudo trees-dev browser node shot.js http://localhost:8083 mef.dp2@pilote.ga Anomalies` → `~/shots/shot.png`.
+The server pushes to GitHub by itself (deploy key): finished topic → `git push origin dev`, workflows green, then `git push origin dev:main`; never force.
 The user works from the PC or from the VPS, as needed: both edit the same folder, so **never two sessions on it at once**.
 
 ## 3. Definition of done for a slice
