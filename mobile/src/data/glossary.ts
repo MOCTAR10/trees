@@ -17,7 +17,7 @@ export interface FlowStep {
 
 export const LOG_LIFECYCLE: FlowStep[] = [
   { label: "Inventorié", who: "Agent", detail: "Numéro de l'arbre, position et diamètre : l'arbre entre au registre." },
-  { label: "Vérifié avant la coupe", who: "Agent", detail: "Par son numéro : AAC autorisée, diamètre minimum et essence vérifiés aussitôt ; la coupe est annoncée au Ministère." },
+  { label: "Vérifié avant la coupe", who: "Agent", detail: "Par son numéro : AAC autorisée, diamètre minimum et essence vérifiés aussitôt ; le Ministère voit l'heure et la position. Sans cette étape, l'arbre est « coupé sans vérification »." },
   { label: "Abattu", who: "Agent", detail: "Enregistré dans le SNTBG et au carnet d'abattage (art. 49), puis confirmé ici avec la référence SNTBG." },
   { label: "En transport", who: "Entreprise", detail: "Bordereau de roulage fait dans le SNTBG (art. 135), puis rattaché ici." },
   { label: "Réceptionné", who: "Usine", detail: "Le destinataire reçoit la grume et en devient détenteur." },

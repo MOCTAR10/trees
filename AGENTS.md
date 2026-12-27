@@ -153,7 +153,7 @@ doc update — as separate logical commits. The full history lives in
   authorization is refused. The Ministry follows it in « Traçabilité du bois », filter « Aujourd'hui » (the live view and `/api/felling/live` are gone).
 - **Optional photo before the cut (27 Dec 2026)** — migration `046_tree_photo.sql`: trunk with its number, live only (`LivePhoto`, no gallery), `POST /api/felling/events/{id}/photo`
   (JPEG, by the author of the `avant_coupe` event, one per event, never replaced; the same file sent again is accepted). Stored in `proof_files` (`tree_photo`, record = event), read by `/api/proofs/content/{id}`.
-  It never blocks nor delays the record: `recordFelling` keeps the photo on the phone when it cannot be sent. The Ministry sees it in `TreeSheet`, and the flag `sans_photo` (« Annoncée sans photo »). No text requires it.
+  It never blocks nor delays the record: `recordFelling` keeps the photo on the phone when it cannot be sent. The Ministry sees it in `TreeSheet`, and the flag `sans_photo` (« Vérifiés sans photo »). No text requires it.
 - **Scan under the DME (27 Dec 2026)**: latest scan below the minimum while the inventory is above (`felling_rules.scan_doubt`) → `felling_warning` for the agent (also offline) and the
   WARNING anomaly `scan_sous_dme` for the Ministry. It never refuses the cut (margin of error), and the scan never replaces the inventory diameter. No threshold on any other gap.
 - **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
@@ -166,7 +166,7 @@ doc update — as separate logical commits. The full history lives in
   never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
   Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
 - **Register of the wood (27 Dec 2026)**: « Traçabilité du bois » is `ministry/TimberScreen` (two tabs: Arbres, Volumes). One list only: each tree shows its latest movement (time, agent, late arrival), latest first, refreshed every 30 s;
-  « Aujourd'hui » (`today=true`) adds to the other filters; flags `annonce`, `sans_annonce`, `sans_reference`, `a_preserver`. The register reads
+  « Aujourd'hui » (`today=true`) adds to the other filters; flags `sans_annonce` (« Coupés sans vérification »), `sans_reference`, `annonce` (« Vérifiés, à couper »), `sans_photo`, `a_preserver`: never write « annoncé » on screen, the Ministry finds it confusing. The register reads
   `services/timber_register.py` (`GET /api/admin/timber`, `/pdf`, `/{code}`): path inventorié → transformé, inventory diameter beside the scan's,
   SNTBG reference or « À compléter ». The server filters (200 rows) and sends `groups`, from which the screen counts each choice. No threshold on
   the gap between the two diameters: no text sets one. `AdminTraceability` is gone.

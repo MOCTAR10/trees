@@ -176,7 +176,7 @@ describe("CustodyScreen", () => {
     fireEvent.press(view.getByTestId("custody-announce"));
     await flush();
     await flush();
-    expect(view.getByTestId("custody-info")).toHaveTextContent(/Coupe annoncée au Ministère.*Photo gardée sur le téléphone/);
+    expect(view.getByTestId("custody-info")).toHaveTextContent(/Vérification enregistrée.*Photo gardée sur le téléphone/);
     expect(view.getByTestId("custody-waiting")).toBeTruthy();
     const key = mocked.recordCustodyEvent.mock.calls[0][0].client_key;
     fireEvent.press(view.getByTestId("custody-send"));
@@ -197,7 +197,7 @@ describe("CustodyScreen", () => {
     fireEvent.press(view.getByTestId("custody-announce"));
     await flush();
     await flush();
-    expect(view.getByTestId("custody-info")).toHaveTextContent("Coupe annoncée au Ministère. Position GPS jointe.");
+    expect(view.getByTestId("custody-info")).toHaveTextContent("Vérification enregistrée : vous pouvez couper. Position GPS jointe.");
     expect(view.getByTestId("custody-refused-GA-DEMO-004")).toHaveTextContent(/Photo refusée/);
   });
 

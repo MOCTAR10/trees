@@ -211,8 +211,8 @@ describe("Traçabilité du bois", () => {
       ],
     });
     const view = render(<TimberScreen />);
-    await waitFor(() => expect(view.getByTestId("timber-T-12")).toHaveTextContent(/Abattu.*21 déc.*Léa · Reçu le 21 déc.*Coupe non annoncée/));
-    expect(view.getByTestId("timber-T-14")).toHaveTextContent(/Coupe annoncée/);
+    await waitFor(() => expect(view.getByTestId("timber-T-12")).toHaveTextContent(/Abattu.*21 déc.*Léa · Reçu le 21 déc.*Coupé sans vérification/));
+    expect(view.getByTestId("timber-T-14")).toHaveTextContent(/Vérifié, à couper/);
     expect(view.queryByText("En direct")).toBeNull();
     expect(view.getByTestId("timber-today")).toHaveTextContent(/3/);
     fireEvent.press(view.getByTestId("timber-today"));
