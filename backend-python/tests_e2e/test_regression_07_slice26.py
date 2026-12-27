@@ -84,7 +84,9 @@ def test_les_arbres_proches_sont_proposes_avec_leur_numero(world):
     assert [t["distance_m"] for t in near] == sorted(t["distance_m"] for t in near)
     found = world.p.get("hob.agent1", f"/api/felling/trees/nearby?q={tree['painted_number']}")
     assert found[0]["tree_code"] == code
+    assert world.p.get("hob.dg", f"/api/felling/trees/nearby?q={code}")[0]["tree_code"] == code
     assert world.p.get("cfn.agent1", f"/api/felling/trees/nearby?q={code}") == []
+    assert world.p.get("cfn.dg", f"/api/felling/trees/nearby?q={code}") == []
     assert world.p.get("admin", f"/api/felling/trees/nearby?q={code}")[0]["org_name"]
 
 
