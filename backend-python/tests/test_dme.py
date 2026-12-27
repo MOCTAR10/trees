@@ -143,7 +143,7 @@ def _entries(body: dict) -> dict:
     return {e["species_scientific_name"]: e for e in body["entries"]}
 
 
-def test_ufa_dme_defaults_to_provisional(client, monkeypatch):
+def test_ufa_dme_defaults_to_the_administrative_one(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     resp = client.get("/api/titles/units/60/dme", headers=_auth(_token(users[1])))
@@ -154,7 +154,7 @@ def test_ufa_dme_defaults_to_provisional(client, monkeypatch):
     entries = {e["species_scientific_name"]: e for e in body["entries"]}
     auc = entries["Aucoumea klaineana"]
     assert auc["dme_cm"] == 70.0
-    assert auc["origin"] == "provisional"
+    assert auc["origin"] == "administrative"
 
 
 def test_admin_sets_ufa_dme_over_default(client, monkeypatch):
@@ -186,6 +186,19 @@ def test_admin_sets_ufa_dme_over_default(client, monkeypatch):
     assert state["ufa_dme"][(60, "Aucoumea klaineana")]["source"] == "Arrêté 0001/MEF — DME UFA-3"
 
 
+def test_lowering_the_administrative_dme_needs_its_source(client, monkeypatch):
+    users, state = _seed()
+    _install_fake_db(monkeypatch, users, state)
+    entry = {"species_scientific_name": "Sapelli", "dme_cm": 80.0}
+    put = {"url": "/api/titles/units/60/dme", "headers": _auth(_token(users[1]))}
+    refused = client.put(json={"entries": [entry]}, **put)
+    assert refused.status_code == 409 and "90 cm" in refused.json()["detail"]
+    ok = client.put(json={"entries": [{**entry, "source": "Plan d'aménagement 007"}]}, **put)
+    assert ok.status_code == 200
+    saved = _entries(ok.json())["Entandrophragma cylindricum"]
+    assert saved["below_administrative"] is True and saved["administrative_cm"] == 90.0
+
+
 def test_common_name_is_canonicalised(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
@@ -201,7 +214,7 @@ def test_common_name_is_canonicalised(client, monkeypatch):
     assert ("Aucoumea klaineana") in {k[1] for k in state["ufa_dme"]}
 
 
-def test_admin_clears_override_back_to_provisional(client, monkeypatch):
+def test_admin_clears_override_back_to_the_administrative_one(client, monkeypatch):
     users, state = _seed()
     _install_fake_db(monkeypatch, users, state)
     token = _auth(_token(users[1]))
@@ -214,7 +227,7 @@ def test_admin_clears_override_back_to_provisional(client, monkeypatch):
     assert cleared.status_code == 200
     entries = {e["species_scientific_name"]: e for e in cleared.json()["entries"]}
     assert entries["Aucoumea klaineana"]["dme_cm"] == 70.0
-    assert entries["Aucoumea klaineana"]["origin"] == "provisional"
+    assert entries["Aucoumea klaineana"]["origin"] == "administrative"
     assert state["ufa_dme"] == {}
 
 

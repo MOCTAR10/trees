@@ -72,8 +72,11 @@ async def lookup(code: str) -> dict:
     tree = await _tree(code)
     if tree is not None:
         checks = [_check("ok", "Arbre inscrit au registre")]
+        felled_at = tree.get("felled_at")
         gate = (
-            await compliance.authorization_gate(tree["aac_id"], tree["org_id"])
+            await compliance.authorization_gate(
+                tree["aac_id"], tree["org_id"], felled_at.date() if felled_at else None
+            )
             if tree["aac_id"]
             else "no_aac"
         )

@@ -1,12 +1,13 @@
 """Forest titles, UFA, AAC and harvest authorizations (Loi 016/01).
 
-Title lifecycle (Ministry-driven): demande → exploration (autorisation
-d'exploration) → provisoire (CPAET) → actif (convention définitive + PA).
+Title lifecycle, by type (``services/title_rules.py``): CFAD demande → exploration →
+provisoire (CPAET) → actif (convention définitive); PFA and PGG demande → actif; FC by its
+management convention. Every date is read on the document, never made on the day of the click.
 Annual operations (company-driven on its own title): prepare → soumettre PAO
 (soumis) → autoriser (PAO conforme) → permis annuel téléversé et vérifié → ouvrir → fermer.
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -14,18 +15,9 @@ from pydantic import BaseModel, Field
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import conventions, db, dme, pdf_report, proofs
+from app.services import conventions, db, dme, pdf_report, proofs, title_rules
 
 router = APIRouter()
-
-_TITLE_TRANSITIONS: dict[str, set[str]] = {
-    "demande": {"exploration", "rejete"},
-    "exploration": {"provisoire", "rejete", "retire"},
-    "provisoire": {"actif", "rejete", "retire"},
-    "actif": {"retire"},
-    "rejete": set(),
-    "retire": set(),
-}
 
 _AAC_STATUSES = ("prepare", "soumis", "autorise", "ouvert", "ferme")
 
@@ -49,6 +41,11 @@ class TitleIn(BaseModel):
 class TitleDecisionIn(BaseModel):
     decision: Literal["exploration", "provisoire", "actif", "rejete", "retire"]
     motif: str | None = None
+    #: Read on the act: number and date of the grant, or first and last day of the exploration.
+    reference: str | None = None
+    issued_at: date | None = None
+    valid_from: date | None = None
+    valid_to: date | None = None
 
 
 class UnitIn(BaseModel):
@@ -69,6 +66,8 @@ class AacActionIn(BaseModel):
     action: Literal["soumettre_pao", "autoriser", "ouvrir", "fermer", "rejeter"]
     pao_reference: str | None = None
     motif: str | None = None
+    #: Real day the AAC was opened or closed.
+    on: date | None = None
 
 
 class AuthorizationIn(BaseModel):
@@ -76,6 +75,7 @@ class AuthorizationIn(BaseModel):
         "certificat_assiette", "permis_annuel_operations", "certificat_vente_coupe", "cae"
     ] = "permis_annuel_operations"
     reference: str | None = None
+    issued_at: date | None = None
     valid_from: date | None = None
     valid_to: date | None = None
     plan_document_id: int | None = None
@@ -145,8 +145,7 @@ _CONVENTION_SELECT = (
 
 _AUTH_SELECT = (
     "SELECT aa.id, aa.aac_id, aa.authorization_type, aa.reference, aa.issued_by,"
-    " aa.issued_at, aa.valid_from, aa.valid_to, aa.startup_notified_at,"
-    " aa.startup_notified_by, aa.plan_document_id, aa.status, aa.decision_motif,"
+    " aa.issued_at, aa.valid_from, aa.valid_to, aa.verified_at, aa.plan_document_id, aa.status, aa.decision_motif,"
     " aa.created_at, a.label AS aac_label, t.id AS title_id, t.reference AS title_ref,"
     " t.holder_org_id, o.name AS org_name"
     " FROM aac_authorizations aa"
@@ -159,7 +158,7 @@ _AUTH_SELECT = (
 
 async def _owner_of_aac(aac_id: int) -> tuple[int, dict] | None:
     row = await db.fetch_one(
-        "SELECT a.id, a.status, a.pao_reference, a.ufa_id, t.holder_org_id"
+        "SELECT a.id, a.status, a.pao_reference, a.ufa_id, a.opened_at, t.holder_org_id"
         " FROM annual_cut_blocks a"
         " JOIN management_units u ON u.id = a.ufa_id"
         " JOIN forest_titles t ON t.id = u.title_id"
@@ -226,6 +225,12 @@ async def register_title(body: TitleRegisterIn, admin: dict = Depends(require_ro
         "SELECT code FROM admin_areas WHERE code = $1", body.province_code
     ):
         raise HTTPException(status_code=404, detail="Province inconnue")
+    if body.status not in title_rules.REGISTRABLE[body.title_type]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Un titre {body.title_type} ne passe pas par l'étape « {body.status} »"
+            f" ({title_rules.LEGAL_BASIS[body.title_type]})",
+        )
     row = await db.fetch_one(
         """
         INSERT INTO forest_titles (title_type, reference, holder_org_id, zone, surface_ha, status,
@@ -314,6 +319,24 @@ async def list_units(
     return [dict(r) for r in rows]
 
 
+def _exploration_dates(body: TitleDecisionIn) -> tuple[date, date]:
+    """Dates read on the exploration authorization, twelve months apart at most (art. 107)."""
+    start, end = body.valid_from, body.valid_to
+    if start is None or end is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Indiquez les dates de début et de fin lues sur l'autorisation d'exploration",
+        )
+    if end < start:
+        raise HTTPException(status_code=400, detail="La date de fin précède la date de début")
+    if end > title_rules.after_months(start, title_rules.EXPLORATION_MAX_MONTHS):
+        raise HTTPException(
+            status_code=409,
+            detail="Une autorisation d'exploration dure 12 mois au plus (loi 016/01 art. 107)",
+        )
+    return start, end
+
+
 @router.patch("/{title_id}")
 async def decide_title(
     title_id: int,
@@ -323,7 +346,17 @@ async def decide_title(
     current = await db.fetch_one("SELECT * FROM forest_titles WHERE id = $1", title_id)
     if current is None:
         raise HTTPException(status_code=404, detail="Titre introuvable")
-    allowed = _TITLE_TRANSITIONS.get(current["status"], set())
+    if (
+        body.decision in ("provisoire", "actif")
+        and current["title_type"] in conventions.TITLES_WITH_CONVENTION
+        and current["status"] in ("exploration", "provisoire")
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Le titre change de statut quand le Ministère vérifie la convention"
+            " téléversée par l'entreprise",
+        )
+    allowed = title_rules.TRANSITIONS[current["title_type"]].get(current["status"], set())
     if body.decision not in allowed:
         raise HTTPException(
             status_code=409,
@@ -331,30 +364,23 @@ async def decide_title(
         )
     if body.decision in ("rejete", "retire") and not (body.motif or "").strip():
         raise HTTPException(status_code=400, detail="Motif obligatoire pour un rejet ou un retrait")
-    if body.decision == "exploration":
-        await proofs.require_file("title", title_id)
-    if (
-        body.decision in ("provisoire", "actif")
-        and current["title_type"] in conventions.TITLES_WITH_CONVENTION
-    ):
-        raise HTTPException(
-            status_code=409,
-            detail="Le titre change de statut quand le Ministère vérifie la convention"
-            " téléversée par l'entreprise",
-        )
-
-    today = date.today()
     sets = ["status = $1", "decided_by = $2", "decided_at = now()", "decision_motif = $3"]
     values: list = [body.decision, admin["id"], body.motif]
     if body.decision == "exploration":
+        await proofs.require_file("title", title_id)
+        start, end = _exploration_dates(body)
         sets.extend(["exploration_start = $4", "exploration_end = $5"])
-        values.extend([today, today + timedelta(days=365)])
-    elif body.decision == "provisoire":
-        sets.extend(["cpaet_start = $4", "cpaet_end = $5"])
-        values.extend([today, today + timedelta(days=1080)])
+        values.extend([start, end])
     elif body.decision == "actif":
-        sets.append("pa_approved_at = $4")
-        values.append(today)
+        await proofs.require_file("title", title_id)
+        if not (body.reference or "").strip() or body.issued_at is None:
+            raise HTTPException(
+                status_code=400, detail="Indiquez le numéro et la date lus sur l'acte d'attribution"
+            )
+        if body.issued_at > date.today():
+            raise HTTPException(status_code=400, detail="La date de l'acte est dans le futur")
+        sets.extend(["grant_ref = $4", "grant_date = $5"])
+        values.extend([body.reference.strip(), body.issued_at])
     values.append(title_id)
     row = await db.fetch_one(
         f"UPDATE forest_titles SET {', '.join(sets)} WHERE id = ${len(values)}"
@@ -420,7 +446,8 @@ async def list_aacs(
 ):
     rows = await db.fetch_all(
         "SELECT id, ufa_id, label, campaign_year, surface_ha, possibility_m3, origin, status,"
-        " pao_reference, pao_submitted_at FROM annual_cut_blocks WHERE ufa_id = $1"
+        " pao_reference, pao_submitted_at, pao_decision, pao_motif"
+        " FROM annual_cut_blocks WHERE ufa_id = $1"
         " ORDER BY campaign_year NULLS LAST, label",
         ufa_id,
     )
@@ -451,7 +478,7 @@ async def list_ufa_dme(
     ufa_id: int,
     user: dict = Depends(require_roles("company", "admin")),
 ):
-    """Effective DME matrix for a UFA: official entries + provisional defaults."""
+    """Effective DME matrix for a UFA: the values of the UFA over the administrative ones."""
     owner = await _owner_of_ufa(ufa_id)
     if owner is None:
         raise HTTPException(status_code=404, detail="UFA introuvable")
@@ -470,7 +497,15 @@ async def set_ufa_dme(
     owner = await _owner_of_ufa(ufa_id)
     if owner is None:
         raise HTTPException(status_code=404, detail="UFA introuvable")
-    await dme.upsert(ufa_id, [entry.model_dump() for entry in body.entries], admin["id"])
+    entries = [entry.model_dump() for entry in body.entries]
+    lowered = dme.unjustified(entries)
+    if lowered:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Sous le DME administratif : {', '.join(lowered)}. Citez le plan d'aménagement"
+            " qui justifie une reconstitution voisine de 100 % (décret 689/2004 art. 38)",
+        )
+    await dme.upsert(ufa_id, entries, admin["id"])
     return _dme_payload(owner[1], await dme.effective_for_ufa(ufa_id))
 
 
@@ -480,7 +515,7 @@ async def clear_ufa_dme(
     species: str,
     admin: dict = Depends(require_roles("admin")),
 ):
-    """Drop a UFA-specific DME so the provisional default applies again."""
+    """Drop a UFA-specific DME so the administrative one applies again."""
     owner = await _owner_of_ufa(ufa_id)
     if owner is None:
         raise HTTPException(status_code=404, detail="UFA introuvable")
@@ -499,7 +534,37 @@ async def _require_verified_authorization(aac_id: int) -> None:
         raise HTTPException(
             status_code=409,
             detail="L'AAC s'ouvre après vérification de l'autorisation de mise en exploitation (AME)"
-            " téléversé par l'entreprise",
+            " téléversée par l'entreprise",
+        )
+
+
+#: Annual cut blocks open at the same time in a UFA (décret 689/2004 art. 41).
+_MAX_OPEN_AAC = 3
+
+
+def _real_day(on: date | None, aac: dict, action: str) -> datetime:
+    """The day the AAC was really opened or closed, given by the Ministry."""
+    if on is None:
+        what = "d'ouverture" if action == "ouvrir" else "de fermeture"
+        raise HTTPException(status_code=400, detail=f"Indiquez la date réelle {what} de l'AAC")
+    if on > date.today():
+        raise HTTPException(status_code=400, detail="Cette date est dans le futur")
+    opened = aac.get("opened_at")
+    if action == "fermer" and opened is not None and on < opened.date():
+        raise HTTPException(status_code=400, detail="La fermeture précède l'ouverture de l'AAC")
+    return datetime.combine(on, time(12), UTC)
+
+
+async def _require_open_slot(ufa_id: int) -> None:
+    row = await db.fetch_one(
+        "SELECT count(*) AS n FROM annual_cut_blocks WHERE ufa_id = $1 AND status = 'ouvert'",
+        ufa_id,
+    )
+    if row is not None and row["n"] >= _MAX_OPEN_AAC:
+        raise HTTPException(
+            status_code=409,
+            detail="Trois AAC sont déjà ouvertes dans cette UFA : fermez-en une d'abord"
+            " (décret 689/2004 art. 41)",
         )
 
 
@@ -537,6 +602,7 @@ async def act_on_aac(
         if not body.pao_reference:
             raise HTTPException(status_code=400, detail="pao_reference requis")
 
+    motif = (body.motif or "").strip() or None
     if body.action == "soumettre_pao":
         row = await db.fetch_one(
             "UPDATE annual_cut_blocks SET status = 'soumis', pao_reference = $1, pao_submitted_at = now()"
@@ -547,38 +613,48 @@ async def act_on_aac(
     elif body.action == "autoriser":
         await proofs.require_file("pao", aac_id)
         row = await db.fetch_one(
-            "UPDATE annual_cut_blocks SET status = 'autorise' WHERE id = $1 RETURNING id, status",
-            aac_id,
-        )
-    elif body.action == "rejeter":
-        await proofs.supersede("pao", aac_id)
-        row = await db.fetch_one(
-            "UPDATE annual_cut_blocks SET status = 'prepare', pao_reference = NULL"
+            "UPDATE annual_cut_blocks SET status = 'autorise', pao_decision = 'autorise',"
+            " pao_motif = $2, pao_decided_at = now(), pao_decided_by = $3"
             " WHERE id = $1 RETURNING id, status",
             aac_id,
+            motif,
+            user["id"],
+        )
+    elif body.action == "rejeter":
+        if motif is None:
+            raise HTTPException(
+                status_code=400, detail="Le rejet d'un PAO doit être motivé (loi 016/01 art. 52)"
+            )
+        await proofs.supersede("pao", aac_id)
+        row = await db.fetch_one(
+            "UPDATE annual_cut_blocks SET status = 'prepare', pao_reference = NULL,"
+            " pao_decision = 'rejete', pao_motif = $2, pao_decided_at = now(), pao_decided_by = $3"
+            " WHERE id = $1 RETURNING id, status, pao_motif",
+            aac_id,
+            motif,
+            user["id"],
         )
     else:
+        day = _real_day(body.on, aac, body.action)
         if body.action == "ouvrir":
             await _require_verified_authorization(aac_id)
-        new_status = {"ouvrir": "ouvert", "fermer": "ferme"}[body.action]
-        stamp = (
-            "opened_at = COALESCE(opened_at, now())"
-            if new_status == "ouvert"
-            else "closed_at = now()"
-        )
+            await _require_open_slot(aac["ufa_id"])
+        new_status, stamp = {"ouvrir": ("ouvert", "opened_at"), "fermer": ("ferme", "closed_at")}[
+            body.action
+        ]
         row = await db.fetch_one(
-            f"UPDATE annual_cut_blocks SET status = '{new_status}', {stamp} WHERE id = $1"
-            " RETURNING id, status",
+            f"UPDATE annual_cut_blocks SET status = '{new_status}', {stamp} = $2 WHERE id = $1"
+            f" RETURNING id, status, {stamp}",
             aac_id,
+            day,
         )
     return dict(row)
 
 
 # ───────────────────────── Autorisation d'exploiter ─────────────────────────
 # The four TTP authorizations (certificat d'assiette, PAO, certificat de vente
-# de coupe, CAE) that let a company legally start harvesting an AAC (art. 14).
-# The company requests one (soumis); the Ministry delivers or rejects it; the
-# company then notifies the start of activities.
+# de coupe, CAE) that let a company legally harvest an AAC (art. 14). The company
+# uploads the one it received (soumis); the Ministry verifies it.
 
 
 async def _owner_of_authorization(auth_id: int) -> tuple[int, dict] | None:
@@ -618,14 +694,16 @@ async def request_authorization(
         raise HTTPException(status_code=404, detail="AAC introuvable")
     if owned[0] != org_id:
         raise HTTPException(status_code=403, detail="AAC d'une autre organisation")
+    if body.valid_from and body.valid_to and body.valid_to < body.valid_from:
+        raise HTTPException(status_code=400, detail="La date de fin précède la date de début")
     row = await db.fetch_one(
         """
         INSERT INTO aac_authorizations
             (aac_id, authorization_type, reference, valid_from, valid_to,
-             plan_document_id, status)
-        VALUES ($1, $2, $3, $4, $5, $6, 'soumis')
-        RETURNING id, aac_id, authorization_type, reference, valid_from, valid_to,
-                  plan_document_id, status, decision_motif, startup_notified_at, created_at
+             plan_document_id, issued_at, status)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, 'soumis')
+        RETURNING id, aac_id, authorization_type, reference, issued_at, valid_from, valid_to,
+                  plan_document_id, status, decision_motif, created_at
         """,
         aac_id,
         body.authorization_type,
@@ -633,6 +711,7 @@ async def request_authorization(
         body.valid_from,
         body.valid_to,
         body.plan_document_id,
+        body.issued_at,
     )
     return dict(row)
 
@@ -650,44 +729,13 @@ async def decide_authorization(
         raise HTTPException(status_code=404, detail="Autorisation introuvable")
     if body.decision == "delivre":
         await proofs.require_file("authorization", auth_id)
-    issued_by = admin["id"] if body.decision == "delivre" else current["issued_by"]
-    issued_at = date.today() if body.decision == "delivre" else current["issued_at"]
     row = await db.fetch_one(
         "UPDATE aac_authorizations SET status = $1, decision_motif = $2,"
-        " issued_by = $3, issued_at = $4"
-        " WHERE id = $5 RETURNING id, aac_id, status, decision_motif, issued_at",
+        " verified_by = $3, verified_at = now()"
+        " WHERE id = $4 RETURNING id, aac_id, status, decision_motif, issued_at, verified_at",
         body.decision,
         body.motif,
-        issued_by,
-        issued_at,
-        auth_id,
-    )
-    return dict(row)
-
-
-@router.post("/authorizations/{auth_id}/notify-startup")
-async def notify_startup(
-    auth_id: int,
-    user: dict = Depends(require_roles("company")),
-):
-    org_id = require_org(user)
-    current = await _owner_of_authorization(auth_id)
-    if current is None:
-        raise HTTPException(status_code=404, detail="Autorisation introuvable")
-    if current[0] != org_id:
-        raise HTTPException(status_code=403, detail="Autorisation d'une autre organisation")
-    auth = current[1]
-    if auth["status"] != "delivre":
-        raise HTTPException(
-            status_code=409,
-            detail="L'autorisation doit être vérifiée par le Ministère avant de notifier le démarrage",
-        )
-    if auth["startup_notified_at"] is not None:
-        raise HTTPException(status_code=409, detail="Démarrage des activités déjà notifié")
-    row = await db.fetch_one(
-        "UPDATE aac_authorizations SET startup_notified_at = now(), startup_notified_by = $1"
-        " WHERE id = $2 RETURNING id, aac_id, status, startup_notified_at",
-        user["id"],
+        admin["id"],
         auth_id,
     )
     return dict(row)

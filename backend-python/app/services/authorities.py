@@ -89,6 +89,13 @@ AUTHORITIES: dict[str, dict] = {
         "queues": [],
         "controls": [],
     },
+    "GREFFE": {
+        "name": "Greffe du Tribunal",
+        "mission": "Enregistrement de l'empreinte des marteaux forestiers (art. 127).",
+        "actions": ["Marteau enregistré au nom du titulaire du titre"],
+        "queues": [],
+        "controls": [],
+    },
 }
 
 #: What no administration delivers: the company or the community draws it up.
@@ -99,6 +106,7 @@ OWN_DOCUMENTS = {
 }
 
 _ALIASES: list[tuple[str, str]] = [
+    ("GREFFE", "GREFFE"),
     ("DGICBVPF", "DGICBVPF"),
     ("DGFAP", "DGFAP"),
     ("ANPN", "ANPN"),

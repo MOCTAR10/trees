@@ -46,13 +46,6 @@ class DiligenceIn(BaseModel):
     notes: str | None = None
 
 
-def _company_id(user: dict) -> int | None:
-    company_id = user.get("company_id")
-    if company_id is None and user["role"] == "company":
-        company_id = user["id"]
-    return company_id
-
-
 @router.post("/diligence", status_code=201)
 async def create_diligence(body: DiligenceIn, user: dict = Depends(require_roles("company"))):
     org_id = require_org(user)
@@ -72,9 +65,11 @@ async def create_diligence(body: DiligenceIn, user: dict = Depends(require_roles
         "   AND $2::text IS NOT NULL"
         "   AND ST_Covers(ST_GeomFromText($2::text, 4326), COALESCE(stump_geom, geom)))"
         "   AS inside"
-        f" FROM tree_registry WHERE company_id = $1 AND status IN {_FELLED}",
-        _company_id(user),
+        " FROM tree_registry WHERE company_id IN (SELECT id FROM users WHERE organization_id = $1)"
+        f"  AND ($3::int IS NULL OR title_id = $3) AND status IN {_FELLED}",
+        org_id,
         body.parcel_wkt,
+        body.title_id,
     )
     felled = int(counts["felled"]) if counts else 0
     geolocated = int(counts["geolocated"]) if counts else 0

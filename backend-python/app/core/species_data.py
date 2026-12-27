@@ -80,16 +80,16 @@ _CURATED_SPECIES: dict[str, SpeciesProfile] = {
         max_height_m=40.0,
         aliases=("padouk", "padauk", "african padauk"),
     ),
-    "Dacryodes glaucescens": SpeciesProfile(
-        scientific_name="Dacryodes glaucescens",
+    "Dacryodes buettneri": SpeciesProfile(
+        scientific_name="Dacryodes buettneri",
         common_name_fr="Ozigo",
-        wood_density_g_cm3=0.47,
+        wood_density_g_cm3=0.51,
         cr_asymptote_a_cm=90.0,
         cr_rate_k=0.025,
         cr_shape_p=1.25,
         iucn_status="LC",
         max_height_m=35.0,
-        aliases=("ozigo", "cinnamomum glaucescens"),
+        aliases=("ozigo", "dacryodes glaucescens"),
     ),
     "Baillonella toxisperma": SpeciesProfile(
         scientific_name="Baillonella toxisperma",
@@ -283,6 +283,8 @@ _TRADE_ALIASES: dict[str, tuple[str, ...]] = {
     "Prunus africana": ("pygeum", "african cherry", "red stinkwood"),
     "Entandrophragma cylindricum": ("sapelli", "sapele", "aboudikro"),
     "Entandrophragma utile": ("sipo", "assie"),
+    "Petersianthus macrocarpus": ("essia", "essia abe", "combretodendron africanum"),
+    "Poga oleosa": ("afo", "ovoga"),
 }
 
 

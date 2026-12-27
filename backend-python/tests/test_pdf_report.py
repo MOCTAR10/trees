@@ -176,7 +176,7 @@ def test_render_authorization_pdf():
         "valid_from": "2026-01-01",
         "valid_to": "2026-12-31",
         "plan_document_id": 55,
-        "startup_notified_at": "2026-02-01T08:00:00",
+        "verified_at": "2026-02-01T08:00:00",
         "decision_motif": None,
     }
     _assert_pdf(pdf_report.render_authorization_pdf(doc, org_name="Bois SA"))

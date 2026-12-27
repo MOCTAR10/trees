@@ -111,8 +111,21 @@ def test_statement_is_overdue_only_after_31_march(monkeypatch):
     assert after[0]["due"] == date(2026, 3, 31)
 
 
-def test_new_anomaly_families_are_warnings():
-    assert anomalies.TYPES["aac_ouverture_depassee"] == anomalies.WARNING
+def test_quarters_logbook_and_answer_delays():
+    assert deadlines.last_quarter(date(2026, 12, 27)) == (2026, 3)
+    assert deadlines.last_quarter(date(2027, 2, 1)) == (2026, 4)
+    assert deadlines.quarter_due(2026, 4) == date(2027, 1, 31)
+    assert deadlines.quarter_due(2026, 1) == date(2026, 4, 30)
+    assert deadlines.quarter_bounds(2026, 4) == (date(2026, 10, 1), date(2027, 1, 1))
+    received = datetime(2026, 12, 31, 9, tzinfo=UTC)
+    assert deadlines.answer_due("pao", received) == (date(2027, 2, 28), "Loi 016/01 art. 52")
+    assert deadlines.answer_due("plan_gestion", received)[0] == date(2027, 3, 31)
+    assert deadlines.answer_due("taxes", received) is None
+
+
+def test_severity_of_the_deadline_families():
+    assert anomalies.TYPES["aac_ouverture_depassee"] == anomalies.HARD
+    assert anomalies.TYPES["etat_trimestriel_non_transmis"] == anomalies.WARNING
     assert anomalies.TYPES["etat_annuel_non_transmis"] == anomalies.WARNING
 
 

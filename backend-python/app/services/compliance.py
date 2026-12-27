@@ -6,24 +6,25 @@ and 124). Missing documents and unpaid taxes are warnings: they never block.
 
 from datetime import date
 
-from app.services import db
+from app.services import db, deadlines
 
 #: Title statuses that confer exploitation rights (provisional convention or
 #: final convention — frozen decision 7).
 EXPLOITABLE_TITLE_STATUSES = ("provisoire", "actif")
 
-#: Blockers of the annual cut block (art. 14: no felling before an authorization
-#: is delivered for the AAC and the start of operations notified; none on a
-#: closed AAC or under a title that confers no exploitation right).
+#: Blockers of the annual cut block: no felling without an authorization valid that day
+#: (art. 14), on a closed AAC or more than 3 years after its opening (art. 48), nor under
+#: a title that confers no right or whose provisional convention has ended (art. 109).
 AUTHORIZATION_BLOCKERS = frozenset(
     {
         "no_aac",
         "aac_not_held",
         "aac_closed",
+        "aac_expired",
         "title_not_exploitable",
+        "convention_expired",
         "no_authorization",
         "authorization_pending",
-        "startup_not_notified",
     }
 )
 
@@ -45,26 +46,41 @@ PROOF_STATE_SQL = (
 
 #: The exploitation inventory comes before the PAO and the authorization
 #: (art. 62, 121): only these stop an import, never a missing authorization.
-INVENTORY_BLOCKERS = frozenset({"no_aac", "aac_not_held", "aac_closed", "title_not_exploitable"})
+INVENTORY_BLOCKERS = frozenset(
+    {"no_aac", "aac_not_held", "aac_closed", "aac_expired", "title_not_exploitable"}
+)
 
 GATE_LABELS = {
     "no_aac": "Arbre sans AAC enregistrée",
     "aac_not_held": "AAC d'une autre organisation",
     "aac_closed": "AAC fermée",
+    "aac_expired": "AAC ouverte depuis plus de 3 ans : elle est définitivement fermée (art. 48)",
     "title_not_exploitable": "Titre sans droit d'exploiter (ni convention provisoire ni définitive)",
-    "no_authorization": "Aucune autorisation délivrée (art. 14)",
+    "convention_expired": "Convention provisoire arrivée à son terme (art. 109)",
+    "no_authorization": "Aucune autorisation valable à la date de la coupe (art. 14)",
     "authorization_pending": "Autorisation en attente",
-    "startup_not_notified": "Démarrage non notifié (art. 14)",
 }
 
+#: Last day of the provisional convention in force: its own end, 3 years at most (art. 109).
+PROVISIONAL_END_SQL = (
+    "(SELECT max(LEAST(COALESCE(c.end_date, 'infinity'::date),"
+    " COALESCE((c.start_date + interval '3 years')::date, 'infinity'::date)))"
+    " FROM title_conventions c WHERE c.title_id = t.id AND c.status = 'active'"
+    " AND c.convention_type = 'provisoire')"
+)
 
-async def authorization_gate(aac_id: int | None, org_id: int | None) -> str | None:
-    """Art. 14 blocker code of an annual cut block, or None when felling is allowed."""
+
+async def authorization_gate(
+    aac_id: int | None, org_id: int | None, on: date | None = None
+) -> str | None:
+    """Blocker code of an annual cut block on the day of the felling (``on``, else today)."""
     if aac_id is None:
         return "no_aac"
+    day = on or date.today()
     holder = await db.fetch_one(
-        """
-        SELECT t.holder_org_id, t.status AS title_status, b.status AS aac_status
+        f"""
+        SELECT t.holder_org_id, t.status AS title_status, b.status AS aac_status, b.opened_at, b.closed_at,
+               {PROVISIONAL_END_SQL} AS provisional_end
         FROM annual_cut_blocks b
         JOIN management_units u ON u.id = b.ufa_id
         JOIN forest_titles t ON t.id = u.title_id
@@ -75,29 +91,34 @@ async def authorization_gate(aac_id: int | None, org_id: int | None) -> str | No
     if org_id is not None and (holder is None or holder["holder_org_id"] != org_id):
         return "aac_not_held"
     if holder is not None:
-        if holder.get("aac_status") == "ferme":
+        closed_at = holder.get("closed_at")
+        cut_before = on is not None and closed_at is not None and on <= closed_at.date()
+        if holder.get("aac_status") == "ferme" and not cut_before:
             return "aac_closed"
+        limit = deadlines.aac_deadline(holder.get("opened_at"))
+        if limit is not None and day > limit:
+            return "aac_expired"
         if holder.get("title_status") not in EXPLOITABLE_TITLE_STATUSES:
             return "title_not_exploitable"
+        end = holder.get("provisional_end")
+        if holder["title_status"] == "provisoire" and end is not None and day > end:
+            return "convention_expired"
     rows = await db.fetch_all(
-        "SELECT status, valid_to, startup_notified_at FROM aac_authorizations WHERE aac_id = $1",
+        "SELECT status, valid_from, valid_to FROM aac_authorizations WHERE aac_id = $1",
         aac_id,
     )
-    today = date.today()
-    delivered = [
-        r
-        for r in rows
-        if r["status"] == "delivre" and (r["valid_to"] is None or r["valid_to"] >= today)
-    ]
-    if not delivered:
+    if not any(r["status"] == "delivre" and _covers(r, day) for r in rows):
         return (
             "authorization_pending"
             if any(r["status"] == "soumis" for r in rows)
             else "no_authorization"
         )
-    if not any(r["startup_notified_at"] for r in delivered):
-        return "startup_not_notified"
     return None
+
+
+def _covers(authorization: dict, day: date) -> bool:
+    start, end = authorization["valid_from"], authorization["valid_to"]
+    return (start is None or start <= day) and (end is None or end >= day)
 
 
 async def inventory_gate(aac_id: int | None, org_id: int | None) -> str | None:

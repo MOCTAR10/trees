@@ -16,8 +16,8 @@
   },
   {
     "id": "species_dacryodes_glaucescens",
-    "content": "Dacryodes glaucescens (Engl.) H.J.Lam (Ozigo, Whitewood) — Burseraceae (syn. Pachylobus glaucescens; commonly confused with Persea/Perse buxifolia in older literature). Wood density rho = 0.47 g/cm3, light, pale yellow-brown, moderate durability Class 3-4, used for joinery, matches, plywood. Engine canonical Chapman-Richards A = 90 cm, k = 0.025/yr, p = 1.25; commercial 50 cm DBH in 35-45 years. Common names FR: Ozigo. Occurs in moist evergreen lowland forest, Gabon basin; secondary successional. Fast recovery after disturbance makes it suitable for reduced-impact logging (EFIR) rotations. The genus also yields edible fruits and oleoresin tapped locally.",
-    "metadata": { "species": "Dacryodes glaucescens", "common_name_fr": "Ozigo", "doc_type": "species", "language": "en" }
+    "content": "Dacryodes buettneri (Engl.) H.J.Lam (Ozigo, name of the arrêté 117/2004) — Burseraceae. Wood density rho = 0.51 g/cm3, light, pale yellow-brown, moderate durability Class 3-4, used for joinery, matches, plywood. Engine canonical Chapman-Richards A = 90 cm, k = 0.025/yr, p = 1.25; commercial 50 cm DBH in 35-45 years. Common names FR: Ozigo. Occurs in moist evergreen lowland forest, Gabon basin; secondary successional. Fast recovery after disturbance makes it suitable for reduced-impact logging (EFIR) rotations. The genus also yields edible fruits and oleoresin tapped locally.",
+    "metadata": { "species": "Dacryodes buettneri", "common_name_fr": "Ozigo", "doc_type": "species", "language": "en" }
   },
   {
     "id": "species_baillonella_toxisperma",

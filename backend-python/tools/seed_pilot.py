@@ -370,7 +370,20 @@ def titles(ctx: Ctx) -> None:
         note="demande de titre CFN",
     )
     ctx.title["cfn"] = cfn["id"]
-    p.patch("admin", f"/api/titles/{cfn['id']}", {"decision": "exploration"}, expect=200)
+    p.refused(
+        "admin",
+        "PATCH",
+        f"/api/titles/{cfn['id']}",
+        {"decision": "exploration"},
+        400,
+        "exploration sans les dates lues sur l'autorisation",
+    )
+    p.patch(
+        "admin",
+        f"/api/titles/{cfn['id']}",
+        {"decision": "exploration", "valid_from": _d(-560), "valid_to": _d(-205)},
+        expect=200,
+    )
     p.refused(
         "admin",
         "PATCH",
@@ -536,6 +549,7 @@ def aacs(ctx: Ctx) -> None:
             {
                 "authorization_type": "permis_annuel_operations",
                 "reference": ctx.ref(f"PAO-AUT-{key}"),
+                "issued_at": _d(start - 5),
                 "valid_from": _d(start),
                 "valid_to": _d(end),
             },
@@ -560,21 +574,30 @@ def aacs(ctx: Ctx) -> None:
         "admin",
         "PATCH",
         f"/api/titles/aacs/{ctx.aac['hob1']}",
-        {"action": "ouvrir"},
+        {"action": "ouvrir", "on": _d(0)},
         409,
         "ouverture d'une AAC sans permis annuel vérifié",
     )
-    permit("hob.dg", "hob1", 0, 365)
-    p.patch("admin", f"/api/titles/aacs/{ctx.aac['hob1']}", {"action": "ouvrir"}, expect=200)
-    auth = p.get("hob.dg", f"/api/titles/aacs/{ctx.aac['hob1']}/authorizations")
-    auth_id = next(a["id"] for a in auth if a["status"] == "delivre")
-    p.post(
-        "hob.dg",
-        f"/api/titles/authorizations/{auth_id}/notify-startup",
-        expect=200,
-        note="notification de démarrage (art. 14)",
-    )
+    permit("hob.dg", "hob1", -25, 340)
 
+    def move(key: str, action: str, day: int) -> None:
+        """The Ministry records the real day the AAC was opened or closed."""
+        p.patch(
+            "admin",
+            f"/api/titles/aacs/{ctx.aac[key]}",
+            {"action": action, "on": _d(day)},
+            expect=200,
+        )
+
+    p.refused(
+        "admin",
+        "PATCH",
+        f"/api/titles/aacs/{ctx.aac['hob1']}",
+        {"action": "ouvrir"},
+        400,
+        "ouverture d'une AAC sans sa date réelle",
+    )
+    move("hob1", "ouvrir", -20)
     pao("hob.dg", "hob0")
     p.patch(
         "admin",
@@ -583,8 +606,8 @@ def aacs(ctx: Ctx) -> None:
         expect=200,
     )
     permit("hob.dg", "hob0", -355, 20)
-    p.patch("admin", f"/api/titles/aacs/{ctx.aac['hob0']}", {"action": "ouvrir"}, expect=200)
-    p.patch("admin", f"/api/titles/aacs/{ctx.aac['hob0']}", {"action": "fermer"}, expect=200)
+    move("hob0", "ouvrir", -350)
+    move("hob0", "fermer", -10)
     sql(
         [
             (
@@ -595,6 +618,21 @@ def aacs(ctx: Ctx) -> None:
     )
 
     pao("hob.dg", "hob2")
+    p.refused(
+        "admin",
+        "PATCH",
+        f"/api/titles/aacs/{ctx.aac['hob2']}",
+        {"action": "rejeter"},
+        400,
+        "rejet d'un PAO sans motif (art. 52)",
+    )
+    p.patch(
+        "admin",
+        f"/api/titles/aacs/{ctx.aac['hob2']}",
+        {"action": "rejeter", "motif": "Carte des arbres à préserver manquante"},
+        expect=200,
+    )
+    pao("hob.dg", "hob2")
 
     pao("cfn.dg", "cfn1")
     p.patch(
@@ -604,7 +642,7 @@ def aacs(ctx: Ctx) -> None:
         expect=200,
     )
     permit("cfn.dg", "cfn1", 0, 300)
-    p.patch("admin", f"/api/titles/aacs/{ctx.aac['cfn1']}", {"action": "ouvrir"}, expect=200)
+    move("cfn1", "ouvrir", 0)
     p.post(
         "cfn.dg",
         f"/api/titles/aacs/{ctx.aac['cfn1']}/authorizations",
@@ -635,21 +673,9 @@ def aacs(ctx: Ctx) -> None:
         "rejet d'autorisation sans motif",
     )
     p.patch("admin", f"/api/titles/authorizations/{cae['id']}", {"decision": "delivre"}, expect=200)
-    for a in p.get("mas.chef", f"/api/titles/aacs/{ctx.aac['mas1']}/authorizations"):
-        if a["status"] == "delivre" and not a.get("startup_notified_at"):
-            p.post("mas.chef", f"/api/titles/authorizations/{a['id']}/notify-startup", expect=200)
-    p.patch("admin", f"/api/titles/aacs/{ctx.aac['mas1']}", {"action": "ouvrir"}, expect=200)
-    sql(
-        [
-            (
-                "UPDATE annual_cut_blocks SET opened_at = now() - interval '3 years 20 days'"
-                " WHERE id = $1",
-                (ctx.aac["mas1"],),
-            )
-        ]
-    )
+    move("mas1", "ouvrir", -(3 * 365 + 21))
     ctx.note(
-        "5 AAC géoréférencées : ouverte, PAO en attente, fermée, CPAET sans notification, FC (CAE)"
+        "5 AAC géoréférencées : ouverte, PAO en attente, fermée, CPAET, FC au-delà de ses 3 ans"
     )
 
 
@@ -868,7 +894,6 @@ def _not_to_cut(ctx: Ctx, actor: str, aac: str, line: dict, why: str) -> None:
 
 
 def inventory_by_scan(ctx: Ctx) -> None:
-    p = ctx.p
     ctx.trees["d1"] = _inventory(
         ctx,
         "hob.dg",
@@ -915,13 +940,10 @@ def inventory_by_scan(ctx: Ctx) -> None:
         ctx,
         "hob.dg",
         "hob1",
-        _lines(ctx, "hob1", [("Aucoumea klaineana", 97), ("Dacryodes glaucescens", 85)], 17),
+        _lines(ctx, "hob1", [("Aucoumea klaineana", 97), ("Dacryodes buettneri", 85)], 17),
     )
-    early = _lines(ctx, "cfn1", [("Aucoumea klaineana", 95)], 0)[0]
-    _not_to_cut(ctx, "cfn.dg", "cfn1", early, "démarrage non notifié (art. 14)")
-    for a in p.get("cfn.dg", f"/api/titles/aacs/{ctx.aac['cfn1']}/authorizations"):
-        if a["status"] == "delivre" and not a.get("startup_notified_at"):
-            ctx.slip["cfn_auth"] = a["id"]
+    early = _lines(ctx, "hob2", [("Aucoumea klaineana", 95)], 0)[0]
+    _not_to_cut(ctx, "hob.dg", "hob2", early, "aucune autorisation pour l'AAC (art. 14)")
     ctx.trees["cfn"] = _inventory(
         ctx,
         "cfn.dg",
@@ -935,12 +957,6 @@ def inventory_by_scan(ctx: Ctx) -> None:
         _lines(ctx, "mas1", [("Aucoumea klaineana", 88), ("Terminalia superba", 81)], 0),
     )
     ctx.note("inventaire par scan : 22 arbres, 6 coupes refusées avec leur motif")
-
-
-def cfn_after_notice(ctx: Ctx) -> None:
-    ctx.p.post(
-        "cfn.dg", f"/api/titles/authorizations/{ctx.slip['cfn_auth']}/notify-startup", expect=200
-    )
 
 
 # --- 6. Chain of custody -----------------------------------------------------
@@ -1073,11 +1089,21 @@ def custody(ctx: Ctx) -> None:
 
     for i, code in enumerate(ctx.trees["mas"][:1]):
         lon, lat = _point(ctx, "mas1", i)
+        cut = {"tree_code": code, "event": "abattu", "latitude": lat, "longitude": lon}
+        p.refused(
+            "mas.agent1",
+            "POST",
+            "/api/felling/events",
+            cut,
+            409,
+            "AAC ouverte depuis plus de 3 ans",
+        )
         p.post(
             "mas.agent1",
             "/api/felling/events",
-            {"tree_code": code, "event": "abattu", "latitude": lat, "longitude": lon},
+            {**cut, "happened_at": f"{_d(-30)}T09:00:00+01:00"},
             expect=200,
+            note="coupe faite avant la limite des 3 ans, envoyée plus tard",
         )
     p.patch(
         "mas.chef",
@@ -1876,7 +1902,6 @@ STAGES = [
     aacs,
     documents,
     inventory_by_scan,
-    cfn_after_notice,
     custody,
     finances_and_compliance,
     controls,

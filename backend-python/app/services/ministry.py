@@ -5,6 +5,8 @@ decides them under Loi 016/01 (shown, not yet enforced — a single ``admin`` ro
 decides, frozen decision §10 pt 3) and the province of the title concerned.
 """
 
+from datetime import date, timedelta
+
 from app.core import fr_format
 from app.services import anomalies, authorities, db, deadlines, links
 
@@ -16,7 +18,8 @@ QUEUES: dict[str, dict] = {
         "authority": "Selon la pièce",
         "sql": """
             SELECT ld.id, COALESCE(dt.label, ld.doc_type) AS label, o.name AS org_name,
-                   ld.created_at, x.title_id, COALESCE(ld.authority, dt.authority) AS authority
+                   ld.created_at, x.title_id, COALESCE(ld.authority, dt.authority) AS authority,
+                   ld.doc_type AS answer_kind
             FROM legal_documents ld
             LEFT JOIN document_types dt ON dt.code = ld.doc_type
             JOIN v_document_owner x ON x.document_id = ld.id
@@ -164,6 +167,9 @@ async def _queue_rows(key: str) -> list[dict]:
             item["label"] = fr_format.with_authorization_label(item.get("label"))
         item["authority"] = item.get("authority") or q["authority"]
         item.update(authorities.competence(item["authority"]))
+        item["answer_due"], item["answer_ref"] = deadlines.answer_due(
+            item.pop("answer_kind", key), item.get("created_at")
+        ) or (None, None)
         out.append(item)
     return out
 
@@ -242,7 +248,11 @@ async def inbox() -> dict:
         alerts.append({"level": "warn", "kind": "statements_overdue", "count": len(statements)})
     aac_late = [a for a in await deadlines.aac_open_too_long() if a["overdue"]]
     if aac_late:
-        alerts.append({"level": "warn", "kind": "aac_open_too_long", "count": len(aac_late)})
+        alerts.append({"level": "risk", "kind": "aac_open_too_long", "count": len(aac_late)})
+    near = date.today() + timedelta(days=deadlines.ANSWER_NOTICE_DAYS)
+    due = [i for i in await inbox_items() if i.get("answer_due") and i["answer_due"] <= near]
+    if due:
+        alerts.append({"level": "risk", "kind": "answers_due", "count": len(due)})
     return {
         "total": sum(q["count"] for q in queues),
         "queues": queues,

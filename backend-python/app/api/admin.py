@@ -1,5 +1,6 @@
 """Admin interface: user management + platform stats."""
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -302,6 +303,11 @@ class DecisionRequest(BaseModel):
     approve: bool
     motif: str | None = None
     complement: bool = False
+    #: Read on the act attached to the file (``fields`` of the detail page).
+    reference: str | None = None
+    issued_at: date | None = None
+    valid_from: date | None = None
+    valid_to: date | None = None
 
 
 @router.get("/inbox/{kind}/{item_id}")
@@ -316,5 +322,11 @@ async def inbox_decision(
 ):
     """Approve or reject (reason required) through the domain's own rules."""
     return await decisions.decide(
-        kind, item_id, body.approve, body.motif, admin, complement=body.complement
+        kind,
+        item_id,
+        body.approve,
+        body.motif,
+        admin,
+        complement=body.complement,
+        act=body.model_dump(include={"reference", "issued_at", "valid_from", "valid_to"}),
     )

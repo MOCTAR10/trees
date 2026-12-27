@@ -1,10 +1,6 @@
 """Extended anomaly sweep for the Ministry (Loi 016/01, RDUE).
 
-One detector per §7 of the workflow analysis: illegal felling
-(``below_dme``, ``felled_without_authorization``, ``abattage_hors_aac``,
-``espece_reservee``, ``aac_fermee``) and compliance warnings
-(``documents_expires``, ``taxes_impayees``, ``cites_sans_permis``,
-``transport_sans_bordereau``). Detection is derived at read time from the
+``TYPES`` lists what is looked for, ``LABELS`` gives the article behind it. Detection is derived at read time from the
 existing operational tables; the review decision (acknowledge / dismiss) is
 persisted in ``anomaly_reviews`` keyed by the ``(type, subject_key)`` pair.
 """
@@ -14,7 +10,17 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from app.core import fr_format
-from app.services import controls, db, deadlines, felling_rules, links, mill
+from app.services import (
+    compliance,
+    controls,
+    db,
+    deadlines,
+    felling_rules,
+    links,
+    mill,
+    possibility,
+    title_rules,
+)
 
 HARD = "hard"
 WARNING = "warning"
@@ -34,8 +40,17 @@ TYPES: dict[str, str] = {
     "cites_sans_permis": WARNING,
     "transport_sans_bordereau": WARNING,
     "controle_non_conforme": HARD,
-    "aac_ouverture_depassee": WARNING,
+    "aac_ouverture_depassee": HARD,
+    "convention_provisoire_echue": HARD,
+    "aire_protegee": HARD,
+    "zone_tampon_parc": WARNING,
+    "diametre_hors_norme": WARNING,
+    "possibilite_depassee": WARNING,
+    "superficie_hors_limites": WARNING,
+    "grume_non_evacuee": WARNING,
     "etat_annuel_non_transmis": WARNING,
+    "etat_trimestriel_non_transmis": WARNING,
+    "carnet_non_joint": WARNING,
     "rendement_matiere_anormal": WARNING,
     "suite_controle_en_retard": HARD,
 }
@@ -53,7 +68,16 @@ LABELS: dict[str, str] = {
     "cites_sans_permis": "Essence CITES exportée sans permis",
     "transport_sans_bordereau": "Transport sans bordereau / feuille de route",
     "controle_non_conforme": "Contrôle terrain non conforme",
-    "aac_ouverture_depassee": "AAC ouverte au-delà de 3 ans (décret 689/2004, art. 41)",
+    "aac_ouverture_depassee": "AAC ouverte au-delà de 3 ans (loi 016/01, art. 48)",
+    "convention_provisoire_echue": "Convention provisoire arrivée à son terme (art. 109)",
+    "aire_protegee": "Abattage dans une aire protégée (art. 70)",
+    "zone_tampon_parc": "Abattage à moins de 5 km d'un parc national (art. 77 et 78)",
+    "diametre_hors_norme": "Arbre de plus de 2 m de diamètre abattu : règle à confirmer",
+    "possibilite_depassee": "Volume coupé au-dessus de la possibilité de l'AAC : à vérifier",
+    "superficie_hors_limites": "Superficie ou nombre d'arbres hors des limites des textes",
+    "grume_non_evacuee": "Grume non évacuée 6 mois après la coupe (art. 134)",
+    "etat_trimestriel_non_transmis": "État trimestriel non transmis (art. 136 et 230)",
+    "carnet_non_joint": "Carnet de chantier de l'année non joint au 31 janvier (art. 133)",
     "etat_annuel_non_transmis": "État annuel non transmis au 31 mars (art. 50 et 137)",
     "rendement_matiere_anormal": "Sorties d'usine supérieures aux grumes reçues",
     "suite_controle_en_retard": "Suite d'un contrôle non exécutée à l'échéance",
@@ -120,11 +144,30 @@ async def _cites_permit_holders() -> set[int]:
     return {r["scope_id"] for r in rows}
 
 
-def _closed(tree: dict) -> bool:
+def _closed(tree: dict) -> str | None:
+    """Why the AAC was not open the day the tree was cut (loi 016/01 art. 48)."""
     if tree.get("aac_status") in ("prepare", "soumis"):
-        return True
-    closed, felled = tree.get("aac_closed_at"), tree.get("felled_at")
-    return bool(tree.get("aac_status") == "ferme" and closed and felled and felled > closed)
+        return "AAC pas encore autorisée"
+    felled = tree.get("felled_at")
+    if felled is None:
+        return None
+    closed, limit = tree.get("aac_closed_at"), deadlines.aac_deadline(tree.get("aac_opened_at"))
+    day = felled.date()
+    if tree.get("aac_status") == "ferme" and closed is not None and day > closed.date():
+        return f"Coupé le {fr_format.fr_date(day)}, AAC fermée le {fr_format.fr_date(closed)}"
+    if limit is not None and day > limit:
+        return f"Coupé le {fr_format.fr_date(day)}, après la limite de 3 ans du {fr_format.fr_date(limit)}"
+    return None
+
+
+def _convention_ended(tree: dict) -> str | None:
+    """Cut after the end of the provisional convention, the title having no other (art. 109)."""
+    end, felled = tree.get("provisional_end"), tree.get("felled_at")
+    if tree.get("title_status") != "provisoire" or end is None or felled is None:
+        return None
+    if felled.date() <= end:
+        return None
+    return f"Coupé le {fr_format.fr_date(felled)}, convention provisoire échue le {fr_format.fr_date(end)}"
 
 
 def _dme_detail(tree: dict) -> str:
@@ -148,7 +191,7 @@ async def _felled_trees() -> list[dict]:
             found.append(
                 (
                     "felled_without_authorization",
-                    "Aucune autorisation d'exploiter vérifiée pour l'AAC"
+                    "Aucune autorisation d'exploiter valable le jour de la coupe"
                     if t.get("aac_id")
                     else "Arbre abattu sans AAC enregistrée",
                 )
@@ -157,8 +200,12 @@ async def _felled_trees() -> list[dict]:
             found.append(("abattage_hors_aac", "Position hors de l'assiette de coupe"))
         if "reserved_species" in t["findings"]:
             found.append(("espece_reservee", t["species_scientific_name"]))
-        if _closed(t):
-            found.append(("aac_fermee", f"Statut de l'AAC : {t.get('aac_status')}"))
+        if closed := _closed(t):
+            found.append(("aac_fermee", closed))
+        if ended := _convention_ended(t):
+            found.append(("convention_provisoire_echue", ended))
+        if over := felling_rules.oversize(t):
+            found.append(("diametre_hors_norme", over))
         if (
             t.get("exported")
             and felling_rules.is_cites(t.get("species_scientific_name"))
@@ -167,7 +214,7 @@ async def _felled_trees() -> list[dict]:
             found.append(
                 (
                     "cites_sans_permis",
-                    f"{t['species_scientific_name']} (CITES) sur une spécification d'exportation, sans permis valide",
+                    f"{t['species_scientific_name']} (CITES) dans un transport à l'exportation, sans permis valide",
                 )
             )
         items.extend(
@@ -388,8 +435,8 @@ async def _aac_ouverture_depassee() -> list[dict]:
             f"aac:{r['id']}",
             r["label"],
             f"Ouverte le {fr_format.fr_date(r['opened_at'])} · limite {fr_format.fr_date(r['deadline'])}",
-            org_id=r["org_id"],
-            org_name=r["org_name"],
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
             title_id=r["title_id"],
             title_ref=r["title_ref"],
             aac_id=r["id"],
@@ -401,6 +448,217 @@ async def _aac_ouverture_depassee() -> list[dict]:
     ]
 
 
+async def _convention_provisoire_echue() -> list[dict]:
+    """Titles still resting on a provisional convention whose term has passed."""
+    rows = await db.fetch_all(
+        f"""
+        SELECT * FROM (
+            SELECT t.id, t.title_type, t.reference, t.holder_org_id AS org_id, o.name AS org_name,
+                   {compliance.PROVISIONAL_END_SQL} AS ended_at
+            FROM forest_titles t LEFT JOIN organizations o ON o.id = t.holder_org_id
+            WHERE t.status = 'provisoire') x
+        WHERE ended_at < CURRENT_DATE
+        """
+    )
+    return [
+        _item(
+            "convention_provisoire_echue",
+            f"title:{r['id']}",
+            f"{r['title_type']} {r['reference'] or r['id']}",
+            f"Terme atteint le {fr_format.fr_date(r['ended_at'])} : aucune convention définitive vérifiée",
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
+            title_id=r["id"],
+            title_ref=r["reference"],
+            detected_at=r["ended_at"],
+        )
+        for r in rows
+    ]
+
+
+#: Areas of loi 016/01 art. 70 among the designations of the map layer.
+_PROTECTED = "(national park|parc national|r[ée]serve|sanctua|domaine de chasse|hunting)"
+_NOT_PROTECTED = "(ramsar|biosph|heritage|patrimoine)"
+_PARK = "(national park|parc national)"
+#: Buffer around a national park (loi 016/01 art. 78, arrêté 118/2004).
+PARK_BUFFER_M = 5000
+
+
+async def _aires_protegees() -> list[dict]:
+    """Trees cut in a protected area, or in the buffer of a national park."""
+    rows = await db.fetch_all(
+        """
+        WITH areas AS (
+            SELECT name, geom, coalesce(attrs->>'desig', '') || ' ' || coalesce(name, '') AS kind
+            FROM gfw_features WHERE layer = 'protected_areas')
+        SELECT r.tree_code, r.painted_number, r.felled_at, r.aac_id, b.label AS aac_label,
+               t.id AS title_id, t.reference AS title_ref, o.id AS org_id, o.name AS org_name,
+               z.name AS area, z.inside, z.distance_m
+        FROM tree_registry r
+        LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
+        LEFT JOIN management_units m ON m.id = b.ufa_id
+        LEFT JOIN forest_titles t ON t.id = m.title_id
+        LEFT JOIN users u ON u.id = r.company_id
+        LEFT JOIN organizations o ON o.id = COALESCE(t.holder_org_id, u.organization_id)
+        JOIN LATERAL (
+            SELECT a.name, ST_Covers(a.geom, p.point) AS inside,
+                   ST_Distance(a.geom::geography, p.point::geography) AS distance_m
+            FROM areas a, LATERAL (SELECT COALESCE(r.stump_geom, r.geom) AS point) p
+            WHERE a.geom && ST_Expand(p.point, 0.06) AND a.kind ~* $1 AND a.kind !~* $2
+              AND (ST_Covers(a.geom, p.point) OR (a.kind ~* $3
+                   AND ST_DWithin(a.geom::geography, p.point::geography, $4)))
+            ORDER BY 2 DESC, 3 LIMIT 1) z ON TRUE
+        WHERE r.status IN ('abattu', 'transporte', 'receptionne', 'transforme')
+        ORDER BY r.felled_at DESC NULLS LAST LIMIT 500
+        """,
+        _PROTECTED,
+        _NOT_PROTECTED,
+        _PARK,
+        PARK_BUFFER_M,
+    )
+    return [
+        _item(
+            "aire_protegee" if r["inside"] else "zone_tampon_parc",
+            r["tree_code"],
+            _tree(r),
+            r["area"] or "Aire protégée"
+            if r["inside"]
+            else f"À {fr_format.fr_num(r['distance_m'] / 1000, 1)} km de {r['area']} :"
+            " l'exploitation y suit un cahier de clauses particulières (arrêté 118/2004)",
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
+            title_id=r["title_id"],
+            title_ref=r["title_ref"],
+            aac_id=r["aac_id"],
+            aac_label=r["aac_label"],
+            detected_at=r["felled_at"],
+        )
+        for r in rows
+    ]
+
+
+async def _possibilite_depassee() -> list[dict]:
+    return [
+        _item(
+            "possibilite_depassee",
+            f"possibilite:{b['aac_id']}",
+            b["label"],
+            f"{fr_format.fr_num(b['total_m3'])} m³ estimés pour une possibilité de"
+            f" {fr_format.fr_num(b['possibility_m3'])} m³ (+{fr_format.fr_num(b['gap_pct'], 1)} %)."
+            " Volumes estimés d'après le diamètre (décret 689/2004, art. 65 et 66)",
+            org_id=b["org_id"],
+            org_name=b["org_name"],
+            title_id=b["title_id"],
+            title_ref=b["title_ref"],
+            aac_id=b["aac_id"],
+            aac_label=b["label"],
+            detected_at=b["last_at"],
+        )
+        for b in await possibility.by_aac()
+        if b["to_check"]
+    ]
+
+
+async def _superficie_hors_limites() -> list[dict]:
+    titles = [
+        _item(
+            "superficie_hors_limites",
+            f"superficie:{t['id']}",
+            f"{t['title_type']} {t['reference'] or t['id']}",
+            " ; ".join(t["findings"]),
+            org_id=t["org_id"],
+            org_name=t["org_name"],
+            title_id=t["id"],
+            title_ref=t["reference"],
+            detected_at=t["created_at"],
+        )
+        for t in await title_rules.irregular_titles()
+    ]
+    return titles + [
+        _item(
+            "superficie_hors_limites",
+            f"superficie-aac:{a['id']}",
+            a["label"],
+            a["finding"],
+            org_id=a["org_id"],
+            org_name=a["org_name"],
+            title_id=a["title_id"],
+            title_ref=a["title_ref"],
+            aac_id=a["id"],
+            aac_label=a["label"],
+            detected_at=a["created_at"],
+        )
+        for a in await title_rules.irregular_aacs()
+    ]
+
+
+async def _grumes_non_evacuees() -> list[dict]:
+    rows = await db.fetch_all(
+        """
+        SELECT r.tree_code, r.painted_number, r.felled_at, r.aac_id, b.label AS aac_label,
+               t.id AS title_id, t.reference AS title_ref, o.id AS org_id, o.name AS org_name
+        FROM tree_registry r
+        LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
+        LEFT JOIN management_units m ON m.id = b.ufa_id
+        LEFT JOIN forest_titles t ON t.id = m.title_id
+        LEFT JOIN users u ON u.id = r.company_id
+        LEFT JOIN organizations o ON o.id = COALESCE(t.holder_org_id, u.organization_id)
+        WHERE r.status = 'abattu' AND r.abandon_code IS NULL
+          AND r.felled_at < CURRENT_DATE - interval '6 months'
+        ORDER BY r.felled_at LIMIT 500
+        """
+    )
+    return [
+        _item(
+            "grume_non_evacuee",
+            r["tree_code"],
+            _tree(r),
+            f"Abattu le {fr_format.fr_date(r['felled_at'])}, sans transport ni abandon motivé",
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
+            title_id=r["title_id"],
+            title_ref=r["title_ref"],
+            aac_id=r["aac_id"],
+            aac_label=r["aac_label"],
+            detected_at=r["felled_at"],
+        )
+        for r in rows
+    ]
+
+
+async def _etat_trimestriel_non_transmis() -> list[dict]:
+    return [
+        _item(
+            "etat_trimestriel_non_transmis",
+            f"trimestre:{r['org_id']}:{r['year']}-{r['quarter']}",
+            f"État du {r['quarter']}e trimestre {r['year']}",
+            f"Échéance dépassée : {fr_format.fr_date(r['due'])}",
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
+            detected_at=r["due"],
+        )
+        for r in await deadlines.quarters_missing()
+        if r["overdue"]
+    ]
+
+
+async def _carnet_non_joint() -> list[dict]:
+    return [
+        _item(
+            "carnet_non_joint",
+            f"carnet:{r['org_id']}:{r['year']}",
+            f"Carnet de chantier {r['year']}",
+            f"À déposer à l'Inspection Provinciale avant le {fr_format.fr_date(r['due'])} :"
+            " aucun exemplaire joint",
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
+            detected_at=r["due"],
+        )
+        for r in await deadlines.logbooks_missing()
+        if r["overdue"]
+    ]
+
+
 async def _etat_annuel_non_transmis() -> list[dict]:
     return [
         _item(
@@ -408,8 +666,8 @@ async def _etat_annuel_non_transmis() -> list[dict]:
             f"etat:{r['org_id']}:{r['year']}",
             f"État annuel {r['year']}",
             f"Échéance dépassée : {fr_format.fr_date(r['due'])}",
-            org_id=r["org_id"],
-            org_name=r["org_name"],
+            org_id=r.get("org_id"),
+            org_name=r.get("org_name"),
             detected_at=r["due"],
         )
         for r in await deadlines.statements_missing()
@@ -429,8 +687,8 @@ async def _rendement_matiere_anormal() -> list[dict]:
                 f"usine:{r['org_id']}:{r['year']}",
                 f"Registre de transformation {r['year']}",
                 f"{produced} m³ produits pour {received} m³ reçus{ratio}",
-                org_id=r["org_id"],
-                org_name=r["org_name"],
+                org_id=r.get("org_id"),
+                org_name=r.get("org_name"),
                 detected_at=r.get("last_at"),
             )
         )
@@ -464,6 +722,13 @@ _DETECTORS = (
     _transport_sans_bordereau,
     _controle_non_conforme,
     _aac_ouverture_depassee,
+    _convention_provisoire_echue,
+    _aires_protegees,
+    _possibilite_depassee,
+    _superficie_hors_limites,
+    _grumes_non_evacuees,
+    _etat_trimestriel_non_transmis,
+    _carnet_non_joint,
     _etat_annuel_non_transmis,
     _rendement_matiere_anormal,
     _suite_controle_en_retard,
@@ -508,10 +773,6 @@ async def collect(
     if review and review != "all":
         items = [i for i in items if i["review_status"] == review]
     return items
-
-
-def _matches(value: str, expected: str | None) -> bool:
-    return value == severity if (severity := None) else False
 
 
 def summarise(items: list[dict]) -> dict:

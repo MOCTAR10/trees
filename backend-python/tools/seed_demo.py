@@ -172,6 +172,20 @@ SEEDED_ANOMALY_TYPES = frozenset(
         "suite_controle_en_retard",
     }
 )
+#: Families left out of this dataset on purpose: each has its own test in ``tests_e2e``.
+FAMILIES_ELSEWHERE = frozenset(
+    {
+        "convention_provisoire_echue",
+        "aire_protegee",
+        "zone_tampon_parc",
+        "diametre_hors_norme",
+        "possibilite_depassee",
+        "superficie_hors_limites",
+        "grume_non_evacuee",
+        "etat_trimestriel_non_transmis",
+        "carnet_non_joint",
+    }
+)
 PV_PREFIX = "PV-DEMO-"
 LOT_PREFIX = "LOT-DEMO-"
 
@@ -187,7 +201,7 @@ STEMS: tuple[tuple[str, str, float, str], ...] = (
     ("007", "Entandrophragma utile", 85.0, "transforme"),  # no bordereau
     ("008", "Milicia excelsa", 90.0, "transforme"),  # no bordereau
     ("009", "Lophira alata", 80.0, "transporte"),  # no bordereau
-    ("010", "Dacryodes glaucescens", 75.0, "transporte"),  # covered by bordereau
+    ("010", "Dacryodes buettneri", 75.0, "transporte"),  # covered by bordereau
     ("011", "Aucoumea klaineana", 85.0, "inventorie"),  # ready to fell
     ("012", "Aucoumea klaineana", 92.0, "abattu"),
 )
@@ -614,14 +628,14 @@ async def seed() -> None:
         await db.execute(
             "INSERT INTO aac_authorizations"
             " (aac_id, authorization_type, reference, issued_by, issued_at, valid_from,"
-            "  valid_to, startup_notified_at, status)"
-            " VALUES ($1, $2, $3, $4, $5, $5, $6, now(), 'delivre')",
+            "  valid_to, verified_by, verified_at, status)"
+            " VALUES ($1, $2, $3, NULL, $5, $5, $6, $4, now(), 'delivre')",
             aac_open,
             auth_type,
             ref,
             admin_id,
-            TODAY - timedelta(days=30),
-            TODAY + timedelta(days=335),
+            TODAY - timedelta(days=300),
+            TODAY + timedelta(days=64),
         )
 
     # --- Documents (company + title), incl. one expired & one expiring ------
@@ -690,7 +704,9 @@ async def seed() -> None:
             title_id,
             aac_closed if suffix == "006" else aac_open,
             f"HM-{suffix}" if status != "inventorie" else None,
-            datetime.now(UTC) - timedelta(days=10) if status != "inventorie" else None,
+            datetime.now(UTC) - timedelta(days=10 if suffix == "006" else 45)
+            if status != "inventorie"
+            else None,
             None,
             suffix.lstrip("0"),
         )
@@ -791,7 +807,20 @@ async def seed() -> None:
         UFA_LABEL,
         "Port d'Owendo",
         f'["{_code("010")}"]',
-        merchantable_volume_m3(75.0, "Dacryodes glaucescens"),
+        merchantable_volume_m3(75.0, "Dacryodes buettneri"),
+        company_id,
+    )
+
+    # An export specification naming a CITES log: no permit is attached, hence the anomaly.
+    await db.execute(
+        "INSERT INTO transport_documents"
+        " (org_id, doc_type, reference, from_label, to_label, tree_codes, issued_by, status,"
+        "  is_export)"
+        " VALUES ($1, 'specification', 'DEMO-SPE-01', $2, $3, $4::jsonb, $5, 'emis', TRUE)",
+        company_org,
+        UFA_LABEL,
+        "Port d'Owendo",
+        f'["{_code("004")}"]',
         company_id,
     )
 

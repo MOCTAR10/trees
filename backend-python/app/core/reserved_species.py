@@ -45,10 +45,10 @@ RESERVED_SPECIES: tuple[ReservedSpecies, ...] = (
         aliases=("douka", "makore", "makoré"),
     ),
     ReservedSpecies(
-        scientific_name="Petersianthus macrocarpus",
+        scientific_name="Poga oleosa",
         common_name_fr="Afo",
         basis="Décret de 2009 — mise en réserve 25 ans (Loi 016/01 art. 124)",
-        aliases=("afo", "essia", "essia abe", "combretodendron africanum"),
+        aliases=("afo", "ovoga"),
     ),
     ReservedSpecies(
         scientific_name="Irvingia gabonensis",

@@ -147,6 +147,8 @@ def _setup(monkeypatch):
         s = " ".join(sql.split()).lower()
         if "as outside_aac" in s:
             return [dict(t) for t in state["felled"]]
+        if "from organizations o where" in s:
+            return []
         if "from legal_documents ld" in s and "ld.status = 'soumis'" in s:
             return state["unverified"]
         if "from legal_documents ld" in s:

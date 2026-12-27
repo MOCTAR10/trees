@@ -761,9 +761,21 @@ def test_company_requests_title_and_admin_advances(client, monkeypatch):
     assert created.json()["status"] == "demande"
     title_id = created.json()["id"]
 
+    for dates, status in (
+        ({}, 400),
+        ({"valid_from": "2026-02-01", "valid_to": "2027-02-02"}, 409),
+        ({"valid_from": "2026-02-01", "valid_to": "2026-01-01"}, 400),
+    ):
+        refused = client.patch(
+            f"/api/titles/{title_id}",
+            json={"decision": "exploration", **dates},
+            headers={"Authorization": f"Bearer {admin}"},
+        )
+        assert refused.status_code == status, refused.text
+
     advanced = client.patch(
         f"/api/titles/{title_id}",
-        json={"decision": "exploration"},
+        json={"decision": "exploration", "valid_from": "2026-02-01", "valid_to": "2027-02-01"},
         headers={"Authorization": f"Bearer {admin}"},
     )
     assert advanced.status_code == 200

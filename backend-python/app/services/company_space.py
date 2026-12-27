@@ -101,36 +101,15 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
             )
         )
 
-    startup = await db.fetch_all(
-        """
-        SELECT a.id, a.authorization_type, b.label AS aac_label
-        FROM aac_authorizations a
-        JOIN annual_cut_blocks b ON b.id = a.aac_id
-        JOIN management_units u ON u.id = b.ufa_id
-        JOIN forest_titles t ON t.id = u.title_id
-        WHERE t.holder_org_id = $1 AND a.status = 'delivre' AND a.startup_notified_at IS NULL
-        """,
-        org_id,
-    )
-    for r in startup:
-        items.append(
-            _todo(
-                "startup",
-                "warn",
-                f"Notifier le démarrage des activités · {r['aac_label']} (art. 14)",
-                "titres",
-                authorization_id=r["id"],
-            )
-        )
-
     logs = await db.fetch_one(
         """
         SELECT count(*) FILTER (WHERE r.status = 'inventorie'
                    AND COALESCE(r.inventory_destination, 'abattre') = 'abattre' AND EXISTS (
                    SELECT 1 FROM aac_authorizations a JOIN annual_cut_blocks b ON b.id = a.aac_id
                    WHERE a.aac_id = r.aac_id AND a.status = 'delivre' AND b.status <> 'ferme'
-                     AND a.startup_notified_at IS NOT NULL
-                     AND (a.valid_to IS NULL OR a.valid_to >= CURRENT_DATE))) AS to_fell,
+                     AND (b.opened_at IS NULL OR b.opened_at >= CURRENT_DATE - interval '3 years')
+                     AND CURRENT_DATE BETWEEN COALESCE(a.valid_from, '-infinity')
+                                          AND COALESCE(a.valid_to, 'infinity'))) AS to_fell,
                count(*) FILTER (WHERE r.status = 'abattu' AND NOT EXISTS (
                    SELECT 1 FROM transport_documents d
                    WHERE d.tree_codes ? r.tree_code AND d.status IN ('brouillon', 'emis'))
@@ -237,12 +216,35 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
                 year=s["year"],
             )
         )
+    for q in await deadlines.quarters_missing(org_id):
+        items.append(
+            _todo(
+                "quarter",
+                "risk" if q["overdue"] else "warn",
+                f"État du {q['quarter']}e trimestre {q['year']} à transmettre"
+                f" avant le {fr_format.fr_date(q['due'])} (art. 136 et 230)",
+                "tracabilite",
+                year=q["year"],
+                quarter=q["quarter"],
+            )
+        )
+    for c in await deadlines.logbooks_missing(org_id):
+        items.append(
+            _todo(
+                "logbook",
+                "warn",
+                f"Joindre le carnet de chantier {c['year']} déposé à l'Inspection Provinciale"
+                f" avant le {fr_format.fr_date(c['due'])} (art. 133)",
+                "documents",
+                doc_type="carnet_chantier_df10",
+            )
+        )
     for a in await deadlines.aac_open_too_long(org_id):
         items.append(
             _todo(
                 "aac_deadline",
                 "risk" if a["overdue"] else "warn",
-                f"{a['label']} : ouverture limitée à 3 ans, échéance le {fr_format.fr_date(a['deadline'])} (décret 689/2004, art. 41)",
+                f"{a['label']} : ouverture limitée à 3 ans, échéance le {fr_format.fr_date(a['deadline'])} (loi 016/01, art. 48)",
                 "titres",
                 aac_id=a["id"],
             )
@@ -309,12 +311,18 @@ SELECT * FROM (
       AND x.org_id = $1
   UNION ALL
     SELECT 'authorizations', a.id, a.authorization_type || ' · ' || b.label, a.status,
-           a.decision_motif, a.issued_at
+           a.decision_motif, a.verified_at
     FROM aac_authorizations a
     JOIN annual_cut_blocks b ON b.id = a.aac_id
     JOIN management_units mu ON mu.id = b.ufa_id
     JOIN forest_titles t ON t.id = mu.title_id
     WHERE t.holder_org_id = $1 AND a.status IN ('delivre', 'rejete')
+  UNION ALL
+    SELECT 'pao', b.id, 'PAO · ' || b.label, b.pao_decision, b.pao_motif, b.pao_decided_at
+    FROM annual_cut_blocks b
+    JOIN management_units mu ON mu.id = b.ufa_id
+    JOIN forest_titles t ON t.id = mu.title_id
+    WHERE t.holder_org_id = $1 AND b.pao_decision IS NOT NULL
   UNION ALL
     SELECT 'studies', s.id, upper(s.study_type) || ' · ' || COALESCE(t.reference, ''), s.status,
            s.decision_motif, s.decided_at
@@ -351,6 +359,7 @@ _REJECTED = {"non_conforme", "rejetee", "rejete", "suspendu", "retire"}
 _QUEUE_AUTHORITY = {
     "documents": None,
     "authorizations": "Direction Provinciale / DGF",
+    "pao": "Direction Provinciale",
     "studies": "DGFAP / DGE",
     "certifications": "DGF",
     "taxes": "DGI",

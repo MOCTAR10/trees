@@ -1,5 +1,7 @@
 """Régression · titres, conventions, AAC, PAO et autorisation d'exploiter (art. 14)."""
 
+from datetime import date
+
 from tests_e2e.helpers import detail, fell, file_act, inventoried, line
 
 
@@ -20,7 +22,11 @@ def test_cycle_du_titre_demande_exploration_provisoire(world):
     """Une demande passe en exploration puis en convention provisoire (CPAET)."""
     tid = _new_title(world)
     assert (
-        world.p.patch("admin", f"/api/titles/{tid}", {"decision": "exploration"})["status"]
+        world.p.patch(
+            "admin",
+            f"/api/titles/{tid}",
+            {"decision": "exploration", "valid_from": "2025-02-01", "valid_to": "2026-01-31"},
+        )["status"]
         == "exploration"
     )
     world.p.patch("admin", f"/api/titles/{tid}", {"decision": "provisoire"}, expect=409)
@@ -119,16 +125,17 @@ def test_un_pao_conforme_ne_cree_pas_de_permis(world):
     world.p.patch("hob.dg", path, {"action": "soumettre_pao", "pao_reference": world.ref("PAO-R")})
     world.p.patch("admin", path, {"action": "autoriser"})
     assert world.p.get("admin", f"{path}/authorizations") == []
-    world.p.patch("admin", path, {"action": "ouvrir"}, expect=409)
+    opening = {"action": "ouvrir", "on": date.today().isoformat()}
+    world.p.patch("admin", path, opening, expect=409)
     permit = world.p.post(
         "hob.dg",
         f"{path}/authorizations",
         {"authorization_type": "permis_annuel_operations", "reference": world.ref("PERMIS-R")},
         expect=201,
     )
-    world.p.patch("admin", path, {"action": "ouvrir"}, expect=409)
+    world.p.patch("admin", path, opening, expect=409)
     world.p.patch("admin", f"/api/titles/authorizations/{permit['id']}", {"decision": "delivre"})
-    assert world.p.patch("admin", path, {"action": "ouvrir"})["status"] == "ouvert"
+    assert world.p.patch("admin", path, opening)["status"] == "ouvert"
 
 
 def test_action_d_aac_hors_sequence_refusee(world):

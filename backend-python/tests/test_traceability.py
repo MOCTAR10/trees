@@ -291,7 +291,7 @@ def test_set_abandon_code_rejects_unknown_code(client, monkeypatch):
     assert resp.status_code == 400
 
 
-def test_set_abandon_code_refuses_felled_tree(client, monkeypatch):
+def test_a_tree_on_the_ground_may_be_abandoned_with_its_reason(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     co = _token(users[2])
     resp = client.patch(
@@ -299,7 +299,7 @@ def test_set_abandon_code_refuses_felled_tree(client, monkeypatch):
         json={"abandon_code": "creux"},
         headers={"Authorization": f"Bearer {co}"},
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 200, "art. 130: broken in its fall, or a defect seen afterwards"
 
 
 def test_set_abandon_code_unknown_tree(client, monkeypatch):
@@ -365,7 +365,7 @@ def test_annual_statement_counts_every_stem_of_a_group(client, monkeypatch):
     fake = db.fetch_all
 
     async def fetch_all(sql, *args):
-        if "count(*) AS stems" in sql:
+        if "count(*) AS stems" in sql and "possibility_m3" not in sql:
             assert "LIMIT" not in sql
             return [
                 row | {"status": "abattu", "stems": 6000},

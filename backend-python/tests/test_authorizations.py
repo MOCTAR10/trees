@@ -144,9 +144,7 @@ def _setup(monkeypatch):
                 "valid_to": args[4],
                 "plan_document_id": args[5],
                 "issued_by": None,
-                "issued_at": None,
-                "startup_notified_at": None,
-                "startup_notified_by": None,
+                "issued_at": args[6],
                 "status": "soumis",
                 "decision_motif": None,
                 "created_at": "now",
@@ -154,31 +152,18 @@ def _setup(monkeypatch):
             state["aac_authorizations"][aid] = row
             return dict(row)
         if "update aac_authorizations set status" in s:
-            auth = state["aac_authorizations"].get(args[4])
+            auth = state["aac_authorizations"].get(args[3])
             if auth is None:
                 return None
             auth["status"] = args[0]
             auth["decision_motif"] = args[1]
-            auth["issued_by"] = args[2]
-            auth["issued_at"] = args[3]
+            auth["verified_by"] = args[2]
             return {
                 "id": auth["id"],
                 "aac_id": auth["aac_id"],
                 "status": auth["status"],
                 "decision_motif": auth["decision_motif"],
                 "issued_at": auth["issued_at"],
-            }
-        if "update aac_authorizations set startup_notified_at" in s:
-            auth = state["aac_authorizations"].get(args[1])
-            if auth is None:
-                return None
-            auth["startup_notified_at"] = "now"
-            auth["startup_notified_by"] = args[0]
-            return {
-                "id": auth["id"],
-                "aac_id": auth["aac_id"],
-                "status": auth["status"],
-                "startup_notified_at": auth["startup_notified_at"],
             }
         return None
 
@@ -215,7 +200,11 @@ def test_company_requests_authorization_and_admin_delivers(client, monkeypatch):
 
     created = client.post(
         "/api/titles/aacs/40/authorizations",
-        json={"authorization_type": "permis_annuel_operations", "reference": "PAO-2026-1"},
+        json={
+            "authorization_type": "permis_annuel_operations",
+            "reference": "PAO-2026-1",
+            "issued_at": "2026-01-05",
+        },
         headers=_auth(co),
     )
     assert created.status_code == 201
@@ -229,13 +218,16 @@ def test_company_requests_authorization_and_admin_delivers(client, monkeypatch):
     )
     assert delivered.status_code == 200
     assert delivered.json()["status"] == "delivre"
-    assert delivered.json()["issued_at"] is not None
+    assert delivered.json()["issued_at"] == "2026-01-05", (
+        "the date of the document, not of the click"
+    )
 
     listed = client.get("/api/titles/aacs/40/authorizations", headers=_auth(co))
     assert listed.status_code == 200
     assert [a["id"] for a in listed.json()] == [auth_id]
     assert listed.json()[0]["aac_label"] == "AAC-2026"
-    assert state["aac_authorizations"][auth_id]["issued_by"] == 1
+    assert state["aac_authorizations"][auth_id]["verified_by"] == 1
+    assert state["aac_authorizations"][auth_id]["issued_by"] is None
 
 
 def test_reject_requires_motif(client, monkeypatch):
@@ -296,39 +288,6 @@ def test_company_without_org_is_conflict(client, monkeypatch):
         headers=_auth(noorg),
     )
     assert resp.status_code == 409
-
-
-def test_notify_startup_requires_delivered_authorization(client, monkeypatch):
-    users, state = _setup(monkeypatch)
-    co = _token(users[2])
-    admin = _token(users[1])
-
-    created = client.post(
-        "/api/titles/aacs/40/authorizations",
-        json={"authorization_type": "certificat_vente_coupe"},
-        headers=_auth(co),
-    )
-    auth_id = created.json()["id"]
-
-    too_early = client.post(
-        f"/api/titles/authorizations/{auth_id}/notify-startup", headers=_auth(co)
-    )
-    assert too_early.status_code == 409
-
-    client.patch(
-        f"/api/titles/authorizations/{auth_id}",
-        json={"decision": "delivre"},
-        headers=_auth(admin),
-    )
-    notified = client.post(
-        f"/api/titles/authorizations/{auth_id}/notify-startup", headers=_auth(co)
-    )
-    assert notified.status_code == 200
-    assert notified.json()["startup_notified_at"] is not None
-    assert state["aac_authorizations"][auth_id]["startup_notified_by"] == 2
-
-    again = client.post(f"/api/titles/authorizations/{auth_id}/notify-startup", headers=_auth(co))
-    assert again.status_code == 409
 
 
 def test_authorization_pdf_is_scoped(client, monkeypatch):

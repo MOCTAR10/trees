@@ -5,6 +5,8 @@ from dataclasses import asdict
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.deps import get_current_user, require_roles
+from app.core.dme import dme_for
+from app.core.reserved_species import reserved_species_for
 from app.core.species_data import SPECIES_DB, resolve_species
 from app.services import species_memory
 
@@ -13,6 +15,8 @@ router = APIRouter()
 
 def _summary(profile) -> dict:
     data = asdict(profile)
+    dme_cm, dme_source = dme_for(profile.scientific_name)
+    reserve = reserved_species_for(profile.scientific_name)
     return {
         "scientific_name": data["scientific_name"],
         "common_name_fr": data["common_name_fr"],
@@ -25,6 +29,9 @@ def _summary(profile) -> dict:
         "aliases": list(data["aliases"]),
         "countries": list(data["countries"]),
         "type": data["type"],
+        "dme_cm": dme_cm,
+        "dme_source": dme_source,
+        "reserved": reserve.basis if reserve else None,
     }
 
 

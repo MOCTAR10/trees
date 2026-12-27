@@ -103,14 +103,16 @@ async def record_event(
         )
         if sent is not None:
             return dict(sent)
+    now = datetime.now(UTC)
+    happened_at = min(body.happened_at or now, now)
     if body.event in ("avant_coupe", "abattu"):
-        reason = await custody.felling_refusal(dict(tree), before_cut=body.event == "avant_coupe")
+        reason = await custody.felling_refusal(
+            dict(tree), before_cut=body.event == "avant_coupe", on=happened_at.date()
+        )
     else:
         reason = custody.refusal(body.event, tree["status"])
     if reason is not None:
         raise HTTPException(status_code=409, detail=reason)
-    now = datetime.now(UTC)
-    happened_at = min(body.happened_at or now, now)
     event = await db.fetch_one(
         """
         INSERT INTO custody_events (tree_code, event, actor_id, geom, photo_url, note, sntbg_ref,

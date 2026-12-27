@@ -135,6 +135,7 @@ def test_boussole_des_autorites(world):
         "DOUANES",
         "MEF",
         "AGEOS",
+        "GREFFE",
         "ENTREPRISES",
     }
     assert all(r["documents"] for r in rows if r["code"] in ("DGF", "DP", "DGE", "DGICBVPF"))

@@ -61,7 +61,7 @@ def test_waste_excludes_trunk(okoume_60):
 
 def test_strategy_selection():
     res = compute_residues(
-        55.0, species="Dacryodes glaucescens", strategy=AllometryStrategy.CHAVE_2005_MOIST
+        55.0, species="Dacryodes buettneri", strategy=AllometryStrategy.CHAVE_2005_MOIST
     )
     assert res.allometry_strategy == "chave_2005_moist"
 

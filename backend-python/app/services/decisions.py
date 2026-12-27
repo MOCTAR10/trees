@@ -22,6 +22,7 @@ from app.services import (
     ministry,
     proofs,
     studies,
+    title_rules,
 )
 
 #: Readable labels for compliance codes (Loi 016/01 · RDUE).
@@ -136,11 +137,19 @@ async def _authorization(item_id: int) -> tuple[list, list, list]:
         ("AAC", f"{a['aac_label']} ({a['aac_status']})"),
         ("Titre", a.get("title_reference")),
         ("Référence", a.get("reference")),
+        ("Délivrée le", a.get("issued_at")),
+        ("Valable du", a.get("valid_from")),
+        ("Valable jusqu'au", a.get("valid_to")),
     )
     checks = [
         _check("ok", "Titre actif")
         if a["title_status"] == "actif"
         else _check("warn", f"Titre {a['title_status']}"),
+        _check("ko", "Validité déjà dépassée")
+        if _expired(a.get("valid_to"))
+        else _check("ok", "Dates de validité indiquées")
+        if a.get("valid_from") and a.get("valid_to")
+        else _check("warn", "Dates de validité à lire sur l'autorisation : non renseignées"),
         _check("ok", "Plan déposé")
         if a.get("plan_document_id")
         else _check("warn", "Plan non joint"),
@@ -151,6 +160,7 @@ async def _authorization(item_id: int) -> tuple[list, list, list]:
 async def _pao(item_id: int) -> tuple[list, list, list]:
     b = await db.fetch_one(
         "SELECT b.*, u.label AS ufa_label, t.status AS title_status, t.reference AS title_reference,"
+        " t.surface_ha AS title_ha,"
         " (SELECT count(*) FROM ufa_dme d WHERE d.ufa_id = b.ufa_id) AS dme_rows,"
         " (SELECT count(*) FROM tree_registry r WHERE r.aac_id = b.id) AS stems"
         " FROM annual_cut_blocks b JOIN management_units u ON u.id = b.ufa_id"
@@ -163,6 +173,7 @@ async def _pao(item_id: int) -> tuple[list, list, list]:
         ("Titre", b.get("title_reference")),
         ("Référence PAO", b.get("pao_reference")),
         ("Campagne", b.get("campaign_year")),
+        ("Surface (ha)", b.get("surface_ha")),
         ("Possibilité (m³)", b.get("possibility_m3")),
         ("Tiges inventoriées", b.get("stems")),
     )
@@ -175,9 +186,18 @@ async def _pao(item_id: int) -> tuple[list, list, list]:
         else _check("ko", "AAC sans polygone"),
         _check("ok", "DME fixés pour l'UFA")
         if b.get("dme_rows")
-        else _check("warn", "DME provisoires (UFA sans arrêté)"),
+        else _check("ok", "DME administratifs applicables (arrêté n° 000117/2004)"),
     ]
+    too_wide = title_rules.aac_finding(b["title_status"], b.get("title_ha"), b.get("surface_ha"))
+    if too_wide:
+        checks.append(_check("warn", too_wide))
     return facts, checks, []
+
+
+_STUDY_BASIS = {
+    "ppf": "Loi 016/01 (article à confirmer par le Ministère)",
+    "eie": "Loi 007/2014",
+}
 
 
 async def _study(item_id: int) -> tuple[list, list, list]:
@@ -192,6 +212,7 @@ async def _study(item_id: int) -> tuple[list, list, list]:
         ("Référence", s.get("reference")),
         ("Réalisée le", s.get("conducted_at")),
         ("Valide jusqu'au", s.get("valid_to")),
+        ("Base légale", _STUDY_BASIS.get(s["study_type"])),
     )
     checks = [
         _check("ko", "Validité déjà dépassée")
@@ -305,15 +326,42 @@ async def _agreement(item_id: int) -> tuple[list, list, list]:
     return facts, checks, []
 
 
+_FC_BY_CONVENTION = (
+    "Une forêt communautaire est attribuée par sa convention de gestion : son statut change quand"
+    " la convention téléversée est vérifiée (arrêté 0004/2020)"
+)
+
+#: What the Ministry reads on the act before it confirms a title.
+_GRANT_FIELDS = [
+    {"key": "reference", "label": "Numéro de l'acte d'attribution", "type": "text"},
+    {"key": "issued_at", "label": "Date de l'acte", "type": "date"},
+]
+TITLE_FIELDS = {
+    "CFAD": [
+        {"key": "valid_from", "label": "Début de l'exploration", "type": "date"},
+        {"key": "valid_to", "label": "Fin de l'exploration (12 mois au plus)", "type": "date"},
+    ],
+    "PFA": _GRANT_FIELDS,
+    "PGG": _GRANT_FIELDS,
+    "FC": [],
+}
+
+
 async def _title(item_id: int) -> tuple[list, list, list]:
-    t = await db.fetch_one("SELECT * FROM forest_titles WHERE id = $1", item_id)
+    t = dict(
+        await db.fetch_one(
+            f"SELECT x.*, t.zone FROM ({title_rules.TITLE_SQL}) x"
+            " JOIN forest_titles t ON t.id = x.id WHERE x.id = $1",
+            item_id,
+        )
+    )
     facts = _facts(
         ("Titre", t["title_type"]),
         ("Référence", t.get("reference")),
         ("Surface (ha)", t.get("surface_ha")),
         ("Domaine", t.get("zone")),
     )
-    warnings = await compliance.assess_org_warnings(t.get("holder_org_id"))
+    warnings = await compliance.assess_org_warnings(t.get("org_id"))
     docs = await _doc_labels()
     checks = [
         _check("warn", f"{_label(w['kind'])} · {_warning_detail(w, docs)}".rstrip(" ·"))
@@ -321,6 +369,13 @@ async def _title(item_id: int) -> tuple[list, list, list]:
     ]
     if not checks:
         checks.append(_check("ok", "Pièces et taxes de l'organisation à jour"))
+    findings = title_rules.area_findings(t)
+    checks.extend(_check("warn", f) for f in findings)
+    if not findings and t["title_type"] in ("CFAD", "PFA") and t.get("surface_ha"):
+        checks.append(_check("ok", "Superficie dans les limites de la loi"))
+    if title_rules.GRANTS[t["title_type"]] is None:
+        checks.append(_check("ko", _FC_BY_CONVENTION))
+    facts.append({"label": "Base légale", "value": title_rules.LEGAL_BASIS[t["title_type"]]})
     return facts, checks, []
 
 
@@ -359,10 +414,8 @@ _DETAIL = {
 LEGAL_BASIS = {
     "authorizations": "Loi 016/01 art. 14 et 121",
     "pao": "Loi 016/01 art. 45 et 121",
-    "studies": "Loi 016/01 · Loi 007/2014",
     "taxes": "Loi 016/01 art. 283 · loi de finances de l'année",
     "agreements": "Loi 016/01 art. 251",
-    "titles": "Loi 016/01 art. 106 à 110",
     "followups": "Loi 016/01 art. 15",
 }
 
@@ -413,6 +466,10 @@ async def detail(kind: str, item_id: int) -> dict:
             await studies.check(item_id)
         except HTTPException as refused:
             checks.append(_check("ko", refused.detail))
+    fields = []
+    if kind == "titles":
+        row = await db.fetch_one("SELECT title_type FROM forest_titles WHERE id = $1", item_id)
+        fields = TITLE_FIELDS[row["title_type"]]
     if kind in LEGAL_BASIS:
         facts.append({"label": "Base légale", "value": LEGAL_BASIS[kind]})
     return {
@@ -422,6 +479,7 @@ async def detail(kind: str, item_id: int) -> dict:
         "facts": facts,
         "checks": checks,
         "items": items,
+        "fields": fields,
         "approve_label": APPROVE_LABEL[kind],
         "can_complement": kind == "documents",
         "blocking": not decided and any(c["level"] == "ko" for c in checks),
@@ -429,7 +487,13 @@ async def detail(kind: str, item_id: int) -> dict:
 
 
 async def decide(
-    kind: str, item_id: int, approve: bool, motif: str | None, admin: dict, complement: bool = False
+    kind: str,
+    item_id: int,
+    approve: bool,
+    motif: str | None,
+    admin: dict,
+    complement: bool = False,
+    act: dict | None = None,
 ) -> dict:
     """Apply the decision through the domain endpoint (its rules, its checks)."""
     from app.api import certifications, community, controls, documents, taxes, titles
@@ -470,7 +534,13 @@ async def decide(
         body = community.AgreementDecisionIn(status="actif" if approve else "rejete", motif=motif)
         return await community.decide_agreement(item_id, body, admin=admin)
     if kind == "titles":
-        body = titles.TitleDecisionIn(decision="exploration" if approve else "rejete", motif=motif)
+        row = await db.fetch_one("SELECT title_type FROM forest_titles WHERE id = $1", item_id)
+        granted = title_rules.GRANTS[row["title_type"]]
+        if approve and granted is None:
+            raise HTTPException(status_code=409, detail=_FC_BY_CONVENTION)
+        body = titles.TitleDecisionIn(
+            decision=granted if approve else "rejete", motif=motif, **(act or {})
+        )
         return await titles.decide_title(item_id, body, admin=admin)
     if kind == "followups":
         body = controls.FollowupStatus(

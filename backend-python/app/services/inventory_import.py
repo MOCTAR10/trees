@@ -374,7 +374,7 @@ async def check_rows(aac: dict, rows: list[Row]) -> list[dict]:
     points = [(r.key, r.values["longitude"], r.values["latitude"]) for r in located]
     outside = await compliance.lines_outside_aac(aac["id"], points)
     spatial = await compliance.lines_spatial_context(points)
-    ufa_dme = await dme.map_for_ufa(aac.get("ufa_id"))
+    ufa_dme = await dme.overrides(aac.get("ufa_id"))
     for row in located:
         if row.key in outside:
             row.issue("error", "outside_aac", "latitude")

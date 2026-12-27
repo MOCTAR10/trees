@@ -50,7 +50,7 @@ def test_dme_d_ufa_fixe_puis_retire(world):
 
     assert lophira()["dme_cm"] == 90 and lophira()["origin"] == "ufa"
     world.p.call("admin", "DELETE", f"/api/titles/units/{ufa}/dme/Lophira alata", expect=200)
-    assert lophira()["dme_cm"] == 80 and lophira()["origin"] == "provisional"
+    assert lophira()["dme_cm"] == 80 and lophira()["origin"] == "administrative"
     world.p.call("hob.dg", "DELETE", f"/api/titles/units/{ufa}/dme/Lophira alata", expect=403)
 
 
@@ -98,10 +98,11 @@ def test_pdf_des_actes_du_titre(world):
     _pdf(world, f"/api/titles/{world.title['hob']}/studies/{study['id']}/pdf")
 
 
-def test_autorisations_d_une_aac_avec_notification(world):
-    """Le Ministère voit les autorisations d'une AAC et la notification de démarrage."""
+def test_autorisations_d_une_aac_avec_leurs_dates(world):
+    """Le Ministère voit les autorisations d'une AAC : date du document et date de vérification."""
     auths = world.p.get("admin", f"/api/titles/aacs/{world.aac['hob1']}/authorizations")
-    assert any(a["status"] == "delivre" and a.get("startup_notified_at") for a in auths)
+    done = next(a for a in auths if a["status"] == "delivre")
+    assert done["issued_at"] and done["verified_at"][:10] != done["issued_at"]
 
 
 def test_etudes_d_un_titre(world):

@@ -105,7 +105,7 @@ def state(monkeypatch):
     monkeypatch.setattr(db, "fetch_all", fetch_all)
     monkeypatch.setattr(db, "execute", execute)
 
-    async def gate(aac_id, org_id):
+    async def gate(aac_id, org_id, on=None):
         return None
 
     monkeypatch.setattr(compliance, "authorization_gate", gate)

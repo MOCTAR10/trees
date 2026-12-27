@@ -7,10 +7,11 @@ Ministry the trees felled against them.
 """
 
 from app.core import fr_format
+from app.core.dme import MAX_DIAMETER_CM
 from app.core.inventory_model import KEPT_DESTINATIONS
 from app.core.reserved_species import reserved_species_for
 from app.core.species_data import resolve_species
-from app.services import db, dme
+from app.services import compliance, db, dme
 
 KEPT = "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
 
@@ -21,16 +22,21 @@ _LABELS = {
     "missing_position": "Position GPS de l'arbre manquante",
 }
 
-_SELECT = """
+_SELECT = f"""
     SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.measured_dbh_cm, r.inventory_destination,
            r.felled_at, r.aac_id, r.lodged, r.geom IS NOT NULL AS located,
            EXISTS (SELECT 1 FROM transport_documents x
-                    WHERE x.doc_type = 'specification' AND x.status <> 'brouillon'
+                    WHERE x.is_export AND x.status <> 'brouillon'
                       AND x.tree_codes ? r.tree_code) AS exported,
            COALESCE(NOT ST_Covers(b.geom, COALESCE(r.stump_geom, r.geom)), FALSE) AS outside_aac,
+           b.opened_at AS aac_opened_at, t.status AS title_status,
+           {compliance.PROVISIONAL_END_SQL} AS provisional_end,
            b.ufa_id, b.label AS aac_label, b.status AS aac_status, b.closed_at AS aac_closed_at,
            EXISTS (SELECT 1 FROM aac_authorizations a
-                    WHERE a.aac_id = r.aac_id AND a.status = 'delivre') AS authorised,
+                    WHERE a.aac_id = r.aac_id AND a.status = 'delivre'
+                      AND COALESCE(r.felled_at::date, CURRENT_DATE)
+                          BETWEEN COALESCE(a.valid_from, '-infinity') AND COALESCE(a.valid_to, 'infinity')
+                  ) AS authorised,
            s.scan_dbh_cm, s.scan_uncertainty_cm, s.scanned_at,
            t.id AS title_id, t.reference AS title_ref, o.id AS org_id, o.name AS org_name
     FROM tree_registry r
@@ -105,6 +111,22 @@ def scan_doubt(tree: dict) -> str | None:
         f" d'exploitabilité de {fr_format.fr_num(floor, 1)} cm (art. 124). L'inventaire indique"
         f" {fr_format.fr_num(dbh, 1)} cm."
     )
+
+
+def oversize(tree: dict) -> str | None:
+    """Above two metres (arrêté 117/2004 art. 4): a warning while its scope is to be confirmed."""
+    dbh = tree.get("measured_dbh_cm")
+    if dbh is None or dbh <= MAX_DIAMETER_CM:
+        return None
+    return (
+        f"Diamètre de {fr_format.fr_num(dbh, 1)} cm : l'arrêté n° 000117/2004 (art. 4) écarte de"
+        " l'exploitation les arbres de plus de 2 m de diamètre. Portée à confirmer par le Ministère."
+    )
+
+
+def warning(tree: dict) -> str | None:
+    """What the agent is told without the cut being refused."""
+    return " ".join(filter(None, (scan_doubt(tree), oversize(tree)))) or None
 
 
 async def _checked(where: str, *args) -> list[dict]:

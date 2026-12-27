@@ -133,6 +133,7 @@ def test_essence_cites_abattue_sans_permis_signalee(world):
         "doc_type": "specification",
         "reference": world.ref(f"SPEC-{code}"),
         "tree_codes": [code],
+        "is_export": True,
     }
     doc = world.p.post("hob.dg", "/api/transport/documents", slip, expect=201)
     world.p.patch("hob.dg", f"/api/transport/documents/{doc['id']}", {"status": "emis"})

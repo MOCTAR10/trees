@@ -46,6 +46,8 @@ class TransportDocIn(BaseModel):
     #: Number or QR content of the document made in the SNTBG; never made up here.
     reference: str = Field(..., min_length=1, max_length=2000, pattern=r"\S")
     destination_org_id: int | None = None
+    #: A specification goes with any sale (art. 138): the export is stated.
+    is_export: bool = False
 
 
 class TransportActionIn(BaseModel):
@@ -117,7 +119,7 @@ async def create_transport_document(
 
     rows = await db.fetch_all(
         "SELECT tree_code, company_id, custodian_org_id, status, species_scientific_name,"
-        " measured_dbh_cm FROM tree_registry WHERE tree_code = ANY($1::text[])",
+        " measured_dbh_cm, abandon_code FROM tree_registry WHERE tree_code = ANY($1::text[])",
         codes,
     )
     found = {r["tree_code"]: dict(r) for r in rows}
@@ -140,6 +142,16 @@ async def create_transport_document(
             detail={
                 "message": "Bordereau impossible: arbres non abattus (Loi 016/01 art. 135)",
                 "tree_codes": not_felled,
+            },
+        )
+
+    abandoned = [c for c in codes if found[c].get("abandon_code")]
+    if abandoned:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Grumes portées abandonnées au carnet de chantier (art. 130)",
+                "tree_codes": abandoned,
             },
         )
 
@@ -186,9 +198,9 @@ async def create_transport_document(
         INSERT INTO transport_documents
             (org_id, doc_type, reference, from_label, to_label, tree_codes, volume_m3,
              issued_by, status, title_id, aac_id, transporter, vehicle_ref,
-             destination_org_id)
-        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, 'brouillon', $9, $10, $11, $12, $13)
-        RETURNING id, doc_type, reference, status, volume_m3, tree_codes, destination_org_id
+             destination_org_id, is_export)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, 'brouillon', $9, $10, $11, $12, $13, $14)
+        RETURNING id, doc_type, reference, status, volume_m3, tree_codes, destination_org_id, is_export
         """,
         org_id,
         body.doc_type,
@@ -203,6 +215,7 @@ async def create_transport_document(
         body.transporter,
         body.vehicle_ref,
         body.destination_org_id,
+        body.is_export,
     )
     out = dict(row)
     out["tree_codes"] = _tree_codes(row)
@@ -227,7 +240,7 @@ async def list_transport_documents(
     rows = await db.fetch_all(
         "SELECT d.id, d.org_id, d.doc_type, d.reference, d.from_label, d.to_label, d.tree_codes,"
         " d.volume_m3, d.issued_by, d.issued_at, d.status, d.qr_payload, d.title_id, d.aac_id,"
-        " d.transporter, d.vehicle_ref, d.created_at, d.destination_org_id, d.received_at,"
+        " d.transporter, d.vehicle_ref, d.is_export, d.created_at, d.destination_org_id, d.received_at,"
         " src.name AS org_name, dst.name AS destination_name"
         " FROM transport_documents d"
         " LEFT JOIN organizations src ON src.id = d.org_id"

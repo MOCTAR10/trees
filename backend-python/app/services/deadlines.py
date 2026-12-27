@@ -6,6 +6,10 @@
   It is owed by every holder of a title in force before 1 January of *Y+1*
   (grant date, else creation date) and by any organisation that felled in *Y*;
   a filing is a row of ``statement_filings``.
+* The **carnet de chantier** of year *Y* is handed in by **31 January of Y+1** (art. 133) and
+  the **quarterly statement** by the end of the month after the quarter (art. 136 and 230).
+* The administration answers a PAO in **2 months** (art. 52) and a management plan in
+  **3 months** (art. 44): its silence means acceptance.
 * Authorisations and legal documents nearing their end date are announced.
 
 Durations are the law's; the notice windows are settings — *à valider par le métier*.
@@ -13,11 +17,15 @@ Durations are the law's; the notice windows are settings — *à valider par le 
 
 from datetime import date, timedelta
 
-from app.services import db
+from app.services import db, title_rules
 
 AAC_MAX_OPEN_YEARS = 3
 AAC_NOTICE_DAYS = 90
 STATEMENT_DUE_MONTH_DAY = (3, 31)
+LOGBOOK_DUE_MONTH_DAY = (1, 31)
+#: Months the law gives the administration, and the article.
+ANSWER_DELAYS = {"pao": (2, "Loi 016/01 art. 52"), "plan_gestion": (3, "Loi 016/01 art. 44")}
+ANSWER_NOTICE_DAYS = 15
 AUTHORIZATION_NOTICE_DAYS = 30
 DOCUMENT_NOTICE_DAYS = 60
 
@@ -36,6 +44,33 @@ def aac_deadline(opened_at) -> date | None:
         return start.replace(year=start.year + AAC_MAX_OPEN_YEARS)
     except ValueError:
         return start.replace(year=start.year + AAC_MAX_OPEN_YEARS, day=28)
+
+
+def last_quarter(today: date) -> tuple[int, int]:
+    """Year and number of the last closed quarter."""
+    quarter = (today.month - 1) // 3
+    return (today.year, quarter) if quarter else (today.year - 1, 4)
+
+
+def quarter_bounds(year: int, quarter: int) -> tuple[date, date]:
+    """First day of the quarter and of the next one."""
+    start = date(year, 3 * quarter - 2, 1)
+    return start, date(year + 1, 1, 1) if quarter == 4 else date(year, 3 * quarter + 1, 1)
+
+
+def quarter_due(year: int, quarter: int) -> date:
+    """End of the month that follows the quarter (art. 136 and 230)."""
+    after = quarter_bounds(year, quarter)[1]
+    return (after.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
+def answer_due(kind: str, received_at) -> tuple[date, str] | None:
+    """Day on which the silence of the administration means acceptance, and the article."""
+    if kind not in ANSWER_DELAYS or received_at is None:
+        return None
+    months, article = ANSWER_DELAYS[kind]
+    start = received_at.date() if hasattr(received_at, "date") else received_at
+    return title_rules.after_months(start, months), article
 
 
 _OPEN_AAC_SQL = """
@@ -90,6 +125,66 @@ async def statements_missing(org_id: int | None = None, today: date | None = Non
     due = statement_due(year)
     rows = await db.fetch_all(_OWES_SQL, year, org_id)
     return [{**dict(r), "year": year, "due": due, "overdue": due < today} for r in rows]
+
+
+_FELLED_BY = """
+    SELECT 1 FROM tree_registry r
+    LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
+    LEFT JOIN management_units m ON m.id = b.ufa_id
+    LEFT JOIN forest_titles t ON t.id = m.title_id
+    LEFT JOIN users u ON u.id = r.company_id
+    WHERE COALESCE(t.holder_org_id, u.organization_id) = o.id
+      AND r.felled_at >= $1 AND r.felled_at < $2
+"""
+
+
+async def logbooks_missing(org_id: int | None = None, today: date | None = None) -> list[dict]:
+    """Organisations that felled last year without attaching the carnet handed in (art. 133)."""
+    today = today or date.today()
+    year = today.year - 1
+    due = date(today.year, *LOGBOOK_DUE_MONTH_DAY)
+    rows = await db.fetch_all(
+        f"""
+        SELECT o.id AS org_id, o.name AS org_name FROM organizations o
+        WHERE o.is_active AND ($3::int IS NULL OR o.id = $3) AND EXISTS ({_FELLED_BY})
+          AND NOT EXISTS (
+            SELECT 1 FROM legal_documents ld JOIN v_document_owner x ON x.document_id = ld.id
+            WHERE x.org_id = o.id AND ld.doc_type = 'carnet_chantier_df10'
+              AND ld.status <> 'rejete' AND ld.created_at >= $2)
+        """,
+        date(year, 1, 1),
+        date(year + 1, 1, 1),
+        org_id,
+    )
+    return [{**dict(r), "year": year, "due": due, "overdue": due < today} for r in rows]
+
+
+async def quarters_missing(org_id: int | None = None, today: date | None = None) -> list[dict]:
+    """Quarterly statement owed for the last closed quarter by whoever felled or processed wood."""
+    today = today or date.today()
+    year, quarter = last_quarter(today)
+    due = quarter_due(year, quarter)
+    rows = await db.fetch_all(
+        f"""
+        SELECT o.id AS org_id, o.name AS org_name FROM organizations o
+        WHERE o.is_active AND ($3::int IS NULL OR o.id = $3)
+          AND (EXISTS ({_FELLED_BY}) OR EXISTS (
+            SELECT 1 FROM mill_outputs p
+            WHERE p.org_id = o.id AND p.produced_on >= $1 AND p.produced_on < $2))
+          AND NOT EXISTS (
+            SELECT 1 FROM statement_filings f
+            WHERE f.org_id = o.id AND f.period_kind = 'trimestriel'
+              AND f.period_year = $4 AND f.quarter = $5)
+        """,
+        *quarter_bounds(year, quarter),
+        org_id,
+        year,
+        quarter,
+    )
+    return [
+        {**dict(r), "year": year, "quarter": quarter, "due": due, "overdue": due < today}
+        for r in rows
+    ]
 
 
 async def authorizations_expiring(org_id: int, today: date | None = None) -> list[dict]:

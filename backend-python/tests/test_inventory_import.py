@@ -63,7 +63,7 @@ def fake_rules(monkeypatch):
 
     monkeypatch.setattr(compliance, "lines_outside_aac", outside)
     monkeypatch.setattr(compliance, "lines_spatial_context", spatial)
-    monkeypatch.setattr(dme, "map_for_ufa", ufa_map)
+    monkeypatch.setattr(dme, "overrides", ufa_map)
     monkeypatch.setattr(db, "fetch_all", fetch_all)
     return state
 
@@ -478,7 +478,7 @@ def test_inventory_gate_ignores_missing_authorization(monkeypatch):
     async def gate(_aac_id, _org):
         return gates.pop(0)
 
-    gates = ["no_authorization", "startup_not_notified", "aac_closed", "title_not_exploitable"]
+    gates = ["no_authorization", "convention_expired", "aac_expired", "title_not_exploitable"]
     monkeypatch.setattr(compliance, "authorization_gate", gate)
     results = [asyncio.run(compliance.inventory_gate(1, 1)) for _ in range(4)]
-    assert results == [None, None, "aac_closed", "title_not_exploitable"]
+    assert results == [None, None, "aac_expired", "title_not_exploitable"]

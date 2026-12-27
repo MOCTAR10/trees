@@ -6,6 +6,8 @@ cut block (``abattu``, art. 14, 121 and 124), moves only with an official transp
 received it.
 """
 
+from datetime import date
+
 from app.core.inventory_model import KEPT_DESTINATIONS
 from app.services import compliance, db, felling_rules
 
@@ -50,18 +52,21 @@ def refusal(event: str, status: str) -> str | None:
     return f"{_REFUSALS[event]} Statut actuel : {STATUS_LABELS.get(status, status)}."
 
 
-async def felling_refusal(tree: dict, before_cut: bool = True) -> str | None:
+async def felling_refusal(
+    tree: dict, before_cut: bool = True, on: date | None = None
+) -> str | None:
     """French reason why this tree may not be cut now, or None.
 
     ``before_cut`` also reads the tree itself (diameter, species, position). Once the tree
     is on the ground its felling is recorded all the same, and the Ministry sees the anomaly.
+    ``on`` is the day of the cut: a record kept without network is judged on that day.
     """
     if tree.get("inventory_destination") in KEPT_DESTINATIONS:
         return felling_rules.KEPT
     reason = refusal("abattu", tree["status"])
     if reason is not None:
         return reason
-    gate = await compliance.authorization_gate(tree.get("aac_id"), tree.get("custodian_org_id"))
+    gate = await compliance.authorization_gate(tree.get("aac_id"), tree.get("custodian_org_id"), on)
     if gate is not None:
         return compliance.GATE_LABELS.get(gate, gate)
     if not before_cut:
@@ -89,7 +94,7 @@ async def add_refusals(trees: list[dict]) -> None:
         )
         tree["scan_dbh_cm"] = stem.get("scan_dbh_cm") if stem else None
         tree["felling_warning"] = (
-            felling_rules.scan_doubt(stem) if stem and tree["felling_refusal"] is None else None
+            felling_rules.warning(stem) if stem and tree["felling_refusal"] is None else None
         )
 
 
@@ -186,7 +191,7 @@ async def lookup(code: str, user: dict) -> dict | None:
         if stem and out["felling_refusal"] is not None:
             out["lodged_allowed"] = felling_rules.lodged_exception(stem, out["felling_refusal"])
         elif stem:
-            out["felling_warning"] = felling_rules.scan_doubt(stem)
+            out["felling_warning"] = felling_rules.warning(stem)
             out["scan_dbh_cm"] = stem.get("scan_dbh_cm")
     can_receive = (
         doc is not None

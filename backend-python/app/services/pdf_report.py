@@ -497,7 +497,7 @@ def render_valorization_pdf(payload: dict) -> bytes:
 DOC_TYPE_LABEL = {
     "bordereau_roulage": "Bordereau de roulage",
     "feuille_route": "Feuille de route",
-    "specification": "Spécification (export)",
+    "specification": "Feuille de spécification",
 }
 TRANSPORT_STATUS_LABEL = {
     "brouillon": "Brouillon",
@@ -884,7 +884,6 @@ def render_authorization_pdf(doc: dict, org_name: str | None = None) -> bytes:
     validity_from = _fmt_date(doc.get("valid_from"))
     validity_to = _fmt_date(doc.get("valid_to"))
     validity = " → ".join(p for p in (validity_from, validity_to) if p) or "—"
-    notified = doc.get("startup_notified_at")
 
     story: list = [
         Paragraph(
@@ -906,10 +905,8 @@ def render_authorization_pdf(doc: dict, org_name: str | None = None) -> bytes:
                 ("Statut", AUTHORIZATION_STATUS_LABEL.get(doc.get("status"), doc.get("status"))),
                 ("Validité", validity),
                 ("Pièce liée", f"Document #{plan_doc}" if plan_doc else "—"),
-                (
-                    "Notification de démarrage",
-                    _fmt_date(notified) if notified else "Non notifiée",
-                ),
+                ("Date du document", _fmt_date(doc.get("issued_at")) or "—"),
+                ("Vérifiée le", _fmt_date(doc.get("verified_at")) or "—"),
             ]
         ),
     ]

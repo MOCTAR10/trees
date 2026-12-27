@@ -23,7 +23,8 @@ _BY_SUFFIX = {suffix: (species, dbh, status) for suffix, species, dbh, status in
 
 
 def test_seed_covers_every_anomaly_family():
-    assert set(anomalies.TYPES) == set(seed_demo.SEEDED_ANOMALY_TYPES)
+    assert set(anomalies.TYPES) == (seed_demo.SEEDED_ANOMALY_TYPES | seed_demo.FAMILIES_ELSEWHERE)
+    assert not seed_demo.SEEDED_ANOMALY_TYPES & seed_demo.FAMILIES_ELSEWHERE
 
 
 def test_tree_codes_are_unique_and_namespaced():
@@ -51,12 +52,12 @@ def test_scanned_stem_contradicts_its_inventory_across_the_dme():
     assert scan[4] < dme_for(species)[0] <= seed_demo.SEEDED_UFA_DME[0][1] <= inventory
 
 
-def test_seeded_ufa_dme_is_stricter_than_provisional_and_bites():
+def test_seeded_ufa_dme_is_stricter_than_the_administrative_one_and_bites():
     species, override, source = seed_demo.SEEDED_UFA_DME[0]
-    provisional = dme_for(species)[0]
-    assert provisional is not None
-    # The demo shows an official floor stricter than the interim default...
-    assert override > provisional
+    administrative = dme_for(species)[0]
+    assert administrative is not None
+    # The demo shows an official floor stricter than the administrative one...
+    assert override > administrative
     # ...and the below-DME stem is below the *official* value it is judged by.
     below_species, dbh, _ = _BY_SUFFIX["001"]
     assert below_species == species

@@ -1,7 +1,7 @@
 """Right to fell and check before the cut (DB service mocked in-memory)."""
 
 import asyncio
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -28,7 +28,7 @@ def state(monkeypatch):
         "tree": dict(TREE),
         "holder": {"holder_org_id": 10, "title_status": "actif", "aac_status": "ouvert"},
         "permits": [
-            {"status": "delivre", "valid_to": None, "startup_notified_at": "2026-01-10"},
+            {"status": "delivre", "valid_from": None, "valid_to": None},
         ],
         "ufa_dme": [],
     }
@@ -52,10 +52,28 @@ def _refusal(state, **kw) -> str | None:
     return asyncio.run(custody.felling_refusal(dict(state["tree"]), **kw))
 
 
-def test_dme_reference_values():
-    dme, source = dme_for("Aucoumea klaineana")
-    assert dme == 70.0
-    assert "provisional" in source
+@pytest.mark.parametrize(
+    ("name", "cm", "article"),
+    [
+        ("Okoumé", 70, "art. 3"),
+        ("Pterocarpus soyauxii", 80, "art. 3"),
+        ("Sapelli", 90, "art. 3"),
+        ("Moabi", 90, "art. 3"),
+        ("Khaya ivorensis", 80, "art. 3"),
+        ("Afo", 60, "art. 3"),
+        ("Diospyros crassiflora", 40, "art. 3"),
+        ("Dacryodes glaucescens", 70, "art. 3"),
+        ("Leplaea cedrata", 60, "art. 3"),
+        ("Cylicodiscus gabunensis", 70, "art. 4"),
+        ("Petersianthus macrocarpus", 70, "art. 4"),
+    ],
+)
+def test_dme_of_the_decree(name, cm, article):
+    dme, source = dme_for(name)
+    assert dme == cm and article in source and "000117/2004" in source
+
+
+def test_dme_of_an_unknown_name_is_not_guessed():
     assert dme_for("Xyz unknownensis") == (None, None)
 
 
@@ -65,6 +83,10 @@ def test_reserved_species_resolution():
     # Common trade name resolves through the shared registry / alias table.
     assert is_reserved_species("Moabi") is True
     assert reserved_species_for("Kévazingo").common_name_fr == "Kévazingo"
+    # Afo is Poga oleosa: the Essia (Petersianthus) is not reserved.
+    assert reserved_species_for("Afo").scientific_name == "Poga oleosa"
+    assert is_reserved_species("Petersianthus macrocarpus") is False
+    assert is_reserved_species("Essia") is False
     # Ordinary commercial species are not reserved.
     assert is_reserved_species("Aucoumea klaineana") is False
     assert reserved_species_for(None) is None
@@ -118,7 +140,7 @@ def test_the_warning_never_refuses_the_cut(state):
     assert trees[0]["scan_dbh_cm"] == 66.0
 
 
-def test_the_dme_of_the_ufa_replaces_the_provisional_one(state):
+def test_the_dme_of_the_ufa_replaces_the_administrative_one(state):
     state["ufa_dme"] = [
         {
             "species_scientific_name": "Aucoumea klaineana",
@@ -139,20 +161,26 @@ def test_a_tree_to_preserve_is_never_felled(state, before_cut):
     ("permits", "gate"),
     [
         ([], "no_authorization"),
-        ([{"status": "soumis", "valid_to": None}], "authorization_pending"),
+        ([{"status": "soumis", "valid_from": None, "valid_to": None}], "authorization_pending"),
         (
             [
                 {
                     "status": "delivre",
+                    "valid_from": None,
                     "valid_to": date.today() - timedelta(days=1),
-                    "startup_notified_at": "2026-01-10",
                 }
             ],
             "no_authorization",
         ),
         (
-            [{"status": "delivre", "valid_to": None, "startup_notified_at": None}],
-            "startup_not_notified",
+            [
+                {
+                    "status": "delivre",
+                    "valid_from": date.today() + timedelta(days=1),
+                    "valid_to": None,
+                }
+            ],
+            "no_authorization",
         ),
     ],
 )
@@ -167,7 +195,12 @@ def test_art14_no_cut_without_a_running_authorization(state, permits, gate):
     [
         ({"holder_org_id": 99}, "aac_not_held"),
         ({"aac_status": "ferme"}, "aac_closed"),
+        ({"opened_at": datetime(2020, 1, 6, tzinfo=UTC)}, "aac_expired"),
         ({"title_status": "exploration"}, "title_not_exploitable"),
+        (
+            {"title_status": "provisoire", "provisional_end": date(2026, 1, 1)},
+            "convention_expired",
+        ),
     ],
 )
 def test_closed_foreign_or_unexploitable_aac(state, holder, gate):
@@ -185,3 +218,31 @@ def test_the_list_kept_on_the_phone_gives_the_same_answer(state):
     trees = [dict(state["tree"])]
     asyncio.run(custody.add_refusals(trees))
     assert trees[0]["felling_refusal"] == _refusal(state)
+
+
+def _gate(on=None):
+    return asyncio.run(compliance.authorization_gate(11, 10, on))
+
+
+def test_the_right_to_fell_is_judged_on_the_day_of_the_cut(state):
+    state["permits"] = [
+        {"status": "delivre", "valid_from": date(2025, 1, 1), "valid_to": date(2025, 12, 31)}
+    ]
+    assert _gate(date(2025, 6, 1)) is None
+    assert _gate(date(2024, 12, 31)) == "no_authorization"
+    assert _gate(date(2026, 1, 1)) == "no_authorization"
+    state["holder"]["opened_at"] = datetime(2022, 6, 1, tzinfo=UTC)
+    assert _gate(date(2025, 6, 1)) is None
+    assert _gate(date(2025, 6, 2)) == "aac_expired"
+    state["holder"] |= {"aac_status": "ferme", "closed_at": datetime(2025, 3, 1, tzinfo=UTC)}
+    assert _gate(date(2025, 3, 1)) is None
+    assert _gate(date(2025, 3, 2)) == "aac_closed"
+    assert _gate() == "aac_closed"
+
+
+def test_a_tree_above_two_metres_warns_without_refusing(state):
+    state["tree"]["measured_dbh_cm"] = 210.0
+    trees = [dict(state["tree"])]
+    asyncio.run(custody.add_refusals(trees))
+    assert trees[0]["felling_refusal"] is None
+    assert "2 m" in trees[0]["felling_warning"]

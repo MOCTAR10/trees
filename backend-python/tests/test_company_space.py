@@ -113,8 +113,6 @@ def fake(monkeypatch):
             ]
         if "from document_types" in s:
             return [{"code": "agrement", "label": "Agrément professionnel"}]
-        if "from aac_authorizations a" in s and "startup_notified_at is null" in s:
-            return [{"id": 4, "authorization_type": "pao", "aac_label": "AAC-1"}]
         if "from certifications" in s:
             return []
         return []
@@ -148,7 +146,7 @@ def test_company_space_orders_actions_and_reports_decisions(client, fake):
     d = r.json()
     kinds = [t["kind"] for t in d["todo"]]
     assert kinds[:2] == ["document", "tax"]
-    assert {"startup", "to_fell", "to_ship", "slip_incoming"} <= set(kinds)
+    assert {"to_fell", "to_ship", "slip_incoming"} <= set(kinds)
     assert d["todo"][0]["label"] == "Agrément professionnel : manquant"
     rejected = d["decisions"][0]
     assert rejected["outcome"] == "rejet" and rejected["motif"] == "Tiges sous le DME"

@@ -113,8 +113,8 @@ def _harvest(annual: list[dict]) -> list[dict]:
                     " l'inventaire et agréer le PAO",
                     f"{PLAN} art. 58 et 62",
                 ),
-                _act("Notifier le démarrage des activités", f"{LAW} art. 14"),
-                _act("Une assiette reste ouverte 3 ans au plus", "Décret 689/2004 art. 41"),
+                _act("Une assiette reste ouverte 3 ans au plus", f"{LAW} art. 48"),
+                _act("Trois assiettes ouvertes au plus dans une UFA", f"{PLAN} art. 41"),
             ],
         ),
         _felling(),
@@ -126,6 +126,12 @@ def _felling() -> dict:
         "exploiter",
         "Abattre et tracer",
         [
+            _doc(
+                "enregistrement_marteau",
+                REQUIRED,
+                "Un marteau au moins par titulaire, enregistré au greffe et déposé"
+                " auprès de l'administration",
+            ),
             _doc("carnet_abattage", REQUIRED, "Joignez l'extrait du carnet après chaque abattage"),
             _doc(
                 "carnet_chantier_df10",
@@ -213,6 +219,11 @@ def _third_parties(with_agreement: bool) -> dict:
     )
 
 
+_TRANSFER = _doc(
+    "contrat_transfert",
+    DEPENDS,
+    "Si le permis est cédé, transmis, transféré ou regroupé avec un autre",
+)
 _ANNUAL_PERMITS = [
     _doc("plan_annuel_operation"),
     _doc(
@@ -271,7 +282,12 @@ def _cfad(integrated: bool) -> list[dict]:
         _stage(
             "gerer",
             "Gérer l'unité d'aménagement",
-            [_doc("plan_gestion"), *_WILDLIFE, _doc("cahier_charges_contractuelles_ccc")],
+            [
+                _doc("plan_gestion"),
+                *_WILDLIFE,
+                _doc("cahier_charges_contractuelles_ccc"),
+                _TRANSFER,
+            ],
         ),
         *_harvest(
             [
@@ -318,6 +334,7 @@ def _pfa(integrated: bool) -> list[dict]:
                 _doc("plan_gestion", DEPENDS, _OWN_PLAN),
                 *_WILDLIFE,
                 _doc("cahier_charges_contractuelles_ccc"),
+                _TRANSFER,
             ],
         ),
         *_harvest([*_ANNUAL_PERMITS, _SALE_OF_CUT]),
@@ -386,12 +403,11 @@ def _community_forest() -> list[dict]:
         _stage(
             "gerer",
             "Faire agréer le plan simple de gestion",
-            [_doc("plan_simple_gestion"), _doc("convention_gestion_fc"), *_WILDLIFE],
             [
-                _act(
-                    "Passer un contrat d'approvisionnement avec un transformateur local",
-                    f"{LAW} art. 158",
-                )
+                _doc("plan_simple_gestion"),
+                _doc("contrat_approvisionnement_fc"),
+                _doc("convention_gestion_fc"),
+                *_WILDLIFE,
             ],
         ),
         _stage(

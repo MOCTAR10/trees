@@ -93,7 +93,7 @@ async def sheet(title_id: int) -> dict | None:
     )
     blocks = await db.fetch_all(
         "SELECT b.id, b.ufa_id, b.label, b.campaign_year, b.surface_ha, b.possibility_m3,"
-        " b.origin, b.status, b.pao_reference, b.opened_at, b.closed_at,"
+        " b.origin, b.status, b.pao_reference, b.opened_at, b.closed_at, b.pao_decision, b.pao_motif,"
         " EXISTS (SELECT 1 FROM aac_authorizations w WHERE w.aac_id = b.id"
         "   AND w.status = 'delivre' AND (w.valid_to IS NULL OR w.valid_to >= CURRENT_DATE))"
         "   AS permit_verified"

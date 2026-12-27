@@ -5,6 +5,7 @@ the administration. The DF10 register is the digital logbook of every marked
 stem; the statements aggregate felled volumes (estimated) by species and period.
 """
 
+import json
 from datetime import date
 from typing import Any
 
@@ -14,10 +15,13 @@ from pydantic import BaseModel, Field
 from app.core import df10
 from app.core.deps import require_roles
 from app.core.log_volume import merchantable_volume_m3
-from app.services import db, deadlines, pdf_report
+from app.services import custody, db, deadlines, pdf_report, possibility
 
 router = APIRouter()
 
+#: A log on its way can no longer be abandoned (art. 130: broken when it fell, or a defect
+#: seen once on the ground).
+_MOVED_STATUSES = ("transporte", "receptionne", "transforme")
 _FELLED_STATUSES = ("abattu", "transporte", "receptionne", "transforme")
 
 
@@ -101,10 +105,10 @@ async def set_df10_abandonance(
         raise HTTPException(status_code=403, detail="Arbre d'une autre entreprise")
     if body.abandon_code is not None and not df10.is_valid_abandon_code(body.abandon_code):
         raise HTTPException(status_code=400, detail=f"Code d'abandon inconnu: {body.abandon_code}")
-    if tree["status"] in _FELLED_STATUSES:
+    if tree["status"] in _MOVED_STATUSES:
         raise HTTPException(
             status_code=409,
-            detail="Arbre déjà abattu: le carnet de chantier ne peut plus l'abandonner",
+            detail="Grume déjà transportée : elle ne peut plus être portée abandonnée",
         )
     row = await db.fetch_one(
         "UPDATE tree_registry SET abandon_code = $1, df10_notes = $2, updated_at = now()"
@@ -198,10 +202,24 @@ async def statements(
 
     abandoned: dict[str, int] = {}
     for r in rows:
-        if r["status"] not in _FELLED_STATUSES and r.get("abandon_code"):
+        on_the_ground = r["status"] in _FELLED_STATUSES
+        if r.get("abandon_code") and (
+            not on_the_ground or _period_match(r["felled_at"], year, quarter)
+        ):
             abandoned[r["abandon_code"]] = abandoned.get(r["abandon_code"], 0) + _stems(r)
 
     transport = await _transport_summary(user, year, quarter)
+    start, end = (
+        deadlines.quarter_bounds(year, quarter)
+        if quarter
+        else (date(year, 1, 1), date(year + 1, 1, 1))
+    )
+    org_id = (await custody.acting_user(user)).get("organization_id")
+    by_aac = (
+        await possibility.by_aac(None if user["role"] == "admin" else org_id, start, end)
+        if user["role"] == "admin" or org_id is not None
+        else []
+    )
 
     return {
         "period": {"year": year, "quarter": quarter},
@@ -211,6 +229,7 @@ async def statements(
             "by_status": status_counts,
         },
         "by_species": sorted(by_species.values(), key=lambda e: e["volume_m3"], reverse=True),
+        "by_aac": by_aac,
         "transformation_rate": round(transformed / stems_felled, 4) if stems_felled else 0.0,
         "abandoned": [
             {"code": code, "label": df10.abandon_code_label(code), "count": count}
@@ -268,43 +287,67 @@ async def _org_name(user: dict) -> str | None:
 
 class FilingIn(BaseModel):
     year: int = Field(..., ge=2000, le=2100)
+    quarter: int | None = Field(None, ge=1, le=4)
+
+
+def _due(year: int, quarter: int | None) -> date:
+    return deadlines.quarter_due(year, quarter) if quarter else deadlines.statement_due(year)
+
+
+def _label(year: int, quarter: int | None) -> str:
+    return f"État du {quarter}e trimestre {year}" if quarter else f"État annuel {year}"
 
 
 @router.post("/statements/file", status_code=201)
 async def file_statement(body: FilingIn, user: dict = Depends(require_roles("company"))):
-    """Transmit the annual statement of a closed year (due 31 March, art. 50 and 137)."""
+    """Transmit the statement of a closed year (art. 50 and 137) or quarter (art. 136 and 230)."""
     org_id = user.get("organization_id")
     if org_id is None:
         raise HTTPException(status_code=409, detail="Compte non rattaché à une organisation")
-    if body.year >= date.today().year:
+    end = (
+        deadlines.quarter_bounds(body.year, body.quarter)[1]
+        if body.quarter
+        else date(body.year + 1, 1, 1)
+    )
+    if date.today() < end:
         raise HTTPException(
-            status_code=400, detail="L'état annuel se transmet après la fin de l'année"
+            status_code=400,
+            detail="L'état trimestriel se transmet après la fin du trimestre"
+            if body.quarter
+            else "L'état annuel se transmet après la fin de l'année",
         )
+    kind = "trimestriel" if body.quarter else "annuel"
     existing = await db.fetch_one(
         "SELECT filed_at FROM statement_filings"
-        " WHERE org_id = $1 AND period_year = $2 AND period_kind = 'annuel'",
+        " WHERE org_id = $1 AND period_year = $2 AND period_kind = $3"
+        " AND quarter IS NOT DISTINCT FROM $4",
         org_id,
         body.year,
+        kind,
+        body.quarter,
     )
     if existing is not None:
         raise HTTPException(
             status_code=409,
-            detail=f"État annuel {body.year} déjà transmis le {existing['filed_at'].date().isoformat()}",
+            detail=f"{_label(body.year, body.quarter)} déjà transmis le {existing['filed_at'].date().isoformat()}",
         )
-    data = await statements(year=body.year, quarter=None, user=user)
-    due = deadlines.statement_due(body.year)
+    data = await statements(year=body.year, quarter=body.quarter, user=user)
+    due = _due(body.year, body.quarter)
     row = await db.fetch_one(
         """
         INSERT INTO statement_filings
-            (org_id, period_year, period_kind, stems_felled, volume_m3, filed_by)
-        VALUES ($1, $2, 'annuel', $3, $4, $5)
-        RETURNING id, period_year, stems_felled, volume_m3, reference, filed_at
+            (org_id, period_year, period_kind, quarter, stems_felled, volume_m3, filed_by, details)
+        VALUES ($1, $2, $6, $7, $3, $4, $5, $8::jsonb)
+        RETURNING id, period_year, period_kind, quarter, stems_felled, volume_m3, reference, filed_at
         """,
         org_id,
         body.year,
         data["totals"]["stems_felled"],
         data["totals"]["estimated_volume_m3"],
         user["id"],
+        kind,
+        body.quarter,
+        json.dumps({"by_aac": data["by_aac"]}, default=str),
     )
     out = dict(row)
     out["due"] = due.isoformat()
@@ -317,11 +360,11 @@ async def list_filings(
     year: int | None = Query(None, ge=2000, le=2100),
     user: dict = Depends(require_roles("company", "admin")),
 ):
-    """Annual statements transmitted (own organisation, or all for the Ministry)."""
+    """Annual and quarterly statements transmitted (own organisation, or all for the Ministry)."""
     org_id = None if user["role"] == "admin" else user.get("organization_id")
     rows = await db.fetch_all(
         """
-        SELECT f.id, f.org_id, o.name AS org_name, f.period_year, f.period_kind, f.stems_felled,
+        SELECT f.id, f.org_id, o.name AS org_name, f.period_year, f.period_kind, f.quarter, f.stems_felled,
                f.volume_m3, f.reference, f.filed_at
         FROM statement_filings f
         JOIN organizations o ON o.id = f.org_id
@@ -335,7 +378,8 @@ async def list_filings(
     out = []
     for r in rows:
         item = dict(r)
-        item["due"] = deadlines.statement_due(item["period_year"]).isoformat()
-        item["late"] = item["filed_at"].date() > deadlines.statement_due(item["period_year"])
+        due = _due(item["period_year"], item.get("quarter"))
+        item["due"] = due.isoformat()
+        item["late"] = item["filed_at"].date() > due
         out.append(item)
     return out
