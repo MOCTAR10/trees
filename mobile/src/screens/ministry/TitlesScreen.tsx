@@ -97,12 +97,10 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
   const forState = found.filter((e) => isType(e, filters) && isProvince(e, filters));
   const ready = titles.length > 0 || (!loading && !error);
 
-  /** Applies one filter; the others are dropped when nothing would match all of them, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<Filters>) => () => {
     haptic("select");
-    const all = { ...filters, ...next };
-    const matches = found.some((e) => isType(e, all) && isProvince(e, all) && isState(e, all));
-    setFilters(matches ? all : { type: null, province: null, state: null, ...next });
+    setFilters({ ...filters, ...next });
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
@@ -246,6 +244,9 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
         <Txt tone="muted" testID="title-empty">
           {titles.length === 0 ? u.none : u.noMatch}
         </Txt>
+        {type || province || state || q ? (
+          <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
 
@@ -353,7 +354,7 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
             <View style={s.main}>
               <SectionHead
                 title={type || province || state || q ? t.panel.results(shown.length) : u.all}
-                action={type || province || state || q ? t.panel.clear : undefined}
+                action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="title-clear"
               >

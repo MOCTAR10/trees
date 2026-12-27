@@ -95,10 +95,10 @@ export default function TimberRegister() {
   const ready = data != null;
   const filtered = q !== "" || Object.values(filters).some((v) => v != null);
 
-  /** Applies one filter; the others are dropped when nothing would match all of them, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<Filters>) => () => {
     haptic("select");
-    setFilters(count(next) ? { ...filters, ...next } : { ...NONE, ...next });
+    setFilters({ ...filters, ...next });
   };
   const clear = () => {
     setFilters(NONE);

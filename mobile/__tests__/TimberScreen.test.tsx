@@ -147,7 +147,7 @@ describe("Traçabilité du bois", () => {
     fireEvent.press(view.getByTestId("timber-flag-sans_reference"));
     await waitFor(() => expect(lastFilters()).toMatchObject({ stage: "abattu", flag: "sans_reference" }));
     fireEvent.press(view.getByTestId("timber-flag-a_preserver"));
-    await waitFor(() => expect(lastFilters()).toMatchObject({ stage: null, flag: "a_preserver" }));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ stage: "abattu", flag: "a_preserver" }));
     fireEvent.press(view.getByTestId("timber-export"));
     await waitFor(() => expect(mockedPdf.exportTimberPdf).toHaveBeenCalledWith(expect.objectContaining({ flag: "a_preserver" })));
     expect(mockedPdf.sharePdf).toHaveBeenCalledWith("file://arbres.pdf");

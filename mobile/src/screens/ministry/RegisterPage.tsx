@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, Vi
 
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Card, EmptyState, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { IconProps } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
@@ -124,6 +124,9 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
         <Txt tone="muted" testID={`${p.testID}-empty`}>
           {p.empty}
         </Txt>
+        {p.onClear ? (
+          <Button testID="empty-clear" label={fr.ministry.panel.clear} variant="secondary" compact onPress={p.onClear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
   const refresh = <RefreshControl refreshing={p.loading && p.ready} onRefresh={p.onReload} />;
@@ -149,7 +152,7 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
             <View style={s.main}>
               <SectionHead
                 title={p.title}
-                action={p.onClear ? fr.ministry.panel.clear : undefined}
+                action={p.onClear && p.active.length + (p.search?.value.trim() ? 1 : 0) > 1 ? fr.ministry.panel.clear : undefined}
                 onAction={p.onClear}
                 testID={`${p.testID}-clear`}
               >

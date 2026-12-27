@@ -63,10 +63,12 @@ describe("Documents register", () => {
     expect(onFilters).toHaveBeenLastCalledWith({ scope: null, state: "corriger" });
 
     fireEvent.press(view.getByTestId("document-scope-company"));
+    expect(onFilters).toHaveBeenLastCalledWith({ scope: "company", state: "corriger" });
+    expect(view.getByTestId("document-empty")).toBeTruthy();
+    fireEvent.press(view.getByTestId("empty-clear"));
+    expect(onFilters).toHaveBeenLastCalledWith({ scope: null, state: null });
     expect(view.getByTestId("document-1")).toBeTruthy();
-    expect(onFilters).toHaveBeenLastCalledWith({ scope: "company", state: null });
 
-    fireEvent.press(view.getByTestId("document-scope-all"));
     fireEvent.changeText(view.getByTestId("document-search"), "ny-07");
     expect(view.queryByTestId("document-1")).toBeNull();
     fireEvent.press(view.getByTestId("document-2"));

@@ -1,4 +1,4 @@
-import { Axe, ChevronRight, TreePine } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import React from "react";
 import { Pressable, View } from "react-native";
 
@@ -6,7 +6,7 @@ import { RegistryStatus } from "../../api/client";
 import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
-import { IconProps, LogsReceivedIcon, LogTruckIcon, SawmillIcon } from "../../design/WoodIcons";
+import { ForestTreeIcon, IconProps, LogsReceivedIcon, LogTruckIcon, SawmillIcon, StumpIcon } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { motion } from "../../web/DesktopFrame";
 
@@ -14,8 +14,8 @@ const u = fr.timber;
 
 export const STAGES: RegistryStatus[] = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
 export const STAGE_ICONS: Record<string, React.ComponentType<IconProps>> = {
-  inventorie: TreePine,
-  abattu: Axe,
+  inventorie: ForestTreeIcon,
+  abattu: StumpIcon,
   transporte: LogTruckIcon,
   receptionne: LogsReceivedIcon,
   transforme: SawmillIcon,

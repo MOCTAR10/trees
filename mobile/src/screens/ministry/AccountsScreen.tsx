@@ -84,11 +84,10 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
   const forState = found.filter((a) => isRole(a, filters));
   const ready = users.length > 0 || (!loading && !error);
 
-  /** Applies one filter; the other is dropped when nothing would match both, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<Filters>) => () => {
     haptic("select");
-    const all = { ...filters, ...next };
-    setFilters(found.some((a) => isRole(a, all) && isState(a, all)) ? all : { role: null, state: null, ...next });
+    setFilters({ ...filters, ...next });
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
@@ -198,6 +197,9 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
         <Txt tone="muted" testID="account-empty">
           {users.length === 0 ? u.none : u.noMatch}
         </Txt>
+        {role || state || q ? (
+          <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
   const legacy = users.some((a) => a.role === "company" && stateOf(a) === "link") ? <OrgBackfill onBackfilled={() => void load()} /> : null;
@@ -295,7 +297,7 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
             <View style={s.main}>
               <SectionHead
                 title={role || state || q ? t.panel.results(shown.length) : u.all}
-                action={role || state || q ? t.panel.clear : undefined}
+                action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="account-clear"
               >

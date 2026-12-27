@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, useWindowDime
 import { getInboxItems, getProvinces, InboxItem, InboxQueueKey, ProvinceSummary } from "../../api/client";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Card, EmptyState, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
@@ -90,13 +90,10 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   const typeName = (key: InboxQueueKey) => t.types[key] ?? key;
   const open = ({ item }: Row) =>
     onOpenItem && DECIDABLE.includes(item.type) ? onOpenItem(item.type, item.id) : onOpenDomain(QUEUE_DOMAIN[item.type]);
-  /** Applies one filter; the others are dropped when nothing would match all of them, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: { type?: InboxQueueKey | null; province?: string | null; wait?: Wait | null }) => () => {
     haptic("select");
-    const all = { type, province, wait, ...next };
-    const matches = (f: typeof all) =>
-      rows.some((r) => (!f.type || r.item.type === f.type) && (!f.province || r.item.province_code === f.province) && (!f.wait || waitOf(r.days) === f.wait));
-    const kept = matches(all) ? all : { type: null, province: null, wait: null, ...next };
+    const kept = { type, province, wait, ...next };
     setType(kept.type);
     setProvince(kept.province);
     setWait(kept.wait);
@@ -190,6 +187,9 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
         <Txt tone="muted" testID="inbox-empty">
           {items.length === 0 ? t.nothingToDecide : t.nothingPending}
         </Txt>
+        {filtered ? (
+          <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
 
@@ -295,7 +295,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
           <View style={s.main}>
             <SectionHead
                 title={filtered ? t.panel.results(shown.length) : t.inbox.all}
-                action={filtered ? t.panel.clear : undefined}
+                action={active.length > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="inbox-clear"
               >

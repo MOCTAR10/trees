@@ -6,7 +6,7 @@ import { Certification, CertScheme, listCertifications } from "../../api/client"
 import { frDate } from "../../design/format";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { useTheme } from "../../design/ThemeProvider";
-import { Card, EmptyState, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { motion } from "../../web/DesktopFrame";
@@ -107,11 +107,10 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
   const forState = found.filter((e) => isScheme(e, filters));
   const ready = certificates.length > 0 || (!loading && !error);
 
-  /** Applies one filter; the other is dropped when nothing would match both, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<CertificationFilters>) => () => {
     haptic("select");
-    const all = { ...filters, ...next };
-    setFilters(found.some((e) => isScheme(e, all) && isState(e, all)) ? all : { ...NO_CERTIFICATION_FILTER, ...next });
+    setFilters({ ...filters, ...next });
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
@@ -243,6 +242,9 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
         <Txt tone="muted" testID="certificate-empty">
           {certificates.length === 0 ? c.none : c.noMatch}
         </Txt>
+        {scheme || state || q ? (
+          <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
 
@@ -352,7 +354,7 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
             <View style={s.main}>
               <SectionHead
                 title={scheme || state || q ? t.panel.results(shown.length) : c.all}
-                action={scheme || state || q ? t.panel.clear : undefined}
+                action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="certificate-clear"
               >

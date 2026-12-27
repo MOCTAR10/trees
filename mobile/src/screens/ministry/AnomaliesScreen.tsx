@@ -133,7 +133,7 @@ export default function AnomaliesScreen() {
   const count = (next: Partial<Filters>) => found.filter((i) => match(i, { ...filters, ...next })).length;
   const pick = (next: Partial<Filters>) => () => {
     haptic("select");
-    setFilters(count(next) ? { ...filters, ...next } : { ...NONE, ...next });
+    setFilters({ ...filters, ...next });
   };
   const order = (i: AdminAnomaly) => (i.review_status === "ouverte" ? 0 : 2) + (i.severity === "hard" ? 0 : 1);
   const shown = found.filter((i) => match(i, filters)).sort((a, b) => order(a) - order(b));

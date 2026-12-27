@@ -67,10 +67,12 @@ describe("Certifications register", () => {
     expect(view.queryByTestId("certificate-1")).toBeNull();
 
     fireEvent.press(view.getByTestId("certificate-scheme-PAFC"));
+    expect(onFilters).toHaveBeenLastCalledWith({ scheme: "PAFC", state: "ecarte" });
+    expect(view.getByTestId("certificate-empty")).toBeTruthy();
+    fireEvent.press(view.getByTestId("empty-clear"));
+    expect(onFilters).toHaveBeenLastCalledWith({ scheme: null, state: null });
     expect(view.getByTestId("certificate-2")).toBeTruthy();
-    expect(onFilters).toHaveBeenLastCalledWith({ scheme: "PAFC", state: null });
 
-    fireEvent.press(view.getByTestId("certificate-scheme-all"));
     fireEvent.changeText(view.getByTestId("certificate-search"), "ho-01");
     expect(view.queryByTestId("certificate-3")).toBeNull();
     fireEvent.press(view.getByTestId("certificate-1"));

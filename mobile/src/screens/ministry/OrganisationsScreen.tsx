@@ -116,12 +116,10 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   const forState = found.filter((o) => isProfile(o, filters) && isProvince(o, filters));
 
   const ready = orgs.length > 0 || (!loading && !error);
-  /** Applies one filter; the others are dropped when nothing would match all of them, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<Filters>) => () => {
     haptic("select");
-    const all = { ...filters, ...next };
-    const matches = found.some((o) => isProfile(o, all) && isProvince(o, all) && isState(o, all));
-    setFilters(matches ? all : { profile: null, province: null, state: null, ...next });
+    setFilters({ ...filters, ...next });
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
@@ -260,6 +258,9 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
         <Txt tone="muted" testID="org-empty">
           {orgs.length === 0 ? t.orgs.none : t.orgs.noMatch}
         </Txt>
+        {profile || province || state || q ? (
+          <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
 
@@ -348,7 +349,7 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
             <View style={s.main}>
               <SectionHead
                 title={profile || province || state || q ? t.panel.results(shown.length) : t.orgs.all}
-                action={profile || province || state || q ? t.panel.clear : undefined}
+                action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="org-clear"
               >

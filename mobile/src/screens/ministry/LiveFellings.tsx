@@ -5,6 +5,7 @@ import { AppState } from "react-native";
 import { getLiveFellings, LiveFelling, LiveFellings as Feed } from "../../api/client";
 import { useTheme } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
+import { StumpIcon } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { treeLabel } from "../../utils/trees";
@@ -76,13 +77,13 @@ export default function LiveFellings() {
   const count = (next: Partial<Filters>) => found.filter((i) => match(i, { ...filters, ...next })).length;
   const pick = (next: Partial<Filters>) => () => {
     haptic("select");
-    setFilters(count(next) ? { ...filters, ...next } : { ...NONE, ...next });
+    setFilters({ ...filters, ...next });
   };
   const orgs = [...new Set(items.map((i) => i.org_name).filter((o): o is string => o != null))].sort((a, b) => a.localeCompare(b, "fr"));
   const today = feed?.today;
   const onBand: Record<Move, string> = { avant_coupe: theme.c.goldBright, abattu: theme.c.okOnForest };
 
-  const name = (i: LiveFelling) => <NameCell Icon={Axe} title={treeLabel(i)} detail={species(i)} />;
+  const name = (i: LiveFelling) => <NameCell Icon={i.event === "abattu" ? StumpIcon : Axe} title={treeLabel(i)} detail={species(i)} />;
   const missing = (i: LiveFelling) =>
     FLAGS.filter((f) => f.key !== "noPosition" && f.test(i))
       .map((f) => t.flagsShort[f.key])

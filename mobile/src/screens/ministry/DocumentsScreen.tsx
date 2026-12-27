@@ -6,7 +6,7 @@ import { DocScopeType, DocumentEntry, getDocumentsRegister } from "../../api/cli
 import { frDate } from "../../design/format";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Card, EmptyState, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
@@ -104,11 +104,10 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
   const forState = found.filter((e) => isScope(e, filters));
   const ready = documents.length > 0 || (!loading && !error);
 
-  /** Applies one filter; the other is dropped when nothing would match both, so a choice never leads nowhere. */
+  /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<DocumentFilters>) => () => {
     haptic("select");
-    const all = { ...filters, ...next };
-    setFilters(found.some((e) => isScope(e, all) && isState(e, all)) ? all : { ...NO_DOCUMENT_FILTER, ...next });
+    setFilters({ ...filters, ...next });
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
   const clear = () => {
@@ -247,6 +246,9 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
         <Txt tone="muted" testID="document-empty">
           {documents.length === 0 ? d.none : d.noMatch}
         </Txt>
+        {scope || state || q ? (
+          <Button testID="empty-clear" label={t.panel.clear} variant="secondary" compact onPress={clear} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </Card>
     ) : null;
 
@@ -370,7 +372,7 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
             <View style={s.main}>
               <SectionHead
                 title={scope || state || q ? t.panel.results(shown.length) : d.all}
-                action={scope || state || q ? t.panel.clear : undefined}
+                action={active.length + (q ? 1 : 0) > 1 ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="document-clear"
               >

@@ -175,8 +175,12 @@ describe("Ministry screens on the desktop", () => {
     expect(view.getByText("10 jours")).toBeTruthy();
     fireEvent.press(view.getByTestId("inbox-wait-recent"));
     expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-studies-3"]);
+    expect(view.queryByTestId("inbox-clear")).toBeNull();
     fireEvent.press(view.getByTestId("inbox-type-pao"));
+    expect(view.getByTestId("inbox-empty")).toBeTruthy();
+    fireEvent.press(view.getByTestId("active-wait"));
     expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-pao-41"]);
+    fireEvent.press(view.getByTestId("inbox-wait-recent"));
     fireEvent.press(view.getByTestId("inbox-clear"));
     expect(view.getAllByTestId(/^inbox-item-/)).toHaveLength(2);
     fireEvent.press(view.getByTestId("inbox-item-studies-3"));
@@ -194,9 +198,11 @@ describe("Ministry screens on the desktop", () => {
     expect(view.queryByTestId("org-11")).toBeNull();
     fireEvent.press(view.getByTestId("org-profile-foret_communautaire"));
     expect(view.queryByTestId("org-10")).toBeNull();
+    fireEvent.press(view.getByTestId("active-state"));
     fireEvent.press(view.getByTestId("org-11"));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }));
-    fireEvent.press(view.getByTestId("org-clear"));
+    expect(view.queryByTestId("org-clear")).toBeNull();
+    fireEvent.press(view.getByTestId("active-profile"));
     expect(view.getByTestId("org-10")).toBeTruthy();
   });
 

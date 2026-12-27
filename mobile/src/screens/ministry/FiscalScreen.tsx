@@ -84,9 +84,8 @@ function Dues() {
   const rows = (s: DueStatus | null, k: TaxType | null) => found.filter((d) => (!s || d.status === s) && (!k || d.tax_type === k));
   const pick = (s: DueStatus | null, k: TaxType | null) => {
     haptic("select");
-    const both = rows(s, k).length > 0;
-    setStatus(both || s !== status ? s : null);
-    setType(both || k !== type ? k : null);
+    setStatus(s);
+    setType(k);
   };
   const late = all.filter((d) => d.status === "en_retard").reduce((sum, d) => sum + d.amount_fcfa + d.surcharge_fcfa, 0);
   const onBand: Record<DueStatus, string> = { en_retard: theme.c.riskOnForest, du: theme.c.goldBright, paye: theme.c.okOnForest };
