@@ -337,7 +337,7 @@ on the commit (`deploy/jenkins/wait-ci.sh`; a superseded commit publishes nothin
   `/var/www/trees-updates/<runtimeVersion>/<UTC timestamp>` → phones get it via the « Mise à jour » badge (~4 min after CI);
 - `foresterie-android` (`mobile/Jenkinsfile`) — only when the **native** part changes (`package*.json`, `app.json`,
   `modules/`, app icons, `certs/`) or by hand: `expo prebuild` → `gradlew assembleRelease` (arm64) → signed with
-  `/etc/trees/android/release.keystore` → `https://greenleaves.ga/app/foresterie.apk`. No EAS queue. Jenkins has `cpu_shares: 128` (the app 1024) and hard caps (4 CPUs, 7 GB + 3 GB swap; arm64-only, 2 Gradle workers): a build
+  `/etc/trees/android/release.keystore` → `https://greenleaves.ga/app/foresterie.apk`. No EAS queue. Jenkins has `cpu_shares: 128` (the app 1024) and hard caps (4 CPUs, 9 GB + 3 GB swap; arm64-only, 2 Gradle workers): a build
 never slows the users' app. Setup once: `JENKINS_HOST=jenkins.greenleaves.ga bash deploy/jenkins/setup.sh`.
 **Back up the signing keystore and its password** (`/etc/trees/`): losing them means phones cannot update the app.
 **OTA updates (Slice 29)**: `expo-updates` against our own server (`https://greenleaves.ga/updates/manifest`,
