@@ -15,7 +15,7 @@ const mockState = {
   inbound_ready: false,
   layout: "x",
   legal_ref: "Arrêté n° 001",
-  modules: [mockModule("abattage", "Abattage", { pret: 3, connu: 2 }), mockModule("stocks", "Gestion des stocks", {}, false)],
+  modules: [mockModule("abattage", "Abattage", { pret: 1, simule: 2, connu: 2 }), mockModule("stocks", "Gestion des stocks", {}, false)],
 };
 jest.mock("../src/api/client", () => ({
   getSntbgGateway: jest.fn(async () => mockState),
@@ -30,28 +30,27 @@ import { getSntbgGateway, sendSntbg } from "../src/api/client";
 import SntbgScreen from "../src/screens/ministry/SntbgScreen";
 
 describe("SntbgScreen", () => {
-  it("without access, only simulates and says so", async () => {
+  it("without access, sends nothing and counts a simulated record as ready", async () => {
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByText("Non connectée")).toBeTruthy());
+    await waitFor(() => expect(v.getByText("Pas encore reliée au SNTBG")).toBeTruthy());
     expect(v.getByTestId("sntbg-total")).toHaveTextContent("5");
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Prêts : 3 · Déjà au SNTBG : 2/);
     expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Données reçues du SNTBG seulement/);
-    fireEvent.press(v.getByTestId("sntbg-send"));
-    await waitFor(() => expect(v.getByTestId("sntbg-info")).toHaveTextContent(/Simulation : 3 enregistrements.*rien n'a été envoyé/));
-    expect(sendSntbg).toHaveBeenCalledWith(true);
+    expect(v.getByText("Données simulées")).toBeTruthy();
+    expect(v.queryByTestId("sntbg-send")).toBeNull();
+    expect(v.queryByTestId("sntbg-cell-passe")).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-module-abattage"));
     await waitFor(() => expect(v.getByText("n° 12 · Lophira alata")).toBeTruthy());
     expect(v.queryByText("GA-1")).toBeNull();
-    expect(v.getByText("Simulé")).toBeTruthy();
+    expect(v.getByText("Prêt")).toBeTruthy();
   });
 
-  it("explains the exchange and its figures on demand", async () => {
+  it("explains the exchange on demand", async () => {
     const v = render(<SntbgScreen />);
     await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("5"));
-    expect(v.getByText("Registre officiel du bois")).toBeTruthy();
     expect(v.queryByTestId("sntbg-help-text")).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-help"));
-    expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Le SNTBG ne reçoit rien.*Déjà au SNTBG : avec leur référence.*ne crée ni numéro, ni référence, ni QR/);
+    expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Préparer.*Envoyer.*Comparer.*ne crée ni numéro, ni référence, ni QR/);
   });
 
   it("keeps the modules concerned by a figure of the band", async () => {
@@ -65,7 +64,7 @@ describe("SntbgScreen", () => {
   it("sends for real once connected", async () => {
     (getSntbgGateway as jest.Mock).mockResolvedValueOnce({ ...mockState, connected: true });
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByText("Connectée")).toBeTruthy());
+    await waitFor(() => expect(v.getByText("Reliée au SNTBG")).toBeTruthy());
     fireEvent.press(v.getByText("Envoyer au SNTBG"));
     await waitFor(() => expect(sendSntbg).toHaveBeenLastCalledWith(false));
   });

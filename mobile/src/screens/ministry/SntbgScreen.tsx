@@ -25,7 +25,7 @@ import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 import SntbgBridge from "./SntbgBridge";
 
 const t = fr.sntbg;
-const OUT = ["pret", "connu", "envoye", "simule", "refuse"] as const;
+const OUT = ["pret", "connu", "envoye", "refuse"] as const;
 const IN = ["rapproche", "ecart", "inconnu", "recu"] as const;
 const WARN = ["refuse", "ecart", "inconnu"];
 const ICONS: Record<string, React.ComponentType<IconProps>> = {
@@ -41,11 +41,11 @@ const ICONS: Record<string, React.ComponentType<IconProps>> = {
 };
 
 type Cell = "pret" | "connu" | "passe" | "examiner";
-const CELLS: Cell[] = ["pret", "connu", "passe", "examiner"];
+/** A simulated exchange never left: the record is still ready. */
 const COUNT: Record<Cell, (m: SntbgModule) => number> = {
-  pret: (m) => m.outgoing.pret,
+  pret: (m) => m.outgoing.pret + m.outgoing.simule,
   connu: (m) => m.outgoing.connu,
-  passe: (m) => m.outgoing.envoye + m.outgoing.simule,
+  passe: (m) => m.outgoing.envoye,
   examiner: (m) => m.outgoing.refuse + m.incoming.ecart + m.incoming.inconnu,
 };
 const all = (m: SntbgModule) => [...Object.values(m.outgoing), ...Object.values(m.incoming)].reduce((a, b) => a + b, 0);
@@ -73,7 +73,7 @@ function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => 
       alive = false;
     };
   }, [module.code]);
-  const states = [...OUT.map((k) => [k, module.outgoing[k]] as const), ...IN.map((k) => [k, module.incoming[k]] as const)].filter(([, n]) => n);
+  const states = [...OUT.map((k) => [k, k === "pret" ? COUNT.pret(module) : module.outgoing[k]] as const), ...IN.map((k) => [k, module.incoming[k]] as const)].filter(([, n]) => n);
   const total = all(module);
   return (
     <RecordSheet Icon={ICONS[module.code] ?? Boxes} title={module.label} subtitle={module.content} onClose={onClose} testID="sntbg-sheet">
@@ -98,7 +98,7 @@ function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => 
             </Txt>
           ) : null}
           {rows.map((r) => {
-            const state = r.simulated ? "simule" : r.status;
+            const state = r.simulated ? "pret" : r.status;
             const p = r.payload ?? {};
             return (
               <View key={r.id} style={s.record}>
@@ -166,11 +166,11 @@ export default function SntbgScreen() {
       setGateway(await prepareSntbg());
       return t.prepared;
     });
-  const send = (simulate: boolean) =>
+  const send = () =>
     run("send", async () => {
-      const r = await sendSntbg(simulate);
+      const r = await sendSntbg(false);
       setGateway(await getSntbgGateway());
-      return r.stopped ?? t.result(r.sent, r.refused, r.remaining, simulate);
+      return r.stopped ?? t.result(r.sent, r.refused, r.remaining);
     });
 
   const connected = gateway?.connected ?? false;
@@ -179,7 +179,7 @@ export default function SntbgScreen() {
   const total = sum((m) => Object.values(m.outgoing).reduce((a, b) => a + b, 0));
   const lastAt = modules.map((m) => m.last_at).filter((d): d is string => d != null).sort().at(-1);
   const onBand: Record<Cell, string> = { pret: theme.c.goldBright, connu: theme.c.okOnForest, passe: theme.c.onForestMuted, examiner: theme.c.riskOnForest };
-  const cellName = (key: Cell) => (key === "passe" && !connected && !sum((m) => m.outgoing.envoye) ? t.simulatedCell : t.cells[key]);
+  const cells: Cell[] = connected || sum(COUNT.passe) ? ["pret", "connu", "passe", "examiner"] : ["pret", "connu", "examiner"];
   const name = (m: SntbgModule) => <NameCell Icon={ICONS[m.code] ?? Boxes} title={m.label} detail={m.content} />;
   const figure = (key: Cell) => (m: SntbgModule) =>
     m.sends || COUNT[key](m) ? (
@@ -205,35 +205,29 @@ export default function SntbgScreen() {
           haptic("select");
           setCell(cell === key ? null : key);
         },
-        items: CELLS.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: cellName(key), count: sum(COUNT[key]), color: onBand[key] })),
+        items: cells.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: t.cells[key], count: sum(COUNT[key]), color: onBand[key] })),
       }}
       sides={[]}
       title={t.modules}
-      active={activeFilters(["cell", cell && cellName(cell), () => setCell(null)])}
+      active={activeFilters(["cell", cell && t.cells[cell], () => setCell(null)])}
       onClear={cell ? () => setCell(null) : undefined}
       notice={
         <SntbgBridge
           connected={connected}
           legalRef={gateway?.legal_ref}
-          figures={CELLS.map((key) => ({ key, label: cellName(key), meaning: t.meaning[key], color: onBand[key] }))}
-          actions={
-            <View style={s.actions}>
-              <View style={[s.buttons, !desktop && s.column]}>
-                <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" compact loading={busy === "prepare"} disabled={!!busy || !gateway} onPress={() => void prepare()} />
+          action={
+            <View style={[s.buttons, !desktop && s.column]}>
+              <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" compact loading={busy === "prepare"} disabled={!!busy || !gateway} onPress={() => void prepare()} />
+              {connected ? (
                 <Button
                   testID="sntbg-send"
-                  label={connected ? t.send : t.simulate}
+                  label={t.send}
                   compact
                   loading={busy === "send"}
                   disabled={!!busy || !sum(COUNT.pret)}
-                  onPress={() => void send(!connected)}
+                  onPress={() => void send()}
                   icon={<Send size={16} color={theme.c.onOlive} />}
                 />
-              </View>
-              {total && !sum(COUNT.pret) && !info ? (
-                <Txt variant="caption" tone="muted" style={desktop ? s.right : null}>
-                  {t.allDone(connected)}
-                </Txt>
               ) : null}
             </View>
           }
@@ -259,15 +253,15 @@ export default function SntbgScreen() {
         { key: "way", title: t.cols.way, flex: 1.3, render: (m) => <TextCell text={t.expected[m.code] ?? "—"} tone={m.sends ? "ink" : "muted"} /> },
         { key: "pret", title: t.cols.ready, width: 84, align: "right", render: figure("pret") },
         { key: "connu", title: t.cols.known, width: 100, align: "right", render: figure("connu") },
-        { key: "passe", title: connected ? t.cols.passed : t.cols.simulated, width: 92, align: "right", render: figure("passe") },
+        ...(cells.includes("passe") ? [{ key: "passe", title: t.cols.passed, width: 92, align: "right" as const, render: figure("passe") }] : []),
         { key: "examiner", title: t.cols.examine, width: 110, align: "right", render: figure("examiner") },
       ]}
       phoneRow={(m) => (
         <>
           {name(m)}
           <Txt variant="caption" tone={COUNT.examiner(m) ? "warn" : "muted"}>
-            {CELLS.filter((k) => COUNT[k](m))
-              .map((k) => `${cellName(k)} : ${COUNT[k](m)}`)
+            {cells.filter((k) => COUNT[k](m))
+              .map((k) => `${t.cells[k]} : ${COUNT[k](m)}`)
               .join(" · ") || (m.sends ? t.nothing : t.receiveOnly)}
           </Txt>
         </>
@@ -292,7 +286,6 @@ const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
   right: { textAlign: "right" },
   column: { flexDirection: "column", alignItems: "stretch" },
-  actions: { gap: th.space.xs },
   buttons: { flexDirection: "row", gap: th.space.sm },
   pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
   record: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
