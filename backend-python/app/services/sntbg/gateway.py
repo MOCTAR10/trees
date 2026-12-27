@@ -35,7 +35,7 @@ async def prepare() -> dict[str, int]:
     """Line up our records for each module; an unchanged record keeps its state.
 
     A felling or a transport already recorded in the SNTBG is ``connu``: it is never sent
-    again, so nothing is entered twice.
+    again, so nothing is entered twice, and a reference received is never lost.
     """
     lined_up = {}
     for module in MODULES:
@@ -64,8 +64,11 @@ async def prepare() -> dict[str, int]:
                      AS d(key text, payload jsonb, fingerprint text, sntbg_ref text)
                 ON CONFLICT (direction, module, record_key) DO UPDATE
                 SET payload = EXCLUDED.payload, fingerprint = EXCLUDED.fingerprint,
-                    status = EXCLUDED.status, sntbg_ref = EXCLUDED.sntbg_ref,
-                    simulated = FALSE, message = NULL, updated_at = now()
+                    status = CASE WHEN x.sntbg_ref IS NULL THEN EXCLUDED.status ELSE 'connu' END,
+                    sntbg_ref = coalesce(EXCLUDED.sntbg_ref, x.sntbg_ref),
+                    message = CASE WHEN EXCLUDED.sntbg_ref IS NULL AND x.sntbg_ref IS NOT NULL
+                                   THEN 'Modifié ici après son enregistrement au SNTBG' END,
+                    simulated = FALSE, updated_at = now()
                 WHERE x.fingerprint <> EXCLUDED.fingerprint
                    OR (EXCLUDED.sntbg_ref IS NOT NULL
                        AND x.sntbg_ref IS DISTINCT FROM EXCLUDED.sntbg_ref)
@@ -155,19 +158,33 @@ async def _set_felling_reference(tree_code: str, reference: str) -> None:
 
 
 async def _reconcile(module: str, record: dict) -> tuple[str, str | None]:
-    """Compare a received record with ours; nothing of ours is changed but a missing reference."""
-    code = record.get("tree_code")
-    if not code:
+    """Compare a received record with ours; nothing of ours is changed but a missing reference.
+
+    The SNTBG does not know our codes: a tree is found by the number painted on its trunk in
+    its AAC (loi 016/01, art. 122).
+    """
+    code, number, aac = record.get("tree_code"), record.get("painted_number"), record.get("aac")
+    if not code and not number:
         return "recu", None
-    tree = await db.fetch_one(
-        "SELECT r.species_scientific_name, e.id AS event_id, e.sntbg_ref FROM tree_registry r"
+    if not code and not aac:
+        return "ecart", f"Arbre n° {number} reçu sans son AAC"
+    trees = await db.fetch_all(
+        "SELECT r.tree_code, r.species_scientific_name, e.id AS event_id, e.sntbg_ref"
+        " FROM tree_registry r LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id"
         " LEFT JOIN LATERAL (SELECT c.id, c.sntbg_ref FROM custody_events c"
         "   WHERE c.tree_code = r.tree_code AND c.event = 'abattu' ORDER BY c.id DESC LIMIT 1) e"
-        " ON TRUE WHERE r.tree_code = $1",
+        " ON TRUE WHERE CASE WHEN $1::text IS NOT NULL THEN r.tree_code = $1"
+        "   ELSE lower(r.painted_number) = lower(trim($2::text))"
+        "     AND lower(coalesce(b.label, r.aac_label)) = lower(trim($3::text)) END LIMIT 2",
         code,
+        number,
+        aac,
     )
-    if tree is None:
+    if not trees:
         return "inconnu", "Arbre absent de notre registre"
+    if len(trees) > 1:
+        return "ecart", f"Plusieurs arbres portent le n° {number} dans une AAC de ce nom"
+    tree = trees[0]
     species = (record.get("data") or {}).get("species")
     ours = tree["species_scientific_name"]
     if species and ours and str(species).strip().lower() != ours.strip().lower():
@@ -179,7 +196,7 @@ async def _reconcile(module: str, record: dict) -> tuple[str, str | None]:
         if reference and tree["sntbg_ref"] and tree["sntbg_ref"] != reference:
             return "ecart", "Référence SNTBG différente de celle saisie ici"
         if reference:
-            await _set_felling_reference(code, reference)
+            await _set_felling_reference(tree["tree_code"], reference)
     return "rapproche", None
 
 
@@ -246,7 +263,7 @@ async def overview() -> dict:
     }
 
 
-async def records(module_code: str, limit: int = 20) -> list[dict]:
+async def records(module_code: str, limit: int = 50) -> list[dict]:
     module = _module(module_code)
     rows = await db.fetch_all(
         "SELECT id, direction, record_key, payload, status, simulated, sntbg_ref, message,"

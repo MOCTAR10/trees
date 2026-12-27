@@ -12,7 +12,7 @@ from app.services import anomalies, custody, db, pdf_report
 PDF_LIMIT = 2000
 
 _FELLED = ", ".join(f"'{s}'" for s in sorted(custody.FELLED))
-_KEPT = ", ".join(f"'{s}'" for s in sorted(KEPT_DESTINATIONS))
+KEPT = ", ".join(f"'{s}'" for s in sorted(KEPT_DESTINATIONS))
 
 #: What the Ministry can single out in the register, whatever the stage.
 FLAGS: dict[str, str] = {
@@ -26,7 +26,7 @@ _TREES = f"""
            r.felled_at, r.updated_at, r.aac_id, r.abandon_code, r.permit_number,
            ST_Y(coalesce(r.stump_geom, r.geom)) AS latitude,
            ST_X(coalesce(r.stump_geom, r.geom)) AS longitude,
-           coalesce(r.inventory_destination IN ({_KEPT}), FALSE) AS kept,
+           coalesce(r.inventory_destination IN ({KEPT}), FALSE) AS kept,
            coalesce(b.label, r.aac_label) AS aac_label,
            t.id AS title_id, t.title_type, t.reference AS title_reference,
            o.id AS org_id, o.name AS org_name, h.name AS holder_name,
@@ -53,7 +53,8 @@ _TREES = f"""
     ) s ON TRUE
 """
 
-#: A number is the one painted on the trunk, read whole (« 12 » is not « 112 »), or an SNTBG reference.
+#: A number is the one painted on the trunk, read whole (« 12 » is not « 112 »), or an SNTBG
+#: reference, also read whole when it is only digits.
 _FOUND = """
     ($1::text IS NULL OR lower(painted_number) = $1 OR lower(tree_code) = $1 OR sntbg_ref ILIKE $2
      OR species_scientific_name ILIKE $3 OR species_scientific_name = $4
@@ -85,7 +86,7 @@ def search_terms(query: str | None) -> tuple[str | None, str | None, str | None,
     escaped = number.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     pattern = f"%{escaped}%"
     if number.isdigit():
-        return number, pattern, None, None
+        return number, number, None, None
     profile = species_data.resolve_species(text)
     return number, pattern, pattern, profile.scientific_name if profile else None
 

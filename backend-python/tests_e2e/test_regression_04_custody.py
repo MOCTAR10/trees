@@ -55,7 +55,8 @@ def test_scan_avant_la_coupe_vu_en_direct(world):
     code = authorised_trees(world, 1)[0]
     lon, lat = seed_pilot._point(world, "hob1", 0)
     assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["felling_refusal"] is None
-    fell(world, code, event="avant_coupe", latitude=lat, longitude=lon)
+    for _ in range(2):
+        fell(world, code, event="avant_coupe", latitude=lat, longitude=lon)
     assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["next_event"] == "abattu"
 
     def seen():

@@ -1,7 +1,7 @@
 """The nine modules of the SNTBG (arrêté 001/2023 art. 6) and our records for each.
 
-Field names are ours: the SNTBG has not published its own. ``receive`` marks the modules
-whose data only exists in the SNTBG.
+Field names are ours: the SNTBG has not published its own. A tree always travels with the
+number painted on its trunk (loi 016/01, art. 122) and its AAC: ``tree_code`` is only ours.
 """
 
 from dataclasses import dataclass
@@ -24,6 +24,16 @@ _PLACE = """
 """
 _PLACE_FIELDS = "'operator', o.name, 'title', t.reference, 'ufa', u.label, 'aac', b.label"
 
+
+def _trees(codes: str) -> str:
+    """The logs of a lot or a slip, by the number painted on each and its AAC."""
+    return f"""(SELECT jsonb_agg(jsonb_build_object('painted_number', x.painted_number,
+                 'aac', coalesce(xb.label, x.aac_label), 'species', x.species_scientific_name)
+                 ORDER BY x.tree_code)
+               FROM tree_registry x LEFT JOIN annual_cut_blocks xb ON xb.id = x.aac_id
+               WHERE {codes} ? x.tree_code)"""
+
+
 MODULES: tuple[Module, ...] = (
     Module(
         "inventaire",
@@ -45,7 +55,8 @@ MODULES: tuple[Module, ...] = (
         "Arbres abattus : date, position de la souche, marteau, autorisation",
         f"""
         SELECT r.tree_code AS key, e.sntbg_ref, jsonb_build_object(
-                 'tree_code', r.tree_code, 'species', r.species_scientific_name,
+                 'tree_code', r.tree_code, 'painted_number', r.painted_number,
+                 'species', r.species_scientific_name,
                  'dbh_cm', r.measured_dbh_cm, 'felled_at', r.felled_at,
                  'stump_latitude', ST_Y(r.stump_geom), 'stump_longitude', ST_X(r.stump_geom),
                  'hammer_mark', r.hammer_mark,
@@ -65,7 +76,8 @@ MODULES: tuple[Module, ...] = (
         "Grumes abattues ou abandonnées, avec le motif d'abandon",
         f"""
         SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
-                 'tree_code', r.tree_code, 'species', r.species_scientific_name,
+                 'tree_code', r.tree_code, 'painted_number', r.painted_number,
+                 'species', r.species_scientific_name,
                  'felled_at', r.felled_at, 'hammer_mark', r.hammer_mark,
                  'abandon_code', r.abandon_code, {_PLACE_FIELDS}) AS payload
         FROM tree_registry r {_PLACE}
@@ -76,11 +88,12 @@ MODULES: tuple[Module, ...] = (
         "transformation",
         "Unité de transformation",
         "Lots produits et grumes consommées",
-        """
+        f"""
         SELECT 'LOT-' || m.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
                  'lot', m.lot_reference, 'operator', o.name, 'produced_on', m.produced_on,
                  'product', m.product_type, 'species', m.species_scientific_name,
-                 'volume_m3', m.volume_m3, 'tree_codes', to_jsonb(m.tree_codes)) AS payload
+                 'volume_m3', m.volume_m3, 'tree_codes', to_jsonb(m.tree_codes),
+                 'trees', {_trees("to_jsonb(m.tree_codes)")}) AS payload
         FROM mill_outputs m JOIN organizations o ON o.id = m.org_id
         """,
     ),
@@ -88,13 +101,13 @@ MODULES: tuple[Module, ...] = (
         "transport",
         "Transport",
         "Bordereaux : grumes, origine, destination, réception",
-        """
+        f"""
         SELECT 'TRP-' || d.id AS key, d.reference AS sntbg_ref, jsonb_build_object(
                  'type', d.doc_type, 'reference', d.reference, 'operator', o.name,
                  'from', d.from_label, 'to', coalesce(dst.name, d.to_label),
                  'vehicle', d.vehicle_ref, 'issued_at', d.issued_at,
                  'received_at', d.received_at, 'volume_m3', d.volume_m3,
-                 'tree_codes', d.tree_codes) AS payload
+                 'tree_codes', d.tree_codes, 'trees', {_trees("d.tree_codes")}) AS payload
         FROM transport_documents d
         LEFT JOIN organizations o ON o.id = d.org_id
         LEFT JOIN organizations dst ON dst.id = d.destination_org_id
@@ -111,9 +124,13 @@ MODULES: tuple[Module, ...] = (
         """
         SELECT 'CTL-' || c.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
                  'type', c.control_type, 'result', c.result, 'pv', c.pv_reference,
-                 'tree_code', c.tree_code, 'operator', o.name, 'controlled_at', c.controlled_at,
+                 'tree_code', c.tree_code, 'painted_number', r.painted_number,
+                 'aac', coalesce(b.label, r.aac_label), 'operator', o.name, 'controlled_at', c.controlled_at,
                  'latitude', ST_Y(c.geom), 'longitude', ST_X(c.geom)) AS payload
-        FROM field_controls c LEFT JOIN organizations o ON o.id = c.org_id
+        FROM field_controls c
+        LEFT JOIN organizations o ON o.id = c.org_id
+        LEFT JOIN tree_registry r ON r.tree_code = c.tree_code
+        LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
         """,
     ),
 )

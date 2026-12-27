@@ -193,6 +193,7 @@ def reset(ns: str) -> None:
                 " OR controlled_by = ANY($2::int[]) OR tree_code LIKE $3",
                 (orgs, users, pfx),
             ),
+            ("DELETE FROM sntbg_exchanges WHERE record_key LIKE $1", (pfx,)),
             (
                 "DELETE FROM custody_events WHERE tree_code LIKE $1 OR actor_id = ANY($2::int[])"
                 " OR tree_code IN (SELECT tree_code FROM tree_registry"

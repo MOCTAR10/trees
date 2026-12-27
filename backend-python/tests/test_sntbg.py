@@ -90,16 +90,61 @@ def test_the_entry_point_needs_the_key_given_to_the_sntbg(monkeypatch):
         assert r.status_code == 401
 
 
+def _tree(code, ref=None):
+    return {
+        "tree_code": code,
+        "species_scientific_name": "Lophira alata",
+        "event_id": 4,
+        "sntbg_ref": ref,
+    }
+
+
+def test_every_tree_sent_carries_its_painted_number():
+    for m in modules.MODULES:
+        assert m.query is None or "painted_number" in m.query
+
+
+@pytest.mark.parametrize(("found", "status"), [(0, "inconnu"), (1, "rapproche"), (2, "ecart")])
+def test_a_tree_is_found_by_its_painted_number(monkeypatch, found, status):
+    updated = []
+
+    async def fetch_all(_sql, *args):
+        assert args == (None, "12", "AAC 1")
+        return [_tree(f"GA-{i}") for i in range(found)]
+
+    async def execute(sql, *args):
+        if "UPDATE custody_events" in sql:
+            updated.append(args)
+
+    monkeypatch.setattr(db, "fetch_all", fetch_all)
+    monkeypatch.setattr(db, "execute", execute)
+    record = {"key": "K", "painted_number": "12", "aac": "AAC 1", "reference": "S-1"}
+    assert asyncio.run(gateway.receive("abattage", [record])) == {status: 1}
+    assert updated == ([("GA-0", "S-1")] if found == 1 else [])
+
+
+def test_a_number_without_its_aac_is_never_guessed(monkeypatch):
+    messages = []
+
+    async def execute(_sql, *args):
+        messages.append(args)
+
+    monkeypatch.setattr(db, "execute", execute)
+    record = {"key": "K", "painted_number": "12", "reference": "S-1"}
+    assert asyncio.run(gateway.receive("abattage", [record])) == {"ecart": 1}
+    assert len(messages) == 1
+
+
 def test_a_received_record_never_replaces_our_reference(monkeypatch):
     written = []
 
-    async def fetch_one(_sql, *_args):
-        return {"species_scientific_name": "Lophira alata", "event_id": 4, "sntbg_ref": "S-0"}
+    async def fetch_all(_sql, *_args):
+        return [_tree("GA-1", "S-0")]
 
     async def execute(sql, *args):
         written.append((sql, args))
 
-    monkeypatch.setattr(db, "fetch_one", fetch_one)
+    monkeypatch.setattr(db, "fetch_all", fetch_all)
     monkeypatch.setattr(db, "execute", execute)
     assert asyncio.run(gateway.receive("abattage", BODY["records"])) == {"ecart": 1}
     assert not any("UPDATE custody_events" in sql for sql, _ in written)

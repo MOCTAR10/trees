@@ -43,8 +43,33 @@ def test_un_abattage_deja_au_sntbg_n_est_pas_renvoye(world, felled):
     tree = world.p.get("admin", f"/api/felling/trees/{felled[1]}")
     assert tree["sntbg_ref"] is None
     assert _count(world, "abattage")["outgoing"]["pret"] == 0
-    rows = world.p.get("admin", "/api/sntbg/modules/abattage")
-    assert rows and all(r["payload"]["tree_code"] for r in rows)
+    rows = [
+        r
+        for r in world.p.get("admin", "/api/sntbg/modules/abattage")
+        if r["direction"] == "sortant"
+    ]
+    assert rows and all(r["payload"]["painted_number"] and r["payload"]["aac"] for r in rows)
+
+
+def test_reception_par_numero_peint(world, felled, monkeypatch):
+    """Le SNTBG ne connaît pas nos codes : le numéro peint et l'AAC suffisent à retrouver l'arbre."""
+    if not isinstance(world.p.http, TestClient):
+        pytest.skip("la clé de réception se règle dans le processus")
+    monkeypatch.setattr(get_settings(), "sntbg_inbound_key", "cle-de-test")
+    tree = world.p.get("admin", f"/api/admin/timber/{felled[1]}")
+    record = {
+        "key": f"{felled[1]}-n",
+        "painted_number": tree["painted_number"],
+        "aac": tree["aac_label"],
+        "reference": "SNTBG-N",
+    }
+    r = world.p.http.post(
+        "/api/sntbg/inbound/abattage",
+        json={"records": [record]},
+        headers={"X-SNTBG-Key": "cle-de-test"},
+    )
+    assert r.json() == {"rapproche": 1}
+    assert world.p.get("admin", f"/api/felling/trees/{felled[1]}")["sntbg_ref"] == "SNTBG-N"
 
 
 def test_reception_rapprochee_de_nos_arbres(world, felled, monkeypatch):
