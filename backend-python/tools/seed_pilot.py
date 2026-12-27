@@ -1102,15 +1102,31 @@ def finances_and_compliance(ctx: Ctx) -> None:
             "period_year": 2026,
             "amount_fcfa": 35_550_000,
             "due_at": _d(-30),
-            "notes": "118 500 ha × 300 FCFA",
+            "notes": "Montant de l'avis reçu (démonstration)",
         },
         expect=201,
     )
-    p.post(
+    paid = p.post(
         "hob.dg",
         f"/api/taxes/dues/{due['id']}/settle",
         {"amount_fcfa": 35_550_000, "receipt_ref": ctx.ref("Q-SUP-2026"), "paid_at": _d(-35)},
         expect=(200, 201),
+        note="quittance déposée",
+    )
+    assert paid["status"] == "a_verifier", paid
+    p.patch("admin", f"/api/taxes/{paid['receipt_id']}", {"status": "paye"}, expect=200)
+    p.post(
+        "sdl.dg",
+        "/api/taxes",
+        {
+            "tax_type": "transformation",
+            "period_year": 2026,
+            "amount_fcfa": 1_250_000,
+            "receipt_ref": ctx.ref("Q-TRF-2026"),
+            "paid_at": _d(-3),
+        },
+        expect=201,
+        note="quittance à vérifier",
     )
     p.post(
         "admin",
@@ -1237,7 +1253,6 @@ def finances_and_compliance(ctx: Ctx) -> None:
     )
     ctx.slip["eudr"] = dil["id"]
     stems = p.get("admin", f"/api/eudr/diligence/{dil['id']}/stems")
-    p.patch("admin", f"/api/eudr/diligence/{dil['id']}", {"status": "valide"}, expect=200)
     p.post(
         "mas.chef",
         "/api/eudr/diligence",
@@ -1247,7 +1262,7 @@ def finances_and_compliance(ctx: Ctx) -> None:
             "parcel_wkt": _square(*AAC_SITES["mas1"]),
         },
         expect=201,
-        note="diligence en attente",
+        note="diligence suivie",
     )
 
     ccc = p.post(
@@ -1258,13 +1273,26 @@ def finances_and_compliance(ctx: Ctx) -> None:
             "community_org_id": ctx.org["mas"],
             "ccc_ref": ctx.ref("CCC-2026"),
             "ccc_signed_at": _d(-150),
+            "fdl_rate_fcfa_m3": 800,
             "annual_volume_m3": 42000,
         },
         expect=201,
     )
     p.patch("admin", f"/api/community/agreements/{ccc['id']}", {"status": "actif"}, expect=200)
+    p.post(
+        "cfn.dg",
+        "/api/community/agreements",
+        {
+            "title_id": ctx.title["cfn"],
+            "community_org_id": ctx.org["mas"],
+            "ccc_ref": ctx.ref("CCC-CFN"),
+            "ccc_signed_at": _d(-10),
+        },
+        expect=201,
+        note="convention à vérifier",
+    )
     ctx.note(
-        f"fiscalité, FSC actif, OLB rejeté, PPF validé, EIE rejetée, RDUE validée ({type(stems).__name__})"
+        f"fiscalité, FSC actif, OLB rejeté, PPF validé, EIE rejetée, RDUE suivie ({type(stems).__name__})"
     )
 
 

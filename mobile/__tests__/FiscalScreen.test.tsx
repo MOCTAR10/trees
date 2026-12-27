@@ -39,7 +39,6 @@ const DUES: client.TaxDue[] = [
     receipt_ref: null,
     paid_at: null,
     status: "du",
-    surcharge_fcfa: 0,
     created_at: "2026-01-02T10:00:00",
   },
 ];
@@ -78,9 +77,6 @@ const DILIGENCE: client.EudrDiligence[] = [
     outside_parcel_stem_count: 0,
     declared_volume_m3: 42,
     notes: null,
-    status: "soumis",
-    decision_motif: null,
-    decided_at: null,
     created_at: "2026-03-01T10:00:00",
   },
 ];
@@ -162,28 +158,48 @@ describe("FiscalScreen", () => {
     );
   });
 
-  it("rejects an EUDR diligence with a motif", async () => {
-    mocked.decideEudrDiligence.mockResolvedValue({
-      ...DILIGENCE[0],
-      status: "rejete",
-      decision_motif: "Parcelle incomplète",
-    });
+  it("only follows an EUDR diligence: no decision is offered", async () => {
+    const view = render(<FiscalScreen />);
+    fireEvent.press(view.getByText("Diligence EUDR"));
+    fireEvent.press(await view.findByTestId("decide-diligence-7"));
+    expect(view.getByTestId("diligence-sheet")).toHaveTextContent(/Positions manquantes.*Suivi seulement/);
+    expect(view.queryByTestId("eudr-decision-submit")).toBeNull();
+  });
 
-    const { getByTestId, getByText } = render(<FiscalScreen />);
-    fireEvent.press(getByText("Diligence EUDR"));
-    await waitFor(() => expect(getByTestId("decide-diligence-7")).toBeTruthy());
+  it("concludes on a receipt after opening it, and computes no amount", async () => {
+    mocked.listTaxDues.mockResolvedValue([
+      { ...DUES[0], id: 2, status: "en_retard" },
+      { ...DUES[0], status: "a_verifier", receipt_id: 9, receipt_ref: "Q-1", receipt_amount_fcfa: 1_500_000, paid_at: "2026-05-01" },
+    ]);
+    mocked.listProofFiles.mockResolvedValue([]);
+    mocked.verifyTaxReceipt.mockResolvedValue(undefined);
+    mocked.listTaxes.mockResolvedValue([{ id: 12, due_id: null, tax_type: "transformation", status: "a_verifier", amount_fcfa: 5, period_year: 2026 } as client.TaxReceipt]);
+    const view = render(<FiscalScreen />);
+    expect(await view.findByTestId("due--12")).toBeTruthy();
+    fireEvent.press(await view.findByTestId("due-2"));
+    expect(view.getByTestId("due-sheet")).toHaveTextContent(/article 283/);
+    expect(view.queryByTestId("receipt-accept")).toBeNull();
+    fireEvent.press(view.getByTestId("due-1"));
+    fireEvent.press(await view.findByTestId("receipt-refuse"));
+    expect(mocked.verifyTaxReceipt).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByTestId("receipt-motif"), "Illisible");
+    fireEvent.press(view.getByTestId("receipt-refuse"));
+    await waitFor(() => expect(mocked.verifyTaxReceipt).toHaveBeenCalledWith(9, { status: "non_conforme", motif: "Illisible" }));
+  });
 
-    fireEvent.press(getByTestId("decide-diligence-7"));
-    fireEvent.press(getByTestId("eudr-status-rejete"));
-    fireEvent.changeText(getByTestId("eudr-motif"), "Parcelle incomplète");
-    fireEvent.press(getByTestId("eudr-decision-submit"));
-
-    await waitFor(() =>
-      expect(mocked.decideEudrDiligence).toHaveBeenCalledWith(
-        7,
-        expect.objectContaining({ status: "rejete", motif: "Parcelle incomplète" }),
-      ),
-    );
+  it("verifies the agreement a company filed", async () => {
+    mocked.listCommunityAgreements.mockResolvedValue([{ ...AGREEMENTS[0], status: "soumis", fdl_rate_fcfa_m3: null, contribution_fcfa: null }]);
+    mocked.listProofFiles.mockResolvedValue([]);
+    mocked.decideCommunityAgreement.mockResolvedValue(AGREEMENTS[0]);
+    const view = render(<FiscalScreen />);
+    fireEvent.press(view.getByText("Communautés"));
+    fireEvent.press(await view.findByTestId("decide-agreement-5"));
+    expect(view.queryByTestId("agreement-status-suspendu")).toBeNull();
+    fireEvent.press(view.getByTestId("agreement-decision-submit"));
+    expect(mocked.decideCommunityAgreement).not.toHaveBeenCalled();
+    fireEvent.press(view.getByTestId("agreement-status-actif"));
+    fireEvent.press(view.getByTestId("agreement-decision-submit"));
+    await waitFor(() => expect(mocked.decideCommunityAgreement).toHaveBeenCalledWith(5, { status: "actif", motif: null }));
   });
 
   it("exports an EUDR diligence PDF", async () => {

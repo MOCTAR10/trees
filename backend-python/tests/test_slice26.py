@@ -180,9 +180,9 @@ def test_lot_rules(fake, codes, status):
 
 def test_yield_alert_when_outputs_exceed_inputs(fake):
     assert asyncio.run(mill.yield_alerts()) == []
-    fake.outputs_m3 = 9.0
+    fake.outputs_m3 = 11.0
     alerts = asyncio.run(mill.yield_alerts())
-    assert alerts[0]["yield_pct"] == 90.0 and alerts[0]["alert"]
+    assert alerts[0]["yield_pct"] == 110.0 and alerts[0]["alert"]
     fake.inputs_m3 = 0
     fake.outputs_m3 = 1.0
     assert asyncio.run(mill.yield_alerts())[0]["yield_pct"] is None

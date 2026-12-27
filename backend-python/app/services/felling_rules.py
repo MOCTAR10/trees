@@ -23,7 +23,10 @@ _LABELS = {
 
 _SELECT = """
     SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.measured_dbh_cm, r.inventory_destination,
-           r.felled_at, r.aac_id, r.geom IS NOT NULL AS located,
+           r.felled_at, r.aac_id, r.lodged, r.geom IS NOT NULL AS located,
+           EXISTS (SELECT 1 FROM transport_documents x
+                    WHERE x.doc_type = 'specification' AND x.status <> 'brouillon'
+                      AND x.tree_codes ? r.tree_code) AS exported,
            COALESCE(NOT ST_Covers(b.geom, COALESCE(r.stump_geom, r.geom)), FALSE) AS outside_aac,
            b.ufa_id, b.label AS aac_label, b.status AS aac_status, b.closed_at AS aac_closed_at,
            EXISTS (SELECT 1 FROM aac_authorizations a
@@ -56,13 +59,18 @@ def findings(tree: dict, ufa_dme: dict[str, dict] | None) -> list[str]:
         out.append("reserved_species")
     if dbh is None:
         out.append("no_measurement")
-    elif tree["dme_cm"] is not None and dbh < tree["dme_cm"]:
+    elif tree["dme_cm"] is not None and dbh < tree["dme_cm"] and not tree.get("lodged"):
         out.append("below_dme")
     if tree.get("outside_aac"):
         out.append("outside_aac")
     if not tree.get("located"):
         out.append("missing_position")
     return out
+
+
+def lodged_exception(tree: dict, refusal: str | None) -> bool:
+    """Only the minimum diameter opposes the cut: a lodged tree may be felled (art. 125)."""
+    return refusal is not None and tree["findings"] == ["below_dme"] and refusal == reason(tree)
 
 
 def is_cites(species: str | None) -> bool:

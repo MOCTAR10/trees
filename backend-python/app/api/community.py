@@ -1,11 +1,8 @@
-"""Community agreements (CCC / FDL) and CGSP proof — Loi 016/01 art. 251.
+"""Agreements with the communities (cahier des charges contractuelles) — Loi 016/01 art. 251.
 
-A *Cahier des Clauses Contractuelles* (CCC) binds an operating title to a host
-community; the *Fonds de Développement Local* (FDL) contribution is a per-m³
-levy (800 FCFA/m³ by default) on the annual harvested volume. The Comité de
-Gestion et de Suivi des Projets (CGSP) minutes are attached as a legal document
-(``pv_cgsp``). The company registers the agreement; the Ministry activates,
-suspends or closes it.
+The nature and the level of the contribution are written in the agreement of each
+concession: nothing is preset here. The company records the signed agreement and attaches
+it; the Ministry verifies it, then follows its state.
 """
 
 from datetime import date
@@ -16,11 +13,9 @@ from pydantic import BaseModel, Field
 
 from app.api.organizations import require_org
 from app.core.deps import require_roles
-from app.services import db
+from app.services import db, proofs
 
 router = APIRouter()
-
-DEFAULT_FDL_RATE = 800.0
 
 
 class AgreementIn(BaseModel):
@@ -28,12 +23,13 @@ class AgreementIn(BaseModel):
     community_org_id: int
     ccc_ref: str | None = None
     ccc_signed_at: date | None = None
-    fdl_rate_fcfa_m3: float = Field(DEFAULT_FDL_RATE, gt=0)
+    fdl_rate_fcfa_m3: float | None = Field(None, gt=0)
     annual_volume_m3: float | None = Field(None, gt=0)
 
 
 class AgreementDecisionIn(BaseModel):
-    status: Literal["actif", "suspendu", "clos"]
+    status: Literal["actif", "rejete", "suspendu", "clos"]
+    motif: str | None = None
     ccc_ref: str | None = None
     cgsp_minutes_document_id: int | None = None
 
@@ -41,7 +37,7 @@ class AgreementDecisionIn(BaseModel):
 _AGREEMENT_SELECT = (
     "SELECT a.id, a.title_id, a.community_org_id, a.ccc_ref, a.ccc_signed_at,"
     " a.fdl_rate_fcfa_m3, a.annual_volume_m3, a.contribution_fcfa,"
-    " a.cgsp_minutes_document_id, a.status, a.created_at,"
+    " a.cgsp_minutes_document_id, a.status, a.decision_motif, a.created_at,"
     " t.reference AS title_ref, c.name AS community_name"
     " FROM community_agreements a"
     " LEFT JOIN forest_titles t ON t.id = a.title_id"
@@ -50,9 +46,9 @@ _AGREEMENT_SELECT = (
 
 
 def _contribution(rate: float | None, volume: float | None) -> float | None:
-    if volume is None:
+    if volume is None or rate is None:
         return None
-    return round((rate or 0) * volume)
+    return round(rate * volume)
 
 
 @router.get("/communities")
@@ -86,7 +82,7 @@ async def create_agreement(body: AgreementIn, user: dict = Depends(require_roles
         INSERT INTO community_agreements
             (title_id, community_org_id, ccc_ref, ccc_signed_at, fdl_rate_fcfa_m3,
              annual_volume_m3, contribution_fcfa, status)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, 'actif')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, 'soumis')
         RETURNING id, title_id, community_org_id, ccc_ref, ccc_signed_at,
                   fdl_rate_fcfa_m3, annual_volume_m3, contribution_fcfa,
                   cgsp_minutes_document_id, status, created_at
@@ -140,10 +136,31 @@ async def agreements_summary(_admin: dict = Depends(require_roles("admin"))):
 async def decide_agreement(
     agreement_id: int,
     body: AgreementDecisionIn,
-    _admin: dict = Depends(require_roles("admin")),
+    admin: dict = Depends(require_roles("admin")),
 ):
-    sets = ["status = $1"]
-    args: list = [body.status]
+    """Verify a deposited agreement (its file is required), then follow its state."""
+    current = await db.fetch_one(
+        "SELECT status FROM community_agreements WHERE id = $1", agreement_id
+    )
+    if current is None:
+        raise HTTPException(status_code=404, detail="Convention introuvable")
+    motif = (body.motif or "").strip() or None
+    pending = current["status"] == "soumis"
+    if current["status"] == "rejete":
+        raise HTTPException(status_code=409, detail="Convention déjà jugée non conforme")
+    if pending and body.status not in ("actif", "rejete"):
+        raise HTTPException(status_code=409, detail="Vérifiez d'abord la convention")
+    if not pending and body.status == "rejete":
+        raise HTTPException(status_code=409, detail="Convention déjà vérifiée")
+    if body.status == "rejete" and not motif:
+        raise HTTPException(status_code=400, detail="Motif obligatoire : convention non conforme")
+    sets = ["status = $1", "decision_motif = $2"]
+    args: list = [body.status, motif]
+    if pending:
+        if body.status == "actif":
+            await proofs.require_file("agreement", agreement_id)
+        args.append(admin["id"])
+        sets.append(f"verified_by = ${len(args)}, verified_at = now()")
     if body.ccc_ref is not None:
         args.append(body.ccc_ref)
         sets.append(f"ccc_ref = ${len(args)}")
@@ -155,9 +172,7 @@ async def decide_agreement(
         f"UPDATE community_agreements SET {', '.join(sets)} WHERE id = ${len(args)}"
         " RETURNING id, title_id, community_org_id, ccc_ref, ccc_signed_at,"
         " fdl_rate_fcfa_m3, annual_volume_m3, contribution_fcfa,"
-        " cgsp_minutes_document_id, status, created_at",
+        " cgsp_minutes_document_id, status, decision_motif, created_at",
         *args,
     )
-    if row is None:
-        raise HTTPException(status_code=404, detail="Convention introuvable")
     return dict(row)

@@ -125,10 +125,46 @@ def test_echeance_fiscale_reglee_par_quittance(world):
     out = world.p.post(
         "hob.dg",
         f"/api/taxes/dues/{due['id']}/settle",
-        {"amount_fcfa": 1_000_000, "receipt_ref": world.ref("Q-REG")},
+        {"amount_fcfa": 1_000_000, "receipt_ref": world.ref("Q-REG"), "paid_at": _d(0)},
         expect=(200, 201),
     )
-    assert out
+    assert out["status"] == "a_verifier"
+    world.p.patch("admin", f"/api/taxes/{out['receipt_id']}", {"status": "paye"})
+    dues = world.p.get("hob.dg", f"/api/taxes/dues?title_id={world.title['hob']}")
+    assert {d["id"]: d["status"] for d in dues}[due["id"]] == "paye"
+
+
+def test_quittance_sans_fichier_non_verifiable(world):
+    """Sans quittance jointe, le Ministère ne peut pas conclure « Payée » (409)."""
+    sent = {
+        "tax_type": "fermage",
+        "period_year": 2026,
+        "amount_fcfa": 40_000,
+        "receipt_ref": world.ref("Q-VIDE"),
+        "paid_at": _d(0),
+    }
+    out = world.p.call("hob.dg", "POST", "/api/taxes", json=sent, expect=201, proof=False)
+    world.p.call("admin", "PATCH", f"/api/taxes/{out['id']}", json={"status": "paye"}, expect=409)
+    world.p.call(
+        "admin", "PATCH", f"/api/taxes/{out['id']}", json={"status": "non_conforme"}, expect=400
+    )
+    world.p.patch(
+        "admin", f"/api/taxes/{out['id']}", {"status": "non_conforme", "motif": "Aucun fichier"}
+    )
+
+
+def test_convention_communautaire_verifiee_sur_document(world):
+    """Une convention n'est active qu'une fois le document signé vérifié ; aucun taux n'est prérempli."""
+    sent = {"title_id": world.title["hob"], "community_org_id": world.org["mas"]}
+    path = "/api/community/agreements"
+    bare = world.p.call("hob.dg", "POST", path, json=sent, expect=201, proof=False)
+    assert bare["status"] == "soumis" and bare["fdl_rate_fcfa_m3"] is None
+    world.p.call("admin", "PATCH", f"{path}/{bare['id']}", json={"status": "actif"}, expect=409)
+    world.p.call("admin", "PATCH", f"{path}/{bare['id']}", json={"status": "rejete"}, expect=400)
+    world.p.attach("hob.dg", "agreement", bare["id"])
+    out = world.p.patch("admin", f"{path}/{bare['id']}", {"status": "actif"})
+    assert out["status"] == "actif"
+    world.p.call("admin", "PATCH", f"{path}/{bare['id']}", json={"status": "rejete"}, expect=409)
 
 
 def test_echeance_en_retard_dans_le_a_faire(world):
@@ -188,17 +224,10 @@ def test_rdue_compte_les_grumes_dans_la_parcelle(world):
     assert (got.get("outside_parcel_stem_count") or 0) == 0
 
 
-def test_rejet_de_diligence_sans_motif_refuse(world):
-    """Rejeter une diligence RDUE exige un motif."""
-    dil = world.p.post(
-        "mas.chef",
-        "/api/eudr/diligence",
-        {"title_id": world.title["mas"], "parcel_label": world.ref("REG-FC")},
-        expect=201,
-    )
-    world.p.call(
-        "admin", "PATCH", f"/api/eudr/diligence/{dil['id']}", json={"status": "rejete"}, expect=400
-    )
+def test_diligence_suivie_sans_decision_du_ministere(world):
+    """Le Ministère suit la diligence RDUE : il ne la valide ni ne la rejette."""
+    path = f"/api/eudr/diligence/{world.slip['eudr']}"
+    world.p.call("admin", "PATCH", path, json={"status": "valide"}, expect=405)
 
 
 def test_echeance_reglee_deux_fois_refusee(world):
@@ -215,16 +244,13 @@ def test_echeance_reglee_deux_fois_refusee(world):
         },
         expect=201,
     )
-    world.p.post(
-        "hob.dg", f"/api/taxes/dues/{due['id']}/settle", {"amount_fcfa": 500_000}, expect=200
-    )
-    world.p.post(
-        "hob.dg", f"/api/taxes/dues/{due['id']}/settle", {"amount_fcfa": 500_000}, expect=409
-    )
+    paid = {"amount_fcfa": 500_000, "receipt_ref": world.ref("Q-DBL"), "paid_at": _d(0)}
+    world.p.post("hob.dg", f"/api/taxes/dues/{due['id']}/settle", paid, expect=200)
+    world.p.post("hob.dg", f"/api/taxes/dues/{due['id']}/settle", paid, expect=409)
 
 
 def test_quittance_payee_regle_l_echeance(world):
-    """Une quittance payée enregistrée par l'entreprise règle l'échéance correspondante (même titre, taxe, année)."""
+    """Une quittance déposée répond à l'échéance de même titre, taxe et année ; elle attend sa vérification."""
     due = world.p.post(
         "admin",
         "/api/taxes/dues",
@@ -244,11 +270,12 @@ def test_quittance_payee_regle_l_echeance(world):
             "tax_type": "transformation",
             "period_year": 2025,
             "amount_fcfa": 250_000,
+            "receipt_ref": world.ref("Q-TRF"),
             "paid_at": _d(0),
             "title_id": world.title["hob"],
         },
         expect=201,
     )
-    assert out["settled_due_id"] == due["id"]
+    assert out["due_id"] == due["id"]
     dues = world.p.get("hob.dg", f"/api/taxes/dues?title_id={world.title['hob']}")
-    assert {d["id"]: d["status"] for d in dues}[due["id"]] == "paye"
+    assert {d["id"]: d["status"] for d in dues}[due["id"]] == "a_verifier"

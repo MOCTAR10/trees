@@ -104,6 +104,7 @@ function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
     next_event: felled ? null : "abattu",
     felling_refusal: felled ? null : r.felling_refusal,
     felling_warning: felled ? null : r.felling_warning,
+    lodged_allowed: felled ? false : r.lodged_allowed,
     scan_dbh_cm: r.scan_dbh_cm,
     sntbg_ref: records.find((w) => w.event === "abattu")?.sntbg_ref ?? null,
   };
@@ -127,6 +128,7 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
   const [info, setInfo] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [cutDone, setCutDone] = useState(false);
+  const [lodged, setLodged] = useState(false);
   const [numberSeen, setNumberSeen] = useState(false);
   const [scanWaiting, setScanWaiting] = useState(false);
   const [takingPhoto, setTakingPhoto] = useState(false);
@@ -165,6 +167,7 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
     setSntbgRef("");
     setOffline(false);
     setCutDone(false);
+    setLodged(false);
     setNumberSeen(false);
     try {
       if (parsed.kind === "slip") {
@@ -249,6 +252,7 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
           longitude: coords?.longitude ?? null,
           note: event === "avant_coupe" ? null : note.trim() || null,
           sntbg_ref: event === "abattu" ? sntbgRef.trim() || null : null,
+          ...(event === "abattu" && lodged ? { lodged: true } : null),
         },
         offline,
         treeLabel(tree),
@@ -462,6 +466,20 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
                   {t.cannotCut}
                 </Txt>
                 <Txt variant="small">{tree.felling_refusal}</Txt>
+                {toFell && tree.lodged_allowed ? (
+                  <>
+                    <Txt variant="small">{t.lodgedHint}</Txt>
+                    <Button
+                      testID="custody-lodged"
+                      variant="secondary"
+                      label={t.lodged}
+                      onPress={() => {
+                        setLodged(true);
+                        setCutDone(true);
+                      }}
+                    />
+                  </>
+                ) : null}
                 {toFell ? <Button testID="custody-already-cut" variant="ghost" label={t.alreadyCut} onPress={() => setCutDone(true)} /> : null}
               </Card>
             ) : tree.is_holder && tree.next_event ? (
@@ -514,6 +532,11 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
                     />
                     <Divider />
                   </>
+                ) : null}
+                {lodged ? (
+                  <Txt variant="small" bold testID="custody-lodged-noted">
+                    {t.lodgedNoted}
+                  </Txt>
                 ) : null}
                 <Txt variant="small">{toFell ? t.cutHint : t.recordHint[tree.next_event]}</Txt>
                 {toFell ? sntbgField : null}

@@ -23,7 +23,8 @@ def test_integrated_company_space(world, p):
     decisions = {(d["kind"], d["outcome"]) for d in space["decisions"]}
     assert {
         ("studies", "accord"),
-        ("eudr", "accord"),
+        ("taxes", "accord"),
+        ("agreements", "accord"),
         ("certifications", "accord"),
     } <= decisions
     assert space["decisions"][0]["acting_authority"] == "Ministère des Eaux et Forêts"
@@ -93,7 +94,8 @@ def test_ministry_inbox_shows_pending_files_with_competence(world, p):
         "pao",
         "studies",
         "certifications",
-        "eudr",
+        "taxes",
+        "agreements",
         "titles",
     ):
         assert queue in by_type, f"file « {queue} » vide pour {world.ns}"
@@ -157,7 +159,7 @@ def test_deadlines_reach_companies_ministry_and_register(world, p):
     hob = p.get("hob.dg", "/api/company/space")
     assert "statement" not in {t["kind"] for t in hob["todo"]}
     mas = {t["kind"]: t for t in p.get("mas.chef", "/api/company/space")["todo"]}
-    assert mas["statement"]["level"] == "risk" and "art. 244" in mas["statement"]["label"]
+    assert mas["statement"]["level"] == "risk" and "art. 50 et 137" in mas["statement"]["label"]
     assert mas["aac_deadline"]["level"] == "risk"
     types = {a["type"] for a in _mine(world, p.get("admin", "/api/anomalies"))}
     assert {"etat_annuel_non_transmis", "aac_ouverture_depassee"} <= types

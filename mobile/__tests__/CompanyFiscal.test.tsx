@@ -6,7 +6,9 @@ import * as pdf from "../src/pdf";
 
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
+jest.mock("../src/utils/pickProof");
 
+import { pickProof } from "../src/utils/pickProof";
 import CompanyFiscal from "../src/components/CompanyFiscal";
 
 const mocked = client as jest.Mocked<typeof client>;
@@ -39,7 +41,6 @@ const DUES: client.TaxDue[] = [
     receipt_ref: null,
     paid_at: null,
     status: "du",
-    surcharge_fcfa: 0,
     created_at: "2026-01-02T10:00:00",
   },
 ];
@@ -78,9 +79,6 @@ const DILIGENCE: client.EudrDiligence[] = [
     outside_parcel_stem_count: 0,
     declared_volume_m3: 42,
     notes: null,
-    status: "soumis",
-    decision_motif: null,
-    decided_at: null,
     created_at: "2026-03-01T10:00:00",
   },
 ];
@@ -88,6 +86,9 @@ const DILIGENCE: client.EudrDiligence[] = [
 describe("CompanyFiscal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (pickProof as jest.Mock).mockResolvedValue({ name: "document.pdf", blob: {} as Blob });
+    mocked.attachProofFile.mockResolvedValue({} as client.ProofFile);
+    mocked.listProofFiles.mockResolvedValue([]);
     mocked.myTitles.mockResolvedValue(TITLES);
     mocked.listCommunities.mockResolvedValue([{ id: 40, name: "Village Mbe", address: null }]);
     mocked.listTaxDues.mockResolvedValue(DUES);
@@ -97,44 +98,36 @@ describe("CompanyFiscal", () => {
     mockedPdf.sharePdf.mockResolvedValue(undefined);
   });
 
-  it("lists dues and settles one with a receipt", async () => {
-    mocked.settleTaxDue.mockResolvedValue({ ...DUES[0], status: "paye", receipt_ref: "Q-1" });
-
-    const { getByText, getByTestId } = render(<CompanyFiscal />);
-    await waitFor(() => expect(getByText("Taxe de superficie · 2026")).toBeTruthy());
-
-    fireEvent.press(getByTestId("settle-1"));
-    fireEvent.press(getByTestId("settle-submit"));
-
-    await waitFor(() =>
-      expect(mocked.settleTaxDue).toHaveBeenCalledWith(
-        1,
-        expect.objectContaining({ amount_fcfa: 1_500_000 }),
-      ),
-    );
+  it("sends a receipt only with its reference, its date and its file", async () => {
+    mocked.settleTaxDue.mockResolvedValue({ ...DUES[0], status: "a_verifier", receipt_id: 9, receipt_ref: "Q-1" });
+    const view = render(<CompanyFiscal />);
+    fireEvent.press(await view.findByTestId("settle-1"));
+    fireEvent.changeText(view.getByTestId("receipt-reference"), "Q-1");
+    fireEvent.changeText(view.getByTestId("receipt-amount"), "1500000");
+    fireEvent.changeText(view.getByTestId("receipt-date"), "01/05/2026");
+    fireEvent.press(view.getByTestId("receipt-submit"));
+    await waitFor(() => expect(view.getByText("Joignez la quittance.")).toBeTruthy());
+    expect(mocked.settleTaxDue).not.toHaveBeenCalled();
+    fireEvent.press(view.getByTestId("receipt-file"));
+    await waitFor(() => expect(view.getByText("document.pdf")).toBeTruthy());
+    fireEvent.press(view.getByTestId("receipt-submit"));
+    await waitFor(() => expect(mocked.attachProofFile).toHaveBeenCalledWith("tax_receipt", 9, expect.anything()));
+    expect(mocked.settleTaxDue).toHaveBeenCalledWith(1, { amount_fcfa: 1_500_000, receipt_ref: "Q-1", paid_at: "2026-05-01" });
   });
 
-  it("creates a CCC/FDL agreement for a title and community", async () => {
+  it("files a signed agreement, with no preset contribution", async () => {
     mocked.createCommunityAgreement.mockResolvedValue(AGREEMENTS[0]);
-
-    const { getByTestId } = render(<CompanyFiscal />);
-    fireEvent.press(getByTestId("seg-ccc"));
-    await waitFor(() => expect(getByTestId("new-agreement")).toBeTruthy());
-
-    fireEvent.press(getByTestId("new-agreement"));
-    await waitFor(() => expect(getByTestId("title-30")).toBeTruthy());
-    fireEvent.press(getByTestId("title-30"));
-    fireEvent.press(getByTestId("agreement-submit"));
-
-    await waitFor(() =>
-      expect(mocked.createCommunityAgreement).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title_id: 30,
-          community_org_id: 40,
-          fdl_rate_fcfa_m3: 800,
-        }),
-      ),
-    );
+    const view = render(<CompanyFiscal />);
+    fireEvent.press(view.getByTestId("seg-ccc"));
+    fireEvent.press(await view.findByTestId("new-agreement"));
+    fireEvent.press(await view.findByTestId("community-40"));
+    fireEvent.press(view.getByTestId("title-30"));
+    fireEvent.changeText(view.getByTestId("agreement-date"), "01/02/2026");
+    fireEvent.press(view.getByTestId("agreement-file"));
+    await waitFor(() => expect(view.getByText("document.pdf")).toBeTruthy());
+    fireEvent.press(view.getByTestId("agreement-submit"));
+    await waitFor(() => expect(mocked.attachProofFile).toHaveBeenCalledWith("agreement", 5, expect.anything()));
+    expect(mocked.createCommunityAgreement).toHaveBeenCalledWith(expect.objectContaining({ title_id: 30, community_org_id: 40, fdl_rate_fcfa_m3: null }));
   });
 
   it("submits an EUDR diligence with a parcel label", async () => {

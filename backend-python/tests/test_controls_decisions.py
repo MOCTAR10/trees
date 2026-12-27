@@ -1,6 +1,7 @@
 """Slice 21 — unified decisions, field controls, traceability warnings (DB mocked)."""
 
 import asyncio
+from datetime import date
 
 import pytest
 from fastapi import HTTPException
@@ -196,11 +197,11 @@ def test_decision_detail_and_reason_required(client, fake, monkeypatch):
         return [
             {
                 "id": 7,
-                "type": "eudr",
-                "label": "Diligence n° 7",
+                "type": "taxes",
+                "label": "Taxe de superficie 2026",
                 "org_name": "SFD",
                 "created_at": None,
-                "authority": "DGF",
+                "authority": "DGI",
                 "province_code": "GA-6",
                 "province_name": "Ogooué-Ivindo",
             }
@@ -210,25 +211,29 @@ def test_decision_detail_and_reason_required(client, fake, monkeypatch):
         s = " ".join(sql.split()).lower()
         if "from users where id" in s:
             return ADMIN
-        if "from eudr_diligence where id" in s:
+        if "from tax_receipts r" in s:
             return {
-                "parcel_label": "P1",
-                "felled_stem_count": 10,
-                "geolocated_stem_count": 6,
-                "outside_parcel_stem_count": 1,
-                "declared_volume_m3": 120,
-                "parcel_geom": "x",
+                "tax_type": "superficie",
+                "period_year": 2026,
+                "amount_fcfa": 900.0,
+                "due_amount_fcfa": 1000.0,
+                "paid_at": date(2026, 5, 2),
+                "claimed_for": date(2026, 5, 1),
             }
         return None
 
+    async def fetch_all(sql, *args):
+        return []
+
     monkeypatch.setattr(ministry, "inbox_items", inbox_items)
     monkeypatch.setattr(db, "fetch_one", fetch_one)
-    d = client.get("/api/admin/inbox/eudr/7", headers=_auth()).json()
+    monkeypatch.setattr(db, "fetch_all", fetch_all)
+    d = client.get("/api/admin/inbox/taxes/7", headers=_auth()).json()
     assert d["approve_label"] == "Conforme" and d["province_name"] == "Ogooué-Ivindo"
-    assert [c["level"] for c in d["checks"]] == ["ok", "warn", "warn"] and d["blocking"] is False
-    assert client.get("/api/admin/inbox/eudr/8", headers=_auth()).status_code == 404
+    assert [c["level"] for c in d["checks"]] == ["ko", "warn", "warn"] and d["blocking"] is True
+    assert client.get("/api/admin/inbox/taxes/8", headers=_auth()).status_code == 404
     assert client.get("/api/admin/inbox/nope/7", headers=_auth()).status_code == 404
-    r = client.post("/api/admin/inbox/eudr/7/decision", json={"approve": False}, headers=_auth())
+    r = client.post("/api/admin/inbox/taxes/7/decision", json={"approve": False}, headers=_auth())
     assert r.status_code == 400
 
 
@@ -238,19 +243,19 @@ def test_decide_dispatches_to_the_domain_rules(monkeypatch):
     async def inbox_items(kind=None, province=None):
         return [{"id": 41, "type": kind}]
 
-    from app.api import eudr
+    from app.api import taxes
 
     async def fake_decide(item_id, body, admin):
         calls.append((item_id, body.status, body.motif, admin["id"]))
         return {"id": item_id, "status": body.status}
 
     monkeypatch.setattr(ministry, "inbox_items", inbox_items)
-    monkeypatch.setattr(eudr, "decide_diligence", fake_decide)
-    out = asyncio.run(decisions.decide("eudr", 41, False, " Hors AAC ", ADMIN))
-    assert out == {"id": 41, "status": "rejete"}
-    assert calls == [(41, "rejete", "Hors AAC", 1)]
+    monkeypatch.setattr(taxes, "verify_receipt", fake_decide)
+    out = asyncio.run(decisions.decide("taxes", 41, False, " Hors AAC ", ADMIN))
+    assert out == {"id": 41, "status": "non_conforme"}
+    assert calls == [(41, "non_conforme", "Hors AAC", 1)]
     with pytest.raises(HTTPException):
-        asyncio.run(decisions.decide("eudr", 41, False, "  ", ADMIN))
+        asyncio.run(decisions.decide("taxes", 41, False, "  ", ADMIN))
 
 
 def test_controle_non_conforme_is_a_hard_anomaly():

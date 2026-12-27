@@ -200,9 +200,14 @@ doc update — as separate logical commits. The full history lives in
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **Certificates are optional (27 Dec 2026)**: no text read makes FSC / PAFC / legality certification a condition to operate; the finance law ties the **area tax rate** to it (rates not confirmed: never compute them). They live in « Fiscalité » → « Certificats (facultatif) » (`FiscalScreen`, tab `certs`) and, for the company, in Finances (`cert`); no menu entry, no `DomainKey`. Never word them as required, and never as issued by the app or the Ministry.
 - **Field controls (27 Dec 2026)** — migration `048_control_report.sql`: the law gives them to the Ministry (loi 016/01 art. 15, 25, 122, 262 to 267), so the screen stays. The app **writes no procès-verbal** (art. 264: made by sworn agents in a set form, or void): `render_control_pdf` and `/api/controls/{id}/pdf` are gone, do not add them back. The report signed outside the app is attached by the Ministry (`proof_files`, record type `control`, optional) and read by the company controlled. `visa_df10` reads « Carnet de chantier »: the stamp is put on the paper book (art. 132). A follow-up (fine, seizure…) is decided outside and only **noted** here. Any document the Ministry must produce is produced outside the app. The diligence PDF is a follow-up sheet, not the EUDR declaration.
+- **Taxes, communities, EUDR (27 Dec 2026)** — migration `049_verified_payments.sql`: the company uploads, the Ministry verifies, **nothing is computed**. A receipt (`tax_receipts`, reference, date and
+  file required) is `a_verifier` until the Ministry concludes `paye` or `non_conforme` (reason mandatory; the due is open again: `receipt_id` NULL, `due_id` kept). Never compute a tax nor the « double droit » (art. 283 is only
+  cited). A community agreement is `soumis` until its signed document is verified; no preset rate (art. 251). Queues `taxes` and `agreements`; the queue `eudr` is gone: a diligence is only followed, never validated. Forms: `ReceiptForm`, `AgreementForm`, `FileField`.
+- **Anomalies and the texts (27 Dec 2026)**: annual statement = art. 50 and 137; `cites_sans_permis` only for a log on an export specification; mill outputs only above 100 % of what was received; a tree lodged in another one (« encroué »,
+  art. 125, `tree_registry.lodged`, migration `050_lodged_tree.sql`) may be cut under the DME: the agent says so, no anomaly, seen in `TreeSheet`. Say « Grave », never « Bloquante ».
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 589** · **`tests_e2e` 255** · **`jest` 335 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 589** · **`tests_e2e` 258** · **`jest` 338 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -450,7 +455,7 @@ when a Ministry screen changes (view only on production, no personal data in the
   (art. 227 as amended sets none); valid pieces without a document are counted in the footnote. Never show a rate without its basis.
   Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
-  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (eight queues, nine provinces, five
+  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (nine queues, nine provinces, five
   controls, zeros shown) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
   (`BarList steady`), proportions are drawn on the rule under each row, statuses as a slim band (`StatusBlock`). « À traiter » counts files to decide (`pendingFiles`), not anomalies.
 - **Ministry space** (`mobile/src/screens/ministry/`): bottom bar Tableau de bord ·

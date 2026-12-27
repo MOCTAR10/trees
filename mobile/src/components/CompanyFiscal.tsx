@@ -10,38 +10,32 @@ import {
 } from "react-native";
 
 import {
-  Community,
   CommunityAgreement,
-  createCommunityAgreement,
   createEudrDiligence,
   EudrDiligence,
   ForestTitle,
-  listCommunities,
   listCommunityAgreements,
   listEudrDiligence,
   listTaxDues,
   myTitles,
-  settleTaxDue,
   TaxDue,
 } from "../api/client";
 import { exportDiligencePdf, sharePdf } from "../pdf";
 import { fr } from "../i18n/fr";
 import Badge, { taxTone, Tone } from "./Badge";
+import AgreementForm from "./AgreementForm";
 import EudrStems from "./EudrStems";
+import ProofFiles from "./ProofFiles";
+import ReceiptForm from "./ReceiptForm";
 import { frDate } from "../design/format";
 import { CardGrid, useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 
 function agreementTone(status: string): Tone {
   if (status === "actif") return "success";
-  if (status === "suspendu") return "warning";
-  return "neutral";
-}
-
-function eudrTone(status: string): Tone {
-  if (status === "valide") return "success";
+  if (status === "suspendu" || status === "soumis") return "warning";
   if (status === "rejete") return "danger";
-  return "warning";
+  return "neutral";
 }
 
 const fcfa = (value: number | null | undefined): string =>
@@ -183,11 +177,12 @@ export default function CompanyFiscal() {
                     {due.due_at ? (
                       <Text style={styles.meta}>{`${fr.fiscal.due} ${frDate(due.due_at)}`}</Text>
                     ) : null}
-                    {due.status === "en_retard" ? (
-                      <Text style={styles.warn}>{`${fr.fiscal.surcharge} : ${fcfa(due.surcharge_fcfa)}`}</Text>
-                    ) : null}
+                    {due.status === "en_retard" ? <Text style={styles.warn}>{fr.fiscal.lateRule}</Text> : null}
+                    {due.refusal_motif ? <Text style={styles.warn}>{fr.fiscal.refused(due.refusal_motif)}</Text> : null}
                     {due.receipt_ref ? <Text style={styles.meta}>{due.receipt_ref}</Text> : null}
-                    {due.status !== "paye" ? (
+                    {due.receipt_id != null ? (
+                      <ProofFiles type="tax_receipt" id={due.receipt_id} canAttach={due.status === "a_verifier"} />
+                    ) : (
                       <TouchableOpacity
                         style={styles.smallBtn}
                         onPress={() => {
@@ -198,7 +193,7 @@ export default function CompanyFiscal() {
                       >
                         <Text style={styles.smallBtnText}>{fr.fiscal.settle}</Text>
                       </TouchableOpacity>
-                    ) : null}
+                    )}
                   </View>
                 ))}
               </CardGrid>
@@ -228,7 +223,7 @@ export default function CompanyFiscal() {
               <Text style={styles.actionText}>+ {fr.fiscal.newAgreement}</Text>
             </TouchableOpacity>
             <Text style={styles.note}>
-              {`${fr.fiscal.contribution} = taux FDL × volume annuel (art. 251)`}
+              {fr.fiscal.agreementAbout}
             </Text>
 
             {agreements.length === 0 ? (
@@ -248,7 +243,7 @@ export default function CompanyFiscal() {
                       {`${a.title_ref ?? fr.fiscal.title}${a.ccc_ref ? ` · ${a.ccc_ref}` : ""}`}
                     </Text>
                     <Text style={styles.meta}>
-                      {`${fr.fiscal.fdlRate} : ${a.fdl_rate_fcfa_m3} · ${a.annual_volume_m3 ?? 0} m³`}
+                      {`${fr.fiscal.fdlRate} : ${a.fdl_rate_fcfa_m3 ?? "—"}${a.annual_volume_m3 != null ? ` · ${a.annual_volume_m3} m³` : ""}`}
                     </Text>
                     <Text style={styles.meta}>
                       {`${fr.fiscal.contribution} : ${fcfa(a.contribution_fcfa)}`}
@@ -256,6 +251,8 @@ export default function CompanyFiscal() {
                     {a.cgsp_minutes_document_id ? (
                       <Text style={styles.meta}>{`${fr.fiscal.cgsp} : ${a.cgsp_minutes_document_id}`}</Text>
                     ) : null}
+                    {a.decision_motif ? <Text style={styles.warn}>{`${fr.fiscal.motif} : ${a.decision_motif}`}</Text> : null}
+                    <ProofFiles type="agreement" id={a.id} canAttach={a.status === "soumis"} />
                   </View>
                 ))}
               </CardGrid>
@@ -292,10 +289,6 @@ export default function CompanyFiscal() {
                 <View key={d.id} style={styles.card}>
                   <View style={styles.cardTop}>
                     <Text style={styles.title}>{d.parcel_label}</Text>
-                    <Badge
-                      label={fr.fiscal.eudrStatus[d.status] ?? d.status}
-                      tone={eudrTone(d.status)}
-                    />
                   </View>
                   {d.title_ref ? <Text style={styles.meta}>{d.title_ref}</Text> : null}
                   <Text style={styles.meta}>
@@ -307,7 +300,6 @@ export default function CompanyFiscal() {
                   {d.declared_volume_m3 != null ? (
                     <Text style={styles.meta}>{`${fr.fiscal.declaredVolume} : ${d.declared_volume_m3}`}</Text>
                   ) : null}
-                  {d.decision_motif ? <Text style={styles.warn}>{d.decision_motif}</Text> : null}
                   <TouchableOpacity
                     style={styles.smallBtn}
                     onPress={() => void exportDiligence(d.id)}
@@ -324,22 +316,23 @@ export default function CompanyFiscal() {
         </ScrollView>
       )}
 
-      <SettleModal
+      <ReceiptForm
+        visible={settling != null}
         due={settling}
         onClose={() => setSettling(null)}
-        onSaved={() => {
+        onDone={(attached) => {
           setSettling(null);
-          setMessage(fr.fiscal.settled);
+          setMessage(attached ? fr.taxes.saved : fr.taxes.savedNoFile);
           void loadDues();
         }}
       />
-      <AgreementModal
+      <AgreementForm
         visible={creatingCcc}
         titles={titles}
         onClose={() => setCreatingCcc(false)}
-        onSaved={() => {
+        onDone={(attached) => {
           setCreatingCcc(false);
-          setMessage(fr.fiscal.saved);
+          setMessage(attached ? fr.fiscal.saved : fr.taxes.savedNoFile);
           void loadCcc();
         }}
       />
@@ -354,111 +347,6 @@ export default function CompanyFiscal() {
         }}
       />
     </View>
-  );
-}
-
-function SettleModal({
-  due,
-  onClose,
-  onSaved,
-}: {
-  due: TaxDue | null;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const dialog = useDialog();
-  const styles = useStyles();
-  const theme = useTheme();
-  const [amount, setAmount] = useState("");
-  const [receiptRef, setReceiptRef] = useState("");
-  const [paidAt, setPaidAt] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!due) return;
-    setAmount(String(due.amount_fcfa));
-    setReceiptRef("");
-    setPaidAt("");
-    setError(null);
-  }, [due]);
-
-  const submit = async () => {
-    if (!due || busy) return;
-    const value = parseFloat(amount.replace(",", "."));
-    if (!Number.isFinite(value) || value <= 0) {
-      setError(fr.fiscal.amountRequired);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await settleTaxDue(due.id, {
-        amount_fcfa: value,
-        receipt_ref: receiptRef.trim() || null,
-        paid_at: paidAt.trim() || null,
-      });
-      onSaved();
-    } catch (err) {
-      console.error("settle failed", err);
-      setError(fr.fiscal.error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal visible={!!due} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>{fr.fiscal.settleTitle}</Text>
-          <ScrollView contentContainerStyle={styles.form}>
-            <TextInput
-              style={styles.input}
-              placeholder={fr.taxes.amount}
-              placeholderTextColor={theme.c.muted}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="numeric"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.taxes.receiptRef}
-              placeholderTextColor={theme.c.muted}
-              value={receiptRef}
-              onChangeText={setReceiptRef}
-              autoCapitalize="characters"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.taxes.paidAt}
-              placeholderTextColor={theme.c.muted}
-              value={paidAt}
-              onChangeText={setPaidAt}
-              autoCapitalize="none"
-            />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
-                <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.submitBtn, busy && styles.disabled]}
-                onPress={submit}
-                disabled={busy}
-                testID="settle-submit"
-              >
-                {busy ? (
-                  <ActivityIndicator color={theme.c.forest} />
-                ) : (
-                  <Text style={styles.submitText}>{fr.fiscal.settle}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -494,165 +382,6 @@ function TitleChips({
         </TouchableOpacity>
       ))}
     </View>
-  );
-}
-
-function AgreementModal({
-  visible,
-  titles,
-  onClose,
-  onSaved,
-}: {
-  visible: boolean;
-  titles: ForestTitle[];
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const dialog = useDialog();
-  const styles = useStyles();
-  const theme = useTheme();
-  const [titleId, setTitleId] = useState<number | null>(null);
-  const [communities, setCommunities] = useState<Community[]>([]);
-  const [communityId, setCommunityId] = useState<number | null>(null);
-  const [cccRef, setCccRef] = useState("");
-  const [signedAt, setSignedAt] = useState("");
-  const [rate, setRate] = useState("800");
-  const [volume, setVolume] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    setTitleId(null);
-    setCommunityId(null);
-    setCccRef("");
-    setSignedAt("");
-    setRate("800");
-    setVolume("");
-    setError(null);
-    listCommunities()
-      .then((list) => {
-        setCommunities(list);
-        setCommunityId(list[0]?.id ?? null);
-      })
-      .catch((err) => console.error("communities load failed", err));
-  }, [visible]);
-
-  const submit = async () => {
-    if (busy) return;
-    if (titleId == null || communityId == null) {
-      setError(fr.fiscal.required);
-      return;
-    }
-    const rateValue = parseFloat(rate.replace(",", "."));
-    const volumeValue = volume.trim() ? parseFloat(volume.replace(",", ".")) : null;
-    if (!Number.isFinite(rateValue) || rateValue <= 0) {
-      setError(fr.fiscal.amountRequired);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await createCommunityAgreement({
-        title_id: titleId,
-        community_org_id: communityId,
-        ccc_ref: cccRef.trim() || null,
-        ccc_signed_at: signedAt.trim() || null,
-        fdl_rate_fcfa_m3: rateValue,
-        annual_volume_m3: volumeValue != null && Number.isFinite(volumeValue) ? volumeValue : null,
-      });
-      onSaved();
-    } catch (err) {
-      console.error("agreement create failed", err);
-      setError(fr.fiscal.error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>{fr.fiscal.newAgreement}</Text>
-          <ScrollView contentContainerStyle={styles.form}>
-            <Text style={styles.fieldLabel}>{fr.fiscal.title}</Text>
-            <TitleChips titles={titles} value={titleId} onChange={setTitleId} />
-
-            <Text style={styles.fieldLabel}>{fr.fiscal.community}</Text>
-            <View style={styles.chips}>
-              {communities.length === 0 ? (
-                <Text style={styles.dim}>{fr.fiscal.none}</Text>
-              ) : (
-                communities.map((c) => (
-                  <TouchableOpacity
-                    key={c.id}
-                    style={[styles.chip, communityId === c.id && styles.chipOn]}
-                    onPress={() => setCommunityId(c.id)}
-                    testID={`community-${c.id}`}
-                  >
-                    <Text style={[styles.chipText, communityId === c.id && styles.chipTextOn]}>
-                      {c.name}
-                    </Text>
-                  </TouchableOpacity>
-                ))
-              )}
-            </View>
-
-            <TextInput
-              style={styles.input}
-              placeholder={fr.fiscal.cccRef}
-              placeholderTextColor={theme.c.muted}
-              value={cccRef}
-              onChangeText={setCccRef}
-              autoCapitalize="characters"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.fiscal.signedAt}
-              placeholderTextColor={theme.c.muted}
-              value={signedAt}
-              onChangeText={setSignedAt}
-              autoCapitalize="none"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.fiscal.fdlRate}
-              placeholderTextColor={theme.c.muted}
-              value={rate}
-              onChangeText={setRate}
-              keyboardType="numeric"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.fiscal.annualVolume}
-              placeholderTextColor={theme.c.muted}
-              value={volume}
-              onChangeText={setVolume}
-              keyboardType="numeric"
-            />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
-                <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.submitBtn, busy && styles.disabled]}
-                onPress={submit}
-                disabled={busy}
-                testID="agreement-submit"
-              >
-                {busy ? (
-                  <ActivityIndicator color={theme.c.forest} />
-                ) : (
-                  <Text style={styles.submitText}>{fr.fiscal.newAgreement}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
   );
 }
 

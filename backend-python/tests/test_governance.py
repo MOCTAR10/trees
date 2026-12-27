@@ -323,8 +323,8 @@ def _setup(monkeypatch):
                 "amount_fcfa": args[4],
                 "receipt_ref": args[5],
                 "paid_at": args[6],
-                "status": args[7],
-                "document_id": args[8],
+                "status": "a_verifier",
+                "document_id": args[7],
             }
             return {
                 "id": tid,
@@ -403,14 +403,9 @@ def _setup(monkeypatch):
                 for d in state["legal_documents"].values()
                 if d["scope_type"] == "company" and d["scope_id"] == args[0]
             ]
-        if "from tax_receipts where org_id" in s and "status in" in s:
-            return [
-                dict(r)
-                for r in state["tax_receipts"].values()
-                if r["org_id"] == args[0] and r["status"] in ("du", "en_retard")
-            ]
-        if "from tax_receipts where org_id" in s:
-            return [dict(r) for r in state["tax_receipts"].values() if r["org_id"] == args[0]]
+        if "from tax_receipts r" in s:
+            rows = state["tax_receipts"].values()
+            return [dict(r) for r in rows if args[0] in (None, r["org_id"])]
         if "from tax_dues where org_id" in s and "receipt_id is null" in s:
             today = date.today()
             return [
@@ -712,25 +707,6 @@ def test_compliance_respects_verified_documents(client, monkeypatch):
         "quittance_taxe_superficie",
         "quittance_redevance_surveillance",
     ]
-
-
-def test_unpaid_tax_adds_compliance_warning(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
-    co = _token(users[2])
-    resp = client.post(
-        "/api/taxes",
-        json={
-            "tax_type": "superficie",
-            "period_year": 2026,
-            "amount_fcfa": 5_000_000,
-        },
-        headers={"Authorization": f"Bearer {co}"},
-    )
-    assert resp.status_code == 201
-    assert resp.json()["status"] == "du"
-
-    warnings = asyncio.run(compliance.assess_org_warnings(10))
-    assert any(w.get("kind") == "tax" for w in warnings)
 
 
 def test_overdue_tax_due_adds_compliance_warning(client, monkeypatch):

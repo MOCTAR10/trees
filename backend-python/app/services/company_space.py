@@ -232,7 +232,7 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
                     if s["overdue"]
                     else f" avant le {fr_format.fr_date(s['due'])}"
                 )
-                + " (art. 244)",
+                + " (art. 50 et 137)",
                 "tracabilite",
                 year=s["year"],
             )
@@ -326,10 +326,16 @@ SELECT * FROM (
     FROM certifications c
     WHERE c.org_id = $1 AND c.status IN ('actif', 'suspendu', 'rejete') AND c.verified_at IS NOT NULL
   UNION ALL
-    SELECT 'eudr', e.id, 'Diligence RDUE · ' || COALESCE(e.parcel_label, ''), e.status,
-           e.decision_motif, e.decided_at
-    FROM eudr_diligence e
-    WHERE e.org_id = $1 AND e.status IN ('valide', 'rejete')
+    SELECT 'taxes', r.id, 'Quittance · ' || COALESCE(r.receipt_ref, r.tax_type), r.status,
+           r.decision_motif, r.verified_at
+    FROM tax_receipts r
+    WHERE r.org_id = $1 AND r.verified_at IS NOT NULL
+  UNION ALL
+    SELECT 'agreements', a.id, 'Convention · ' || COALESCE(o.name, a.ccc_ref, ''), a.status,
+           a.decision_motif, a.verified_at
+    FROM community_agreements a JOIN forest_titles t ON t.id = a.title_id
+    LEFT JOIN organizations o ON o.id = a.community_org_id
+    WHERE t.holder_org_id = $1 AND a.verified_at IS NOT NULL
   UNION ALL
     SELECT 'titles', t.id, t.title_type || ' · ' || COALESCE(t.reference, 'titre ' || t.id), t.status,
            t.decision_motif, t.decided_at
@@ -341,13 +347,14 @@ ORDER BY x.decided_at DESC NULLS LAST
 LIMIT 60
 """
 
-_REJECTED = {"rejetee", "rejete", "suspendu", "retire"}
+_REJECTED = {"non_conforme", "rejetee", "rejete", "suspendu", "retire"}
 _QUEUE_AUTHORITY = {
     "documents": None,
     "authorizations": "Direction Provinciale / DGF",
     "studies": "DGFAP / DGE",
     "certifications": "DGF",
-    "eudr": "DGF",
+    "taxes": "DGI",
+    "agreements": "DGF",
     "titles": "DGF",
 }
 

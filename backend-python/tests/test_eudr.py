@@ -269,10 +269,6 @@ def test_list_scoped_and_filterable(client, monkeypatch):
         "/api/eudr/diligence", headers={"Authorization": f"Bearer {_token(users[1])}"}
     ).json()
     assert len(admin) == 1
-    none = client.get(
-        "/api/eudr/diligence?status=valide", headers={"Authorization": f"Bearer {_token(users[2])}"}
-    ).json()
-    assert none == []
 
 
 def test_detail_forbidden_for_other_company(client, monkeypatch):
@@ -286,31 +282,15 @@ def test_detail_forbidden_for_other_company(client, monkeypatch):
     )
 
 
-def test_admin_validates_and_rejects(client, monkeypatch):
+def test_the_ministry_only_follows_a_diligence(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     did = _create(client, _token(users[2])).json()["id"]
-    admin = _token(users[1])
-    assert (
-        client.patch(
-            f"/api/eudr/diligence/{did}",
-            json={"status": "rejete"},
-            headers={"Authorization": f"Bearer {admin}"},
-        ).status_code
-        == 400
-    )
-    ok = client.patch(
+    r = client.patch(
         f"/api/eudr/diligence/{did}",
         json={"status": "valide"},
-        headers={"Authorization": f"Bearer {admin}"},
+        headers={"Authorization": f"Bearer {_token(users[1])}"},
     )
-    assert ok.status_code == 200 and ok.json()["status"] == "valide"
-    rejected = client.patch(
-        f"/api/eudr/diligence/{did}",
-        json={"status": "rejete", "motif": "Parcelle incomplète"},
-        headers={"Authorization": f"Bearer {admin}"},
-    )
-    assert rejected.status_code == 200
-    assert rejected.json()["decision_motif"] == "Parcelle incomplète"
+    assert r.status_code == 405
 
 
 def test_diligence_pdf(client, monkeypatch):

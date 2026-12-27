@@ -1,4 +1,4 @@
-import { FileDown, Globe, Handshake, Plus, ReceiptText } from "lucide-react-native";
+import { Check, FileDown, Globe, Handshake, Plus, ReceiptText } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -7,25 +7,27 @@ import {
   CommunityAgreement,
   createTaxDue,
   decideCommunityAgreement,
-  decideEudrDiligence,
   DueStatus,
   EudrDiligence,
-  EudrStatus,
   ForestTitle,
   listCommunityAgreements,
   listEudrDiligence,
   listTaxDues,
+  listTaxes,
   listTitles,
   TaxDue,
   TaxType,
+  verifyTaxReceipt,
 } from "../../api/client";
 import EudrStems from "../../components/EudrStems";
+import ProofFiles from "../../components/ProofFiles";
 import { frDate } from "../../design/format";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, KeyValue, SlimTabs, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { exportDiligencePdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
+import { serverDetail } from "../../utils/serverDetail";
 import { useDesktopTopTabs } from "../../web/DesktopFrame";
 import { Chip, FormField, FormSheet } from "./FormSheet";
 import CertificationsScreen, { CertificationFilters } from "./CertificationsScreen";
@@ -42,9 +44,13 @@ const TABS: { key: FiscalTab; label: string }[] = [
   { key: "eudr", label: u.tabs.eudr },
 ];
 const TAX_TYPES: TaxType[] = ["superficie", "abattage", "surveillance", "transformation", "renouvellement", "transfert", "fermage"];
-const DUE_STATUSES: DueStatus[] = ["en_retard", "du", "paye"];
-const AGREEMENT_STATUSES: AgreementStatus[] = ["actif", "suspendu", "clos"];
-const EUDR_STATUSES: EudrStatus[] = ["soumis", "valide", "rejete"];
+const DUE_STATUSES: DueStatus[] = ["a_verifier", "en_retard", "du", "paye"];
+const AGREEMENT_STATUSES: AgreementStatus[] = ["soumis", "actif", "suspendu", "clos", "rejete"];
+/** What the follow-up shows of a parcel: a fact, never a decision of the Ministry. */
+type Finding = "outside" | "missing" | "located" | "empty";
+const FINDINGS: Finding[] = ["outside", "missing", "located", "empty"];
+const findingOf = (d: EudrDiligence): Finding =>
+  !d.felled_stem_count ? "empty" : d.outside_parcel_stem_count ? "outside" : d.geolocated_stem_count < d.felled_stem_count ? "missing" : "located";
 
 const typeOf = (key: string): string => fr.taxes.type[key] ?? key;
 const fcfa = (value: number | null | undefined): string => (value == null ? "—" : `${Math.round(value).toLocaleString("fr-FR")} FCFA`);
@@ -71,7 +77,35 @@ function useRows<T>(fetchRows: () => Promise<T[]>) {
   return { all: rows ?? [], ready: rows != null, loading, error, onReload: () => void load() };
 }
 
-const allDues = () => listTaxDues();
+/** The dues, then the receipts sent for a tax no due was noted for (negative id). */
+async function allDues(): Promise<TaxDue[]> {
+  const [dues, receipts] = await Promise.all([listTaxDues(), listTaxes()]);
+  const alone = (receipts ?? []).flatMap((r): TaxDue[] =>
+    r.due_id == null && (r.status === "a_verifier" || r.status === "paye")
+      ? [
+          {
+            id: -r.id,
+            org_id: r.org_id,
+            org_name: r.org_name ?? null,
+            title_id: r.title_id,
+            title_ref: r.title_ref ?? null,
+            tax_type: r.tax_type,
+            period_year: r.period_year ?? 0,
+            amount_fcfa: r.amount_fcfa ?? 0,
+            due_at: null,
+            notes: null,
+            receipt_id: r.id,
+            receipt_ref: r.receipt_ref,
+            receipt_amount_fcfa: r.amount_fcfa,
+            paid_at: r.paid_at,
+            status: r.status,
+            created_at: r.created_at,
+          },
+        ]
+      : [],
+  );
+  return [...(dues ?? []), ...alone];
+}
 
 function Dues() {
   const theme = useTheme();
@@ -89,9 +123,9 @@ function Dues() {
     setStatus(s);
     setType(k);
   };
-  const late = all.filter((d) => d.status === "en_retard").reduce((sum, d) => sum + d.amount_fcfa + d.surcharge_fcfa, 0);
-  const onBand: Record<DueStatus, string> = { en_retard: theme.c.riskOnForest, du: theme.c.goldBright, paye: theme.c.okOnForest };
-  const onPage: Record<DueStatus, string> = { en_retard: theme.c.risk, du: theme.c.gold, paye: theme.c.ok };
+  const late = all.filter((d) => d.status === "en_retard").reduce((sum, d) => sum + d.amount_fcfa, 0);
+  const onBand: Record<DueStatus, string> = { a_verifier: theme.c.goldBright, en_retard: theme.c.riskOnForest, du: theme.c.onForestMuted, paye: theme.c.okOnForest };
+  const onPage: Record<DueStatus, string> = { a_verifier: theme.c.gold, en_retard: theme.c.risk, du: theme.c.muted, paye: theme.c.ok };
   const name = (d: TaxDue) => <NameCell Icon={ReceiptText} tone={d.status === "en_retard" ? "risk" : "forest"} title={`${typeOf(d.tax_type)} · ${d.period_year}`} detail={d.title_ref} />;
   const dot = (d: TaxDue) => <StateDot color={onPage[d.status]} label={fr.taxes.status[d.status] ?? d.status} />;
   return (
@@ -154,7 +188,7 @@ function Dues() {
           width: 210,
           align: "right",
           sortValue: (d) => d.amount_fcfa,
-          render: (d) => <TextCell right numeric text={fcfa(d.amount_fcfa)} note={d.surcharge_fcfa ? u.withSurcharge(fcfa(d.surcharge_fcfa)) : null} />,
+          render: (d) => <TextCell right numeric text={fcfa(d.amount_fcfa)} />,
         },
         { key: "due", title: u.deadline, width: 112, sortValue: (d) => d.due_at, render: (d) => <TextCell numeric text={d.due_at ? frDate(d.due_at) : null} /> },
         { key: "state", title: fr.ministry.cols.state, width: 116, sortValue: (d) => DUE_STATUSES.indexOf(d.status), render: dot },
@@ -180,26 +214,80 @@ function Dues() {
         />
       ) : null}
       {opened ? (
-        <RecordSheet
-          Icon={ReceiptText}
-          title={`${typeOf(opened.tax_type)} · ${opened.period_year}`}
-          subtitle={fr.taxes.status[opened.status] ?? opened.status}
+        <DueSheet
+          due={opened}
           onClose={() => setOpened(null)}
-          testID="due-sheet"
-        >
-          <View>
-            <KeyValue label={fr.ministry.cols.org} value={opened.org_name ?? "—"} />
-            <KeyValue label={u.title} value={opened.title_ref ?? "—"} />
-            <KeyValue label={u.amount} value={fcfa(opened.amount_fcfa)} />
-            {opened.surcharge_fcfa ? <KeyValue label={u.surcharge} value={fcfa(opened.surcharge_fcfa)} /> : null}
-            <KeyValue label={u.deadline} value={opened.due_at ? frDate(opened.due_at) : "—"} />
-            {opened.receipt_ref ? <KeyValue label={fr.taxes.receiptRef} value={opened.receipt_ref} /> : null}
-            {opened.paid_at ? <KeyValue label={u.paidOn} value={frDate(opened.paid_at)} /> : null}
-          </View>
-          {opened.notes ? <Txt>{opened.notes}</Txt> : null}
-        </RecordSheet>
+          onSaved={() => {
+            setOpened(null);
+            state.onReload();
+          }}
+        />
       ) : null}
     </RegisterPage>
+  );
+}
+
+function DueSheet({ due: d, onClose, onSaved }: { due: TaxDue; onClose: () => void; onSaved: () => void }) {
+  const s = useStyles();
+  const theme = useTheme();
+  const [motif, setMotif] = useState("");
+  const [busy, setBusy] = useState<"paye" | "non_conforme" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const toVerify = d.status === "a_verifier" && d.receipt_id != null;
+
+  const conclude = async (status: "paye" | "non_conforme") => {
+    if (d.receipt_id == null) return;
+    if (status === "non_conforme" && !motif.trim()) return setError(u.motifRequired);
+    setBusy(status);
+    setError(null);
+    try {
+      await verifyTaxReceipt(d.receipt_id, { status, motif: motif.trim() || null });
+      onSaved();
+    } catch (err) {
+      setError(serverDetail(err, u.error));
+      setBusy(null);
+    }
+  };
+
+  return (
+    <RecordSheet
+      Icon={ReceiptText}
+      title={`${typeOf(d.tax_type)} · ${d.period_year}`}
+      subtitle={fr.taxes.status[d.status] ?? d.status}
+      onClose={onClose}
+      testID="due-sheet"
+      footer={
+        toVerify ? (
+          <>
+            <Button testID="receipt-refuse" variant="secondary" label={u.notConform} compact loading={busy === "non_conforme"} disabled={busy != null} onPress={() => void conclude("non_conforme")} />
+            <Button testID="receipt-accept" label={u.conform} compact loading={busy === "paye"} disabled={busy != null} onPress={() => void conclude("paye")} icon={<Check size={16} color={theme.c.onOlive} />} />
+          </>
+        ) : undefined
+      }
+    >
+      <View>
+        <KeyValue label={fr.ministry.cols.org} value={d.org_name ?? "—"} />
+        <KeyValue label={u.title} value={d.title_ref ?? "—"} />
+        <KeyValue label={u.claimed} value={d.id < 0 ? u.noClaim : fcfa(d.amount_fcfa)} />
+        <KeyValue label={u.deadline} value={d.due_at ? frDate(d.due_at) : "—"} />
+      </View>
+      {d.status === "en_retard" ? <Txt variant="small">{u.lateRule}</Txt> : null}
+      {d.refusal_motif ? <Txt variant="small">{u.refused(d.refusal_motif)}</Txt> : null}
+      {d.receipt_id != null ? (
+        <View style={s.block}>
+          <Txt variant="heading">{u.receipt}</Txt>
+          <View>
+            <KeyValue label={fr.taxes.receiptRef} value={d.receipt_ref ?? "—"} />
+            <KeyValue label={fr.taxes.receiptAmount} value={fcfa(d.receipt_amount_fcfa)} />
+            {d.paid_at ? <KeyValue label={u.paidOn} value={frDate(d.paid_at)} /> : null}
+          </View>
+          <ProofFiles type="tax_receipt" id={d.receipt_id} />
+          {toVerify ? <FormField testID="receipt-motif" label={u.motifIfRefused} value={motif} onChangeText={setMotif} /> : null}
+        </View>
+      ) : null}
+      {d.notes ? <Txt>{d.notes}</Txt> : null}
+      {error ? <Txt tone="risk">{error}</Txt> : null}
+    </RecordSheet>
   );
 }
 
@@ -243,6 +331,7 @@ function NewDue({ onClose, onSaved }: { onClose: () => void; onSaved: () => void
 
   return (
     <FormSheet visible title={u.newDue} onClose={onClose} onSubmit={() => void submit()} busy={busy} error={error} testID="due" submitLabel={u.register}>
+      <Txt variant="small">{u.dueAbout}</Txt>
       <Txt variant="caption" tone="muted">
         {u.title}
       </Txt>
@@ -275,9 +364,9 @@ function Agreements() {
   const [status, setStatus] = useState<AgreementStatus | null>(null);
   const [opened, setOpened] = useState<CommunityAgreement | null>(null);
   const of = (s: AgreementStatus | null) => all.filter((a) => !s || a.status === s);
-  const total = all.reduce((sum, a) => sum + (a.contribution_fcfa ?? 0), 0);
-  const color: Record<AgreementStatus, string> = { actif: theme.c.ok, suspendu: theme.c.gold, clos: theme.c.muted };
-  const onBand: Record<AgreementStatus, string> = { actif: theme.c.okOnForest, suspendu: theme.c.goldBright, clos: theme.c.onForestMuted };
+  const total = of("actif").reduce((sum, a) => sum + (a.contribution_fcfa ?? 0), 0);
+  const color: Record<AgreementStatus, string> = { soumis: theme.c.gold, actif: theme.c.ok, suspendu: theme.c.warn, clos: theme.c.muted, rejete: theme.c.risk };
+  const onBand: Record<AgreementStatus, string> = { soumis: theme.c.goldBright, actif: theme.c.okOnForest, suspendu: theme.c.goldBright, clos: theme.c.onForestMuted, rejete: theme.c.riskOnForest };
   const name = (a: CommunityAgreement) => <NameCell Icon={Handshake} title={a.community_name ?? `n° ${a.community_org_id}`} detail={a.ccc_ref} />;
   const dot = (a: CommunityAgreement) => <StateDot color={color[a.status]} label={u.agreementStatus[a.status] ?? a.status} />;
   return (
@@ -334,22 +423,25 @@ function Agreements() {
   );
 }
 
-function AgreementSheet({ agreement, onClose, onSaved }: { agreement: CommunityAgreement; onClose: () => void; onSaved: () => void }) {
+function AgreementSheet({ agreement: a, onClose, onSaved }: { agreement: CommunityAgreement; onClose: () => void; onSaved: () => void }) {
   const s = useStyles();
-  const [status, setStatus] = useState<AgreementStatus>(agreement.status);
-  const [cgsp, setCgsp] = useState(agreement.cgsp_minutes_document_id ? String(agreement.cgsp_minutes_document_id) : "");
+  const toVerify = a.status === "soumis";
+  const choices: AgreementStatus[] = toVerify ? ["actif", "rejete"] : a.status === "rejete" ? [] : ["actif", "suspendu", "clos"];
+  const [status, setStatus] = useState<AgreementStatus | null>(toVerify ? null : a.status);
+  const [motif, setMotif] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    const minutes = cgsp.trim() ? parseInt(cgsp, 10) : null;
+    if (!status) return setError(u.chooseConclusion);
+    if (status === "rejete" && !motif.trim()) return setError(u.motifRequired);
     setBusy(true);
     setError(null);
     try {
-      await decideCommunityAgreement(agreement.id, { status, cgsp_minutes_document_id: minutes != null && Number.isFinite(minutes) ? minutes : null });
+      await decideCommunityAgreement(a.id, { status, motif: motif.trim() || null });
       onSaved();
-    } catch {
-      setError(u.error);
+    } catch (err) {
+      setError(serverDetail(err, u.error));
       setBusy(false);
     }
   };
@@ -357,28 +449,32 @@ function AgreementSheet({ agreement, onClose, onSaved }: { agreement: CommunityA
   return (
     <RecordSheet
       Icon={Handshake}
-      title={agreement.community_name ?? u.community}
-      subtitle={[agreement.ccc_ref, u.agreementStatus[agreement.status]].filter(Boolean).join(" · ")}
+      title={a.community_name ?? u.community}
+      subtitle={[a.ccc_ref, u.agreementStatus[a.status]].filter(Boolean).join(" · ")}
       onClose={onClose}
       testID="agreement-sheet"
-      footer={<Button testID="agreement-decision-submit" label={u.record} compact loading={busy} onPress={() => void submit()} />}
+      footer={choices.length ? <Button testID="agreement-decision-submit" label={u.record} compact loading={busy} onPress={() => void submit()} /> : undefined}
     >
       <View>
-        <KeyValue label={u.title} value={agreement.title_ref ?? "—"} />
-        {agreement.ccc_signed_at ? <KeyValue label={u.signedOn} value={frDate(agreement.ccc_signed_at)} /> : null}
-        <KeyValue label={u.fdlRate} value={agreement.fdl_rate_fcfa_m3.toLocaleString("fr-FR")} />
-        {agreement.annual_volume_m3 != null ? <KeyValue label={u.annualVolume} value={agreement.annual_volume_m3.toLocaleString("fr-FR")} /> : null}
-        <KeyValue label={u.contribution} value={fcfa(agreement.contribution_fcfa)} />
+        <KeyValue label={u.title} value={a.title_ref ?? "—"} />
+        <KeyValue label={u.signedOn} value={a.ccc_signed_at ? frDate(a.ccc_signed_at) : "—"} />
+        <KeyValue label={u.fdlRate} value={a.fdl_rate_fcfa_m3 != null ? a.fdl_rate_fcfa_m3.toLocaleString("fr-FR") : "—"} />
+        {a.annual_volume_m3 != null ? <KeyValue label={u.annualVolume} value={a.annual_volume_m3.toLocaleString("fr-FR")} /> : null}
+        {a.contribution_fcfa != null ? <KeyValue label={u.contribution} value={fcfa(a.contribution_fcfa)} /> : null}
+        {a.decision_motif ? <KeyValue label={u.motif} value={a.decision_motif} /> : null}
       </View>
-      <View style={s.block}>
-        <Txt variant="heading">{u.decisionTitle}</Txt>
-        <View style={s.chips}>
-          {AGREEMENT_STATUSES.map((k) => (
-            <Chip key={k} testID={`agreement-status-${k}`} label={u.agreementStatus[k]} on={status === k} onPress={() => setStatus(k)} />
-          ))}
+      <ProofFiles type="agreement" id={a.id} />
+      {choices.length ? (
+        <View style={s.block}>
+          <Txt variant="heading">{toVerify ? u.verification : u.followUp}</Txt>
+          <View style={s.chips}>
+            {choices.map((k) => (
+              <Chip key={k} testID={`agreement-status-${k}`} label={toVerify ? u.agreementConclusion[k] : u.agreementStatus[k]} on={status === k} onPress={() => setStatus(k)} />
+            ))}
+          </View>
+          <FormField testID="agreement-motif" label={status === "rejete" ? u.motifMandatory : u.motif} value={motif} onChangeText={setMotif} />
         </View>
-        <FormField label={u.cgsp} value={cgsp} onChangeText={setCgsp} keyboardType="numeric" />
-      </View>
+      ) : null}
       {error ? <Txt tone="risk">{error}</Txt> : null}
     </RecordSheet>
   );
@@ -389,13 +485,13 @@ const allDiligence = () => listEudrDiligence();
 function Diligence() {
   const theme = useTheme();
   const { all, ...state } = useRows<EudrDiligence>(allDiligence);
-  const [status, setStatus] = useState<EudrStatus | null>(null);
+  const [status, setStatus] = useState<Finding | null>(null);
   const [opened, setOpened] = useState<EudrDiligence | null>(null);
-  const of = (s: EudrStatus | null) => all.filter((d) => !s || d.status === s);
-  const color: Record<EudrStatus, string> = { soumis: theme.c.gold, valide: theme.c.ok, rejete: theme.c.risk };
-  const onBand: Record<EudrStatus, string> = { soumis: theme.c.goldBright, valide: theme.c.okOnForest, rejete: theme.c.riskOnForest };
+  const of = (s: Finding | null) => all.filter((d) => !s || findingOf(d) === s);
+  const color: Record<Finding, string> = { outside: theme.c.risk, missing: theme.c.gold, located: theme.c.ok, empty: theme.c.muted };
+  const onBand: Record<Finding, string> = { outside: theme.c.riskOnForest, missing: theme.c.goldBright, located: theme.c.okOnForest, empty: theme.c.onForestMuted };
   const name = (d: EudrDiligence) => <NameCell Icon={Globe} title={d.parcel_label} detail={d.title_ref} />;
-  const dot = (d: EudrDiligence) => <StateDot color={color[d.status]} label={u.eudrStatus[d.status] ?? d.status} />;
+  const dot = (d: EudrDiligence) => <StateDot color={color[findingOf(d)]} label={u.findingOne[findingOf(d)]} />;
   return (
     <RegisterPage
       testID="diligence"
@@ -406,12 +502,12 @@ function Diligence() {
         title: fr.ministry.cols.state,
         selected: status,
         onSelect: (key) => setStatus(status === key ? null : key),
-        items: EUDR_STATUSES.map((key) => ({ key, testID: `eudr-filter-${key}`, label: u.eudrStatuses[key], count: of(key).length, color: onBand[key] })),
+        items: FINDINGS.map((key) => ({ key, testID: `eudr-filter-${key}`, label: u.findings[key], count: of(key).length, color: onBand[key] })),
       }}
       sides={[]}
       title={status ? fr.ministry.panel.results(of(status).length) : u.allDiligence}
       active={activeFilters(
-        ["status", status && u.eudrStatuses[status], () => setStatus(null)],
+        ["status", status && u.findings[status], () => setStatus(null)],
       )}
       onClear={status ? () => setStatus(null) : undefined}
       rows={of(status)}
@@ -435,7 +531,7 @@ function Diligence() {
             />
           ),
         },
-        { key: "state", title: fr.ministry.cols.state, width: 120, sortValue: (d) => EUDR_STATUSES.indexOf(d.status), render: dot },
+        { key: "state", title: fr.ministry.cols.state, width: 170, sortValue: (d) => FINDINGS.indexOf(findingOf(d)), render: dot },
       ]}
       phoneRow={(d) => (
         <>
@@ -449,40 +545,17 @@ function Diligence() {
       empty={all.length ? u.noMatch : u.noDiligence}
     >
       {opened ? (
-        <DiligenceSheet
-          diligence={opened}
-          onClose={() => setOpened(null)}
-          onSaved={() => {
-            setOpened(null);
-            state.onReload();
-          }}
-        />
+        <DiligenceSheet diligence={opened} onClose={() => setOpened(null)} />
       ) : null}
     </RegisterPage>
   );
 }
 
-function DiligenceSheet({ diligence: d, onClose, onSaved }: { diligence: EudrDiligence; onClose: () => void; onSaved: () => void }) {
+function DiligenceSheet({ diligence: d, onClose }: { diligence: EudrDiligence; onClose: () => void }) {
   const theme = useTheme();
-  const s = useStyles();
-  const [status, setStatus] = useState<"valide" | "rejete">("valide");
-  const [motif, setMotif] = useState("");
-  const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async () => {
-    if (status === "rejete" && !motif.trim()) return setError(u.motifRequired);
-    setBusy(true);
-    setError(null);
-    try {
-      await decideEudrDiligence(d.id, { status, motif: motif.trim() || null });
-      onSaved();
-    } catch {
-      setError(u.error);
-      setBusy(false);
-    }
-  };
   const exportPdf = async () => {
     setExporting(true);
     setError(null);
@@ -499,22 +572,19 @@ function DiligenceSheet({ diligence: d, onClose, onSaved }: { diligence: EudrDil
     <RecordSheet
       Icon={Globe}
       title={d.parcel_label}
-      subtitle={[d.org_name, u.eudrStatus[d.status]].filter(Boolean).join(" · ")}
+      subtitle={[d.org_name, u.findingOne[findingOf(d)]].filter(Boolean).join(" · ")}
       onClose={onClose}
       testID="diligence-sheet"
       footer={
-        <>
-          <Button
-            testID={`diligence-pdf-${d.id}`}
-            label={fr.timber.exportPdf}
-            variant="secondary"
-            compact
-            loading={exporting}
-            onPress={() => void exportPdf()}
-            icon={<FileDown size={16} color={theme.c.olive} />}
-          />
-          <Button testID="eudr-decision-submit" label={u.record} compact loading={busy} onPress={() => void submit()} />
-        </>
+        <Button
+          testID={`diligence-pdf-${d.id}`}
+          label={fr.timber.exportPdf}
+          variant="secondary"
+          compact
+          loading={exporting}
+          onPress={() => void exportPdf()}
+          icon={<FileDown size={16} color={theme.c.olive} />}
+        />
       }
     >
       <View>
@@ -523,18 +593,11 @@ function DiligenceSheet({ diligence: d, onClose, onSaved }: { diligence: EudrDil
         <KeyValue label={u.geolocated} value={String(d.geolocated_stem_count)} />
         <KeyValue label={u.insideParcel} value={String(d.inside_parcel_stem_count)} />
         <KeyValue label={u.outsideParcel} value={String(d.outside_parcel_stem_count)} />
-        {d.decision_motif ? <KeyValue label={u.motif} value={d.decision_motif} /> : null}
       </View>
       <EudrStems diligenceId={d.id} />
-      <View style={s.block}>
-        <Txt variant="heading">{u.decisionTitle}</Txt>
-        <View style={s.chips}>
-          {(["valide", "rejete"] as const).map((k) => (
-            <Chip key={k} testID={`eudr-status-${k}`} label={u.eudrStatus[k]} on={status === k} onPress={() => setStatus(k)} />
-          ))}
-        </View>
-        <FormField testID="eudr-motif" label={status === "rejete" ? u.motifMandatory : u.motif} value={motif} onChangeText={setMotif} />
-      </View>
+      <Txt variant="small" tone="muted">
+        {u.diligenceAbout}
+      </Txt>
       {error ? <Txt tone="risk">{error}</Txt> : null}
     </RecordSheet>
   );

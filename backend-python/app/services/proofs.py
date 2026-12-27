@@ -53,6 +53,14 @@ _RECORDS = {
         " JOIN management_units u ON u.id = b.ufa_id JOIN forest_titles t ON t.id = u.title_id"
         " WHERE b.id = $1"
     ),
+    "tax_receipt": (
+        "SELECT status IN ('paye', 'non_conforme') AS verified, org_id"
+        " FROM tax_receipts WHERE id = $1"
+    ),
+    "agreement": (
+        "SELECT a.status <> 'soumis' AS verified, t.holder_org_id AS org_id"
+        " FROM community_agreements a JOIN forest_titles t ON t.id = a.title_id WHERE a.id = $1"
+    ),
     "control": "SELECT FALSE AS verified, org_id FROM field_controls WHERE id = $1",
 }
 
@@ -69,6 +77,8 @@ QUEUE_RECORD = {
     "studies": "study",
     "certifications": "certification",
     "titles": "title",
+    "taxes": "tax_receipt",
+    "agreements": "agreement",
 }
 
 _COLUMNS = (

@@ -3,8 +3,8 @@
 Entries are the transport documents the organisation received (derived at read
 time); outputs are the lots the mill records, each citing the logs it consumed.
 A lot moves its received logs to ``transforme``. A yearly output volume above
-``MAX_YIELD`` of the volume received suggests wood of unknown origin — the
-threshold is to be validated by the métier.
+``MAX_YIELD`` of the volume received means wood of unknown origin: no text sets a
+yield, but a mill cannot produce more than it received.
 """
 
 import json
@@ -22,8 +22,8 @@ PRODUCT_LABELS = {
     "bois_profile": "Bois profilés",
     "autre": "Autre produit",
 }
-#: Output / input volume above which the register is flagged (à valider par le métier).
-MAX_YIELD = 0.8
+#: Output / input volume above which the register is flagged.
+MAX_YIELD = 1.0
 _USABLE = ("receptionne", "transforme")
 
 

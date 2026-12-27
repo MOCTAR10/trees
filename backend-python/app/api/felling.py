@@ -26,6 +26,8 @@ class CustodyIn(BaseModel):
     event: CustodyEvent
     latitude: float | None = Field(None, ge=-90, le=90)
     longitude: float | None = Field(None, ge=-180, le=180)
+    #: Lodged in another tree: may be felled under the minimum diameter (art. 125).
+    lodged: bool = False
     photo_url: str | None = None
     note: str | None = None
     #: Reference or QR content given by the SNTBG (arrêté 001/2023 art. 8).
@@ -140,7 +142,7 @@ async def record_event(
         # Felling date and stump location, the first time the stem is cut. No number is made:
         # the DF10 is the Inspection Provinciale's (art. 132), the reference the SNTBG's.
         await db.execute(
-            "UPDATE tree_registry SET felled_at = COALESCE(felled_at, $4),"
+            "UPDATE tree_registry SET felled_at = COALESCE(felled_at, $4), lodged = $5,"
             " stump_geom = COALESCE(stump_geom, CASE WHEN $2::float8 IS NULL OR $3::float8 IS NULL"
             "   THEN NULL ELSE ST_SetSRID(ST_MakePoint($2::float8, $3::float8), 4326) END)"
             " WHERE tree_code = $1",
@@ -148,6 +150,7 @@ async def record_event(
             body.longitude,
             body.latitude,
             happened_at,
+            body.lodged,
         )
     return dict(event)
 

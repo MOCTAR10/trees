@@ -272,7 +272,7 @@ class FilingIn(BaseModel):
 
 @router.post("/statements/file", status_code=201)
 async def file_statement(body: FilingIn, user: dict = Depends(require_roles("company"))):
-    """Transmit the annual statement of a closed year (due 31 March, art. 244)."""
+    """Transmit the annual statement of a closed year (due 31 March, art. 50 and 137)."""
     org_id = user.get("organization_id")
     if org_id is None:
         raise HTTPException(status_code=409, detail="Compte non rattaché à une organisation")

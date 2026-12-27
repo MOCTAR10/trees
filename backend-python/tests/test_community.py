@@ -88,12 +88,15 @@ def _setup(monkeypatch):
                 "annual_volume_m3": args[5],
                 "contribution_fcfa": args[6],
                 "cgsp_minutes_document_id": None,
-                "status": "actif",
+                "status": "soumis",
                 "created_at": "2026-05-10T10:00:00",
                 "holder_org_id": 10,
             }
             state["agreements"][aid] = agreement
             return {k: v for k, v in agreement.items() if k != "holder_org_id"}
+        if "select status from community_agreements" in s:
+            a = state["agreements"].get(args[0])
+            return {"status": a["status"]} if a else None
         if "update community_agreements set" in s:
             aid = args[-1]
             a = state["agreements"].get(aid)
@@ -144,14 +147,15 @@ def _create(client, token, **overrides):
     )
 
 
-def test_company_creates_ccc_with_default_rate(client, monkeypatch):
+def test_company_files_an_agreement_to_verify(client, monkeypatch):
     users, _ = _setup(monkeypatch)
-    resp = _create(client, _token(users[2]))
+    resp = _create(client, _token(users[2]), fdl_rate_fcfa_m3=700)
     assert resp.status_code == 201
     body = resp.json()
-    assert body["fdl_rate_fcfa_m3"] == 800
-    assert body["contribution_fcfa"] == 800 * 1000
-    assert body["status"] == "actif"
+    assert body["contribution_fcfa"] == 700 * 1000
+    assert body["status"] == "soumis"
+    bare = _create(client, _token(users[2])).json()
+    assert bare["fdl_rate_fcfa_m3"] is None and bare["contribution_fcfa"] is None
 
 
 def test_custom_rate_and_missing_volume(client, monkeypatch):
@@ -205,10 +209,13 @@ def test_admin_lists_all_company_lists_own(client, monkeypatch):
 def test_admin_decides_agreement(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     aid = _create(client, _token(users[2])).json()["id"]
+    auth = {"Authorization": f"Bearer {_token(users[1])}"}
+    path = f"/api/community/agreements/{aid}"
+    assert client.patch(path, json={"status": "suspendu"}, headers=auth).status_code == 409
+    assert client.patch(path, json={"status": "rejete"}, headers=auth).status_code == 400
+    assert client.patch(path, json={"status": "actif"}, headers=auth).status_code == 200
     resp = client.patch(
-        f"/api/community/agreements/{aid}",
-        json={"status": "suspendu", "cgsp_minutes_document_id": 77},
-        headers={"Authorization": f"Bearer {_token(users[1])}"},
+        path, json={"status": "suspendu", "cgsp_minutes_document_id": 77}, headers=auth
     )
     assert resp.status_code == 200
     body = resp.json()

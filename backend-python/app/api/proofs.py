@@ -22,6 +22,8 @@ RecordType = Literal[
     "title",
     "aac_felling_log",
     "control",
+    "tax_receipt",
+    "agreement",
 ]
 
 

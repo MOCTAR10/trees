@@ -509,6 +509,8 @@ export interface RegistryTree {
   felling_refusal?: string | null;
   /** Never blocks: the latest scan is under the minimum diameter, the inventory above. */
   felling_warning?: string | null;
+  /** Only the minimum diameter opposes the cut: allowed when the tree is lodged in another (art. 125). */
+  lodged_allowed?: boolean;
   /** Diameter of the latest scan; null when the tree was never scanned. */
   scan_dbh_cm?: number | null;
   latitude: number | null;
@@ -523,6 +525,8 @@ export interface CustodyEventInput {
   longitude?: number | null;
   photo_url?: string | null;
   note?: string | null;
+  /** Lodged in another tree: may be felled under the minimum diameter (art. 125). */
+  lodged?: boolean;
   /** Reference or QR content given by the SNTBG for this felling. */
   sntbg_ref?: string | null;
   /** Time on the phone and key of the record: one kept without network is sent later, once. */
@@ -584,6 +588,8 @@ export interface TreeCustody {
   /** Why this tree may not be cut now; null when it may. */
   felling_refusal?: string | null;
   felling_warning?: string | null;
+  /** Only the minimum diameter opposes the cut: allowed when the tree is lodged in another (art. 125). */
+  lodged_allowed?: boolean;
   /** Diameter of the latest scan; null when the tree was never scanned. */
   scan_dbh_cm?: number | null;
   sntbg_ref?: string | null;
@@ -1659,7 +1665,7 @@ export async function uploadDocument(input: UploadDocumentInput): Promise<LegalD
   return resp.json();
 }
 
-export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log" | "control";
+export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log" | "control" | "tax_receipt" | "agreement";
 
 /** A file the company uploaded; `superseded_at` marks a version replaced since. */
 export interface ProofFile {
@@ -2113,7 +2119,8 @@ export type TaxType =
   | "renouvellement"
   | "transfert"
   | "fermage";
-export type TaxStatus = "du" | "paye" | "en_retard";
+/** A receipt waits for the Ministry, which verifies it; a due without receipt is « du » or « en_retard ». */
+export type TaxStatus = "du" | "en_retard" | "a_verifier" | "paye" | "non_conforme";
 
 export interface TaxReceipt {
   id: number;
@@ -2126,6 +2133,12 @@ export interface TaxReceipt {
   paid_at: string | null;
   due_at: string | null;
   status: TaxStatus;
+  /** The due it answers; null when none was noted. */
+  due_id?: number | null;
+  org_name?: string | null;
+  title_ref?: string | null;
+  /** Why the Ministry refused it. */
+  decision_motif?: string | null;
   created_at: string;
 }
 
@@ -2139,8 +2152,8 @@ export async function recordTax(input: {
   tax_type: TaxType;
   period_year: number;
   amount_fcfa: number;
-  paid_at?: string | null;
-  receipt_ref?: string | null;
+  paid_at: string;
+  receipt_ref: string;
   title_id?: number | null;
 }): Promise<TaxReceipt> {
   const resp = await timedFetch(`${API_BASE}/api/taxes`, {
@@ -2370,7 +2383,7 @@ export async function getStatement(year: number, quarter?: number | null): Promi
 // Fiscalité, social & EUDR (Slice 5)
 // ---------------------------------------------------------------------------
 
-export type DueStatus = "du" | "en_retard" | "paye";
+export type DueStatus = "du" | "en_retard" | "a_verifier" | "paye";
 
 export interface TaxDue {
   id: number;
@@ -2386,8 +2399,10 @@ export interface TaxDue {
   receipt_id: number | null;
   receipt_ref: string | null;
   paid_at: string | null;
+  receipt_amount_fcfa?: number | null;
   status: DueStatus;
-  surcharge_fcfa: number;
+  /** Why the last receipt was refused, until another one is sent. */
+  refusal_motif?: string | null;
   created_at: string;
 }
 
@@ -2423,7 +2438,7 @@ export async function createTaxDue(input: {
 
 export async function settleTaxDue(
   id: number,
-  input: { amount_fcfa: number; receipt_ref?: string | null; paid_at?: string | null },
+  input: { amount_fcfa: number; receipt_ref: string; paid_at: string },
 ): Promise<TaxDue> {
   const resp = await timedFetch(`${API_BASE}/api/taxes/dues/${id}/settle`, {
     method: "POST",
@@ -2434,7 +2449,13 @@ export async function settleTaxDue(
   return resp.json();
 }
 
-export type AgreementStatus = "actif" | "suspendu" | "clos";
+/** The Ministry concludes on a receipt after opening it. */
+export async function verifyTaxReceipt(id: number, input: { status: "paye" | "non_conforme"; motif?: string | null }): Promise<void> {
+  const resp = await timedFetch(`${API_BASE}/api/taxes/${id}`, { method: "PATCH", headers: headers(true), body: JSON.stringify(input) });
+  if (!resp.ok) throw new Error(`Receipt ${resp.status}: ${await resp.text()}`);
+}
+
+export type AgreementStatus = "soumis" | "actif" | "rejete" | "suspendu" | "clos";
 
 export interface Community {
   id: number;
@@ -2450,11 +2471,13 @@ export interface CommunityAgreement {
   community_name: string | null;
   ccc_ref: string | null;
   ccc_signed_at: string | null;
-  fdl_rate_fcfa_m3: number;
+  /** As written in the agreement; the application presets none. */
+  fdl_rate_fcfa_m3: number | null;
   annual_volume_m3: number | null;
   contribution_fcfa: number | null;
   cgsp_minutes_document_id: number | null;
   status: AgreementStatus;
+  decision_motif?: string | null;
   created_at: string;
 }
 
@@ -2481,7 +2504,7 @@ export async function createCommunityAgreement(input: {
   community_org_id: number;
   ccc_ref?: string | null;
   ccc_signed_at?: string | null;
-  fdl_rate_fcfa_m3?: number;
+  fdl_rate_fcfa_m3?: number | null;
   annual_volume_m3?: number | null;
 }): Promise<CommunityAgreement> {
   const resp = await timedFetch(`${API_BASE}/api/community/agreements`, {
@@ -2497,6 +2520,7 @@ export async function decideCommunityAgreement(
   id: number,
   input: {
     status: AgreementStatus;
+    motif?: string | null;
     ccc_ref?: string | null;
     cgsp_minutes_document_id?: number | null;
   },
@@ -2518,8 +2542,6 @@ export async function communitySummary(): Promise<CommunitySummary> {
   return resp.json();
 }
 
-export type EudrStatus = "soumis" | "valide" | "rejete";
-
 export interface EudrDiligence {
   id: number;
   org_id: number | null;
@@ -2535,9 +2557,6 @@ export interface EudrDiligence {
   outside_parcel_stem_count: number;
   declared_volume_m3: number | null;
   notes: string | null;
-  status: EudrStatus;
-  decision_motif: string | null;
-  decided_at: string | null;
   created_at: string;
 }
 
@@ -2560,9 +2579,8 @@ export async function listDiligenceStems(id: number): Promise<DiligenceStem[]> {
   return resp.json();
 }
 
-export async function listEudrDiligence(status?: EudrStatus): Promise<EudrDiligence[]> {
-  const suffix = status ? `?status=${status}` : "";
-  const resp = await timedFetch(`${API_BASE}/api/eudr/diligence${suffix}`, { headers: headers() });
+export async function listEudrDiligence(): Promise<EudrDiligence[]> {
+  const resp = await timedFetch(`${API_BASE}/api/eudr/diligence`, { headers: headers() });
   if (!resp.ok) throw new Error(`EUDR ${resp.status}`);
   return resp.json();
 }
@@ -2577,19 +2595,6 @@ export async function createEudrDiligence(input: {
 }): Promise<EudrDiligence> {
   const resp = await timedFetch(`${API_BASE}/api/eudr/diligence`, {
     method: "POST",
-    headers: headers(true),
-    body: JSON.stringify(input),
-  });
-  if (!resp.ok) throw new Error(`EUDR ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export async function decideEudrDiligence(
-  id: number,
-  input: { status: "valide" | "rejete"; motif?: string | null },
-): Promise<EudrDiligence> {
-  const resp = await timedFetch(`${API_BASE}/api/eudr/diligence/${id}`, {
-    method: "PATCH",
     headers: headers(true),
     body: JSON.stringify(input),
   });
@@ -2849,7 +2854,8 @@ export type InboxQueueKey =
   | "pao"
   | "studies"
   | "certifications"
-  | "eudr"
+  | "taxes"
+  | "agreements"
   | "titles"
   | "anomalies"
   | "orphans";
@@ -3691,6 +3697,8 @@ export interface TimberTree {
   last_actor: string | null;
   /** Cut although no scan had measured its diameter. */
   unscanned: boolean;
+  /** Felled lodged in another tree (art. 125). */
+  lodged?: boolean;
   aac_id: number | null;
   aac_label: string | null;
   title_id: number | null;

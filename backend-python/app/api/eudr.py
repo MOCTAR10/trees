@@ -8,9 +8,10 @@ geolocation coverage of the felled stems (already captured per stem in
 ``tree_registry.geom``) and the *per-log* containment: whether the exact felling
 location of each stem (``COALESCE(stump_geom, geom)``) falls inside the declared
 parcel polygon.
-"""
 
-from typing import Literal
+The Ministry only follows it: no Gabonese text read gives it the validation of a
+diligence, which the operator files outside the application.
+"""
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -27,7 +28,7 @@ _DILIGENCE_SELECT = (
     "SELECT d.id, d.org_id, d.title_id, d.parcel_label, d.consultation_document_id,"
     " d.geolocated_stem_count, d.felled_stem_count, d.inside_parcel_stem_count,"
     " d.outside_parcel_stem_count, d.declared_volume_m3, d.notes,"
-    " d.status, d.submitted_by, d.decided_by, d.decided_at, d.decision_motif, d.created_at,"
+    " d.submitted_by, d.created_at,"
     " ST_AsText(d.parcel_geom) AS parcel_wkt,"
     " t.reference AS title_ref, o.name AS org_name"
     " FROM eudr_diligence d"
@@ -43,11 +44,6 @@ class DiligenceIn(BaseModel):
     consultation_document_id: int | None = None
     declared_volume_m3: float | None = Field(None, gt=0)
     notes: str | None = None
-
-
-class DiligenceDecisionIn(BaseModel):
-    status: Literal["valide", "rejete"]
-    motif: str | None = None
 
 
 def _company_id(user: dict) -> int | None:
@@ -98,8 +94,7 @@ async def create_diligence(body: DiligenceIn, user: dict = Depends(require_roles
         RETURNING id, org_id, title_id, parcel_label, consultation_document_id,
                   geolocated_stem_count, felled_stem_count, inside_parcel_stem_count,
                   outside_parcel_stem_count, declared_volume_m3,
-                  notes, status, submitted_by, decided_by, decided_at, decision_motif,
-                  created_at
+                  notes, submitted_by, created_at
         """,
         org_id,
         body.title_id,
@@ -119,7 +114,6 @@ async def create_diligence(body: DiligenceIn, user: dict = Depends(require_roles
 
 @router.get("/diligence")
 async def list_diligence(
-    status: Literal["soumis", "valide", "rejete"] | None = None,
     user: dict = Depends(require_roles("company", "admin")),
 ):
     where: list[str] = []
@@ -127,9 +121,6 @@ async def list_diligence(
     if user["role"] != "admin":
         args.append(require_org(user))
         where.append(f"d.org_id = ${len(args)}")
-    if status is not None:
-        args.append(status)
-        where.append(f"d.status = ${len(args)}")
     clause = (" WHERE " + " AND ".join(where)) if where else ""
     rows = await db.fetch_all(
         f"{_DILIGENCE_SELECT}{clause} ORDER BY d.created_at DESC LIMIT 500", *args
@@ -144,9 +135,9 @@ async def get_diligence(
 ):
     row = await db.fetch_one(f"{_DILIGENCE_SELECT} WHERE d.id = $1", diligence_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="Déclaration de diligence introuvable")
+        raise HTTPException(status_code=404, detail="Diligence introuvable")
     if user["role"] == "company" and row["org_id"] != require_org(user):
-        raise HTTPException(status_code=403, detail="Déclaration d'une autre organisation")
+        raise HTTPException(status_code=403, detail="Diligence d'une autre organisation")
     return dict(row)
 
 
@@ -166,9 +157,9 @@ async def list_diligence_stems(
     """
     row = await db.fetch_one(f"{_DILIGENCE_SELECT} WHERE d.id = $1", diligence_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="Déclaration de diligence introuvable")
+        raise HTTPException(status_code=404, detail="Diligence introuvable")
     if user["role"] == "company" and row["org_id"] != require_org(user):
-        raise HTTPException(status_code=403, detail="Déclaration d'une autre organisation")
+        raise HTTPException(status_code=403, detail="Diligence d'une autre organisation")
 
     limit = max(1, min(limit, 1000))
     rows = await db.fetch_all(
@@ -193,28 +184,6 @@ async def list_diligence_stems(
     return [dict(r) for r in rows]
 
 
-@router.patch("/diligence/{diligence_id}")
-async def decide_diligence(
-    diligence_id: int,
-    body: DiligenceDecisionIn,
-    admin: dict = Depends(require_roles("admin")),
-):
-    if body.status == "rejete" and not body.motif:
-        raise HTTPException(status_code=400, detail="Motif de rejet requis")
-    row = await db.fetch_one(
-        "UPDATE eudr_diligence SET status = $1, decision_motif = $2,"
-        " decided_by = $3, decided_at = now()"
-        " WHERE id = $4 RETURNING id, org_id, status, decision_motif, decided_at",
-        body.status,
-        body.motif,
-        admin["id"],
-        diligence_id,
-    )
-    if row is None:
-        raise HTTPException(status_code=404, detail="Déclaration de diligence introuvable")
-    return dict(row)
-
-
 @router.get("/diligence/{diligence_id}/pdf")
 async def diligence_pdf(
     diligence_id: int,
@@ -222,9 +191,9 @@ async def diligence_pdf(
 ):
     row = await db.fetch_one(f"{_DILIGENCE_SELECT} WHERE d.id = $1", diligence_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="Déclaration de diligence introuvable")
+        raise HTTPException(status_code=404, detail="Diligence introuvable")
     if user["role"] == "company" and row["org_id"] != require_org(user):
-        raise HTTPException(status_code=403, detail="Déclaration d'une autre organisation")
+        raise HTTPException(status_code=403, detail="Diligence d'une autre organisation")
     data = dict(row)
     pdf = pdf_report.render_diligence_pdf(data, data.get("org_name"))
     return Response(content=pdf, media_type="application/pdf")

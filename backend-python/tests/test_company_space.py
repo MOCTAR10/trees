@@ -67,7 +67,7 @@ def test_competence_says_the_ministry_acts_for_the_competent_authority():
 
 def test_compass_lists_every_stakeholder_with_pending_files():
     rows = authorities.compass(
-        {"studies": 2, "titles": 1, "eudr": 3},
+        {"studies": 2, "titles": 1, "agreements": 3},
         [{"code": "eie", "label": "EIE", "authority": "DGE", "legal_ref": "Loi 007/2014"}],
     )
     by = {r["code"]: r for r in rows}

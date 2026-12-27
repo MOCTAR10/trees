@@ -141,7 +141,7 @@ export default function MillRegister({ mode, orgId }: Props) {
         </View>
         {tot.alert ? (
           <Txt variant="small" tone="risk" testID="mill-alert">
-            {t.alert(tot.max_yield_pct)}
+            {t.alert}
           </Txt>
         ) : null}
         <Button testID="mill-pdf" label={t.pdf} variant="secondary" compact icon={<FileText size={16} color={theme.c.olive} />} onPress={() => void pdf()} />

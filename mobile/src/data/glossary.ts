@@ -179,7 +179,7 @@ export const GLOSSARY: GlossarySection[] = [
       { term: "Projet ouvert", definition: "Campagne participative que chacun peut rejoindre en un geste." },
       { term: "Groupe", definition: "Votre entreprise : le travail de l'équipe, mis à jour en direct." },
       { term: "Détenteur", definition: "L'organisation qui a la grume entre les mains à cette étape." },
-      { term: "Anomalie", definition: "Écart détecté automatiquement : avertissement ou bloquant." },
+      { term: "Anomalie", definition: "Écart détecté automatiquement : avertissement ou grave." },
       { term: "GFW · RADD", definition: "Global Forest Watch · alertes de déforestation détectées par radar." },
     ],
   },

@@ -504,11 +504,6 @@ TRANSPORT_STATUS_LABEL = {
     "emis": "Émis",
     "receptionne": "Réceptionné",
 }
-EUDR_STATUS_LABEL = {
-    "soumis": "Soumis",
-    "valide": "Validé",
-    "rejete": "Rejeté",
-}
 AUTHORIZATION_TYPE_LABEL = dict(fr_format.AUTHORIZATION_TYPE_LABEL)
 AUTHORIZATION_STATUS_LABEL = {
     "soumis": "Soumis",
@@ -825,7 +820,6 @@ def render_diligence_pdf(doc: dict, org_name: str | None = None) -> bytes:
                 ("Opérateur", org_name or doc.get("org_name")),
                 ("Titre", title),
                 ("Parcelle d'origine", doc.get("parcel_label")),
-                ("Statut", EUDR_STATUS_LABEL.get(doc.get("status"), doc.get("status"))),
                 ("Preuve de consultation", f"Document #{consultation}" if consultation else "—"),
                 ("Grumes abattues", str(felled)),
                 (
@@ -846,13 +840,6 @@ def render_diligence_pdf(doc: dict, org_name: str | None = None) -> bytes:
         Paragraph("Géolocalisation de la parcelle (WKT)", S_H2),
         Paragraph(_safe(doc.get("parcel_wkt") or "Polygone de parcelle non fourni."), S_SMALL),
     ]
-
-    if doc.get("decision_motif"):
-        story += [
-            Spacer(1, 4 * mm),
-            Paragraph("Décision de l'administration", S_H2),
-            Paragraph(_safe(doc["decision_motif"]), S_BODY),
-        ]
 
     story += [
         Spacer(1, 5 * mm),
@@ -1178,7 +1165,7 @@ def render_environmental_study_pdf(doc: dict, org_name: str | None = None) -> by
     return _build(story, "Étude environnementale")
 
 
-SEVERITY_LABEL = {"hard": "Bloquant", "warning": "Avertissement"}
+SEVERITY_LABEL = {"hard": "Grave", "warning": "Avertissement"}
 REVIEW_LABEL = {"ouverte": "Ouverte", "traitee": "Traitée", "ecartee": "Écartée"}
 
 
@@ -1195,7 +1182,7 @@ def render_anomalies_pdf(items: list[dict], summary: dict | None = None) -> byte
         _kv_table(
             [
                 ("Anomalies détectées", str(summary.get("total", len(items)))),
-                ("Bloquantes (illégal)", str(summary.get("hard", 0))),
+                ("Graves (illégal)", str(summary.get("hard", 0))),
                 ("Avertissements", str(summary.get("warning", 0))),
                 ("Non examinées", str(summary.get("ouvertes", 0))),
             ]
@@ -1403,8 +1390,8 @@ def render_mill_register_pdf(data: dict, org_name: str | None = None) -> bytes:
             Spacer(1, 3 * mm),
             Paragraph(
                 _safe(
-                    f"Alerte : les sorties dépassent {t.get('max_yield_pct')} % du volume reçu"
-                    " — origine du bois à vérifier (seuil à valider par le métier)."
+                    "Alerte : l'usine a produit plus de bois qu'elle n'en a reçu"
+                    " — origine du bois à vérifier."
                 ),
                 S_BODY,
             ),

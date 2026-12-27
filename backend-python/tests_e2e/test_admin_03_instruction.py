@@ -1,5 +1,7 @@
 """Régression Ministère · pièces, fiscalité, social, certifications, RDUE."""
 
+from datetime import date
+
 
 def _pdf(world, path):
     out = world.p.call("admin", "GET", path, expect=200, note=f"PDF {path}")
@@ -47,7 +49,7 @@ def test_validation_d_une_piece_visible_par_l_entreprise(world):
 
 
 def test_quittances_echeances_et_statut(world):
-    """Le Ministère suit quittances et échéances et peut corriger le statut d'une quittance."""
+    """Le Ministère suit quittances et échéances et refuse une quittance non conforme, avec un motif."""
     tax = world.p.post(
         "hob.dg",
         "/api/taxes",
@@ -56,13 +58,15 @@ def test_quittances_echeances_et_statut(world):
             "period_year": 2026,
             "amount_fcfa": 250_000,
             "receipt_ref": world.ref(f"Q-{world.code()}"),
+            "paid_at": date.today().isoformat(),
             "title_id": world.title["hob"],
         },
         expect=201,
     )
-    world.p.patch("admin", f"/api/taxes/{tax['id']}", {"status": "en_retard"})
+    refusal = {"status": "non_conforme", "motif": "Référence illisible"}
+    world.p.patch("admin", f"/api/taxes/{tax['id']}", refusal)
     assert any(
-        t["id"] == tax["id"] and t["status"] == "en_retard"
+        t["id"] == tax["id"] and t["status"] == "non_conforme"
         for t in _rows(world.p.get("hob.dg", "/api/taxes"))
     )
     world.p.call("admin", "PATCH", "/api/taxes/99999999", json={"status": "paye"}, expect=404)
@@ -114,7 +118,7 @@ def test_suspension_de_certification_visible_par_l_entreprise(world):
 
 
 def test_diligences_rdue_liste_et_pdf(world):
-    """Le Ministère liste les diligences RDUE et produit l'attestation PDF."""
+    """Le Ministère liste les diligences RDUE et en tire un relevé PDF."""
     rows = _rows(world.p.get("admin", "/api/eudr/diligence"))
     assert any(r["id"] == world.slip["eudr"] for r in rows)
     _pdf(world, f"/api/eudr/diligence/{world.slip['eudr']}/pdf")

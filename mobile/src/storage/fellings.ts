@@ -143,7 +143,7 @@ export async function recordFelling(input: CustodyEventInput, offline: boolean, 
 
 export type SavedTree = Pick<
   RegistryTree,
-  "tree_code" | "painted_number" | "latitude" | "longitude" | "species_scientific_name" | "measured_dbh_cm" | "marking_type" | "aac_label" | "felling_refusal" | "felling_warning" | "scan_dbh_cm"
+  "tree_code" | "painted_number" | "latitude" | "longitude" | "species_scientific_name" | "measured_dbh_cm" | "marking_type" | "aac_label" | "felling_refusal" | "felling_warning" | "lodged_allowed" | "scan_dbh_cm"
 >;
 
 /** Keeps the trees not cut yet, with the answer to give before the cut when there is no network. */
@@ -159,6 +159,7 @@ export async function saveFellingTrees(): Promise<void> {
     aac_label: r.aac_label,
     felling_refusal: r.felling_refusal ?? null,
     felling_warning: r.felling_warning ?? null,
+    lodged_allowed: r.lodged_allowed ?? false,
     scan_dbh_cm: r.scan_dbh_cm,
   }));
   await AsyncStorage.setItem(TREES, JSON.stringify({ user_id: await currentUser(), trees }));

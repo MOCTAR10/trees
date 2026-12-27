@@ -49,9 +49,9 @@ def test_destinataire_lit_le_bordereau_entrant(world):
 
 
 def test_diligence_rdue_de_l_entreprise(world):
-    """L'entreprise suit sa diligence RDUE : liste, détail, grumes localisées, attestation."""
+    """L'entreprise suit sa diligence RDUE : liste, détail, grumes localisées, relevé."""
     rows = _rows(world.p.get("hob.dg", "/api/eudr/diligence"))
-    assert any(r["id"] == world.slip["eudr"] and r["status"] == "valide" for r in rows)
+    assert any(r["id"] == world.slip["eudr"] for r in rows)
     assert world.p.get("hob.dg", f"/api/eudr/diligence/{world.slip['eudr']}")
     stems = world.p.get("hob.dg", f"/api/eudr/diligence/{world.slip['eudr']}/stems")
     assert stems

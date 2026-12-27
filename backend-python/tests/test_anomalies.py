@@ -74,7 +74,9 @@ def _setup(monkeypatch):
             _felled("GA-OUT-1", outside_aac=True),
             _felled("GA-WILD", authorised=False),
             _felled("GA-CLOSED", aac_status="soumis"),
-            _felled("GA-CITES-1", species_scientific_name="Pericopsis elata"),
+            _felled("GA-CITES-1", species_scientific_name="Pericopsis elata", exported=True),
+            _felled("GA-CITES-2", species_scientific_name="Pericopsis elata"),
+            _felled("GA-LODGED", measured_dbh_cm=40, lodged=True),
         ],
         "documents": [
             {

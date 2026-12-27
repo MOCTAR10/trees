@@ -74,15 +74,36 @@ QUEUES: dict[str, dict] = {
             WHERE c.status = 'soumis'
         """,
     },
-    "eudr": {
-        "label": "Diligences RDUE",
+    "taxes": {
+        "label": "Quittances de taxes",
+        "authority": "DGI",
+        "sql": """
+            SELECT r.id, CASE r.tax_type WHEN 'superficie' THEN 'Taxe de superficie'
+                       WHEN 'abattage' THEN 'Taxe d''abattage'
+                       WHEN 'surveillance' THEN 'Redevance de surveillance'
+                       WHEN 'transformation' THEN 'Taxe de transformation'
+                       WHEN 'renouvellement' THEN 'Renouvellement'
+                       WHEN 'transfert' THEN 'Transfert' ELSE 'Fermage' END
+                   || COALESCE(' ' || r.period_year, '')
+                   || COALESCE(' · ' || NULLIF(r.receipt_ref, ''), '') AS label,
+                   o.name AS org_name, r.created_at, r.title_id
+            FROM tax_receipts r
+            LEFT JOIN organizations o ON o.id = r.org_id
+            WHERE r.status = 'a_verifier'
+        """,
+    },
+    "agreements": {
+        "label": "Conventions avec les communautés",
         "authority": "DGF",
         "sql": """
-            SELECT e.id, 'Diligence RDUE n° ' || e.id AS label, o.name AS org_name, e.created_at,
-                   e.title_id
-            FROM eudr_diligence e
-            LEFT JOIN organizations o ON o.id = e.org_id
-            WHERE e.status = 'soumis'
+            SELECT a.id, 'Convention · ' || COALESCE(c.name, 'communauté')
+                   || COALESCE(' · ' || NULLIF(a.ccc_ref, ''), '') AS label,
+                   o.name AS org_name, a.created_at, a.title_id
+            FROM community_agreements a
+            JOIN forest_titles t ON t.id = a.title_id
+            LEFT JOIN organizations o ON o.id = t.holder_org_id
+            LEFT JOIN organizations c ON c.id = a.community_org_id
+            WHERE a.status = 'soumis'
         """,
     },
     "followups": {

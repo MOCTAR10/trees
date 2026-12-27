@@ -31,6 +31,8 @@ _SUBMISSIONS = (
     ("POST", re.compile(r"/api/titles/aacs/\d+/authorizations"), "authorization"),
     ("POST", re.compile(r"/api/titles/\d+/studies"), "study"),
     ("POST", re.compile(r"/api/certifications"), "certification"),
+    ("POST", re.compile(r"/api/taxes(/dues/\d+/settle)?"), "tax_receipt"),
+    ("POST", re.compile(r"/api/community/agreements"), "agreement"),
     ("POST", re.compile(r"/api/titles"), "title"),
     ("PATCH", re.compile(r"/api/titles/aacs/\d+"), "pao"),
 )
@@ -138,7 +140,7 @@ class Pilot:
             if record_type == "pao" and (sent or {}).get("action") != "soumettre_pao":
                 return
             content = self.document(record_type, sent or {}) if self.document else SAMPLE_PDF
-            self.attach(actor, record_type, body["id"], content=content)
+            self.attach(actor, record_type, body.get("receipt_id") or body["id"], content=content)
             return
 
     def attach(

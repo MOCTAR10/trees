@@ -16,6 +16,8 @@ GREY = HexColor("#5B6257")
 RECORD_LABELS = {
     "authorization": "Autorisation d'exploiter une assiette annuelle de coupe",
     "study": "Étude environnementale",
+    "tax_receipt": "Quittance de paiement",
+    "agreement": "Convention avec une communauté (cahier des charges contractuelles)",
     "certification": "Certificat de certification tierce",
     "title": "Dossier de demande de titre forestier",
     "aac_felling_log": "Carnet journalier d'abattage (extrait)",

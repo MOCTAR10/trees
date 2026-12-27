@@ -242,28 +242,65 @@ async def _certification(item_id: int) -> tuple[list, list, list]:
     return facts, checks, []
 
 
-async def _eudr(item_id: int) -> tuple[list, list, list]:
-    e = await db.fetch_one("SELECT * FROM eudr_diligence WHERE id = $1", item_id)
-    felled = e.get("felled_stem_count") or 0
-    located = e.get("geolocated_stem_count") or 0
-    outside = e.get("outside_parcel_stem_count") or 0
+async def _tax(item_id: int) -> tuple[list, list, list]:
+    r = await db.fetch_one(
+        "SELECT r.*, d.amount_fcfa AS due_amount_fcfa, d.due_at AS claimed_for,"
+        " t.reference AS title_reference FROM tax_receipts r"
+        " LEFT JOIN tax_dues d ON d.id = r.due_id"
+        " LEFT JOIN forest_titles t ON t.id = r.title_id WHERE r.id = $1",
+        item_id,
+    )
+    claimed, paid = r.get("due_amount_fcfa"), r.get("amount_fcfa") or 0
     facts = _facts(
-        ("Parcelle", e.get("parcel_label")),
-        ("Grumes abattues", felled),
-        ("Grumes géolocalisées", located),
-        ("Hors parcelle", outside),
-        ("Volume déclaré (m³)", e.get("declared_volume_m3")),
+        ("Taxe", fr_format.TAX_TYPE_LABEL.get(r["tax_type"], r["tax_type"])),
+        ("Année", r.get("period_year")),
+        ("Titre", r.get("title_reference")),
+        ("Quittance", r.get("receipt_ref")),
+        ("Montant de la quittance (FCFA)", fr_format.fr_num(paid)),
+        ("Montant réclamé (FCFA)", fr_format.fr_num(claimed) if claimed else None),
+        ("Payée le", r.get("paid_at")),
+        ("Échéance", r.get("claimed_for")),
+    )
+    checks = []
+    if claimed:
+        checks.append(
+            _check("ok", "Montant de la quittance égal au montant réclamé")
+            if round(paid) == round(claimed)
+            else _check("warn", "Montant de la quittance différent du montant réclamé")
+        )
+    else:
+        checks.append(_check("warn", "Aucune échéance notée pour cette taxe"))
+    if r.get("claimed_for") and r.get("paid_at"):
+        checks.append(
+            _check("warn", "Payée après l'échéance (art. 283)")
+            if r["paid_at"] > r["claimed_for"]
+            else _check("ok", "Payée dans les délais")
+        )
+    return facts, checks, []
+
+
+async def _agreement(item_id: int) -> tuple[list, list, list]:
+    a = await db.fetch_one(
+        "SELECT a.*, t.reference AS title_reference, c.name AS community_name"
+        " FROM community_agreements a JOIN forest_titles t ON t.id = a.title_id"
+        " LEFT JOIN organizations c ON c.id = a.community_org_id WHERE a.id = $1",
+        item_id,
+    )
+    facts = _facts(
+        ("Communauté", a.get("community_name")),
+        ("Titre", a.get("title_reference")),
+        ("Référence", a.get("ccc_ref")),
+        ("Signée le", a.get("ccc_signed_at")),
+        ("Contribution écrite dans la convention (FCFA/m³)", a.get("fdl_rate_fcfa_m3")),
+        ("Volume annuel (m³)", a.get("annual_volume_m3")),
     )
     checks = [
-        _check("ok", "Parcelle cartographiée")
-        if e.get("parcel_geom") is not None
-        else _check("warn", "Parcelle sans polygone"),
-        _check("ok", "Toutes les grumes géolocalisées")
-        if felled and located >= felled
-        else _check("warn", f"{located}/{felled} grumes géolocalisées"),
-        _check("ok", "Aucune grume hors parcelle")
-        if outside == 0
-        else _check("warn", f"{outside} grume(s) hors parcelle"),
+        _check("ok", "Date de signature indiquée")
+        if a.get("ccc_signed_at")
+        else _check("warn", "Date de signature non renseignée"),
+        _check("ok", "Contribution indiquée")
+        if a.get("fdl_rate_fcfa_m3")
+        else _check("warn", "Contribution à lire dans la convention"),
     ]
     return facts, checks, []
 
@@ -312,7 +349,8 @@ _DETAIL = {
     "pao": _pao,
     "studies": _study,
     "certifications": _certification,
-    "eudr": _eudr,
+    "taxes": _tax,
+    "agreements": _agreement,
     "titles": _title,
     "followups": _followup,
 }
@@ -322,7 +360,8 @@ LEGAL_BASIS = {
     "authorizations": "Loi 016/01 art. 14 et 121",
     "pao": "Loi 016/01 art. 45 et 121",
     "studies": "Loi 016/01 · Loi 007/2014",
-    "eudr": "Règlement (UE) 2023/1115 (RDUE)",
+    "taxes": "Loi 016/01 art. 283 · loi de finances de l'année",
+    "agreements": "Loi 016/01 art. 251",
     "titles": "Loi 016/01 art. 106 à 110",
     "followups": "Loi 016/01 art. 15",
 }
@@ -393,7 +432,7 @@ async def decide(
     kind: str, item_id: int, approve: bool, motif: str | None, admin: dict, complement: bool = False
 ) -> dict:
     """Apply the decision through the domain endpoint (its rules, its checks)."""
-    from app.api import certifications, controls, documents, eudr, titles
+    from app.api import certifications, community, controls, documents, taxes, titles
 
     motif = (motif or "").strip() or None
     if complement and kind != "documents":
@@ -424,9 +463,12 @@ async def decide(
             decision="actif" if approve else "rejete", decision_motif=motif
         )
         return await certifications.decide_certification(item_id, body, admin=admin)
-    if kind == "eudr":
-        body = eudr.DiligenceDecisionIn(status="valide" if approve else "rejete", motif=motif)
-        return await eudr.decide_diligence(item_id, body, admin=admin)
+    if kind == "taxes":
+        body = taxes.TaxStatusIn(status="paye" if approve else "non_conforme", motif=motif)
+        return await taxes.verify_receipt(item_id, body, admin=admin)
+    if kind == "agreements":
+        body = community.AgreementDecisionIn(status="actif" if approve else "rejete", motif=motif)
+        return await community.decide_agreement(item_id, body, admin=admin)
     if kind == "titles":
         body = titles.TitleDecisionIn(decision="exploration" if approve else "rejete", motif=motif)
         return await titles.decide_title(item_id, body, admin=admin)

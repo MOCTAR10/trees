@@ -41,7 +41,7 @@ jest.mock("../src/api/client", () => ({
     inputs: [{ id: 4, reference: "BR-4", received_at: "2026-10-02T10:00:00Z", volume_m3: 24.5, tree_codes: ["L-1", "L-2"], logs: 2, from_org: "HOB" }],
     outputs: [{ id: 1, produced_on: "2026-10-10", product_type: "sciage", product_label: "Sciages", species_scientific_name: null, volume_m3: 21.2, tree_codes: ["L-2"], lot_reference: "LOT-1", destination: "local", notes: null }],
     stock: [{ tree_code: "L-1", species_scientific_name: "Aucoumea klaineana" }],
-    totals: { input_m3: 24.5, output_m3: 21.2, yield_pct: 86.5, max_yield_pct: 80, alert: true, logs_received: 2, logs_in_stock: 1 },
+    totals: { input_m3: 24.5, output_m3: 26.5, yield_pct: 108.2, max_yield_pct: 100, alert: true, logs_received: 2, logs_in_stock: 1 },
   })),
   recordMillOutput: jest.fn(async () => ({ id: 2, transformed: ["L-1"] })),
   addControlFollowup: jest.fn(async () => followup),
@@ -100,8 +100,8 @@ describe("Slice 26 — team, transformation register, control follow-ups", () =>
   it("the mill records a lot from its received logs and sees its yield alert", async () => {
     const view = render(<MillRegister mode="company" />);
     await flush();
-    expect(view.getByTestId("mill-yield")).toHaveTextContent(/86,5/);
-    expect(view.getByTestId("mill-alert")).toHaveTextContent(/80 %/);
+    expect(view.getByTestId("mill-yield")).toHaveTextContent(/108,2/);
+    expect(view.getByTestId("mill-alert")).toHaveTextContent(/plus de bois/);
     expect(view.getByTestId("mill-outputs")).toHaveTextContent(/LOT-1 · Sciages/);
     expect(view.getByTestId("mill-inputs")).toHaveTextContent(/BR-4/);
     fireEvent.press(view.getByTestId("mill-submit"));

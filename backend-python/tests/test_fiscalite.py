@@ -64,6 +64,7 @@ def _setup(monkeypatch):
             "paid_at": r["paid_at"] if r else None,
             "receipt_ref": r["receipt_ref"] if r else None,
             "receipt_amount_fcfa": r["amount_fcfa"] if r else None,
+            "receipt_status": r["status"] if r else None,
             "title_ref": "T-1",
             "org_name": "Bois SA",
         }
@@ -107,6 +108,8 @@ def _setup(monkeypatch):
                 "amount_fcfa": args[4],
                 "receipt_ref": args[5],
                 "paid_at": args[6],
+                "status": "a_verifier",
+                "due_id": args[8],
             }
             return {"id": rid}
         if "select id from tax_dues where org_id" in s:
@@ -117,6 +120,13 @@ def _setup(monkeypatch):
                 ):
                     return {"id": d["id"]}
             return None
+        if "select status from tax_receipts" in s:
+            r = state["receipts"].get(args[0])
+            return {"status": r["status"]} if r else None
+        if "update tax_receipts set status" in s:
+            r = state["receipts"][args[3]]
+            r.update(status=args[0], decision_motif=args[1])
+            return dict(r)
         if "select * from tax_dues where id" in s:
             d = state["dues"].get(args[0])
             return dict(d) if d else None
@@ -133,7 +143,11 @@ def _setup(monkeypatch):
 
     async def execute(sql, *args):
         s = " ".join(sql.split()).lower()
-        if "update tax_dues set receipt_id" in s:
+        if "set receipt_id = null" in s:
+            for d in state["dues"].values():
+                if d["receipt_id"] == args[0]:
+                    d["receipt_id"] = None
+        elif "update tax_dues set receipt_id" in s:
             state["dues"][args[1]]["receipt_id"] = args[0]
         return "OK"
 
@@ -169,10 +183,9 @@ def test_admin_creates_due_for_title_holder(client, monkeypatch):
     body = resp.json()
     assert body["org_id"] == 10
     assert body["status"] == "du"
-    assert body["surcharge_fcfa"] == 0
 
 
-def test_overdue_due_is_en_retard_with_double_right(client, monkeypatch):
+def test_overdue_due_is_en_retard_and_no_amount_is_computed(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     resp = _create_due(
         client, _token(users[1]), due_at=(date.today() - timedelta(days=5)).isoformat()
@@ -180,7 +193,7 @@ def test_overdue_due_is_en_retard_with_double_right(client, monkeypatch):
     assert resp.status_code == 201
     body = resp.json()
     assert body["status"] == "en_retard"
-    assert body["surcharge_fcfa"] == body["amount_fcfa"]
+    assert "surcharge_fcfa" not in body
 
 
 def test_due_for_unknown_title_is_404(client, monkeypatch):
@@ -217,21 +230,43 @@ def test_company_lists_only_own_dues_and_filters(client, monkeypatch):
     assert len(all_dues) == 2
 
 
-def test_settle_marks_due_paid(client, monkeypatch):
+def test_a_due_is_paid_once_the_ministry_verified_the_receipt(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     admin = _token(users[1])
     due_id = _create_due(client, admin).json()["id"]
     co = _token(users[2])
     resp = client.post(
         f"/api/taxes/dues/{due_id}/settle",
-        json={"amount_fcfa": 1_500_000, "receipt_ref": "Q-1"},
+        json={"amount_fcfa": 1_500_000, "receipt_ref": "Q-1", "paid_at": "2026-05-01"},
         headers={"Authorization": f"Bearer {co}"},
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "paye"
-    assert body["surcharge_fcfa"] == 0
+    assert body["status"] == "a_verifier"
     assert body["receipt_ref"] == "Q-1"
+    path = f"/api/taxes/{body['receipt_id']}"
+    auth = {"Authorization": f"Bearer {admin}"}
+    assert client.patch(path, json={"status": "non_conforme"}, headers=auth).status_code == 400
+    assert client.patch(path, json={"status": "paye"}, headers=auth).status_code == 200
+    assert client.patch(path, json={"status": "paye"}, headers=auth).status_code == 409
+    dues = client.get("/api/taxes/dues", headers=auth).json()
+    assert dues[0]["status"] == "paye"
+
+
+def test_a_refused_receipt_leaves_the_due_open(client, monkeypatch):
+    users, _ = _setup(monkeypatch)
+    auth = {"Authorization": f"Bearer {_token(users[1])}"}
+    due_id = _create_due(client, _token(users[1])).json()["id"]
+    settle = f"/api/taxes/dues/{due_id}/settle"
+    co = {"Authorization": f"Bearer {_token(users[2])}"}
+    paid = {"amount_fcfa": 10, "receipt_ref": "Q-2", "paid_at": "2026-05-01"}
+    assert client.post(settle, json={"amount_fcfa": 10}, headers=co).status_code == 422
+    receipt = client.post(settle, json=paid, headers=co).json()["receipt_id"]
+    assert client.post(settle, json=paid, headers=co).status_code == 409
+    refusal = {"status": "non_conforme", "motif": "Montant illisible"}
+    assert client.patch(f"/api/taxes/{receipt}", json=refusal, headers=auth).status_code == 200
+    assert client.get("/api/taxes/dues", headers=auth).json()[0]["status"] == "du"
+    assert client.post(settle, json=paid, headers=co).status_code == 200
 
 
 def test_settle_foreign_due_is_403(client, monkeypatch):
@@ -241,7 +276,7 @@ def test_settle_foreign_due_is_403(client, monkeypatch):
     assert (
         client.post(
             f"/api/taxes/dues/{due_id}/settle",
-            json={"amount_fcfa": 1},
+            json={"amount_fcfa": 1, "receipt_ref": "Q", "paid_at": "2026-05-01"},
             headers={"Authorization": f"Bearer {other}"},
         ).status_code
         == 403
@@ -255,7 +290,7 @@ def test_settle_without_organization_is_conflict(client, monkeypatch):
     assert (
         client.post(
             f"/api/taxes/dues/{due_id}/settle",
-            json={"amount_fcfa": 1},
+            json={"amount_fcfa": 1, "receipt_ref": "Q", "paid_at": "2026-05-01"},
             headers={"Authorization": f"Bearer {noorg}"},
         ).status_code
         == 409
@@ -268,20 +303,20 @@ def test_settle_twice_is_conflict(client, monkeypatch):
     co = _token(users[2])
     first = client.post(
         f"/api/taxes/dues/{due_id}/settle",
-        json={"amount_fcfa": 1_500_000},
+        json={"amount_fcfa": 1_500_000, "receipt_ref": "Q", "paid_at": "2026-05-01"},
         headers={"Authorization": f"Bearer {co}"},
     )
     assert first.status_code == 200
     again = client.post(
         f"/api/taxes/dues/{due_id}/settle",
-        json={"amount_fcfa": 1_500_000},
+        json={"amount_fcfa": 1_500_000, "receipt_ref": "Q", "paid_at": "2026-05-01"},
         headers={"Authorization": f"Bearer {co}"},
     )
     assert again.status_code == 409
     assert len(state["receipts"]) == 1
 
 
-def test_paid_receipt_settles_the_matching_due(client, monkeypatch):
+def test_a_receipt_answers_the_matching_due(client, monkeypatch):
     users, state = _setup(monkeypatch)
     due_id = _create_due(client, _token(users[1])).json()["id"]
     resp = client.post(
@@ -290,13 +325,14 @@ def test_paid_receipt_settles_the_matching_due(client, monkeypatch):
             "tax_type": "superficie",
             "period_year": 2026,
             "amount_fcfa": 1_500_000,
+            "receipt_ref": "Q-3",
             "paid_at": date.today().isoformat(),
             "title_id": 30,
         },
         headers={"Authorization": f"Bearer {_token(users[2])}"},
     )
     assert resp.status_code == 201, resp.text
-    assert resp.json()["settled_due_id"] == due_id
+    assert resp.json()["due_id"] == due_id
     assert state["dues"][due_id]["receipt_id"] is not None
 
 
@@ -304,7 +340,14 @@ def test_receipt_on_another_organisations_title_is_refused(client, monkeypatch):
     users, _ = _setup(monkeypatch)
     resp = client.post(
         "/api/taxes",
-        json={"tax_type": "superficie", "period_year": 2026, "amount_fcfa": 10, "title_id": 30},
+        json={
+            "tax_type": "superficie",
+            "period_year": 2026,
+            "amount_fcfa": 10,
+            "title_id": 30,
+            "receipt_ref": "Q",
+            "paid_at": "2026-05-01",
+        },
         headers={"Authorization": f"Bearer {_token(users[6])}"},
     )
     assert resp.status_code == 403

@@ -18,7 +18,7 @@ AUTHORITIES: dict[str, dict] = {
             "Diligence RDUE : parcelle et grumes géolocalisées",
             "Certificats (facultatifs) : référentiel, surface et validité",
         ],
-        "queues": ["titles", "eudr", "certifications"],
+        "queues": ["titles", "agreements", "certifications"],
         "controls": ["route"],
     },
     "DP": {
@@ -64,8 +64,8 @@ AUTHORITIES: dict[str, dict] = {
     "DGI": {
         "name": "Direction Générale des Impôts",
         "mission": "Fiscalité forestière.",
-        "actions": ["Quittances et échéances fiscales de l'année"],
-        "queues": [],
+        "actions": ["Quittances jointes et échéances fiscales de l'année"],
+        "queues": ["taxes"],
         "controls": [],
     },
     "DOUANES": {

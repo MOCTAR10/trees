@@ -113,11 +113,29 @@ def test_un_abattage_contraire_aux_regles_est_enregistre_et_signale(world):
     assert _anomalies(world, code) == {"below_dme"}
 
 
+def test_un_arbre_encroue_peut_etre_coupe_sous_le_dme(world):
+    """Un arbre encroué dans un autre peut être coupé sous le DME (art. 125) : aucune anomalie."""
+    code = inventoried(world, [line(world, OKOUME, 60)])[0]
+    before = world.p.get("hob.agent1", f"/api/felling/trees/{code}")
+    assert before["felling_refusal"] and before["lodged_allowed"]
+    fell(world, code, lodged=True)
+    assert _anomalies(world, code) == set()
+    assert world.p.get("admin", f"/api/admin/timber/{code}")["lodged"] is True
+
+
 def test_essence_cites_abattue_sans_permis_signalee(world):
-    """Une essence CITES peut être abattue ; sans permis d'exportation, elle est signalée."""
+    """Une essence CITES peut être abattue ; exportée sans permis, elle est signalée."""
     code = authorised_trees(world, species="Afzelia bipindensis", dbh=96)[0]
     assert world.p.get("hob.dg", f"/api/felling/trees/{code}")["felling_refusal"] is None
     fell(world, code)
+    assert "cites_sans_permis" not in _anomalies(world, code)
+    slip = {
+        "doc_type": "specification",
+        "reference": world.ref(f"SPEC-{code}"),
+        "tree_codes": [code],
+    }
+    doc = world.p.post("hob.dg", "/api/transport/documents", slip, expect=201)
+    world.p.patch("hob.dg", f"/api/transport/documents/{doc['id']}", {"status": "emis"})
     assert "cites_sans_permis" in _anomalies(world, code)
 
 

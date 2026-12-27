@@ -135,14 +135,6 @@ async def assess_org_warnings(org_id: int | None) -> list[dict]:
                 warnings.append(
                     {"kind": "document", "doc_type": code, "status": held.get(code, "manquant")}
                 )
-    overdue = await db.fetch_all(
-        "SELECT tax_type, period_year FROM tax_receipts"
-        " WHERE org_id = $1 AND status IN ('du', 'en_retard')",
-        org_id,
-    )
-    warnings.extend(
-        {"kind": "tax", "tax_type": r["tax_type"], "period_year": r["period_year"]} for r in overdue
-    )
     overdue_dues = await db.fetch_all(
         "SELECT id, tax_type, period_year, due_at, amount_fcfa FROM tax_dues"
         " WHERE org_id = $1 AND receipt_id IS NULL"

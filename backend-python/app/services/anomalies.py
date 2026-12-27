@@ -48,13 +48,13 @@ LABELS: dict[str, str] = {
     "espece_reservee": "Essence protégée abattue",
     "aac_fermee": "Exploitation dans une AAC fermée / non ouverte",
     "documents_expires": "Document requis expiré",
-    "piece_non_verifiee": "Pièce téléversée non vérifiée depuis plus de 30 jours",
+    "piece_non_verifiee": "Pièce à vérifier depuis plus de 30 jours (rappel interne)",
     "taxes_impayees": "Échéance fiscale impayée",
-    "cites_sans_permis": "Essence CITES sans permis d'exportation",
+    "cites_sans_permis": "Essence CITES exportée sans permis",
     "transport_sans_bordereau": "Transport sans bordereau / feuille de route",
     "controle_non_conforme": "Contrôle terrain non conforme",
     "aac_ouverture_depassee": "AAC ouverte au-delà de 3 ans (décret 689/2004, art. 41)",
-    "etat_annuel_non_transmis": "État annuel non transmis au 31 mars (art. 244)",
+    "etat_annuel_non_transmis": "État annuel non transmis au 31 mars (art. 50 et 137)",
     "rendement_matiere_anormal": "Sorties d'usine supérieures aux grumes reçues",
     "suite_controle_en_retard": "Suite d'un contrôle non exécutée à l'échéance",
 }
@@ -159,13 +159,15 @@ async def _felled_trees() -> list[dict]:
             found.append(("espece_reservee", t["species_scientific_name"]))
         if _closed(t):
             found.append(("aac_fermee", f"Statut de l'AAC : {t.get('aac_status')}"))
-        if felling_rules.is_cites(t.get("species_scientific_name")) and (
-            t.get("org_id") not in permits
+        if (
+            t.get("exported")
+            and felling_rules.is_cites(t.get("species_scientific_name"))
+            and t.get("org_id") not in permits
         ):
             found.append(
                 (
                     "cites_sans_permis",
-                    f"{t['species_scientific_name']} CITES sans permis d'exportation valide",
+                    f"{t['species_scientific_name']} (CITES) sur une spécification d'exportation, sans permis valide",
                 )
             )
         items.extend(
@@ -310,7 +312,7 @@ async def _taxes_impayees() -> list[dict]:
             f"{fr_format.TAX_TYPE_LABEL.get(r.get('tax_type'), r.get('tax_type'))}"
             f" {r.get('period_year') or ''}".strip(),
             f"Échéance {fr_format.fr_date(r.get('due_at'))} — "
-            f"{fr_format.fr_num(r.get('amount_fcfa') or 0)} FCFA non réglés (double droit, art. 283)",
+            f"{fr_format.fr_num(r.get('amount_fcfa') or 0)} FCFA sans quittance (art. 283)",
             org_id=r.get("org_id"),
             org_name=r.get("org_name"),
             detected_at=r.get("due_at"),
@@ -426,8 +428,7 @@ async def _rendement_matiere_anormal() -> list[dict]:
                 "rendement_matiere_anormal",
                 f"usine:{r['org_id']}:{r['year']}",
                 f"Registre de transformation {r['year']}",
-                f"{produced} m³ produits pour {received} m³ reçus{ratio}"
-                f" — seuil {r['max_yield_pct']} %",
+                f"{produced} m³ produits pour {received} m³ reçus{ratio}",
                 org_id=r["org_id"],
                 org_name=r["org_name"],
                 detected_at=r.get("last_at"),

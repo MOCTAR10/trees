@@ -23,7 +23,7 @@ FLAGS: dict[str, str] = {
 
 _TREES = f"""
     SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.measured_dbh_cm, r.status,
-           r.felled_at, r.updated_at, r.aac_id, r.abandon_code, r.permit_number,
+           r.felled_at, r.updated_at, r.aac_id, r.abandon_code, r.permit_number, r.lodged,
            ST_Y(coalesce(r.stump_geom, r.geom)) AS latitude,
            ST_X(coalesce(r.stump_geom, r.geom)) AS longitude,
            coalesce(r.inventory_destination IN ({KEPT}), FALSE) AS kept,

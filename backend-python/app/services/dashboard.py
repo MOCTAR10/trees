@@ -191,11 +191,13 @@ async def overview() -> dict:
     taxes = await db.fetch_one(
         "SELECT count(*) AS dues_total,"
         " count(*) FILTER (WHERE receipt_id IS NULL AND due_at < CURRENT_DATE) AS overdue,"
-        " count(*) FILTER (WHERE receipt_id IS NOT NULL) AS settled,"
+        " count(*) FILTER (WHERE receipt_id IN (SELECT id FROM tax_receipts WHERE status = 'paye'))"
+        "   AS settled,"
         " coalesce(sum(amount_fcfa) FILTER (WHERE receipt_id IS NULL AND due_at < CURRENT_DATE), 0)"
         "   AS overdue_amount_fcfa,"
         " coalesce(sum(amount_fcfa), 0) AS dues_amount_fcfa,"
-        " coalesce(sum(amount_fcfa) FILTER (WHERE receipt_id IS NOT NULL), 0)"
+        " coalesce(sum(amount_fcfa) FILTER (WHERE receipt_id IN"
+        "   (SELECT id FROM tax_receipts WHERE status = 'paye')), 0)"
         "   AS settled_amount_fcfa"
         " FROM tax_dues"
     )
@@ -206,8 +208,8 @@ async def overview() -> dict:
     community = await db.fetch_one(
         "SELECT count(*) AS agreements,"
         " count(*) FILTER (WHERE status = 'actif') AS active,"
-        " coalesce(sum(contribution_fcfa), 0) AS contribution_fcfa,"
-        " coalesce(sum(annual_volume_m3), 0) AS annual_volume_m3,"
+        " coalesce(sum(contribution_fcfa) FILTER (WHERE status = 'actif'), 0) AS contribution_fcfa,"
+        " coalesce(sum(annual_volume_m3) FILTER (WHERE status = 'actif'), 0) AS annual_volume_m3,"
         " coalesce(avg(fdl_rate_fcfa_m3), 0) AS avg_fdl_rate"
         " FROM community_agreements"
     )

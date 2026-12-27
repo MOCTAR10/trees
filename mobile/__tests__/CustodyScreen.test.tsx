@@ -251,6 +251,18 @@ describe("CustodyScreen", () => {
     expect(view.queryByTestId("custody-record")).toBeNull();
   });
 
+  it("lets the agent cut a tree lodged in another under the minimum (art. 125)", async () => {
+    mocked.getTreeCustody.mockResolvedValue(tree({ felling_refusal: "Diamètre de 60,0 cm (art. 124)", lodged_allowed: true }) as never);
+    const view = render(<CustodyScreen />);
+    await pick(view);
+    confirmNumber(view);
+    fireEvent.press(view.getByTestId("custody-lodged"));
+    expect(view.getByTestId("custody-lodged-noted")).toHaveTextContent(/art\. 125/);
+    fireEvent.press(view.getByTestId("custody-record"));
+    await flush();
+    expect(mocked.recordCustodyEvent).toHaveBeenCalledWith(expect.objectContaining({ event: "abattu", lodged: true }));
+  });
+
   it("lets the destination receive the slip carrying the log", async () => {
     mocked.getTreeCustody.mockResolvedValue(
       tree({

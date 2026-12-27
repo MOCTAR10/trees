@@ -52,7 +52,7 @@ export function aacTone(status: AacStatus): Tone {
 
 export function taxTone(status: TaxStatus): Tone {
   if (status === "paye") return "success";
-  if (status === "en_retard") return "danger";
+  if (status === "en_retard" || status === "non_conforme") return "danger";
   return "warning";
 }
 
