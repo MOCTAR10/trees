@@ -100,6 +100,30 @@ beforeEach(() => {
   mockedPdf.sharePdf.mockResolvedValue(undefined);
 });
 
+const move = (over: Partial<client.LiveFelling>): client.LiveFelling => ({
+  id: 1,
+  tree_code: "T-12",
+  painted_number: "12",
+  status: "abattu",
+  kept: false,
+  species_scientific_name: "Aucoumea klaineana",
+  species_common: "Okoumé",
+  measured_dbh_cm: 96,
+  event: "abattu",
+  happened_at: "2026-12-27T09:00:00Z",
+  received_at: "2026-12-27T11:00:00Z",
+  announced: false,
+  sntbg_ref: null,
+  aac_label: "AAC 2026-1",
+  org_name: "Bois SA",
+  province_name: "Nyanga",
+  latitude: -0.7,
+  longitude: 12.5,
+  distance_m: 14,
+  actor: "Léa",
+  ...over,
+});
+
 const lastFilters = () => mocked.getTimberRegister.mock.calls.at(-1)?.[0];
 
 describe("Traçabilité du bois", () => {
@@ -157,5 +181,27 @@ describe("Traçabilité du bois", () => {
     await waitFor(() => expect(view.getByTestId("statement-felled")).toBeTruthy());
     fireEvent.press(view.getByTestId("export-statement"));
     await waitFor(() => expect(mockedPdf.exportStatementPdf).toHaveBeenCalledWith(year, 1));
+  });
+
+  it("follows the fellings live and singles out what is missing", async () => {
+    mocked.getLiveFellings.mockResolvedValue({
+      today: { announced: 1, felled: 2, unannounced: 1, without_ref: 1 },
+      items: [
+        move({}),
+        move({ id: 2, tree_code: "T-13", painted_number: "13", announced: true, sntbg_ref: "S-1", received_at: "2026-12-27T09:00:30Z" }),
+        move({ id: 3, tree_code: "T-14", painted_number: "14", event: "avant_coupe", status: "inventorie", announced: true, latitude: null, longitude: null, distance_m: null }),
+      ],
+    });
+    const view = render(<TimberScreen />);
+    fireEvent.press(view.getByText("En direct"));
+    await waitFor(() => expect(view.getByTestId("live-total")).toHaveTextContent("2"));
+    expect(view.getByTestId("live-T-12")).toHaveTextContent(/n° 12.*Okoumé.*À 14 m.*Reçu le.*Abattu.*Sans scan avant la coupe.*Sans référence SNTBG/);
+    expect(view.getByTestId("live-T-14")).toHaveTextContent(/Sans position GPS.*Coupe annoncée/);
+    fireEvent.press(view.getByTestId("live-flag-noRef"));
+    expect(view.queryByTestId("live-T-13")).toBeNull();
+    fireEvent.press(view.getByTestId("live-T-12"));
+    await waitFor(() => expect(mocked.getTimberSheet).toHaveBeenCalledWith("T-12"));
+    expect(view.getByTestId("tree-sheet")).toBeTruthy();
+    view.unmount();
   });
 });

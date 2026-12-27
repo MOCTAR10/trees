@@ -1,5 +1,19 @@
+import {
+  Axe,
+  Boxes,
+  ClipboardCheck,
+  Container,
+  Factory,
+  LucideIcon,
+  NotebookPen,
+  Package,
+  Send,
+  ShieldCheck,
+  TreePine,
+  Truck,
+} from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import {
   getSntbgGateway,
@@ -13,23 +27,48 @@ import {
 import { frDate } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, Card, EmptyState, Pill, Txt } from "../../design/ui";
+import { Button, Card, Pill, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { haptic } from "../../utils/haptics";
+import RecordSheet from "./RecordSheet";
+import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 
 const t = fr.sntbg;
 const OUT = ["pret", "connu", "envoye", "simule", "refuse"] as const;
 const IN = ["rapproche", "ecart", "inconnu", "recu"] as const;
 const WARN = ["refuse", "ecart", "inconnu"];
+const ICONS: Record<string, LucideIcon> = {
+  inventaire: TreePine,
+  abattage: Axe,
+  carnet_chantier: NotebookPen,
+  transformation: Factory,
+  transport: Truck,
+  stocks: Boxes,
+  colisage: Package,
+  empotage: Container,
+  controle: ClipboardCheck,
+};
 
-function summary(m: SntbgModule): string {
-  const parts = [
-    ...OUT.filter((k) => m.outgoing[k]).map((k) => `${m.outgoing[k]} ${t.state[k]}`),
-    ...IN.filter((k) => m.incoming[k]).map((k) => `${m.incoming[k]} ${t.state[k]}`),
-  ];
-  return parts.join(" · ") || (m.sends ? t.nothing : t.receiveOnly);
+type Cell = "pret" | "connu" | "passe" | "examiner";
+const CELLS: Cell[] = ["pret", "connu", "passe", "examiner"];
+const COUNT: Record<Cell, (m: SntbgModule) => number> = {
+  pret: (m) => m.outgoing.pret,
+  connu: (m) => m.outgoing.connu,
+  passe: (m) => m.outgoing.envoye + m.outgoing.simule,
+  examiner: (m) => m.outgoing.refuse + m.incoming.ecart + m.incoming.inconnu,
+};
+const all = (m: SntbgModule) => [...Object.values(m.outgoing), ...Object.values(m.incoming)].reduce((a, b) => a + b, 0);
+
+const moment = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** What people know the record by: the number painted on the trunk, the slip or the lot. */
+function nameOf(r: SntbgRecord): string {
+  const p = r.payload ?? {};
+  if (p.painted_number) return t.tree(p.painted_number);
+  return p.lot ?? (p.trees ? p.reference : null) ?? r.record_key;
 }
 
-function Records({ module }: { module: SntbgModule }) {
+function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => void }) {
   const s = useStyles();
   const [rows, setRows] = useState<SntbgRecord[] | null>(null);
   const [error, setError] = useState(false);
@@ -42,29 +81,57 @@ function Records({ module }: { module: SntbgModule }) {
     return () => {
       alive = false;
     };
-  }, [module]);
-  if (error) return <Txt tone="risk">{t.error}</Txt>;
-  if (!rows) return <ActivityIndicator />;
-  if (!rows.length) return <Txt tone="muted">{t.noRecord}</Txt>;
+  }, [module.code]);
+  const states = [...OUT.map((k) => [k, module.outgoing[k]] as const), ...IN.map((k) => [k, module.incoming[k]] as const)].filter(([, n]) => n);
+  const total = all(module);
   return (
-    <View testID={`sntbg-records-${module.code}`}>
-      {rows.map((r) => {
-        const state = r.simulated ? "simule" : r.status;
-        return (
-          <View key={r.id} style={s.record}>
-            <View style={s.flex}>
-              <Txt variant="small" bold>
-                {r.record_key}
-              </Txt>
-              <Txt variant="caption" tone="muted">
-                {[t.direction[r.direction], frDate(r.updated_at), r.sntbg_ref?.slice(0, 60), r.message].filter(Boolean).join(" · ")}
-              </Txt>
-            </View>
-            <Pill label={t.one[state]} tone={WARN.includes(state) ? "warn" : "neutral"} />
-          </View>
-        );
-      })}
-    </View>
+    <RecordSheet Icon={ICONS[module.code] ?? Boxes} title={module.label} subtitle={module.content} onClose={onClose} testID="sntbg-sheet">
+      {states.length ? (
+        <View style={s.pills}>
+          {states.map(([k, n]) => (
+            <Pill key={k} label={`${n} ${t.state[k]}`} tone={WARN.includes(k) ? "warn" : "neutral"} />
+          ))}
+        </View>
+      ) : null}
+      {error ? (
+        <Txt tone="risk">{t.error}</Txt>
+      ) : !rows ? (
+        <ActivityIndicator />
+      ) : !rows.length ? (
+        <Txt tone="muted">{module.sends ? t.noRecord : t.receiveOnly}</Txt>
+      ) : (
+        <View testID={`sntbg-records-${module.code}`}>
+          {rows.length < total ? (
+            <Txt variant="caption" tone="muted">
+              {t.latest(rows.length, total)}
+            </Txt>
+          ) : null}
+          {rows.map((r) => {
+            const state = r.simulated ? "simule" : r.status;
+            const p = r.payload ?? {};
+            return (
+              <View key={r.id} style={s.record}>
+                <View style={s.flex}>
+                  <Txt variant="small" bold>
+                    {[nameOf(r), p.species].filter(Boolean).join(" · ")}
+                  </Txt>
+                  <Txt variant="caption" tone="muted">
+                    {[p.aac, p.operator, p.trees?.length ? t.logs(p.trees.length) : null, t.direction[r.direction], frDate(r.updated_at)].filter(Boolean).join(" · ")}
+                  </Txt>
+                  {r.sntbg_ref ? <Txt variant="caption">{`${fr.timber.cols.ref} : ${r.sntbg_ref.slice(0, 60)}`}</Txt> : null}
+                  {r.message ? (
+                    <Txt variant="caption" tone="warn">
+                      {r.message}
+                    </Txt>
+                  ) : null}
+                </View>
+                <Pill label={t.one[state]} tone={WARN.includes(state) ? "warn" : "neutral"} />
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </RecordSheet>
   );
 }
 
@@ -74,14 +141,20 @@ export default function SntbgScreen() {
   const s = useStyles();
   const desktop = useDesktop();
   const [gateway, setGateway] = useState<SntbgGateway | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [opened, setOpened] = useState<SntbgModule | null>(null);
+  const [cell, setCell] = useState<Cell | null>(null);
   const [busy, setBusy] = useState<"prepare" | "send" | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    setError(null);
-    getSntbgGateway().then(setGateway, () => setError(t.error));
+    setLoading(true);
+    setFailed(false);
+    getSntbgGateway()
+      .then(setGateway, () => setFailed(true))
+      .finally(() => setLoading(false));
   }, []);
   useEffect(load, [load]);
 
@@ -109,82 +182,124 @@ export default function SntbgScreen() {
       return r.stopped ?? t.result(r.sent, r.refused, r.remaining, simulate);
     });
 
-  if (!gateway) {
-    return error ? <EmptyState message={error} /> : <ActivityIndicator style={s.loader} color={theme.c.olive} />;
-  }
-  const ready = gateway.modules.reduce((n, m) => n + m.outgoing.pret, 0);
-  return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content} testID="sntbg-screen">
-      <Card>
-        <View style={s.row}>
-          <Pill label={gateway.connected ? t.connected : t.notConnected} tone={gateway.connected ? "ok" : "neutral"} />
-          <Txt variant="caption" tone="muted" style={s.flex}>
-            {gateway.legal_ref}
-          </Txt>
-        </View>
-        <Txt>{t.intro}</Txt>
-        <Txt variant="small" tone="muted">
-          {gateway.connected ? t.connectedHint : t.notConnectedHint}
-        </Txt>
-        <View style={[s.row, !desktop && s.column]}>
-          <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" loading={busy === "prepare"} disabled={!!busy} onPress={() => void prepare()} />
-          <Button
-            testID="sntbg-send"
-            label={gateway.connected ? t.send : t.simulate}
-            loading={busy === "send"}
-            disabled={!!busy || !ready}
-            onPress={() => void send(!gateway.connected)}
-          />
-        </View>
-        {info ? (
-          <Txt variant="small" tone="olive" testID="sntbg-info">
-            {info}
-          </Txt>
-        ) : null}
-        {error ? (
-          <Txt variant="small" tone="risk">
-            {error}
-          </Txt>
-        ) : null}
-      </Card>
-      <Txt variant="label" tone="gold">
-        {t.modules}
+  const connected = gateway?.connected ?? false;
+  const modules = gateway?.modules ?? [];
+  const sum = (count: (m: SntbgModule) => number) => modules.reduce((n, m) => n + count(m), 0);
+  const total = sum((m) => Object.values(m.outgoing).reduce((a, b) => a + b, 0));
+  const lastAt = modules.map((m) => m.last_at).filter((d): d is string => d != null).sort().at(-1);
+  const onBand: Record<Cell, string> = { pret: theme.c.goldBright, connu: theme.c.okOnForest, passe: theme.c.onForestMuted, examiner: theme.c.riskOnForest };
+  const name = (m: SntbgModule) => <NameCell Icon={ICONS[m.code] ?? Boxes} title={m.label} detail={m.content} />;
+  const figure = (key: Cell) => (m: SntbgModule) =>
+    m.sends || COUNT[key](m) ? (
+      <Txt variant="small" numeric bold={COUNT[key](m) > 0} tone={!COUNT[key](m) ? "muted" : key === "examiner" ? "risk" : "ink"} style={s.right}>
+        {String(COUNT[key](m))}
       </Txt>
-      <Card>
-        {gateway.modules.map((m, i) => (
-          <View key={m.code} style={i ? s.module : null}>
-            <Pressable
-              testID={`sntbg-module-${m.code}`}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open === m.code }}
-              onPress={() => setOpen(open === m.code ? null : m.code)}
-              style={desktop ? s.row : null}
-            >
-              <View style={s.flex}>
-                <Txt bold>{m.label}</Txt>
-                <Txt variant="caption" tone="muted">
-                  {m.content}
-                </Txt>
+    ) : (
+      <Txt variant="small" tone="muted" style={s.right}>
+        —
+      </Txt>
+    );
+
+  return (
+    <RegisterPage<SntbgModule, Cell>
+      testID="sntbg"
+      total={String(total)}
+      heading={t.heading(total)}
+      note={lastAt ? t.preparedAt(moment(lastAt)) : t.neverPrepared}
+      cells={{
+        title: fr.ministry.cols.state,
+        selected: cell,
+        onSelect: (key) => {
+          haptic("select");
+          setCell(cell === key ? null : key);
+        },
+        items: CELLS.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: t.cells[key], count: sum(COUNT[key]), color: onBand[key] })),
+      }}
+      sides={[]}
+      title={cell ? t.cells[cell] : t.modules}
+      onClear={cell ? () => setCell(null) : undefined}
+      notice={
+        <Card style={s.notice}>
+          <View style={[s.noticeRow, !desktop && s.column]}>
+            <ShieldCheck size={26} color={theme.c.olive} strokeWidth={1.6} />
+            <View style={desktop ? s.flex : null}>
+              <View style={s.pills}>
+                <Txt variant="heading">{t.officialTitle}</Txt>
+                <Pill label={connected ? t.connected : t.notConnected} tone={connected ? "ok" : "neutral"} />
               </View>
-              <Txt variant="small" tone={WARN.some((k) => ({ ...m.outgoing, ...m.incoming })[k as "refuse"]) ? "warn" : "muted"}>
-                {summary(m)}
+              <Txt variant="small">{t.official}</Txt>
+              <Txt variant="small" tone="muted">
+                {connected ? t.connectedHint : t.notConnectedHint}
               </Txt>
-            </Pressable>
-            {open === m.code ? <Records module={m} /> : null}
+              <Txt variant="caption" tone="muted">
+                {gateway?.legal_ref}
+              </Txt>
+            </View>
+            <View style={s.actions}>
+              <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" compact loading={busy === "prepare"} disabled={!!busy || !gateway} onPress={() => void prepare()} />
+              <Button
+                testID="sntbg-send"
+                label={connected ? t.send : t.simulate}
+                compact
+                loading={busy === "send"}
+                disabled={!!busy || !sum(COUNT.pret)}
+                onPress={() => void send(!connected)}
+                icon={<Send size={16} color={theme.c.onOlive} />}
+              />
+            </View>
           </View>
-        ))}
-      </Card>
-    </ScrollView>
+          {info ? (
+            <Txt variant="small" bold tone="olive" testID="sntbg-info">
+              {info}
+            </Txt>
+          ) : null}
+          {error ? (
+            <Txt variant="small" tone="risk">
+              {error}
+            </Txt>
+          ) : null}
+        </Card>
+      }
+      rows={modules.filter((m) => !cell || COUNT[cell](m) > 0)}
+      rowKey={(m) => m.code}
+      rowTestID={(m) => `sntbg-module-${m.code}`}
+      onOpen={setOpened}
+      columns={[
+        { key: "module", title: t.cols.module, flex: 2.6, render: name },
+        { key: "way", title: t.cols.way, flex: 1, render: (m) => <TextCell text={m.sends ? t.ways.both : t.ways.receive} tone={m.sends ? "ink" : "muted"} /> },
+        { key: "pret", title: t.cols.ready, width: 84, align: "right", render: figure("pret") },
+        { key: "connu", title: t.cols.known, width: 100, align: "right", render: figure("connu") },
+        { key: "passe", title: connected ? t.cols.passed : t.cols.simulated, width: 92, align: "right", render: figure("passe") },
+        { key: "examiner", title: t.cols.examine, width: 110, align: "right", render: figure("examiner") },
+      ]}
+      phoneRow={(m) => (
+        <>
+          {name(m)}
+          <Txt variant="caption" tone={COUNT.examiner(m) ? "warn" : "muted"}>
+            {CELLS.filter((k) => COUNT[k](m))
+              .map((k) => `${t.cells[k]} : ${COUNT[k](m)}`)
+              .join(" · ") || (m.sends ? t.nothing : t.receiveOnly)}
+          </Txt>
+        </>
+      )}
+      ready={gateway != null}
+      loading={loading}
+      error={failed && !gateway}
+      onReload={load}
+      empty={t.empty}
+    >
+      {opened ? <ModuleSheet module={opened} onClose={() => setOpened(null)} /> : null}
+    </RegisterPage>
   );
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.page },
-  content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
-  loader: { marginTop: th.space.xxl },
-  flex: { flex: 1 },
-  row: { flexDirection: "row", alignItems: "center", gap: th.space.md },
-  column: { flexDirection: "column", alignItems: "stretch" },
-  module: { borderTopWidth: 1, borderTopColor: th.c.line, paddingTop: th.space.md, marginTop: th.space.md },
-  record: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm },
+  flex: { flex: 1, minWidth: 0 },
+  right: { textAlign: "right" },
+  notice: { padding: th.space.lg, gap: th.space.sm, borderRadius: th.radius.md },
+  noticeRow: { flexDirection: "row", alignItems: "center", gap: th.space.lg },
+  column: { flexDirection: "column", alignItems: "stretch", gap: th.space.md },
+  actions: { gap: th.space.sm },
+  pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
+  record: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
 }));

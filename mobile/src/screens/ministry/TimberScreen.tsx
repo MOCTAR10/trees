@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 
-import LiveFellings from "../../components/LiveFellings";
+import LiveFellings from "./LiveFellings";
 import { makeStyles } from "../../design/ThemeProvider";
 import { Segmented } from "../../design/ui";
 import { fr } from "../../i18n/fr";

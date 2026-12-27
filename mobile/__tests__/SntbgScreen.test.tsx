@@ -22,7 +22,7 @@ jest.mock("../src/api/client", () => ({
   prepareSntbg: jest.fn(async () => mockState),
   sendSntbg: jest.fn(async () => ({ simulated: true, sent: 3, refused: 0, remaining: 0, stopped: null })),
   getSntbgRecords: jest.fn(async () => [
-    { id: 1, direction: "sortant", record_key: "GA-1", status: "envoye", simulated: true, sntbg_ref: null, message: null, updated_at: "2026-12-26" },
+    { id: 1, direction: "sortant", record_key: "GA-1", payload: { painted_number: "12", species: "Lophira alata", aac: "AAC 1" }, status: "envoye", simulated: true, sntbg_ref: null, message: null, updated_at: "2026-12-26" },
   ]),
 }));
 
@@ -33,14 +33,24 @@ describe("SntbgScreen", () => {
   it("without access, only simulates and says so", async () => {
     const v = render(<SntbgScreen />);
     await waitFor(() => expect(v.getByText("Non connectée")).toBeTruthy());
-    expect(v.getByText("3 prêts · 2 déjà au SNTBG")).toBeTruthy();
-    expect(v.getByText("Données reçues du SNTBG seulement")).toBeTruthy();
+    expect(v.getByTestId("sntbg-total")).toHaveTextContent("5");
+    expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Prêts : 3 · Déjà au SNTBG : 2/);
+    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Données reçues du SNTBG seulement/);
     fireEvent.press(v.getByTestId("sntbg-send"));
     await waitFor(() => expect(v.getByTestId("sntbg-info")).toHaveTextContent(/Simulation : 3 enregistrements.*rien n'a été envoyé/));
     expect(sendSntbg).toHaveBeenCalledWith(true);
     fireEvent.press(v.getByTestId("sntbg-module-abattage"));
-    await waitFor(() => expect(v.getByText("GA-1")).toBeTruthy());
+    await waitFor(() => expect(v.getByText("n° 12 · Lophira alata")).toBeTruthy());
+    expect(v.queryByText("GA-1")).toBeNull();
     expect(v.getByText("Simulé")).toBeTruthy();
+  });
+
+  it("keeps the modules concerned by a figure of the band", async () => {
+    const v = render(<SntbgScreen />);
+    await waitFor(() => expect(v.getByTestId("sntbg-module-stocks")).toBeTruthy());
+    fireEvent.press(v.getByTestId("sntbg-cell-connu"));
+    expect(v.queryByTestId("sntbg-module-stocks")).toBeNull();
+    expect(v.getByTestId("sntbg-module-abattage")).toBeTruthy();
   });
 
   it("sends for real once connected", async () => {

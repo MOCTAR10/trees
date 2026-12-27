@@ -3594,6 +3594,16 @@ export interface SntbgRecord {
   id: number;
   direction: "sortant" | "entrant";
   record_key: string;
+  /** Our fields for the SNTBG, or what it sent. */
+  payload?: {
+    painted_number?: string | null;
+    species?: string | null;
+    aac?: string | null;
+    operator?: string | null;
+    reference?: string | null;
+    lot?: string | null;
+    trees?: { painted_number: string | null }[] | null;
+  };
   status: string;
   simulated: boolean;
   sntbg_ref: string | null;
@@ -3616,7 +3626,10 @@ export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/a
 export interface LiveFelling {
   id: number;
   tree_code: string;
-  painted_number?: string | null;
+  painted_number: string | null;
+  status: RegistryStatus;
+  kept: boolean;
+  species_common: string | null;
   event: "avant_coupe" | "abattu";
   happened_at: string;
   received_at: string;
