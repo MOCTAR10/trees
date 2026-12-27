@@ -3867,7 +3867,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-27T22:08:09.398822+00:00",
+   "generated_at": "2026-12-27T22:38:59.256310+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -4164,8 +4164,8 @@
           },
           {
            "code": "attestation_conformite",
-           "kind": "requis",
-           "note": null,
+           "kind": "a_confirmer",
+           "note": "Le texte qui impose ce document n'a pas été retrouvé : demandez à l'administration s'il est exigé",
            "in_checklist": false
           },
           {
@@ -4292,6 +4292,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -4328,8 +4336,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -4571,6 +4583,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -4607,8 +4627,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -4769,6 +4793,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -4805,8 +4837,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -4978,8 +5014,8 @@
           },
           {
            "code": "attestation_conformite",
-           "kind": "requis",
-           "note": null,
+           "kind": "a_confirmer",
+           "note": "Le texte qui impose ce document n'a pas été retrouvé : demandez à l'administration s'il est exigé",
            "in_checklist": false
           },
           {
@@ -5106,6 +5142,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -5142,8 +5186,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -5397,6 +5445,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -5433,8 +5489,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -5638,6 +5698,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -5674,8 +5742,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -6107,6 +6179,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -6137,8 +6217,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -6275,8 +6359,10 @@
      "label": "Attestation de conformité aux clauses de la convention",
      "scope_type": "title",
      "authority": "MEFME",
-     "competent_codes": [],
-     "legal_ref": "Loi 016/01 art. 108",
+     "competent_codes": [
+      "MEF"
+     ],
+     "legal_ref": "Texte à confirmer par le Ministère",
      "validity_months": null,
      "requires": [],
      "required_by": [],
@@ -6381,11 +6467,8 @@
      "code": "bordereau_roulage",
      "label": "Bordereau de roulage / transport",
      "scope_type": "product",
-     "authority": "Autorité forestière provinciale",
-     "competent_codes": [
-      "DP",
-      "DGF"
-     ],
+     "authority": "Exploitant (titulaire du titre)",
+     "competent_codes": [],
      "legal_ref": "Loi 016/01 art. 135",
      "validity_months": null,
      "requires": [
@@ -6703,7 +6786,9 @@
      "label": "Convention définitive d'exploitation",
      "scope_type": "title",
      "authority": "Ministère (décret PM)",
-     "competent_codes": [],
+     "competent_codes": [
+      "MEF"
+     ],
      "legal_ref": "Loi 016/01 art. 110",
      "validity_months": 180,
      "requires": [
@@ -7063,7 +7148,9 @@
      "label": "Plan Simple de Gestion (forêt communautaire)",
      "scope_type": "title",
      "authority": "MEFME / communauté",
-     "competent_codes": [],
+     "competent_codes": [
+      "MEF"
+     ],
      "legal_ref": "Loi 016/01 art. 158 · Arrêté 0004/2020 art. 18",
      "validity_months": null,
      "requires": [
@@ -7170,7 +7257,9 @@
      "label": "Quittance de la redevance de surveillance",
      "scope_type": "ufa",
      "authority": "AGEOS / Trésor",
-     "competent_codes": [],
+     "competent_codes": [
+      "AGEOS"
+     ],
      "legal_ref": "Loi de finances 2018",
      "validity_months": 12,
      "requires": [],
@@ -53548,8 +53637,8 @@
           },
           {
            "code": "attestation_conformite",
-           "kind": "requis",
-           "note": null,
+           "kind": "a_confirmer",
+           "note": "Le texte qui impose ce document n'a pas été retrouvé : demandez à l'administration s'il est exigé",
            "in_checklist": false
           },
           {
@@ -53676,6 +53765,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -53712,8 +53809,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -53955,6 +54056,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -53991,8 +54100,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -54153,6 +54266,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -54189,8 +54310,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -54362,8 +54487,8 @@
           },
           {
            "code": "attestation_conformite",
-           "kind": "requis",
-           "note": null,
+           "kind": "a_confirmer",
+           "note": "Le texte qui impose ce document n'a pas été retrouvé : demandez à l'administration s'il est exigé",
            "in_checklist": false
           },
           {
@@ -54490,6 +54615,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -54526,8 +54659,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -54781,6 +54918,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -54817,8 +54962,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -55022,6 +55171,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -55058,8 +55215,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -55491,6 +55652,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -55521,8 +55690,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -55659,8 +55832,10 @@
      "label": "Attestation de conformité aux clauses de la convention",
      "scope_type": "title",
      "authority": "MEFME",
-     "competent_codes": [],
-     "legal_ref": "Loi 016/01 art. 108",
+     "competent_codes": [
+      "MEF"
+     ],
+     "legal_ref": "Texte à confirmer par le Ministère",
      "validity_months": null,
      "requires": [],
      "required_by": [],
@@ -55765,11 +55940,8 @@
      "code": "bordereau_roulage",
      "label": "Bordereau de roulage / transport",
      "scope_type": "product",
-     "authority": "Autorité forestière provinciale",
-     "competent_codes": [
-      "DP",
-      "DGF"
-     ],
+     "authority": "Exploitant (titulaire du titre)",
+     "competent_codes": [],
      "legal_ref": "Loi 016/01 art. 135",
      "validity_months": null,
      "requires": [
@@ -56087,7 +56259,9 @@
      "label": "Convention définitive d'exploitation",
      "scope_type": "title",
      "authority": "Ministère (décret PM)",
-     "competent_codes": [],
+     "competent_codes": [
+      "MEF"
+     ],
      "legal_ref": "Loi 016/01 art. 110",
      "validity_months": 180,
      "requires": [
@@ -56447,7 +56621,9 @@
      "label": "Plan Simple de Gestion (forêt communautaire)",
      "scope_type": "title",
      "authority": "MEFME / communauté",
-     "competent_codes": [],
+     "competent_codes": [
+      "MEF"
+     ],
      "legal_ref": "Loi 016/01 art. 158 · Arrêté 0004/2020 art. 18",
      "validity_months": null,
      "requires": [
@@ -56554,7 +56730,9 @@
      "label": "Quittance de la redevance de surveillance",
      "scope_type": "ufa",
      "authority": "AGEOS / Trésor",
-     "competent_codes": [],
+     "competent_codes": [
+      "AGEOS"
+     ],
      "legal_ref": "Loi de finances 2018",
      "validity_months": 12,
      "requires": [],
@@ -57078,7 +57256,7 @@
      "created_at": "2026-12-27T22:04:03.809108+00:00",
      "label": "Attestation de conformité aux clauses de la convention",
      "authority": "MEFME",
-     "legal_ref": "Loi 016/01 art. 108",
+     "legal_ref": "Texte à confirmer par le Ministère",
      "links": {
       "requires": [],
       "required_by": []
@@ -57409,7 +57587,7 @@
     "code": "bordereau_roulage",
     "label": "Bordereau de roulage / transport",
     "scope_type": "product",
-    "authority": "Autorité forestière provinciale",
+    "authority": "Exploitant (titulaire du titre)",
     "validity_months": null,
     "default_blocking": true,
     "legal_ref": "Loi 016/01 art. 135",
@@ -57508,7 +57686,7 @@
     "authority": "MEFME",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108",
+    "legal_ref": "Texte à confirmer par le Ministère",
     "requires": []
    },
    {
@@ -60162,8 +60340,8 @@
           },
           {
            "code": "attestation_conformite",
-           "kind": "requis",
-           "note": null,
+           "kind": "a_confirmer",
+           "note": "Le texte qui impose ce document n'a pas été retrouvé : demandez à l'administration s'il est exigé",
            "in_checklist": false
           },
           {
@@ -60290,6 +60468,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -60326,8 +60512,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -60569,6 +60759,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -60605,8 +60803,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -60767,6 +60969,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -60803,8 +61013,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -60976,8 +61190,8 @@
           },
           {
            "code": "attestation_conformite",
-           "kind": "requis",
-           "note": null,
+           "kind": "a_confirmer",
+           "note": "Le texte qui impose ce document n'a pas été retrouvé : demandez à l'administration s'il est exigé",
            "in_checklist": false
           },
           {
@@ -61104,6 +61318,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -61140,8 +61362,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -61395,6 +61621,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -61431,8 +61665,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -61636,6 +61874,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -61672,8 +61918,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -62105,6 +62355,14 @@
            "legal_ref": "Loi 016/01 art. 124"
           },
           {
+           "text": "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+           "legal_ref": "Loi 016/01 art. 125"
+          },
+          {
+           "text": "Coupes permises pour les pistes, parcs à bois et campements : laisser les souches sur place pour le contrôle",
+           "legal_ref": "Loi 016/01 art. 126"
+          },
+          {
            "text": "Marteau et code sur la souche, la culée et les grumes",
            "legal_ref": "Loi 016/01 art. 127 et 128"
           },
@@ -62135,8 +62393,12 @@
          ],
          "acts": [
           {
-           "text": "Transmettre l'état annuel avant le 31 mars",
-           "legal_ref": "Loi 016/01 art. 50"
+           "text": "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+           "legal_ref": "Loi 016/01 art. 136"
+          },
+          {
+           "text": "Transmettre l'état annuel au plus tard le 31 mars",
+           "legal_ref": "Loi 016/01 art. 50 et 137"
           }
          ]
         },
@@ -62273,8 +62535,10 @@
      "label": "Attestation de conformité aux clauses de la convention",
      "scope_type": "title",
      "authority": "MEFME",
-     "competent_codes": [],
-     "legal_ref": "Loi 016/01 art. 108",
+     "competent_codes": [
+      "MEF"
+     ],
+     "legal_ref": "Texte à confirmer par le Ministère",
      "validity_months": null,
      "requires": [],
      "required_by": [],
@@ -62379,11 +62643,8 @@
      "code": "bordereau_roulage",
      "label": "Bordereau de roulage / transport",
      "scope_type": "product",
-     "authority": "Autorité forestière provinciale",
-     "competent_codes": [
-      "DP",
-      "DGF"
-     ],
+     "authority": "Exploitant (titulaire du titre)",
+     "competent_codes": [],
      "legal_ref": "Loi 016/01 art. 135",
      "validity_months": null,
      "requires": [
@@ -62701,7 +62962,9 @@
      "label": "Convention définitive d'exploitation",
      "scope_type": "title",
      "authority": "Ministère (décret PM)",
-     "competent_codes": [],
+     "competent_codes": [
+      "MEF"
+     ],
      "legal_ref": "Loi 016/01 art. 110",
      "validity_months": 180,
      "requires": [
@@ -63061,7 +63324,9 @@
      "label": "Plan Simple de Gestion (forêt communautaire)",
      "scope_type": "title",
      "authority": "MEFME / communauté",
-     "competent_codes": [],
+     "competent_codes": [
+      "MEF"
+     ],
      "legal_ref": "Loi 016/01 art. 158 · Arrêté 0004/2020 art. 18",
      "validity_months": null,
      "requires": [
@@ -63168,7 +63433,9 @@
      "label": "Quittance de la redevance de surveillance",
      "scope_type": "ufa",
      "authority": "AGEOS / Trésor",
-     "competent_codes": [],
+     "competent_codes": [
+      "AGEOS"
+     ],
      "legal_ref": "Loi de finances 2018",
      "validity_months": 12,
      "requires": [],
@@ -63580,7 +63847,7 @@
     "code": "bordereau_roulage",
     "label": "Bordereau de roulage / transport",
     "scope_type": "product",
-    "authority": "Autorité forestière provinciale",
+    "authority": "Exploitant (titulaire du titre)",
     "validity_months": null,
     "default_blocking": true,
     "legal_ref": "Loi 016/01 art. 135",
@@ -63679,7 +63946,7 @@
     "authority": "MEFME",
     "validity_months": null,
     "default_blocking": false,
-    "legal_ref": "Loi 016/01 art. 108",
+    "legal_ref": "Texte à confirmer par le Ministère",
     "requires": []
    },
    {

@@ -9,6 +9,8 @@ import { Bullet, Card, EmptyState, Pill, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 
 const t = fr.authorities;
+/** Documents drawn up by the company or the community: no administration delivers them. */
+const own = (a: AuthorityEntry) => a.code === "ENTREPRISES";
 
 /** Legal compass: the documents each administration delivers, their legal basis, what to verify. */
 export default function AuthoritiesScreen() {
@@ -52,9 +54,9 @@ export default function AuthoritiesScreen() {
         <Card key={a.code} testID={`authority-${a.code}`}>
           <View style={s.row}>
             <Txt variant="heading" style={s.code}>
-              {a.code}
+              {own(a) ? t.own : a.code}
             </Txt>
-            <Pill tone={a.pending ? "warn" : "neutral"} label={t.pending(a.pending)} />
+            {own(a) ? null : <Pill tone={a.pending ? "warn" : "neutral"} label={t.pending(a.pending)} />}
           </View>
           <Txt variant="small" bold>
             {a.name}
@@ -65,7 +67,7 @@ export default function AuthoritiesScreen() {
           {a.documents.length ? (
             <View testID={`authority-docs-${a.code}`}>
               <Txt variant="label" tone="muted" style={s.section}>
-                {t.documents}
+                {own(a) ? t.ownDocuments : t.documents}
               </Txt>
               {a.documents.map((d) => (
                 <View key={d.code} style={s.doc}>

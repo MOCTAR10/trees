@@ -60,6 +60,7 @@ services:
       - ./db/migrations/048_control_report.sql:/docker-entrypoint-initdb.d/48_control_report.sql:ro
       - ./db/migrations/049_verified_payments.sql:/docker-entrypoint-initdb.d/49_verified_payments.sql:ro
       - ./db/migrations/050_lodged_tree.sql:/docker-entrypoint-initdb.d/50_lodged_tree.sql:ro
+      - ./db/migrations/051_document_issuers.sql:/docker-entrypoint-initdb.d/51_document_issuers.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forestry} -d ${POSTGRES_DB:-forestry}"]
       interval: 5s

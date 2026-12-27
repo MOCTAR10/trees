@@ -122,7 +122,7 @@ def test_revue_d_anomalie_motivee(world):
 
 
 def test_boussole_des_autorites(world):
-    """La boussole liste les 8 parties prenantes, toutes « interface à venir »."""
+    """Chaque document figure sous qui le délivre ; la feuille de route sous l'exploitant (art. 135)."""
     rows = world.p.get("admin", "/api/admin/authorities")["authorities"]
     assert {r["code"] for r in rows} == {
         "DGF",
@@ -133,8 +133,16 @@ def test_boussole_des_autorites(world):
         "DGICBVPF",
         "DGI",
         "DOUANES",
+        "MEF",
+        "AGEOS",
+        "ENTREPRISES",
     }
     assert all(r["documents"] for r in rows if r["code"] in ("DGF", "DP", "DGE", "DGICBVPF"))
+    held = {r["code"]: {d["code"] for d in r["documents"]} for r in rows}
+    types = world.p.get("admin", "/api/documents/compass")["documents"]
+    assert set().union(*held.values()) == {d["code"] for d in types}
+    assert "bordereau_roulage" in held["ENTREPRISES"]
+    assert "convention_definitive" in held["MEF"]
 
 
 def test_chaque_dossier_porte_sa_competence(world):

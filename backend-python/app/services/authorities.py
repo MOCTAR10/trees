@@ -10,12 +10,19 @@ ACTING = "Ministère des Eaux et Forêts"
 
 #: code -> name, mission and what the Ministry checks on the documents it delivers.
 AUTHORITIES: dict[str, dict] = {
+    "MEF": {
+        "name": ACTING,
+        "mission": "Concessions attribuées par décret du Premier Ministre (art. 110).",
+        "actions": ["Acte signé, au nom de l'organisation et rattaché au bon titre"],
+        "queues": [],
+        "controls": [],
+    },
     "DGF": {
         "name": "Direction Générale des Forêts",
         "mission": "Titres forestiers, aménagement, exploitation, contrôle forestier.",
         "actions": [
             "Titre en cours de validité et au nom de l'organisation",
-            "Diligence RDUE : parcelle et grumes géolocalisées",
+            "Convention signée avec la communauté (art. 251)",
             "Certificats (facultatifs) : référentiel, surface et validité",
         ],
         "queues": ["titles", "agreements", "certifications"],
@@ -68,6 +75,13 @@ AUTHORITIES: dict[str, dict] = {
         "queues": ["taxes"],
         "controls": [],
     },
+    "AGEOS": {
+        "name": "Agence Gabonaise d'Études et d'Observations Spatiales / Trésor",
+        "mission": "Redevance de surveillance.",
+        "actions": ["Quittance de l'année jointe"],
+        "queues": [],
+        "controls": [],
+    },
     "DOUANES": {
         "name": "Direction Générale des Douanes",
         "mission": "Spécifications et taxes à l'exportation.",
@@ -77,11 +91,19 @@ AUTHORITIES: dict[str, dict] = {
     },
 }
 
+#: What no administration delivers: the company or the community draws it up.
+OWN_DOCUMENTS = {
+    "name": "L'exploitant ou la communauté",
+    "mission": "Documents établis par eux-mêmes : aucune administration ne les délivre.",
+    "actions": ["Document joint, complet et conforme aux textes"],
+}
+
 _ALIASES: list[tuple[str, str]] = [
     ("DGICBVPF", "DGICBVPF"),
     ("DGFAP", "DGFAP"),
     ("ANPN", "ANPN"),
     ("DOUANE", "DOUANES"),
+    ("AGEOS", "AGEOS"),
     ("DGI", "DGI"),
     ("DGE", "DGE"),
     ("DGF", "DGF"),
@@ -106,6 +128,8 @@ def codes_from(raw: str | None) -> list[str]:
             if code == "DGF" and "DGFAP" in text and text.count("DGF") == 1:
                 continue
             found.append(code)
+    if not found and ("MEFME" in text or text.startswith("MINISTÈRE")):
+        found.append("MEF")
     return found
 
 
@@ -125,9 +149,10 @@ def competence(raw: str | None) -> dict:
 
 def compass(pending: dict[str, int], doc_types: list[dict]) -> list[dict]:
     """Each administration: the documents it delivers, their legal basis, what to verify."""
-    issued: dict[str, list[dict]] = {code: [] for code in AUTHORITIES}
+    entries = AUTHORITIES | {"ENTREPRISES": OWN_DOCUMENTS}
+    issued: dict[str, list[dict]] = {code: [] for code in entries}
     for d in doc_types:
-        for code in codes_from(d.get("authority")):
+        for code in codes_from(d.get("authority")) or ["ENTREPRISES"]:
             issued[code].append(
                 {
                     "code": d["code"],
@@ -142,10 +167,10 @@ def compass(pending: dict[str, int], doc_types: list[dict]) -> list[dict]:
             "name": a["name"],
             "mission": a["mission"],
             "actions": a["actions"],
-            "controls": a["controls"],
+            "controls": a.get("controls", []),
             "documents": issued[code],
-            "pending": sum(pending.get(q, 0) for q in a["queues"]),
+            "pending": sum(pending.get(q, 0) for q in a.get("queues", [])),
             "acting_authority": ACTING,
         }
-        for code, a in AUTHORITIES.items()
+        for code, a in entries.items()
     ]

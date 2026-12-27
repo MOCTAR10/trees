@@ -205,6 +205,8 @@ doc update — as separate logical commits. The full history lives in
   cited). A community agreement is `soumis` until its signed document is verified; no preset rate (art. 251). Queues `taxes` and `agreements`; the queue `eudr` is gone: a diligence is only followed, never validated. Forms: `ReceiptForm`, `AgreementForm`, `FileField`.
 - **Anomalies and the texts (27 Dec 2026)**: annual statement = art. 50 and 137; `cites_sans_permis` only for a log on an export specification; mill outputs only above 100 % of what was received; a tree lodged in another one (« encroué »,
   art. 125, `tree_registry.lodged`, migration `050_lodged_tree.sql`) may be cut under the DME: the agent says so, no anomaly, seen in `TreeSheet`. Say « Grave », never « Bloquante ».
+- **Compass checked against the law (27 Dec 2026)** — migration `051_document_issuers.sql`: the transport sheet is drawn up by the holder (art. 135). `authorities.compass` ends with `ENTREPRISES` (documents no administration delivers), so every
+  document type appears on « Par administration ». `attestation_conformite` has no text found: keep it « à confirmer ».
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
 Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 589** · **`tests_e2e` 258** · **`jest` 338 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role

@@ -136,6 +136,15 @@ def _felling() -> dict:
         [
             _act("Marquer les arbres à exploiter et à préserver", f"{LAW} art. 122"),
             _act("N'abattre qu'à partir du diamètre minimum (DME)", f"{LAW} art. 124"),
+            _act(
+                "Exception : un arbre encroué dans un autre peut être coupé sous ce minimum",
+                f"{LAW} art. 125",
+            ),
+            _act(
+                "Coupes permises pour les pistes, parcs à bois et campements :"
+                " laisser les souches sur place pour le contrôle",
+                f"{LAW} art. 126",
+            ),
             _act("Marteau et code sur la souche, la culée et les grumes", f"{LAW} art. 127 et 128"),
             _act(
                 "Enregistrer l'inventaire, l'abattage et le carnet de chantier dans le SNTBG,"
@@ -153,7 +162,13 @@ def _taxes(documents: list[dict]) -> dict:
         "payer",
         "Payer et rendre compte",
         documents,
-        [_act("Transmettre l'état annuel avant le 31 mars", f"{LAW} art. 50")],
+        [
+            _act(
+                "Fournir chaque trimestre l'état de la production et des ventes de grumes",
+                f"{LAW} art. 136",
+            ),
+            _act("Transmettre l'état annuel au plus tard le 31 mars", f"{LAW} art. 50 et 137"),
+        ],
     )
 
 
@@ -243,7 +258,7 @@ def _cfad(integrated: bool) -> list[dict]:
             [
                 *_industry(integrated, REQUIRED),
                 _doc("plan_amenagement"),
-                _doc("attestation_conformite"),
+                _doc("attestation_conformite", UNCONFIRMED, _NO_TEXT),
                 _doc("convention_definitive"),
             ],
             [

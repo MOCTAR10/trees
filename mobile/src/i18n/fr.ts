@@ -1245,6 +1245,8 @@ export const fr = {
     actions: "Points à vérifier",
     controls: "Contrôles terrain",
     pending: (n: number) => (n ? `${n} à vérifier` : "Rien à vérifier"),
+    own: "Entreprises et communautés",
+    ownDocuments: "Documents établis",
     banner: "Vérification de conformité",
   },
   ministry: {
