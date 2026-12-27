@@ -157,6 +157,8 @@ export interface TopTab {
   key: string;
   label: string;
   active: boolean;
+  /** A green dot: the screen follows what happens now. */
+  live?: boolean;
   onPress: () => void;
 }
 
@@ -452,13 +454,14 @@ export default function DesktopFrame({
                         onPress={tab.onPress}
                         style={(state) => [
                           s.tab,
-                          tab.active && s.tabOn,
                           (state as { hovered?: boolean }).hovered && !tab.active && s.tabHover,
                         ]}
                       >
+                        {tab.live ? <View style={[s.dot, { backgroundColor: t.c.ok }]} /> : null}
                         <Text style={[s.tabLabel, tab.active && s.tabLabelOn]} numberOfLines={1}>
                           {tab.label}
                         </Text>
+                        {tab.active ? <View style={s.tabMark} /> : null}
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -589,12 +592,12 @@ const useStyles = makeStyles((th) => ({
   titleBlock: { gap: 1, flexShrink: 0, maxWidth: 260 },
   topEyebrow: { color: th.c.goldInk, fontFamily: th.fonts.displaySemi, fontSize: 11, letterSpacing: 1.2 },
   topTitle: { color: th.c.ink, fontFamily: th.fonts.display, fontSize: 22, lineHeight: 26 },
-  tabs: { flexDirection: "row", alignItems: "center", gap: 4, padding: 4, backgroundColor: th.c.surface2, borderRadius: th.radius.lg },
-  tab: { paddingHorizontal: th.space.lg, paddingVertical: 9, borderRadius: th.radius.md },
-  tabOn: { backgroundColor: th.c.olive },
-  tabHover: { backgroundColor: th.c.surface },
-  tabLabel: { color: th.c.muted, fontFamily: th.fonts.bodyBold, fontSize: 14.5 },
-  tabLabelOn: { color: th.c.onOlive },
+  tabs: { flexDirection: "row", alignItems: "stretch", gap: 2, paddingLeft: th.space.sm, borderLeftWidth: 1, borderLeftColor: th.c.line },
+  tab: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 40, paddingHorizontal: th.space.md, borderRadius: th.radius.sm + 2 },
+  tabHover: { backgroundColor: th.c.surface2 },
+  tabLabel: { color: th.c.muted, fontFamily: th.fonts.body, fontSize: 14.5 },
+  tabLabelOn: { color: th.c.ink, fontFamily: th.fonts.bodyBold },
+  tabMark: { position: "absolute", left: th.space.md, right: th.space.md, bottom: 2, height: 2, borderRadius: 1, backgroundColor: th.c.gold },
   topRight: { flexDirection: "row", alignItems: "center", gap: th.space.md, flexShrink: 0 },
   status: {
     flexDirection: "row",

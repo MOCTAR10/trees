@@ -554,6 +554,46 @@ export function Segmented<K extends string>({
   );
 }
 
+/** Slim tabs of a page: its screens on one line, the current one underlined in gold. */
+export function SlimTabs<K extends string>({
+  options,
+  value,
+  onChange,
+  testID,
+}: {
+  options: { key: K; label: string; live?: boolean }[];
+  value: K;
+  onChange: (key: K) => void;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <View testID={testID} accessibilityRole="tablist" style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: t.c.line }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => {
+              if (!on) haptic("select");
+              onChange(o.key);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={{ flex: 1, minHeight: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" }}
+          >
+            {o.live ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: t.c.ok }} /> : null}
+            <Text numberOfLines={1} style={{ color: on ? t.c.ink : t.c.muted, fontFamily: on ? t.fonts.bodyBold : t.fonts.body, fontSize: 14.5 }}>
+              {o.label}
+            </Text>
+            {on ? <View style={{ position: "absolute", left: 12, right: 12, bottom: -1, height: 2, borderRadius: 1, backgroundColor: t.c.gold }} /> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Centered message for empty / error states, with an optional action. */
 export function EmptyState({
   message,

@@ -3,16 +3,16 @@ import { View } from "react-native";
 
 import LiveFellings from "./LiveFellings";
 import { makeStyles } from "../../design/ThemeProvider";
-import { Segmented } from "../../design/ui";
+import { SlimTabs } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { useDesktopTopTabs } from "../../web/DesktopFrame";
 import TimberRegister from "./TimberRegister";
 import TimberStatements from "./TimberStatements";
 
 type Tab = "register" | "live" | "statements";
-const TABS: { key: Tab; label: string }[] = [
+const TABS: { key: Tab; label: string; live?: boolean }[] = [
   { key: "register", label: fr.timber.register },
-  { key: "live", label: fr.live.tab },
+  { key: "live", label: fr.live.tab, live: true },
   { key: "statements", label: fr.traceability.statements },
 ];
 
@@ -25,7 +25,7 @@ export default function TimberScreen() {
     <View style={s.screen}>
       {inTopBar ? null : (
         <View style={s.tabs}>
-          <Segmented testID="timber-tab" options={TABS} value={tab} onChange={setTab} />
+          <SlimTabs testID="timber-tab" options={TABS} value={tab} onChange={setTab} />
         </View>
       )}
       {tab === "register" ? <TimberRegister /> : tab === "live" ? <LiveFellings /> : <TimberStatements />}
@@ -35,5 +35,5 @@ export default function TimberScreen() {
 
 const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.page },
-  tabs: { paddingHorizontal: th.space.lg, paddingTop: th.space.md },
+  tabs: { paddingHorizontal: th.space.lg, backgroundColor: th.c.surface },
 }));

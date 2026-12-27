@@ -164,6 +164,9 @@ doc update — as separate logical commits. The full history lives in
   `services/timber_register.py` (`GET /api/admin/timber`, `/pdf`, `/{code}`): path inventorié → transformé, inventory diameter beside the scan's,
   SNTBG reference or « À compléter ». The server filters (200 rows) and sends `groups`, from which the screen counts each choice. No threshold on
   the gap between the two diameters: no text sets one. `AdminTraceability` is gone.
+- **Traçabilité du bois, presentation (27 Dec 2026)**: the three tabs share the forest band. The register is a `RegisterPage` whose `band` is `WoodPath` (five steps in
+  their order, each one a filter); `StageProgress` draws the step on each row; every filter is in the side column (phone: beyond two groups, behind
+  « Filtrer »). The transformation rate shows its basis (« 4 sur 10 abattus »). Page tabs are slim, underlined in gold: `useDesktopTopTabs`, `SlimTabs` on the phone.
 - **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked by number, one
   button attaches and confirms the departure.
 - **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG

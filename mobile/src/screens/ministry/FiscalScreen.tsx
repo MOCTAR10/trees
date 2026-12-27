@@ -22,7 +22,7 @@ import {
 import EudrStems from "../../components/EudrStems";
 import { frDate } from "../../design/format";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, KeyValue, Segmented, Txt } from "../../design/ui";
+import { Button, KeyValue, SlimTabs, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { exportDiligencePdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
@@ -538,7 +538,7 @@ export default function FiscalScreen() {
     <View style={s.screen}>
       {inTopBar ? null : (
         <View style={s.tabs}>
-          <Segmented options={TABS} value={tab} onChange={setTab} />
+          <SlimTabs options={TABS} value={tab} onChange={setTab} />
         </View>
       )}
       {tab === "dues" ? <Dues /> : tab === "ccc" ? <Agreements /> : <Diligence />}
@@ -548,7 +548,7 @@ export default function FiscalScreen() {
 
 const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.page },
-  tabs: { paddingHorizontal: th.space.lg, paddingTop: th.space.md },
+  tabs: { paddingHorizontal: th.space.lg, backgroundColor: th.c.surface },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
   block: { gap: th.space.sm },
 }));

@@ -1,5 +1,5 @@
-import { LucideIcon, Search } from "lucide-react-native";
-import React, { useRef } from "react";
+import { LucideIcon, Search, SlidersHorizontal } from "lucide-react-native";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
@@ -9,7 +9,7 @@ import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
 import { BandCell, BandCells, ChipStrip, FilterRegister, Option } from "./filters";
 import SectionHead from "./SectionHead";
-import StickyBand, { PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
 
 interface Props<T, K extends string> {
   testID: string;
@@ -18,12 +18,18 @@ interface Props<T, K extends string> {
   heading: string;
   note?: string;
   cells?: { title: string; items: BandCell<K>[]; selected: K | null; onSelect: (key: K) => void };
-  /** Choices of the side column (chips on the phone). */
+  /** Drawn on the band in place of `cells`. */
+  band?: (folded: boolean) => React.ReactNode;
+  /** Choices of the side column (on the phone: chips, the first ones in sight and the others behind « Filtrer » beyond two). */
   sides: { title: string; options: Option[] }[];
   title: string;
   onClear?: () => void;
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
   action?: React.ReactNode;
+  /** Phone: the action goes under the list instead of above it. */
+  actionLast?: boolean;
+  /** Under the table. */
+  footnote?: React.ReactNode;
   notice?: React.ReactNode;
   rows: T[];
   rowKey: (row: T) => string;
@@ -51,6 +57,15 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
   const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
+  const [more, setMore] = useState(false);
+  const moved = useRef(false);
+  moved.current = desktop && folded;
+  useEffect(() => {
+    if (moved.current) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
+  }, [p.title]);
+  const hidden = p.sides.length > 2 ? p.sides.slice(1) : [];
+  const inUse = hidden.reduce((n, side) => n + (side.options.some((o) => o.on && o.key !== "all") ? 1 : 0), 0);
+  const shownSides = hidden.length && !more ? p.sides.slice(0, 1) : p.sides;
 
   const summary = (
     <View style={[s.count, desktop && s.flex]}>
@@ -74,7 +89,9 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
       </View>
     </View>
   );
-  const cells = p.cells ? (
+  const cells = p.band ? (
+    p.band(folded)
+  ) : p.cells ? (
     <BandCells title={p.cells.title} folded={folded} ready={p.ready} selected={p.cells.selected} onSelect={p.cells.onSelect} cells={p.cells.items} />
   ) : null;
   const search = p.search ? (
@@ -152,6 +169,7 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
                   columns={p.columns}
                 />
               ) : null}
+              {p.footnote}
             </View>
           </View>
         </ScrollView>
@@ -167,9 +185,30 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
           {summary}
           {cells}
         </View>
-        {p.action}
-        {search}
-        {p.sides.map((side) => (
+        {p.actionLast ? null : p.action}
+        {hidden.length ? (
+          <View style={s.tools}>
+            <View style={s.flex}>{search}</View>
+            <Pressable
+              testID={`${p.testID}-filters`}
+              onPress={() => setMore(!more)}
+              accessibilityRole="button"
+              accessibilityLabel={inUse ? `${fr.ministry.filter} (${inUse})` : fr.ministry.filter}
+              accessibilityState={{ expanded: more }}
+              style={[s.filter, (more || inUse > 0) && s.filterOn]}
+            >
+              <SlidersHorizontal size={18} color={more || inUse ? theme.c.onForest : theme.c.olive} strokeWidth={1.8} />
+              {inUse ? (
+                <Txt variant="small" numeric tone="onForest">
+                  {String(inUse)}
+                </Txt>
+              ) : null}
+            </Pressable>
+          </View>
+        ) : (
+          search
+        )}
+        {shownSides.map((side) => (
           <ChipStrip key={side.title} options={side.options} />
         ))}
         {p.notice}
@@ -189,6 +228,8 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
             ))}
           </Card>
         ) : null}
+        {p.footnote}
+        {p.actionLast ? p.action : null}
       </ScrollView>
       {p.children}
     </View>
@@ -283,6 +324,20 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.md,
   },
   searchInput: { flex: 1, minWidth: 0, minHeight: 42, color: th.c.ink, fontFamily: th.fonts.body, fontSize: 15 },
+  filter: {
+    minWidth: 44,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: th.space.sm,
+    borderRadius: th.radius.md,
+    borderWidth: 1,
+    borderColor: th.c.line,
+    backgroundColor: th.c.surface,
+  },
+  filterOn: { backgroundColor: th.c.forest, borderColor: th.c.forest },
   empty: { padding: th.space.xl, borderRadius: th.radius.md },
   register: { padding: 0, gap: 0, borderRadius: th.radius.md, overflow: "hidden" },
   row: { padding: th.space.md, gap: th.space.sm },

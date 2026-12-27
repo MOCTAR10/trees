@@ -253,7 +253,7 @@ export function DataTable<T>({
             {content}
           </Pressable>
         ) : (
-          <View key={rowKey(row)} testID={rowTestID?.(row)} style={[s.row, last && s.lastRow]}>
+          <View key={rowKey(row)} testID={rowTestID?.(row)} style={[s.row, official && s.rowOfficial, last && s.lastRow]}>
             {content}
           </View>
         );

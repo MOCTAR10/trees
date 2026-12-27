@@ -149,6 +149,19 @@ describe("Traçabilité du bois", () => {
     expect(mockedPdf.sharePdf).toHaveBeenCalledWith("file://arbres.pdf");
   });
 
+  it("keeps the companies and AACs behind « Filtrer » on the phone, and tells how many are in use", async () => {
+    mocked.getTimberRegister.mockResolvedValue({ ...REGISTER, groups: [...REGISTER.groups, group({ org_id: 8, org_name: "Autre SA", aac_id: 41, province_code: "GA-5", province_name: "Nyanga" })] });
+    const view = render(<TimberScreen />);
+    await waitFor(() => expect(view.getByTestId("timber-T-12")).toBeTruthy());
+    expect(view.queryByTestId("timber-org-7")).toBeNull();
+    fireEvent.press(view.getByTestId("timber-filters"));
+    fireEvent.press(view.getByTestId("timber-org-7"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ org_id: 7 }));
+    expect(view.getByTestId("timber-filters")).toHaveTextContent("1");
+    fireEvent.press(view.getByTestId("timber-aac-40"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ org_id: 7, aac_id: 40 }));
+  });
+
   it("asks the server once the typing stops", async () => {
     const view = render(<TimberScreen />);
     await waitFor(() => expect(view.getByTestId("timber-T-12")).toBeTruthy());
@@ -176,6 +189,7 @@ describe("Traçabilité du bois", () => {
     });
     await waitFor(() => expect(view.getByTestId("statement-felled")).toHaveTextContent(/3/));
     expect(mocked.getStatement).toHaveBeenCalledWith(year, null);
+    expect(view.getByTestId("timber-statements")).toHaveTextContent(/50 %Taux de transformation2 sur 3 abattus/);
     fireEvent.press(view.getByText("T1"));
     await waitFor(() => expect(mocked.getStatement).toHaveBeenLastCalledWith(year, 1));
     await waitFor(() => expect(view.getByTestId("statement-felled")).toBeTruthy());

@@ -82,6 +82,10 @@ export default function LiveFellings() {
   const onBand: Record<Move, string> = { avant_coupe: theme.c.goldBright, abattu: theme.c.okOnForest };
 
   const name = (i: LiveFelling) => <NameCell Icon={Axe} title={treeLabel(i)} detail={species(i)} />;
+  const missing = (i: LiveFelling) =>
+    FLAGS.filter((f) => f.key !== "noPosition" && f.test(i))
+      .map((f) => t.flagsShort[f.key])
+      .join(" · ");
   const state = (i: LiveFelling) => (
     <>
       <StateDot color={i.event === "abattu" ? theme.c.ok : theme.c.gold} label={i.event === "abattu" ? t.felled : t.announced} />
@@ -162,20 +166,36 @@ export default function LiveFellings() {
         {
           key: "when",
           title: t.cols.when,
-          width: 128,
+          width: 158,
           sortValue: (i) => i.happened_at,
-          render: (i) => <TextCell numeric text={`${day(i.happened_at)} · ${time(i.happened_at)}`} note={late(i) ? t.late(`${day(i.received_at)} à ${time(i.received_at)}`) : null} />,
+          render: (i) => (
+            <TextCell
+              numeric
+              text={`${day(i.happened_at)} · ${time(i.happened_at)}`}
+              note={[i.actor, late(i) ? t.late(`${day(i.received_at)} à ${time(i.received_at)}`) : null].filter(Boolean).join("\n")}
+            />
+          ),
         },
         { key: "tree", title: t.cols.tree, flex: 1.3, render: name },
         { key: "place", title: t.cols.place, flex: 1.7, sortValue: (i) => i.org_name, render: (i) => <TextCell text={i.aac_label} note={[i.org_name, i.province_name].filter(Boolean).join(" · ")} /> },
         {
           key: "position",
           title: t.cols.position,
-          flex: 1.1,
+          width: 112,
           sortValue: (i) => i.distance_m,
-          render: (i) => <TextCell text={position(i)} tone={i.latitude == null ? "warn" : "ink"} note={[i.distance_m != null ? t.fromInventory : null, i.actor].filter(Boolean).join(" · ")} />,
+          render: (i) => <TextCell text={position(i)} tone={i.latitude == null ? "warn" : "ink"} note={i.distance_m != null ? t.fromInventoryShort : null} />,
         },
-        { key: "state", title: t.cols.state, flex: 1.2, sortValue: (i) => i.event, render: state },
+        { key: "state", title: t.cols.state, flex: 1.3, sortValue: (i) => i.event, render: (i) => (
+            <>
+              <StateDot color={i.event === "abattu" ? theme.c.ok : theme.c.gold} label={i.event === "abattu" ? t.felled : t.announced} />
+              {missing(i) ? (
+                <Txt variant="caption" tone="warn" numberOfLines={2}>
+                  {missing(i)}
+                </Txt>
+              ) : null}
+            </>
+          ),
+        },
       ]}
       phoneRow={(i) => (
         <>
