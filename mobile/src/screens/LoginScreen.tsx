@@ -14,7 +14,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Constants from "expo-constants";
-import { ArrowRight, Eye, EyeOff, Fingerprint, LockKeyhole, LogIn } from "lucide-react-native";
+import { Eye, EyeOff, Fingerprint, LockKeyhole, LogIn } from "lucide-react-native";
 
 import { checkEmail, EmailCheckResponse, getMe, login, setAuthToken } from "../api/client";
 import { fr } from "../i18n/fr";
@@ -81,7 +81,7 @@ export default function LoginScreen({ onLogin }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cardWidth = Math.min(width - th.space.xl * 2, split ? 380 : 360);
+  const cardWidth = Math.min(width - th.space.xl * 2, split ? 420 : 360);
 
   const verifyEmail = async () => {
     const value = email.trim();
@@ -200,7 +200,7 @@ export default function LoginScreen({ onLogin }: Props) {
                 <LockKeyhole size={tight ? 14 : 16} color={th.c.muted} strokeWidth={2} />
                 <Text style={[styles.noticeText, tight && styles.noticeTextTight]}>{fr.auth.footer}</Text>
               </View>
-              <Text style={[styles.version, split && styles.versionSplit]}>{`${fr.auth.version(Constants.expoConfig?.version ?? "—")} · ${fr.auth.copyright}`}</Text>
+              <Text style={styles.version}>{`${fr.auth.version(Constants.expoConfig?.version ?? "—")} · ${fr.auth.copyright}`}</Text>
             </View>
   );
 
@@ -222,6 +222,7 @@ export default function LoginScreen({ onLogin }: Props) {
 
         <View style={styles.middle} onLayout={(e) => (formY.current = e.nativeEvent.layout.y)}>
         <View style={[styles.card, compact && styles.cardCompact, split && styles.cardSplit, { width: cardWidth }]}>
+          {split ? <View style={styles.cardRule} /> : null}
           <Text style={[styles.title, compact && styles.titleCompact, split && styles.titleSplit]}>{fr.appTitle}</Text>
           <Text style={[styles.subtitle, compact && styles.subtitleCompact, split && styles.subtitleSplit]}>{fr.auth.subtitle}</Text>
 
@@ -252,12 +253,11 @@ export default function LoginScreen({ onLogin }: Props) {
                 autoFocus={split}
                 accessibilityLabel={fr.auth.email}
               />
-              {split ? null : (
               <TouchableOpacity
                 style={styles.verifyButton}
                 testID="verify-button"
                 onPress={verifyEmail}
-                disabled={checking}
+                disabled={checking || (split && verified)}
                 accessibilityRole="button"
                 accessibilityLabel={fr.auth.verify}
                 accessibilityState={{ disabled: checking }}
@@ -272,7 +272,6 @@ export default function LoginScreen({ onLogin }: Props) {
                   <Fingerprint size={30} color="#1B2114" strokeWidth={2.25} />
                 )}
               </TouchableOpacity>
-              )}
             </View>
 
             {identity ? (
@@ -333,27 +332,6 @@ export default function LoginScreen({ onLogin }: Props) {
               </Text>
             ) : null}
 
-            {split && !verified ? (
-              <TouchableOpacity
-                testID="verify-button"
-                style={[styles.button, styles.buttonSplit, checking && styles.buttonDisabled]}
-                onPress={verifyEmail}
-                disabled={checking}
-                accessibilityRole="button"
-                accessibilityLabel={fr.auth.nextStep}
-                accessibilityState={{ disabled: checking }}
-              >
-                {checking ? (
-                  <ActivityIndicator color={th.c.onOlive} />
-                ) : (
-                  <View style={styles.buttonRow}>
-                    <Text style={styles.buttonText}>{fr.auth.nextStep}</Text>
-                    <ArrowRight size={18} color={th.c.onOlive} strokeWidth={2} />
-                  </View>
-                )}
-              </TouchableOpacity>
-            ) : null}
-
             {verified ? (
               <TouchableOpacity
                 style={[styles.button, split && styles.buttonSplit, busy && styles.buttonDisabled]}
@@ -376,9 +354,8 @@ export default function LoginScreen({ onLogin }: Props) {
           </View>
         </View>
 
-          {split ? null : footer}
+          {footer}
         </View>
-        {split ? footer : null}
       </ScrollView>
       </View>
     </KeyboardAvoidingView>
@@ -402,19 +379,26 @@ const useStyles = makeStyles((th) => ({
   forestSplit: { opacity: 1 },
   forestShade: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(9,33,20,0.72)" },
   scrollSplit: { paddingTop: th.space.xxl, paddingHorizontal: th.space.xxl, paddingBottom: th.space.xl },
-  cardSplit: { padding: 0, paddingVertical: 0, borderWidth: 0, borderRadius: 0, backgroundColor: "transparent", shadowOpacity: 0, elevation: 0 },
+  cardSplit: {
+    padding: 36,
+    paddingVertical: 36,
+    overflow: "hidden",
+    shadowOpacity: th.scheme === "dark" ? 0.5 : 0.12,
+    shadowRadius: 36,
+    shadowOffset: { width: 0, height: 16 },
+  },
+  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: th.c.gold },
   titleSplit: { fontSize: 30, lineHeight: 36, textAlign: "left" },
-  subtitleSplit: { fontSize: 15, lineHeight: 22, textAlign: "left", marginBottom: th.space.xxl },
+  subtitleSplit: { fontSize: 15, lineHeight: 22, textAlign: "left", marginBottom: th.space.xl },
   labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: th.space.sm },
   labelSplit: { color: th.c.ink, fontSize: 14, lineHeight: 20, fontFamily: th.fonts.bodyBold },
   changeText: { color: th.c.olive, fontSize: 13, lineHeight: 20, fontFamily: th.fonts.bodyBold },
-  inputSplit: { minHeight: 48, backgroundColor: th.c.surface, outlineColor: th.c.olive },
-  versionSplit: { textAlign: "left", alignSelf: "stretch", paddingLeft: 24 },
+  inputSplit: { outlineColor: th.c.olive },
   inputDone: { backgroundColor: th.c.surface2, color: th.c.muted },
-  eyeSplit: { minWidth: 48, paddingHorizontal: th.space.md, backgroundColor: th.c.surface, borderLeftWidth: 0 },
-  buttonSplit: { minHeight: 48, marginTop: th.space.xl },
-  footerSplit: { alignSelf: "center", width: 380, maxWidth: "100%", marginTop: th.space.xl, paddingTop: th.space.md, borderTopWidth: 1, borderTopColor: th.c.line },
-  noticeSplit: { maxWidth: 380, borderWidth: 0, backgroundColor: "transparent", marginHorizontal: 0, paddingHorizontal: 0, alignItems: "flex-start" },
+  eyeSplit: { minWidth: 52, paddingHorizontal: th.space.md, borderLeftWidth: 0 },
+  buttonSplit: { marginTop: th.space.xl },
+  footerSplit: { marginTop: th.space.xl },
+  noticeSplit: { maxWidth: 420, borderWidth: 0, backgroundColor: "transparent", marginHorizontal: 0 },
   officialSplit: {
     alignSelf: "stretch",
     width: "56%",

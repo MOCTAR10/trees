@@ -123,15 +123,14 @@ describe("LoginScreen", () => {
     expect(getByText("Connexion impossible. Vérifiez vos identifiants.")).toBeTruthy();
   });
 
-  it("on a computer, continues with the address, then lets the user change it", async () => {
+  it("on a computer, checks the address, then lets the user change it", async () => {
     Object.assign(mockWindow, { width: 1440, height: 900 });
     mocked.checkEmail.mockResolvedValue({ role: "admin", display_name: "Administrateur", organization: null, organization_type: null });
     const { getByText, getByLabelText, getByTestId, queryByText } = render(<LoginScreen onLogin={jest.fn()} />);
     fireEvent.changeText(getByLabelText("Adresse e-mail"), "admin@x.com");
-    fireEvent.press(getByText("Continuer"));
+    fireEvent.press(getByTestId("verify-button"));
     await flush();
     expect(getByText("Se connecter")).toBeTruthy();
-    expect(queryByText("Continuer")).toBeNull();
     fireEvent.press(getByTestId("change-email"));
     expect(queryByText("Se connecter")).toBeNull();
     expect(getByLabelText("Adresse e-mail").props.value).toBe("admin@x.com");
