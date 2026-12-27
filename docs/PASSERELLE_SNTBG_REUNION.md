@@ -5,7 +5,7 @@ Base : arrêté n° 001 du 3 octobre 2023 (SNTBG), art. 6 à 10 ; loi 016/01 ; d
 ## Notre position
 
 Le SNTBG a son écosystème et ses applications ; il reste le registre officiel. Foresterie Numérique ne les remplace pas.
-Elle prépare et contrôle en amont (titres, documents, inventaire, déclaration), suit sur le terrain et relie ses dossiers au SNTBG par une passerelle.
+Elle prépare et contrôle en amont (titres, documents, inventaire, scan avant la coupe), suit sur le terrain et relie ses dossiers au SNTBG par une passerelle.
 
 ## Qui fait quoi
 

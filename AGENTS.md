@@ -101,7 +101,7 @@ doc update — as separate logical commits. The full history lives in
   for the last two); `proof_state` is derived at read time (`PROOF_STATE_SQL`). A new upload clears the verification and
   resets `created_at`, so the 30-day delay of the `piece_non_verifiee` anomaly restarts. The company reads the request
   and its reason in « Décisions reçues » (`outcome: complement`).
-- **Declaration**: a stem without GPS position is **blocked** (`missing_position`, decision of 21 Dec 2026).
+- **Before the cut**: a tree without GPS position is **refused** (decision of 21 Dec 2026).
 - **Inventory import**: GeoJSON beside Excel / CSV, several AACs of **one** UFA in one file (`/api/inventory/preview`,
   `/import`, `/error-report`, `/template.geojson`), saved in one transaction (`db.transaction()`): all AACs or none.
   Guide for GIS providers: `docs/cartographie/IMPORT_GEOJSON_GUIDE.md`.
@@ -143,18 +143,25 @@ doc update — as separate logical commits. The full history lives in
 - **Texts first, nothing made up (26–27 Dec 2026)** — migrations `042_felling_documents.sql`, `043_sntbg_gateway.sql`. The app creates **no
   official number or document** (DF10 number, slip number, annual statement reference, SNTBG reference): it attaches the ones that exist;
   `df10_entry_no` stays empty. No text read creates a « déclaration d'abattage » document or an approval per declaration: the right to fell is
-  the AAC authorization (art. 14, 121, 124; professional name **AME**), shown by itself in `DeclareScreen` and required for « Conforme ».
+  the AAC authorization (art. 14, 121, 124; professional name **AME**), verified by the Ministry.
   Never add a generated reference or an official-looking PDF.
-- **Felling**: the SNTBG first (arrêté 001/2023 art. 6), then the follow-up here with its reference (`custody_events.sntbg_ref`, now or later by
-  `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `felling_log`, record = declaration) is refused before a
-  tree is felled. A felling before verification is recorded and raises `felled_before_verification`, never blocked.
+- **No felling declaration (27 Dec 2026)** — migrations `044_felling_live.sql`, `045_no_declaration.sql`: the step, its queue, register and
+  endpoints are gone (tables `felling_declarations` / `declaration_lines` stay, unused). Do not add it back without a text.
+- **Scan before the cut**: the agent scans the plate (`CustodyScreen`), the rules answer at once (`custody.felling_refusal`,
+  `services/felling_rules.py`), « Je coupe cet arbre » (event `avant_coupe`) then « Arbre coupé » (`abattu`). Works offline:
+  `storage/fellings.ts` keeps the inventoried trees with their `felling_refusal`, and queues events with a one-time `client_key` and `happened_at`.
+  A tree **already cut** below the DME, reserved or outside its AAC is recorded and raises a hard anomaly; a kept tree or an AAC without
+  authorization is refused. The Ministry follows it in « Traçabilité du bois → En direct » (`GET /api/felling/live`, `LiveFellings`).
+- **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
+  later by `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `aac_felling_log`, record = AAC) is refused
+  before a tree is felled. Company side: `CompanyFelling` (one card per AAC).
 - **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked or read by QR, one
   button attaches and confirms the departure.
 - **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG
   gives its interface), `gateway.py` (register `sntbg_exchanges`). `/api/sntbg` (Ministry), `/api/sntbg/inbound/{module}` (header
   `X-SNTBG-Key`), screen « Passerelle SNTBG » (`SntbgScreen`). Not connected without `SNTBG_BASE_URL` (https) and `SNTBG_TOKEN`; a record
   with its SNTBG reference is never sent again. **Frozen until the meeting** (`docs/PASSERELLE_SNTBG_REUNION.md`): work from the laws only.
-- **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Déclarations, Certifications, Comptes are now `ministry/*Screen` with
+- **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
@@ -387,7 +394,7 @@ when a Ministry screen changes (view only on production, no personal data in the
   (art. 227 as amended sets none); valid pieces without a document are counted in the footnote. Never show a rate without its basis.
   Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
-  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (nine queues, nine provinces, five
+  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (eight queues, nine provinces, five
   controls, zeros shown) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
   (`BarList steady`), proportions are drawn on the rule under each row, statuses as a slim band (`StatusBlock`). « À traiter » counts files to decide (`pendingFiles`), not anomalies.
 - **Ministry space** (`mobile/src/screens/ministry/`): bottom bar Tableau de bord ·
@@ -480,11 +487,9 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   live stack (pilot built): `AUDIT_RECORD=1 npx jest __tests__/ScreenAudit.test.tsx`. Never run two jest
   processes at once — they share the transform cache and produce false crashes.
 - `tree_registry.inventory_destination` = `preserver` (Slice 31 import, « a_abattre : non »; `avenir | reserve | semencier`
-  from the first model are treated alike) marks a tree to **preserve**: `kept_tree` blocks its declaration, felling it is
-  refused, « Reprendre l'inventaire » skips it (`isFellable`). NULL (scan inventory) stays fellable. Imported stems always get
+  from the first model are treated alike) marks a tree to **preserve**: felling it is refused. NULL (scan inventory) stays fellable. Imported stems always get
   a generated code `GA-I<import>-<n>`; the file's `numero_arbre` goes to `painted_number` (unique within the AAC).
-- An unknown plate scanned by a field user **creates** a registry row (`inventorie`); the declaration's
-  `duplicate_code` check lets the same company's inventoried stems through. Keep both sides in step.
+- An unknown plate scanned by a field user **creates** a registry row (`inventorie`).
 - `mobile/__tests__/CaptureScreen.test.tsx`, `OrgDocuments.test.tsx` and `ScreenAudit.test.tsx` can
   fail under full parallel `jest` on a loaded machine; they pass on re-run
   / in isolation. Unrelated to feature work.
@@ -550,7 +555,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   changes, update the pilot story and `tests_e2e/` with it. Raw SQL there is only for
   what the API cannot do (AAC polygons, field scans, reset). Under Git Bash prefix
   `docker exec -w /app …` with `MSYS_NO_PATHCONV=1`.
-- Chain of custody: a log moves `autorise → abattu` (event, holder only) →
+- Chain of custody: a log moves `inventorie → abattu` (event, holder only) →
   `transporte` (only by confirming the departure of an attached transport document) → `receptionne` (only by the
   **destination** org receiving it; custody moves to that org) → `transforme` (event,
   holder only). Holder = `tree_registry.custodian_org_id`; field agents act for their
