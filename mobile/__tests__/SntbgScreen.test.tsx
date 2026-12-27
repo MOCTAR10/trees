@@ -45,6 +45,15 @@ describe("SntbgScreen", () => {
     expect(v.getByText("Simulé")).toBeTruthy();
   });
 
+  it("explains the exchange and its figures on demand", async () => {
+    const v = render(<SntbgScreen />);
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("5"));
+    expect(v.getByText("Registre officiel du bois")).toBeTruthy();
+    expect(v.queryByTestId("sntbg-help-text")).toBeNull();
+    fireEvent.press(v.getByTestId("sntbg-help"));
+    expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Le SNTBG ne reçoit rien.*Déjà au SNTBG : avec leur référence.*ne crée ni numéro, ni référence, ni QR/);
+  });
+
   it("keeps the modules concerned by a figure of the band", async () => {
     const v = render(<SntbgScreen />);
     await waitFor(() => expect(v.getByTestId("sntbg-module-stocks")).toBeTruthy());

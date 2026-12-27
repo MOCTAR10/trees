@@ -1,17 +1,4 @@
-import {
-  Axe,
-  Boxes,
-  ClipboardCheck,
-  Container,
-  Factory,
-  LucideIcon,
-  NotebookPen,
-  Package,
-  Send,
-  ShieldCheck,
-  TreePine,
-  Truck,
-} from "lucide-react-native";
+import { Boxes, Container, NotebookPen, Package, Send } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
@@ -26,28 +13,31 @@ import {
 } from "../../api/client";
 import { frDate } from "../../design/format";
 import { useDesktop } from "../../design/layout";
+import { FieldCheckIcon } from "../../design/MinistryIcons";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, Card, Pill, Txt } from "../../design/ui";
+import { Button, Pill, Txt } from "../../design/ui";
+import { ForestTreeIcon, IconProps, LogTruckIcon, SawmillIcon, StumpIcon } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import RecordSheet from "./RecordSheet";
 import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
+import SntbgBridge from "./SntbgBridge";
 
 const t = fr.sntbg;
 const OUT = ["pret", "connu", "envoye", "simule", "refuse"] as const;
 const IN = ["rapproche", "ecart", "inconnu", "recu"] as const;
 const WARN = ["refuse", "ecart", "inconnu"];
-const ICONS: Record<string, LucideIcon> = {
-  inventaire: TreePine,
-  abattage: Axe,
+const ICONS: Record<string, React.ComponentType<IconProps>> = {
+  inventaire: ForestTreeIcon,
+  abattage: StumpIcon,
   carnet_chantier: NotebookPen,
-  transformation: Factory,
-  transport: Truck,
+  transformation: SawmillIcon,
+  transport: LogTruckIcon,
   stocks: Boxes,
   colisage: Package,
   empotage: Container,
-  controle: ClipboardCheck,
+  controle: FieldCheckIcon,
 };
 
 type Cell = "pret" | "connu" | "passe" | "examiner";
@@ -189,6 +179,7 @@ export default function SntbgScreen() {
   const total = sum((m) => Object.values(m.outgoing).reduce((a, b) => a + b, 0));
   const lastAt = modules.map((m) => m.last_at).filter((d): d is string => d != null).sort().at(-1);
   const onBand: Record<Cell, string> = { pret: theme.c.goldBright, connu: theme.c.okOnForest, passe: theme.c.onForestMuted, examiner: theme.c.riskOnForest };
+  const cellName = (key: Cell) => (key === "passe" && !connected && !sum((m) => m.outgoing.envoye) ? t.simulatedCell : t.cells[key]);
   const name = (m: SntbgModule) => <NameCell Icon={ICONS[m.code] ?? Boxes} title={m.label} detail={m.content} />;
   const figure = (key: Cell) => (m: SntbgModule) =>
     m.sends || COUNT[key](m) ? (
@@ -214,42 +205,39 @@ export default function SntbgScreen() {
           haptic("select");
           setCell(cell === key ? null : key);
         },
-        items: CELLS.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: t.cells[key], count: sum(COUNT[key]), color: onBand[key] })),
+        items: CELLS.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: cellName(key), count: sum(COUNT[key]), color: onBand[key] })),
       }}
       sides={[]}
       title={t.modules}
-      active={activeFilters(["cell", cell && t.cells[cell], () => setCell(null)])}
+      active={activeFilters(["cell", cell && cellName(cell), () => setCell(null)])}
       onClear={cell ? () => setCell(null) : undefined}
       notice={
-        <Card style={s.notice}>
-          <View style={[s.noticeRow, !desktop && s.column]}>
-            <ShieldCheck size={26} color={theme.c.olive} strokeWidth={1.6} />
-            <View style={desktop ? s.flex : null}>
-              <View style={s.pills}>
-                <Txt variant="heading">{t.officialTitle}</Txt>
-                <Pill label={connected ? t.connected : t.notConnected} tone={connected ? "ok" : "neutral"} />
-              </View>
-              <Txt variant="small">{t.official}</Txt>
-              <Txt variant="small" tone="muted">
-                {connected ? t.connectedHint : t.notConnectedHint}
-              </Txt>
-              <Txt variant="caption" tone="muted">
-                {gateway?.legal_ref}
-              </Txt>
-            </View>
+        <SntbgBridge
+          connected={connected}
+          legalRef={gateway?.legal_ref}
+          figures={CELLS.map((key) => ({ key, label: cellName(key), meaning: t.meaning[key], color: onBand[key] }))}
+          actions={
             <View style={s.actions}>
-              <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" compact loading={busy === "prepare"} disabled={!!busy || !gateway} onPress={() => void prepare()} />
-              <Button
-                testID="sntbg-send"
-                label={connected ? t.send : t.simulate}
-                compact
-                loading={busy === "send"}
-                disabled={!!busy || !sum(COUNT.pret)}
-                onPress={() => void send(!connected)}
-                icon={<Send size={16} color={theme.c.onOlive} />}
-              />
+              <View style={[s.buttons, !desktop && s.column]}>
+                <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" compact loading={busy === "prepare"} disabled={!!busy || !gateway} onPress={() => void prepare()} />
+                <Button
+                  testID="sntbg-send"
+                  label={connected ? t.send : t.simulate}
+                  compact
+                  loading={busy === "send"}
+                  disabled={!!busy || !sum(COUNT.pret)}
+                  onPress={() => void send(!connected)}
+                  icon={<Send size={16} color={theme.c.onOlive} />}
+                />
+              </View>
+              {total && !sum(COUNT.pret) && !info ? (
+                <Txt variant="caption" tone="muted" style={desktop ? s.right : null}>
+                  {t.allDone(connected)}
+                </Txt>
+              ) : null}
             </View>
-          </View>
+          }
+        >
           {info ? (
             <Txt variant="small" bold tone="olive" testID="sntbg-info">
               {info}
@@ -260,7 +248,7 @@ export default function SntbgScreen() {
               {error}
             </Txt>
           ) : null}
-        </Card>
+        </SntbgBridge>
       }
       rows={modules.filter((m) => !cell || COUNT[cell](m) > 0)}
       rowKey={(m) => m.code}
@@ -268,7 +256,7 @@ export default function SntbgScreen() {
       onOpen={setOpened}
       columns={[
         { key: "module", title: t.cols.module, flex: 2.6, render: name },
-        { key: "way", title: t.cols.way, flex: 1, render: (m) => <TextCell text={m.sends ? t.ways.both : t.ways.receive} tone={m.sends ? "ink" : "muted"} /> },
+        { key: "way", title: t.cols.way, flex: 1.3, render: (m) => <TextCell text={t.expected[m.code] ?? "—"} tone={m.sends ? "ink" : "muted"} /> },
         { key: "pret", title: t.cols.ready, width: 84, align: "right", render: figure("pret") },
         { key: "connu", title: t.cols.known, width: 100, align: "right", render: figure("connu") },
         { key: "passe", title: connected ? t.cols.passed : t.cols.simulated, width: 92, align: "right", render: figure("passe") },
@@ -279,7 +267,7 @@ export default function SntbgScreen() {
           {name(m)}
           <Txt variant="caption" tone={COUNT.examiner(m) ? "warn" : "muted"}>
             {CELLS.filter((k) => COUNT[k](m))
-              .map((k) => `${t.cells[k]} : ${COUNT[k](m)}`)
+              .map((k) => `${cellName(k)} : ${COUNT[k](m)}`)
               .join(" · ") || (m.sends ? t.nothing : t.receiveOnly)}
           </Txt>
         </>
@@ -289,6 +277,11 @@ export default function SntbgScreen() {
       error={failed && !gateway}
       onReload={load}
       empty={t.empty}
+      footnote={
+        <Txt variant="caption" tone="muted">
+          {t.expectedNote}
+        </Txt>
+      }
     >
       {opened ? <ModuleSheet module={opened} onClose={() => setOpened(null)} /> : null}
     </RegisterPage>
@@ -298,10 +291,9 @@ export default function SntbgScreen() {
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
   right: { textAlign: "right" },
-  notice: { padding: th.space.lg, gap: th.space.sm, borderRadius: th.radius.md },
-  noticeRow: { flexDirection: "row", alignItems: "center", gap: th.space.lg },
-  column: { flexDirection: "column", alignItems: "stretch", gap: th.space.md },
-  actions: { gap: th.space.sm },
+  column: { flexDirection: "column", alignItems: "stretch" },
+  actions: { gap: th.space.xs },
+  buttons: { flexDirection: "row", gap: th.space.sm },
   pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
   record: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
 }));

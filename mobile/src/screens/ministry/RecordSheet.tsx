@@ -1,10 +1,11 @@
-import { LucideIcon, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import React from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 
 import { useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
+import { IconProps } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 
 /** File of one record: forest head, its content, its actions at the foot. */
@@ -17,7 +18,7 @@ export default function RecordSheet({
   testID,
   children,
 }: {
-  Icon: LucideIcon;
+  Icon: React.ComponentType<IconProps>;
   title: string;
   subtitle?: string;
   onClose: () => void;
