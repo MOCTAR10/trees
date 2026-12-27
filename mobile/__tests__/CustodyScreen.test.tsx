@@ -201,6 +201,17 @@ describe("CustodyScreen", () => {
     expect(view.getByTestId("custody-refused-GA-DEMO-004")).toHaveTextContent(/Photo refusée/);
   });
 
+  it("asks to measure again when the scan is under the minimum, without blocking", async () => {
+    mocked.getTreeCustody.mockResolvedValueOnce(tree({ felling_warning: "Le dernier scan donne 71,0 cm" }) as never);
+    const view = render(<CustodyScreen />);
+    await pick(view);
+    confirmNumber(view);
+    expect(view.getByText("Diamètre à vérifier avant de couper")).toBeTruthy();
+    expect(view.queryByText("Vous pouvez couper cet arbre")).toBeNull();
+    expect(view.getByTestId("custody-warning")).toHaveTextContent(/71,0 cm.*Mesurez le tronc au ruban/);
+    expect(view.getByTestId("custody-announce")).toBeTruthy();
+  });
+
   it("tells the agent not to cut, with the reason", async () => {
     mocked.getTreeCustody.mockResolvedValueOnce(tree({ felling_refusal: "Arbre à préserver (art. 122)" }) as never);
     const view = render(<CustodyScreen />);

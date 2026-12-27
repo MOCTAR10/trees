@@ -823,7 +823,7 @@
  "admin GET /api/admin/inbox": {
   "status": 200,
   "body": {
-   "total": 16,
+   "total": 17,
    "queues": [
     {
      "key": "documents",
@@ -945,7 +945,7 @@
      "key": "anomalies",
      "label": "Anomalies ouvertes",
      "authority": "DGF / Direction Provinciale",
-     "count": 5,
+     "count": 6,
      "oldest_at": null
     },
     {
@@ -2950,8 +2950,8 @@
      "province_name": "Haut-Ogooué",
      "sntbg_ref": null,
      "needs_ref": false,
-     "scan_dbh_cm": null,
-     "scanned_at": null,
+     "scan_dbh_cm": 71,
+     "scanned_at": "2026-12-27T20:49:29.356933+00:00",
      "last_event": null,
      "last_at": null,
      "last_received_at": null,
@@ -3526,6 +3526,24 @@
     "reviewed_at": "2026-12-27T02:56:04.454717+00:00"
    },
    {
+    "type": "scan_sous_dme",
+    "severity": "warning",
+    "label": "Diamètre à vérifier : scan sous le minimum (DME)",
+    "subject_key": "GA-PILOTE-0014",
+    "subject": "Arbre n° 14",
+    "detail": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm.",
+    "org_id": 38,
+    "org_name": "Bois du Haut-Ogooué",
+    "title_id": 50,
+    "title_ref": "PILOTE-CFAD-HO-01",
+    "aac_id": 42,
+    "aac_label": "PILOTE-AAC 2026-1",
+    "detected_at": "2026-12-27T20:49:29.356933+00:00",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
     "type": "documents_expires",
     "severity": "warning",
     "label": "Document requis expiré",
@@ -3885,7 +3903,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-27T20:43:23.944728+00:00",
+   "generated_at": "2026-12-27T20:50:53.079238+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -51350,6 +51368,7 @@
    "is_holder": true,
    "next_event": "abattu",
    "felling_refusal": null,
+   "felling_warning": null,
    "can_receive": false
   }
  },
@@ -51876,7 +51895,8 @@
     "longitude": 13.643333,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "felling_warning": null
    },
    {
     "id": 396,
@@ -51894,7 +51914,8 @@
     "longitude": 13.633333,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "felling_warning": null
    },
    {
     "id": 395,
@@ -51912,7 +51933,8 @@
     "longitude": 13.646667,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "felling_warning": null
    },
    {
     "id": 391,
@@ -51930,7 +51952,8 @@
     "longitude": 13.633333,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Aucune autorisation délivrée (art. 14)"
+    "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "felling_warning": null
    },
    {
     "id": 393,
@@ -51948,7 +51971,8 @@
     "longitude": 13.64,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Aucune autorisation délivrée (art. 14)"
+    "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "felling_warning": null
    },
    {
     "id": 392,
@@ -51966,7 +51990,8 @@
     "longitude": 13.636667,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Aucune autorisation délivrée (art. 14)"
+    "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "felling_warning": null
    },
    {
     "id": 383,
@@ -51984,7 +52009,8 @@
     "longitude": 13.613333,
     "created_at": "2026-12-27T02:56:03.885447+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 382,
@@ -52002,7 +52028,8 @@
     "longitude": 13.61,
     "created_at": "2026-12-27T02:56:03.867909+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 381,
@@ -52020,7 +52047,8 @@
     "longitude": 13.606667,
     "created_at": "2026-12-27T02:56:03.857324+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 380,
@@ -52038,7 +52066,8 @@
     "longitude": 13.603333,
     "created_at": "2026-12-27T02:56:03.856447+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm."
    },
    {
     "id": 379,
@@ -52056,7 +52085,8 @@
     "longitude": 13.616667,
     "created_at": "2026-12-27T02:56:03.841071+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 377,
@@ -52074,7 +52104,8 @@
     "longitude": 13.573333,
     "created_at": "2026-12-27T02:56:03.787858+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "AAC fermée"
+    "felling_refusal": "AAC fermée",
+    "felling_warning": null
    },
    {
     "id": 376,
@@ -52092,7 +52123,8 @@
     "longitude": 13.9,
     "created_at": "2026-12-27T02:56:03.755955+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre hors de l'assiette annuelle de coupe"
+    "felling_refusal": "Arbre hors de l'assiette annuelle de coupe",
+    "felling_warning": null
    },
    {
     "id": 375,
@@ -52110,7 +52142,8 @@
     "longitude": 13.606667,
     "created_at": "2026-12-27T02:56:03.721032+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Essence mise en réserve (art. 124)"
+    "felling_refusal": "Essence mise en réserve (art. 124)",
+    "felling_warning": null
    },
    {
     "id": 374,
@@ -52128,7 +52161,8 @@
     "longitude": 13.603333,
     "created_at": "2026-12-27T02:56:03.689523+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)"
+    "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)",
+    "felling_warning": null
    }
   ]
  },
@@ -52182,13 +52216,13 @@
     "type": "company",
     "name": "Bois du Haut-Ogooué",
     "members": 2,
-    "trees": 6,
-    "trees_week": 6,
+    "trees": 7,
+    "trees_week": 7,
     "trees_by_period": {
-     "today": 6,
-     "week": 6,
-     "month": 6,
-     "all": 6
+     "today": 7,
+     "week": 7,
+     "month": 7,
+     "all": 7
     }
    },
    "projects": {
@@ -53238,6 +53272,24 @@
     }
    ],
    "anomalies": [
+    {
+     "type": "scan_sous_dme",
+     "severity": "warning",
+     "label": "Diamètre à vérifier : scan sous le minimum (DME)",
+     "subject_key": "GA-PILOTE-0014",
+     "subject": "Arbre n° 14",
+     "detail": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm.",
+     "org_id": 38,
+     "org_name": "Bois du Haut-Ogooué",
+     "title_id": 50,
+     "title_ref": "PILOTE-CFAD-HO-01",
+     "aac_id": 42,
+     "aac_label": "PILOTE-AAC 2026-1",
+     "detected_at": "2026-12-27T20:49:29.356933+00:00",
+     "review_status": "ouverte",
+     "review_motif": null,
+     "reviewed_at": null
+    },
     {
      "type": "controle_non_conforme",
      "severity": "hard",
@@ -58176,7 +58228,8 @@
     "longitude": 13.643333,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "felling_warning": null
    },
    {
     "id": 396,
@@ -58194,7 +58247,8 @@
     "longitude": 13.633333,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "felling_warning": null
    },
    {
     "id": 395,
@@ -58212,7 +58266,8 @@
     "longitude": 13.646667,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "felling_warning": null
    },
    {
     "id": 391,
@@ -58230,7 +58285,8 @@
     "longitude": 13.633333,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Aucune autorisation délivrée (art. 14)"
+    "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "felling_warning": null
    },
    {
     "id": 393,
@@ -58248,7 +58304,8 @@
     "longitude": 13.64,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Aucune autorisation délivrée (art. 14)"
+    "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "felling_warning": null
    },
    {
     "id": 392,
@@ -58266,7 +58323,8 @@
     "longitude": 13.636667,
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Aucune autorisation délivrée (art. 14)"
+    "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "felling_warning": null
    },
    {
     "id": 383,
@@ -58284,7 +58342,8 @@
     "longitude": 13.613333,
     "created_at": "2026-12-27T02:56:03.885447+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 382,
@@ -58302,7 +58361,8 @@
     "longitude": 13.61,
     "created_at": "2026-12-27T02:56:03.867909+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 381,
@@ -58320,7 +58380,8 @@
     "longitude": 13.606667,
     "created_at": "2026-12-27T02:56:03.857324+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 380,
@@ -58338,7 +58399,8 @@
     "longitude": 13.603333,
     "created_at": "2026-12-27T02:56:03.856447+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm."
    },
    {
     "id": 379,
@@ -58356,7 +58418,8 @@
     "longitude": 13.616667,
     "created_at": "2026-12-27T02:56:03.841071+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": null
+    "felling_refusal": null,
+    "felling_warning": null
    },
    {
     "id": 377,
@@ -58374,7 +58437,8 @@
     "longitude": 13.573333,
     "created_at": "2026-12-27T02:56:03.787858+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "AAC fermée"
+    "felling_refusal": "AAC fermée",
+    "felling_warning": null
    },
    {
     "id": 376,
@@ -58392,7 +58456,8 @@
     "longitude": 13.9,
     "created_at": "2026-12-27T02:56:03.755955+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Arbre hors de l'assiette annuelle de coupe"
+    "felling_refusal": "Arbre hors de l'assiette annuelle de coupe",
+    "felling_warning": null
    },
    {
     "id": 375,
@@ -58410,7 +58475,8 @@
     "longitude": 13.606667,
     "created_at": "2026-12-27T02:56:03.721032+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Essence mise en réserve (art. 124)"
+    "felling_refusal": "Essence mise en réserve (art. 124)",
+    "felling_warning": null
    },
    {
     "id": 374,
@@ -58428,7 +58494,8 @@
     "longitude": 13.603333,
     "created_at": "2026-12-27T02:56:03.689523+00:00",
     "custodian_org_id": 38,
-    "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)"
+    "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)",
+    "felling_warning": null
    }
   ]
  },
@@ -58645,7 +58712,7 @@
     "matricule": "AGT-HOB-02",
     "is_active": true,
     "created_at": "2026-12-27T02:56:02.310200+00:00",
-    "last_scan_at": "2026-12-27T02:56:04.589188+00:00"
+    "last_scan_at": "2026-12-27T20:49:29.356933+00:00"
    },
    {
     "id": 105,

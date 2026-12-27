@@ -959,6 +959,7 @@ export const fr = {
     } as Record<string, string>,
     type: {
       below_dme: "Abattage sous DME",
+      scan_sous_dme: "Scan sous le DME",
       felled_without_authorization: "Abattage sans autorisation d'exploiter",
       abattage_hors_aac: "Abattage hors AAC",
       espece_reservee: "Essence protégée",
@@ -1077,6 +1078,8 @@ export const fr = {
       abattu: "La position GPS est jointe.",
       transforme: "La grume entre en transformation à l'usine.",
     } as Record<string, string>,
+    measureFirst: "Diamètre à vérifier avant de couper",
+    measureHint: "Mesurez le tronc au ruban avant de décider. Si vous coupez, le Ministère verra cet écart.",
     canCut: "Vous pouvez couper cet arbre",
     canCutHint: "Touchez le bouton avant de couper : le Ministère voit l'arbre, l'heure et la position.",
     photoAdd: "Photo du numéro (facultatif)",

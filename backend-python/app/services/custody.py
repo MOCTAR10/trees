@@ -84,6 +84,9 @@ async def add_refusals(trees: list[dict]) -> None:
         tree["felling_refusal"] = (
             felling_rules.KEPT if kept else gates[key] or (stem and felling_rules.reason(stem))
         )
+        tree["felling_warning"] = (
+            felling_rules.scan_doubt(stem) if stem and tree["felling_refusal"] is None else None
+        )
 
 
 def holds(user: dict, tree: dict) -> bool:
@@ -172,6 +175,10 @@ async def lookup(code: str, user: dict) -> dict | None:
     out["felling_refusal"] = (
         await felling_refusal(out) if is_holder and out["status"] not in FELLED else None
     )
+    out["felling_warning"] = None
+    if nxt == "abattu" and out["felling_refusal"] is None:
+        stem = (await felling_rules.stems([code])).get(code)
+        out["felling_warning"] = felling_rules.scan_doubt(stem) if stem else None
     can_receive = (
         doc is not None
         and doc["status"] == "emis"

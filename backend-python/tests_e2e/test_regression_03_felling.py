@@ -9,6 +9,7 @@ from tests_e2e.helpers import (
     inventory_upload,
     line,
 )
+from tools.pilot_client import sql
 
 OKOUME = "Aucoumea klaineana"
 
@@ -41,6 +42,31 @@ def test_scan_sous_le_dme_de_l_ufa(world):
     """Avant la coupe, un arbre sous le DME fixé pour l'UFA (75 cm) est refusé avec les deux diamètres (art. 124)."""
     reason = _refused(world, line(world, OKOUME, 72))
     assert "72" in reason and "75" in reason
+
+
+def test_scan_sous_le_dme_alors_que_l_inventaire_est_au_dessus(world):
+    """Un scan sous le DME avertit l'agent et le Ministère, sans interdire la coupe (art. 124)."""
+    code = authorised_trees(world)[0]
+    path = f"/api/felling/trees/{code}"
+    assert world.p.get("hob.agent1", path)["felling_warning"] is None
+    sql(
+        [
+            (
+                "INSERT INTO tree_scans (species_scientific_name, geom, measured_dbh_cm, dbh_method,"
+                " tree_code, user_id) SELECT species_scientific_name, geom, 70, 'tape_circumference',"
+                " tree_code, $2 FROM tree_registry WHERE tree_code = $1",
+                (code, world.user["hob.agent1"]),
+            )
+        ]
+    )
+    tree = world.p.get("hob.agent1", path)
+    assert tree["felling_refusal"] is None
+    assert all(n in tree["felling_warning"] for n in ("70", "75", "95"))
+    listed = world.p.get("hob.agent1", "/api/felling/trees?status=inventorie")
+    assert next(t for t in listed if t["tree_code"] == code)["felling_warning"]
+    assert _anomalies(world, code) == {"scan_sous_dme"}
+    fell(world, code)
+    assert _anomalies(world, code) == {"scan_sous_dme"}
 
 
 def test_scan_d_une_essence_reservee(world):

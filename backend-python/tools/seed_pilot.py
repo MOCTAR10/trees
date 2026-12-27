@@ -1448,6 +1448,15 @@ def projects(ctx: Ctx) -> None:
                 ),
             )
         )
+    rows.append(
+        (
+            "INSERT INTO tree_scans (species_scientific_name, species_confidence, geom, measured_dbh_cm,"
+            " dbh_method, dbh_confidence, dbh_uncertainty_cm, tree_code, user_id)"
+            " SELECT species_scientific_name, 0.9, geom, 71, 'tape_circumference', 0.97, 2, tree_code, $2"
+            " FROM tree_registry WHERE tree_code = $1",
+            (ctx.trees["d3"][1], ctx.user["hob.agent2"]),
+        )
+    )
     lon, lat = 12.705, 0.43
     agb, carbon, co2e = living_carbon(140, "Baillonella toxisperma", 42)
     rows.append(
@@ -1462,7 +1471,7 @@ def projects(ctx: Ctx) -> None:
         )
     )
     sql(rows)
-    ctx.note("chantier (1 accepté, 1 refusé), projet Moabi (2 participants), 7 scans terrain")
+    ctx.note("chantier (1 accepté, 1 refusé), projet Moabi (2 participants), 8 scans terrain")
 
 
 def deadlines_and_reports(ctx: Ctx) -> None:

@@ -23,6 +23,7 @@ WARNING = "warning"
 #: compliance gap the Ministry weighs during instruction.
 TYPES: dict[str, str] = {
     "below_dme": HARD,
+    "scan_sous_dme": WARNING,
     "felled_without_authorization": HARD,
     "abattage_hors_aac": HARD,
     "espece_reservee": HARD,
@@ -41,6 +42,7 @@ TYPES: dict[str, str] = {
 
 LABELS: dict[str, str] = {
     "below_dme": "Arbre abattu sous le diamètre minimum (DME)",
+    "scan_sous_dme": "Diamètre à vérifier : scan sous le minimum (DME)",
     "felled_without_authorization": "Abattage sans autorisation d'exploiter (art. 14)",
     "abattage_hors_aac": "Abattage hors assiette annuelle (AAC)",
     "espece_reservee": "Essence protégée abattue",
@@ -183,6 +185,26 @@ async def _felled_trees() -> list[dict]:
             for kind, detail in found
         )
     return items
+
+
+async def _scan_sous_dme() -> list[dict]:
+    """The scan contradicts the inventory across the minimum diameter (art. 124)."""
+    return [
+        _item(
+            "scan_sous_dme",
+            t["tree_code"],
+            _tree(t),
+            felling_rules.scan_doubt(t),
+            org_id=t.get("org_id"),
+            org_name=t.get("org_name"),
+            title_id=t.get("title_id"),
+            title_ref=t.get("title_ref"),
+            aac_id=t.get("aac_id"),
+            aac_label=t.get("aac_label"),
+            detected_at=t.get("scanned_at"),
+        )
+        for t in await felling_rules.doubtful()
+    ]
 
 
 async def _documents_expires() -> list[dict]:
@@ -434,6 +456,7 @@ async def _suite_controle_en_retard() -> list[dict]:
 
 _DETECTORS = (
     _felled_trees,
+    _scan_sous_dme,
     _documents_expires,
     _pieces_non_verifiees,
     _taxes_impayees,

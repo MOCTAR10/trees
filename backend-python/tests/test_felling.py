@@ -90,6 +90,33 @@ def test_the_tree_itself_is_checked_before_the_cut_only(state, change, words):
     assert _refusal(state, before_cut=False) is None
 
 
+@pytest.mark.parametrize(
+    ("change", "doubt"),
+    [
+        ({"scan_dbh_cm": 66.0, "scan_uncertainty_cm": 2.0}, True),
+        ({"scan_dbh_cm": 72.0}, False),
+        ({"scan_dbh_cm": 70.0}, False),
+        ({"scan_dbh_cm": 66.0, "measured_dbh_cm": 60.0}, False),
+        ({}, False),
+    ],
+)
+def test_a_scan_under_the_minimum_warns_when_the_inventory_is_above(change, doubt):
+    tree = {**TREE, **change}
+    felling_rules.findings(tree, None)
+    said = felling_rules.scan_doubt(tree)
+    assert bool(said) is doubt
+    if doubt:
+        assert "66 cm (± 2 cm)" in said and "70 cm" in said and "95 cm" in said
+
+
+def test_the_warning_never_refuses_the_cut(state):
+    state["tree"]["scan_dbh_cm"] = 66.0
+    assert _refusal(state) is None
+    trees = [dict(state["tree"])]
+    asyncio.run(custody.add_refusals(trees))
+    assert trees[0]["felling_refusal"] is None and "66 cm" in trees[0]["felling_warning"]
+
+
 def test_the_dme_of_the_ufa_replaces_the_provisional_one(state):
     state["ufa_dme"] = [
         {

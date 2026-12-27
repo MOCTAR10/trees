@@ -44,6 +44,13 @@ def test_below_dme_stem_is_genuinely_below_its_dme():
     assert dbh < dme
 
 
+def test_scanned_stem_contradicts_its_inventory_across_the_dme():
+    scan = next(s for s in seed_demo.SEEDED_SCANS if s[0] == "011")
+    species, inventory, status = _BY_SUFFIX["011"]
+    assert status == "inventorie"
+    assert scan[4] < dme_for(species)[0] <= seed_demo.SEEDED_UFA_DME[0][1] <= inventory
+
+
 def test_seeded_ufa_dme_is_stricter_than_provisional_and_bites():
     species, override, source = seed_demo.SEEDED_UFA_DME[0]
     provisional = dme_for(species)[0]

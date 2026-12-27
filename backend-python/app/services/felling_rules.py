@@ -28,6 +28,7 @@ _SELECT = """
            b.ufa_id, b.label AS aac_label, b.status AS aac_status, b.closed_at AS aac_closed_at,
            EXISTS (SELECT 1 FROM aac_authorizations a
                     WHERE a.aac_id = r.aac_id AND a.status = 'delivre') AS authorised,
+           s.scan_dbh_cm, s.scan_uncertainty_cm, s.scanned_at,
            t.id AS title_id, t.reference AS title_ref, o.id AS org_id, o.name AS org_name
     FROM tree_registry r
     LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
@@ -35,6 +36,12 @@ _SELECT = """
     LEFT JOIN forest_titles t ON t.id = m.title_id
     LEFT JOIN users u ON u.id = r.company_id
     LEFT JOIN organizations o ON o.id = COALESCE(t.holder_org_id, u.organization_id)
+    LEFT JOIN LATERAL (
+        SELECT x.measured_dbh_cm AS scan_dbh_cm, x.dbh_uncertainty_cm AS scan_uncertainty_cm,
+               x.created_at AS scanned_at
+        FROM tree_scans x WHERE x.tree_code = r.tree_code AND x.measured_dbh_cm IS NOT NULL
+        ORDER BY x.created_at DESC, x.id DESC LIMIT 1
+    ) s ON TRUE
 """
 
 
@@ -78,6 +85,20 @@ def reason(tree: dict) -> str | None:
     return _LABELS[code]
 
 
+def scan_doubt(tree: dict) -> str | None:
+    """The latest scan is under the DME while the inventory is not: to measure again, never a refusal."""
+    scan, dbh, floor = tree.get("scan_dbh_cm"), tree.get("measured_dbh_cm"), tree.get("dme_cm")
+    if scan is None or dbh is None or floor is None or not scan < floor <= dbh:
+        return None
+    margin = tree.get("scan_uncertainty_cm")
+    around = f" (± {fr_format.fr_num(margin, 1)} cm)" if margin else ""
+    return (
+        f"Le dernier scan donne {fr_format.fr_num(scan, 1)} cm{around}, sous le minimum"
+        f" d'exploitabilité de {fr_format.fr_num(floor, 1)} cm (art. 124). L'inventaire indique"
+        f" {fr_format.fr_num(dbh, 1)} cm."
+    )
+
+
 async def _checked(where: str, *args) -> list[dict]:
     trees = [dict(r) for r in await db.fetch_all(_SELECT + where, *args)]
     matrices: dict[int | None, dict[str, dict]] = {}
@@ -92,6 +113,14 @@ async def _checked(where: str, *args) -> list[dict]:
 async def stems(codes: list[str]) -> dict[str, dict]:
     rows = await _checked(" WHERE r.tree_code = ANY($1::text[])", codes)
     return {t["tree_code"]: t for t in rows}
+
+
+async def doubtful() -> list[dict]:
+    """Trees that may be cut, or were, whose latest scan is under the minimum diameter."""
+    rows = await _checked(
+        " WHERE s.scan_dbh_cm < r.measured_dbh_cm ORDER BY s.scanned_at DESC, r.tree_code"
+    )
+    return [t for t in rows if "kept_tree" not in t["findings"] and scan_doubt(t)]
 
 
 async def felled() -> list[dict]:

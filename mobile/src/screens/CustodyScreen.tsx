@@ -98,6 +98,7 @@ function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
     can_receive: false,
     next_event: felled ? null : "abattu",
     felling_refusal: felled ? null : r.felling_refusal,
+    felling_warning: felled ? null : r.felling_warning,
     sntbg_ref: records.find((w) => w.event === "abattu")?.sntbg_ref ?? null,
   };
 }
@@ -450,9 +451,17 @@ export default function CustodyScreen({ onBack }: Props) {
               <Card testID="custody-action">
                 {toFell && !announcedAt && !cutDone ? (
                   <>
-                    <Txt variant="heading" tone="ok">
-                      {t.canCut}
+                    <Txt variant="heading" tone={tree.felling_warning ? "warn" : "ok"}>
+                      {tree.felling_warning ? t.measureFirst : t.canCut}
                     </Txt>
+                    {tree.felling_warning ? (
+                      <View style={s.warning} testID="custody-warning">
+                        <Txt variant="small">{tree.felling_warning}</Txt>
+                        <Txt variant="small" bold>
+                          {t.measureHint}
+                        </Txt>
+                      </View>
+                    ) : null}
                     <Txt variant="small">{t.canCutHint}</Txt>
                     {photo ? (
                       <View style={s.row} testID="custody-photo">
@@ -631,6 +640,7 @@ const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
+  warning: { gap: th.space.xs, paddingLeft: th.space.md, borderLeftWidth: 3, borderLeftColor: th.c.gold },
   photo: { width: 72, height: 96, borderRadius: th.radius.md, backgroundColor: th.c.surface2 },
   italic: { fontStyle: "italic" },
   row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },

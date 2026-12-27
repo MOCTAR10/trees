@@ -144,6 +144,7 @@ SEEDED_DILIGENCE: dict = {
 SEEDED_SCANS: tuple[tuple[str | None, float, float, str, float, float], ...] = (
     ("005", 11.5500, -0.1800, "Aucoumea klaineana", 110.0, 38.0),
     ("002", 11.4700, -0.2000, "Baillonella toxisperma", 110.0, 42.0),
+    ("011", 11.4900, -0.2100, "Aucoumea klaineana", 68.0, 30.0),  # inventory 85, DME above 68
     (None, 11.4800, -0.2200, "Aucoumea klaineana", 72.0, 31.0),
 )
 SCAN_MARKER = "DEMO-SCAN"
@@ -154,6 +155,7 @@ SCAN_MARKER = "DEMO-SCAN"
 SEEDED_ANOMALY_TYPES = frozenset(
     {
         "below_dme",
+        "scan_sous_dme",
         "felled_without_authorization",
         "abattage_hors_aac",
         "espece_reservee",

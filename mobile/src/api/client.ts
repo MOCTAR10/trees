@@ -504,6 +504,8 @@ export interface RegistryTree {
   painted_number?: string | null;
   /** Why this tree may not be cut; null when it may (inventoried trees of the caller only). */
   felling_refusal?: string | null;
+  /** Never blocks: the latest scan is under the minimum diameter, the inventory above. */
+  felling_warning?: string | null;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
@@ -576,6 +578,7 @@ export interface TreeCustody {
   painted_number?: string | null;
   /** Why this tree may not be cut now; null when it may. */
   felling_refusal?: string | null;
+  felling_warning?: string | null;
   sntbg_ref?: string | null;
   status: RegistryStatus;
   status_label: string;
@@ -2662,6 +2665,7 @@ export async function decideCertification(
 
 export type AnomalyType =
   | "below_dme"
+  | "scan_sous_dme"
   | "felled_without_authorization"
   | "felled_before_verification"
   | "abattage_hors_aac"
