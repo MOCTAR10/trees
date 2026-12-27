@@ -15,6 +15,7 @@ const FRAGMENT = `
 precision highp float;
 uniform vec2 size;
 uniform float ratio;
+uniform float grain;
 uniform vec2 shift;
 uniform float drift;
 uniform vec3 line;
@@ -36,7 +37,7 @@ float noise(vec2 p) {
 }
 void main() {
   vec2 px = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / ratio;
-  vec2 p = (px + shift) / 520.0;
+  vec2 p = (px + shift) / grain;
   vec2 bend = vec2(noise(p * 0.8 + drift), noise(p * 0.8 + 19.0 - drift));
   float height = noise(p + bend * 1.1) * 0.75 + noise(p * 2.1 + bend + 7.0) * 0.25;
   float level = height * 17.0;
@@ -51,7 +52,11 @@ function channels(hex: string): [number, number, number] {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 }
 
-export default function ContourBackdrop() {
+/** Lines at the edges only: the middle stays plain for what is read there. */
+const EDGES = "radial-gradient(ellipse 62% 58% at 50% 48%, transparent 55%, black 100%)";
+
+/** `fine`: smaller contours, kept to the edges (sign-in page). */
+export default function ContourBackdrop({ fine = false }: { fine?: boolean }) {
   const theme = useTheme();
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const line = theme.c.olive;
@@ -86,6 +91,8 @@ export default function ContourBackdrop() {
     const places = { size: at("size"), ratio: at("ratio"), shift: at("shift"), drift: at("drift"), strength: at("strength") };
     gl.uniform3f(at("line"), ...channels(line));
     gl.uniform3f(at("gold"), ...channels(gold));
+
+    gl.uniform1f(at("grain"), fine ? 250 : 520);
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -149,10 +156,13 @@ export default function ContourBackdrop() {
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     };
-  }, [line, gold]);
+  }, [line, gold, fine]);
 
   return (
-    <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-testid="contour-backdrop">
+    <div
+      aria-hidden
+      style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(fine ? { maskImage: EDGES, WebkitMaskImage: EDGES } : null) }}
+      data-testid="contour-backdrop">
       <canvas ref={canvas} style={{ display: "block", width: "100%", height: "100%" }} />
     </div>
   );

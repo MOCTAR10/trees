@@ -265,6 +265,7 @@ export const fr = {
     official: "Ministère des Eaux et Forêts",
     republic: "République Gabonaise",
     email: "Adresse e-mail",
+    emailExample: "nom@exemple.ga",
     password: "Mot de passe",
     showPassword: "Afficher",
     hidePassword: "Masquer",

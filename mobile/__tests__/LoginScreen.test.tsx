@@ -8,6 +8,12 @@ jest.mock("../src/api/client");
 
 import LoginScreen from "../src/screens/LoginScreen";
 
+const mockWindow = { width: 400, height: 860, scale: 1, fontScale: 1 };
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
+
 const mocked = client as jest.Mocked<typeof client>;
 
 const flush = () =>
@@ -16,7 +22,10 @@ const flush = () =>
   });
 
 describe("LoginScreen", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    Object.assign(mockWindow, { width: 400, height: 860 });
+  });
 
   it("signs in and returns the session after email verification", async () => {
     mocked.checkEmail.mockResolvedValue({
@@ -112,5 +121,19 @@ describe("LoginScreen", () => {
     await flush();
 
     expect(getByText("Connexion impossible. Vérifiez vos identifiants.")).toBeTruthy();
+  });
+
+  it("on a computer, continues with the address, then lets the user change it", async () => {
+    Object.assign(mockWindow, { width: 1440, height: 900 });
+    mocked.checkEmail.mockResolvedValue({ role: "admin", display_name: "Administrateur", organization: null, organization_type: null });
+    const { getByText, getByLabelText, getByTestId, queryByText } = render(<LoginScreen onLogin={jest.fn()} />);
+    fireEvent.changeText(getByLabelText("Adresse e-mail"), "admin@x.com");
+    fireEvent.press(getByText("Continuer"));
+    await flush();
+    expect(getByText("Se connecter")).toBeTruthy();
+    expect(queryByText("Continuer")).toBeNull();
+    fireEvent.press(getByTestId("change-email"));
+    expect(queryByText("Se connecter")).toBeNull();
+    expect(getByLabelText("Adresse e-mail").props.value).toBe("admin@x.com");
   });
 });
