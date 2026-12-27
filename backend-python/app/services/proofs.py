@@ -183,6 +183,48 @@ async def attach(record_type: str, record_id: int, name: str, data: bytes, user:
     return dict(row)
 
 
+async def attach_tree_photo(event_id: int, data: bytes, user: dict) -> dict:
+    """The live photo of a tree about to be cut: one per announcement, sent again without harm."""
+    event = await db.fetch_one(
+        "SELECT e.event, e.actor_id, r.custodian_org_id AS org_id, r.painted_number, r.tree_code"
+        " FROM custody_events e JOIN tree_registry r ON r.tree_code = e.tree_code WHERE e.id = $1",
+        event_id,
+    )
+    if event is None:
+        raise HTTPException(status_code=404, detail="Enregistrement introuvable")
+    if event["actor_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Enregistrement d'un autre agent")
+    if event["event"] != "avant_coupe":
+        raise HTTPException(status_code=409, detail="La photo se joint avant la coupe")
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Photo trop lourde (10 Mo au plus)")
+    if not data.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(status_code=415, detail="Photo refusée : JPEG attendu")
+    digest = hashlib.sha256(data).hexdigest()
+    row = await db.fetch_one(
+        "INSERT INTO proof_files (record_type, record_id, org_id, file_name, mime_type,"
+        " size_bytes, sha256, content, uploaded_by)"
+        " VALUES ('tree_photo', $1, $2, $3, 'image/jpeg', $4, $5, $6, $7)"
+        " ON CONFLICT (record_id) WHERE record_type = 'tree_photo' DO NOTHING"
+        f" RETURNING {_COLUMNS}",
+        event_id,
+        event["org_id"],
+        f"arbre-{event['painted_number'] or event['tree_code']}-avant-coupe.jpg",
+        len(data),
+        digest,
+        data,
+        user["id"],
+    )
+    if row is None:
+        row = await db.fetch_one(
+            f"SELECT {_COLUMNS} FROM proof_files WHERE record_type = 'tree_photo' AND record_id = $1",
+            event_id,
+        )
+        if row["sha256"] != digest:
+            raise HTTPException(status_code=409, detail="Une photo est déjà jointe à cette coupe")
+    return dict(row)
+
+
 async def content(file_id: int, user: dict) -> dict:
     row = await db.fetch_one(
         "SELECT org_id, file_name, mime_type, content FROM proof_files WHERE id = $1", file_id

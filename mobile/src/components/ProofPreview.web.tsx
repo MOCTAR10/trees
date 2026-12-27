@@ -8,7 +8,7 @@ import { fr } from "../i18n/fr";
 import { loadProofFile } from "../pdf";
 
 /** The document read inside the page, beside the decision it is needed for. */
-export default function ProofPreview({ file, height }: { file: ProofFile; height: number }) {
+export default function ProofPreview({ file, height }: { file: Pick<ProofFile, "id" | "file_name" | "mime_type">; height: number }) {
   const s = useStyles();
   const theme = useTheme();
   const [uri, setUri] = useState<string | null>(null);

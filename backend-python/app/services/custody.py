@@ -137,7 +137,9 @@ async def lookup(code: str, user: dict) -> dict | None:
                COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
                         u.display_name, u.email) AS actor,
                ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude,
-               round(ST_Distance(e.geom::geography, r.geom::geography)) AS distance_m
+               round(ST_Distance(e.geom::geography, r.geom::geography)) AS distance_m,
+               (SELECT f.id FROM proof_files f
+                 WHERE f.record_type = 'tree_photo' AND f.record_id = e.id) AS photo_id
         FROM custody_events e
         LEFT JOIN tree_registry r ON r.tree_code = e.tree_code
         LEFT JOIN users u ON u.id = e.actor_id

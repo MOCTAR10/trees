@@ -1,8 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { CustodyEventInput, listRegistryTrees, NearbyTree, recordCustodyEvent, RegistryTree } from "../api/client";
+import { attachTreePhoto, CustodyEventInput, listRegistryTrees, NearbyTree, recordCustodyEvent, RegistryTree } from "../api/client";
 import { metresBetween } from "../utils/trees";
-import { isNetworkError } from "./queue";
+import { copyToOutbox, dropFromOutbox, isNetworkError } from "./queue";
 import { loadSession } from "./session";
 
 /** A record made without network: kept with its real time, sent once when the network is back. */
@@ -12,6 +12,8 @@ export interface QueuedFelling extends CustodyEventInput {
   user_id: number | null;
   /** Number of the tree, to show the record. */
   label?: string;
+  /** Photo taken before the cut, kept with the record until both are sent. */
+  photo?: string;
   /** Why the server refused it; kept on the phone until the agent has read it. */
   refused?: string;
 }
@@ -58,15 +60,29 @@ export async function loadFellings(): Promise<QueuedFelling[]> {
   return rows.filter((r) => r.user_id === user);
 }
 
-export const removeFelling = (key: string) => update((rows) => rows.filter((r) => r.client_key !== key));
+export async function removeFelling(key: string): Promise<void> {
+  const photo = (await read<QueuedFelling[]>(KEY, [])).find((r) => r.client_key === key)?.photo;
+  await update((rows) => rows.filter((r) => r.client_key !== key));
+  if (photo) await dropFromOutbox(photo);
+}
+
+/** The camera's cache can be emptied by the phone: the photo is copied beside the queue. */
+async function keepPhoto(uri: string): Promise<string> {
+  try {
+    return (await copyToOutbox(uri, "arbre.jpg")).uri;
+  } catch {
+    return uri;
+  }
+}
 
 /** Sends what waits, in order; stops at the first network failure. */
 export function flushFellings(): Promise<void> {
   flushing ??= (async () => {
     try {
-      for (const { user_id: _user, label: _label, refused, ...input } of await loadFellings()) {
+      for (const { user_id: _user, label: _label, refused, photo, ...input } of await loadFellings()) {
         try {
-          await recordCustodyEvent(input);
+          const event = await recordCustodyEvent(input);
+          if (photo) await attachTreePhoto(event.id, photo);
           await removeFelling(input.client_key);
         } catch (err) {
           if (isNetworkError(err)) return;
@@ -83,8 +99,15 @@ export function flushFellings(): Promise<void> {
   return flushing;
 }
 
-/** Records now, or keeps the record on the phone. Resolves to true when the server has it. */
-export async function recordFelling(input: CustodyEventInput, offline: boolean, label?: string): Promise<boolean> {
+export interface FellingResult {
+  /** The server has the record. */
+  sent: boolean;
+  /** What became of the photo, when there was one. */
+  photo: "none" | "sent" | "waiting" | "refused";
+}
+
+/** Records now, or keeps the record on the phone; the photo never holds the record back. */
+export async function recordFelling(input: CustodyEventInput, offline: boolean, label?: string, photo?: string | null): Promise<FellingResult> {
   const record: QueuedFelling = {
     ...input,
     client_key: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`,
@@ -92,17 +115,30 @@ export async function recordFelling(input: CustodyEventInput, offline: boolean, 
     user_id: await currentUser(),
     label,
   };
-  if (!offline && !(await loadFellings()).some((r) => !r.refused)) {
-    try {
-      const { user_id: _user, label: _label, ...body } = record;
-      await recordCustodyEvent(body);
-      return true;
-    } catch (err) {
-      if (!isNetworkError(err)) throw err;
+  const waits = async () => (await loadFellings()).some((r) => !r.refused);
+  let sent = false;
+  let refused: string | undefined;
+  if (!offline) {
+    if (await waits()) await flushFellings();
+    if (!(await waits())) {
+      try {
+        const { user_id: _user, label: _label, ...body } = record;
+        const event = await recordCustodyEvent(body);
+        sent = true;
+        if (!photo) return { sent, photo: "none" };
+        await attachTreePhoto(event.id, photo);
+        return { sent, photo: "sent" };
+      } catch (err) {
+        if (!isNetworkError(err)) {
+          if (!sent) throw err;
+          refused = err instanceof Error ? err.message : String(err);
+        }
+      }
     }
   }
-  await update((rows) => [...rows, record]);
-  return false;
+  const kept = photo ? await keepPhoto(photo) : undefined;
+  await update((rows) => [...rows, { ...record, ...(kept ? { photo: kept } : null), ...(refused ? { refused } : null) }]);
+  return { sent, photo: !photo ? "none" : refused ? "refused" : "waiting" };
 }
 
 export type SavedTree = Pick<

@@ -20,7 +20,7 @@ import WoodPath, { STAGE_ICONS, StageProgress, STAGES } from "./WoodPath";
 const t = fr.ministry;
 const u = fr.timber;
 
-const FLAGS: TimberFlag[] = ["annonce", "sans_annonce", "sans_reference", "a_preserver"];
+const FLAGS: TimberFlag[] = ["annonce", "sans_annonce", "sans_photo", "sans_reference", "a_preserver"];
 /** Longest list of choices on the phone; beyond, the search finds the company or the AAC. */
 const CHOICES = 8;
 const TYPING_MS = 300;

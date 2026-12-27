@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from tests_e2e.helpers import authorised_trees, detail, fell, felled_trees, slip
-from tools import seed_pilot
+from tools import seed_pilot, specimen
 
 
 def test_abattage_enregistre_le_carnet_df10(world):
@@ -75,6 +75,37 @@ def test_scan_avant_la_coupe_vu_en_direct(world):
     assert item["last_event"] == "abattu" and not item["announced"] and not item["unannounced"]
     assert after == today + 1
     fell(world, code, event="avant_coupe", expect=409)
+
+
+def test_photo_facultative_avant_la_coupe(world):
+    """La photo avant la coupe est facultative, unique, jointe par son auteur et visible du Ministère."""
+    code = authorised_trees(world, 1)[0]
+    event = fell(world, code, event="avant_coupe")["id"]
+    path = f"/api/felling/events/{event}/photo"
+
+    def send(actor, content, expect, target=path):
+        files = {"file": ("arbre.jpg", content, "image/jpeg")}
+        return world.p.post(actor, target, files=files, expect=expect)
+
+    def without_photo():
+        found = world.p.get("admin", "/api/admin/timber?flag=sans_photo&limit=500")["items"]
+        return code in {i["tree_code"] for i in found}
+
+    assert without_photo()
+    photo = specimen.tree_photo("12")
+    send("hob.agent1", b"%PDF-1.4", 415)
+    send("hob.agent2", photo, 403)
+    send("hob.agent1", photo, 404, "/api/felling/events/999999999/photo")
+    first = send("hob.agent1", photo, 201)
+    assert send("hob.agent1", photo, 201)["id"] == first["id"]
+    send("hob.agent1", specimen.tree_photo("13"), 409)
+    assert not without_photo()
+    seen = world.p.get("admin", f"/api/admin/timber/{code}")["history"][-1]
+    assert seen["photo_id"] == first["id"]
+    assert world.p.get("admin", f"/api/proofs/content/{first['id']}") == photo
+    world.p.get("sdl.dg", f"/api/proofs/content/{first['id']}", expect=403)
+    cut = fell(world, code, actor="hob.dg")["id"]
+    send("hob.dg", photo, 409, f"/api/felling/events/{cut}/photo")
 
 
 def test_coupe_sans_reseau_envoyee_plus_tard_une_seule_fois(world):

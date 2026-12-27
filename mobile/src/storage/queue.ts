@@ -90,6 +90,12 @@ export async function copyToOutbox(uri: string, name: string): Promise<CapturedI
   return { uri: dest, name, type: "image/jpeg" };
 }
 
+/** Forgets a photo once sent; anything outside the outbox is left alone. */
+export async function dropFromOutbox(uri: string): Promise<void> {
+  if (!uri.startsWith(OUTBOX)) return;
+  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+}
+
 export function isNetworkError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (

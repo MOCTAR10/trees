@@ -246,7 +246,9 @@ class TimberFilters(BaseModel):
     )
     org_id: int | None = None
     aac_id: int | None = None
-    flag: Literal["annonce", "sans_annonce", "sans_reference", "a_preserver"] | None = None
+    flag: (
+        Literal["annonce", "sans_annonce", "sans_photo", "sans_reference", "a_preserver"] | None
+    ) = None
     #: Trees whose last movement is of today, in Libreville.
     today: bool = False
 

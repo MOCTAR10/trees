@@ -58,11 +58,12 @@ const group = (over: Partial<client.TimberGroup>): client.TimberGroup => ({
   sans_reference: 1,
   annonce: 0,
   sans_annonce: 1,
+  sans_photo: 0,
   a_preserver: 0,
   ...over,
 });
 const REGISTER: client.TimberRegister = {
-  groups: [group({}), group({ status: "inventorie", trees: 5, sans_reference: 0, today: false, annonce: 1, sans_annonce: 0, a_preserver: 2 })],
+  groups: [group({}), group({ status: "inventorie", trees: 5, sans_reference: 0, today: false, annonce: 1, sans_annonce: 0, sans_photo: 1, a_preserver: 2 })],
   items: [tree(), standing],
 };
 const SHEET: client.TimberSheet = {
@@ -71,7 +72,7 @@ const SHEET: client.TimberSheet = {
   abandon_label: null,
   latitude: -0.7,
   longitude: 12.5,
-  history: [{ event: "abattu", created_at: "2026-12-21T09:00:00Z", note: null, transport_document_id: null, actor: "Léa", latitude: null, longitude: null }],
+  history: [{ event: "avant_coupe", created_at: "2026-12-21T08:00:00Z", note: null, transport_document_id: null, actor: "Léa", latitude: null, longitude: null, photo_id: 77 }, { event: "abattu", created_at: "2026-12-21T09:00:00Z", note: null, transport_document_id: null, actor: "Léa", latitude: null, longitude: null }],
   scans: [
     {
       id: 1,
@@ -109,6 +110,7 @@ beforeEach(() => {
   mockedPdf.exportTimberPdf.mockResolvedValue("file://arbres.pdf");
   mockedPdf.exportStatementPdf.mockResolvedValue("file://etat.pdf");
   mockedPdf.sharePdf.mockResolvedValue(undefined);
+  mockedPdf.openProofFile.mockResolvedValue(undefined);
 });
 
 const lastFilters = () => mocked.getTimberRegister.mock.calls.at(-1)?.[0];
@@ -176,6 +178,8 @@ describe("Traçabilité du bois", () => {
     const view = render(<TimberScreen />);
     fireEvent.press(await view.findByTestId("timber-T-12"));
     await waitFor(() => expect(view.getByTestId("tree-scans")).toHaveTextContent(/95,2 cm ± 2,0 cm.*à 12 m de la position d'inventaire/));
+    fireEvent.press(view.getByTestId("tree-photo-open"));
+    expect(mockedPdf.openProofFile).toHaveBeenCalledWith(expect.objectContaining({ id: 77, mime_type: "image/jpeg" }));
     expect(view.getByTestId("tree-anomalies")).toHaveTextContent(/Sous le DME/);
     expect(view.getByTestId("tree-controls")).toHaveTextContent(/Marquage.*Non conforme/);
     fireEvent.press(view.getByTestId("tree-close"));

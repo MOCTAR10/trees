@@ -6,8 +6,23 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 
 jest.mock("expo-camera", () => ({
-  CameraView: () => null,
+  CameraView: require("react").forwardRef((props: { onCameraReady?: () => void }, ref: unknown) => {
+    const { useEffect, useImperativeHandle } = require("react");
+    useImperativeHandle(ref, () => ({
+      getAvailablePictureSizesAsync: async () => ["4000x3000", "1920x1080", "640x480"],
+      takePictureAsync: async () => ({ uri: "file:///cache/arbre.jpg" }),
+    }));
+    useEffect(() => props.onCameraReady?.(), []);
+    return null;
+  }),
   useCameraPermissions: () => [{ granted: true }, jest.fn()],
+}));
+
+jest.mock("expo-file-system/legacy", () => ({
+  documentDirectory: "file:///doc/",
+  makeDirectoryAsync: jest.fn(async () => undefined),
+  copyAsync: jest.fn(async () => undefined),
+  deleteAsync: jest.fn(async () => undefined),
 }));
 
 jest.mock("expo-location", () => ({
@@ -42,6 +57,7 @@ jest.mock("../src/api/client", () => {
     parseScannedCode: actual.parseScannedCode,
     getTreeCustody: jest.fn(),
     recordCustodyEvent: jest.fn(async () => ({ id: 1 })),
+    attachTreePhoto: jest.fn(async () => undefined),
     setSntbgReference: jest.fn(async () => undefined),
     listTransportDocuments: jest.fn(async () => []),
     actOnTransportDocument: jest.fn(async () => ({ id: 18, status: "receptionne" })),
@@ -126,6 +142,63 @@ describe("CustodyScreen", () => {
     );
     expect(view.getByTestId("custody-info")).toHaveTextContent(/Position GPS jointe/);
     expect(view.getByTestId("custody-no-action")).toHaveTextContent(/bordereau/);
+  });
+
+  const withPhoto = async (view: ReturnType<typeof render>) => {
+    confirmNumber(view);
+    fireEvent.press(view.getByTestId("custody-photo-add"));
+    await flush();
+    fireEvent.press(view.getByTestId("live-photo-take"));
+    await flush();
+    expect(view.getByTestId("custody-photo")).toBeTruthy();
+  };
+
+  it("joins an optional photo to the announcement", async () => {
+    mocked.getTreeCustody.mockResolvedValue(tree() as never);
+    mocked.recordCustodyEvent.mockResolvedValue({ id: 41 } as never);
+    const view = render(<CustodyScreen />);
+    await pick(view);
+    await withPhoto(view);
+    fireEvent.press(view.getByTestId("custody-announce"));
+    await flush();
+    expect(mocked.attachTreePhoto).toHaveBeenCalledWith(41, "file:///cache/arbre.jpg");
+    expect(view.getByTestId("custody-info")).toHaveTextContent(/Photo jointe/);
+    expect(view.queryByTestId("custody-photo")).toBeNull();
+  });
+
+  it("keeps the photo when only the photo could not be sent, and sends it later", async () => {
+    mocked.getTreeCustody.mockResolvedValue(tree() as never);
+    mocked.recordCustodyEvent.mockResolvedValue({ id: 41 } as never);
+    mocked.attachTreePhoto.mockRejectedValueOnce(new TypeError("Network request failed"));
+    const view = render(<CustodyScreen />);
+    await pick(view);
+    await withPhoto(view);
+    fireEvent.press(view.getByTestId("custody-announce"));
+    await flush();
+    await flush();
+    expect(view.getByTestId("custody-info")).toHaveTextContent(/Coupe annoncée au Ministère.*Photo gardée sur le téléphone/);
+    expect(view.getByTestId("custody-waiting")).toBeTruthy();
+    const key = mocked.recordCustodyEvent.mock.calls[0][0].client_key;
+    fireEvent.press(view.getByTestId("custody-send"));
+    await flush();
+    await flush();
+    expect(mocked.recordCustodyEvent.mock.calls.at(-1)?.[0].client_key).toBe(key);
+    expect(mocked.attachTreePhoto).toHaveBeenLastCalledWith(41, expect.stringMatching(/^file:\/\/\/doc\/outbox\//));
+    await waitFor(() => expect(view.queryByTestId("custody-waiting")).toBeNull());
+  });
+
+  it("tells when the photo is refused, without losing the announcement", async () => {
+    mocked.getTreeCustody.mockResolvedValue(tree() as never);
+    mocked.recordCustodyEvent.mockResolvedValue({ id: 41 } as never);
+    mocked.attachTreePhoto.mockRejectedValueOnce(new Error("Photo refusée : JPEG attendu"));
+    const view = render(<CustodyScreen />);
+    await pick(view);
+    await withPhoto(view);
+    fireEvent.press(view.getByTestId("custody-announce"));
+    await flush();
+    await flush();
+    expect(view.getByTestId("custody-info")).toHaveTextContent("Coupe annoncée au Ministère. Position GPS jointe.");
+    expect(view.getByTestId("custody-refused-GA-DEMO-004")).toHaveTextContent(/Photo refusée/);
   });
 
   it("tells the agent not to cut, with the reason", async () => {

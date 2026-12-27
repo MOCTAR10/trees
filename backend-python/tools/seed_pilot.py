@@ -838,15 +838,22 @@ def _inventory(ctx: Ctx, actor: str, aac: str, lines: list[dict]) -> list[str]:
     return [ln["tree_code"] for ln in lines]
 
 
-def _announce(ctx: Ctx, actor: str, code: str, aac: str, i: int) -> None:
+def _announce(ctx: Ctx, actor: str, code: str, aac: str, i: int, photo: str | None = None) -> None:
     lon, lat = _point(ctx, aac, i)
-    ctx.p.post(
+    event = ctx.p.post(
         actor,
         "/api/felling/events",
         {"tree_code": code, "event": "avant_coupe", "latitude": lat, "longitude": lon},
         expect=200,
         note="vérification avant la coupe",
     )
+    if photo:
+        ctx.p.post(
+            actor,
+            f"/api/felling/events/{event['id']}/photo",
+            files={"file": ("arbre.jpg", specimen.tree_photo(photo), "image/jpeg")},
+            note="photo avant la coupe",
+        )
 
 
 def _not_to_cut(ctx: Ctx, actor: str, aac: str, line: dict, why: str) -> None:
@@ -945,7 +952,7 @@ def custody(ctx: Ctx) -> None:
     for i, code in enumerate(d1):
         agent = "hob.agent1" if i % 2 == 0 else "hob.agent2"
         if i < 5:
-            _announce(ctx, agent, code, "hob1", i)
+            _announce(ctx, agent, code, "hob1", i, photo=str(i + 1) if i % 2 == 0 else None)
         lon, lat = _point(ctx, "hob1", i)
         p.post(
             agent,

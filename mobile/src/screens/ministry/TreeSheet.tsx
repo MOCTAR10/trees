@@ -3,11 +3,13 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 
 import { getTimberSheet, TimberSheet, TimberTree } from "../../api/client";
+import ProofPreview from "../../components/ProofPreview";
 import { dec, frDate } from "../../design/format";
 import { useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, KeyValue, Pill, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { openProofFile } from "../../pdf";
 import { treeLabel } from "../../utils/trees";
 
 const u = fr.timber;
@@ -33,6 +35,32 @@ function Entry({ title, detail, note, end }: { title: string; detail?: string; n
         {note ? <Txt variant="caption">{note}</Txt> : null}
       </View>
       {end}
+    </View>
+  );
+}
+
+/** The photo taken before the cut: seen in the page on the web, opened on request on the phone. */
+function CutPhoto({ id, label }: { id: number; label: string }) {
+  const [failed, setFailed] = useState(false);
+  const file = { id, file_name: `${label}.jpg`, mime_type: "image/jpeg" };
+  return (
+    <View testID="tree-photo">
+      <ProofPreview file={file} height={280} />
+      <Button
+        testID="tree-photo-open"
+        variant="ghost"
+        compact
+        label={u.photo}
+        onPress={() => {
+          setFailed(false);
+          openProofFile(file).catch(() => setFailed(true));
+        }}
+      />
+      {failed ? (
+        <Txt variant="caption" tone="risk">
+          {u.photoError}
+        </Txt>
+      ) : null}
     </View>
   );
 }
@@ -86,7 +114,10 @@ function Body({ tree }: { tree: TimberSheet }) {
       </View>
       <Section title={u.history} empty={u.noHistory} testID="tree-history">
         {tree.history.map((h, i) => (
-          <Entry key={i} title={u.events[h.event] ?? h.event} detail={line(moment(h.created_at), h.actor)} note={line(h.note, h.distance_m != null && u.fromInventory(h.distance_m))} />
+          <React.Fragment key={i}>
+            <Entry title={u.events[h.event] ?? h.event} detail={line(moment(h.created_at), h.actor)} note={line(h.note, h.distance_m != null && u.fromInventory(h.distance_m), h.event === "avant_coupe" && !h.photo_id && u.noPhoto)} />
+            {h.photo_id ? <CutPhoto id={h.photo_id} label={treeLabel(tree)} /> : null}
+          </React.Fragment>
         ))}
       </Section>
       <Section title={u.scans} empty={u.noScans} testID="tree-scans">

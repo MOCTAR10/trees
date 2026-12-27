@@ -1,20 +1,20 @@
 """Felling: the right to cut, the check before the cut, the custody ledger.
 
 An inventoried tree is cut under the authorization of its annual cut block (loi 016/01
-art. 14, 121 and 124); no text asks for a declaration. The agent scans the tree before
-cutting it, the Ministry follows the fellings as they happen, every handoff appends to the
+art. 14, 121 and 124); no text asks for a declaration. The agent checks the tree by its
+number before cutting it, the Ministry follows the fellings as they happen, every handoff appends to the
 custody ledger. The official record of a felling belongs to the SNTBG (arrêté 001/2023 art. 6).
 """
 
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import AwareDatetime, BaseModel, Field
 
 from app.core.deps import require_roles
 from app.core.inventory_model import KEPT_DESTINATIONS
-from app.services import compliance, custody, db
+from app.services import compliance, custody, db, proofs
 
 router = APIRouter()
 
@@ -150,6 +150,17 @@ async def record_event(
             happened_at,
         )
     return dict(event)
+
+
+@router.post("/events/{event_id}/photo", status_code=201)
+async def attach_photo(
+    event_id: int,
+    file: UploadFile = File(..., description="JPEG pris au pied de l'arbre, 10 Mo au plus"),
+    user: dict = Depends(require_roles("operator", "company")),
+):
+    """Optional photo of the trunk and its number, taken before the cut."""
+    data = await file.read(proofs.MAX_BYTES + 1)
+    return await proofs.attach_tree_photo(event_id, data, user)
 
 
 @router.patch("/trees/{tree_code}/sntbg")

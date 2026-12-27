@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from io import BytesIO
 
+from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import simpleSplit
@@ -20,6 +21,22 @@ RECORD_LABELS = {
     "aac_felling_log": "Carnet journalier d'abattage (extrait)",
     "pao": "Plan Annuel d'Opération (PAO)",
 }
+
+
+def tree_photo(number: str) -> bytes:
+    """Drawing standing for the photo of a trunk, visibly a specimen."""
+    img = Image.new("RGB", (900, 1200), "#5E7A4C")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((250, 0, 650, 1200), fill="#7A5B3E")
+    for x in range(280, 650, 45):
+        draw.line((x, 0, x - 18, 1200), fill="#654A31", width=7)
+    draw.text((450, 560), number, font=ImageFont.load_default(170), fill="#FFFFFF", anchor="mm")
+    draw.rectangle((0, 1060, 900, 1200), fill="#16331F")
+    text = "SPECIMEN - DESSIN DE DEMONSTRATION"
+    draw.text((450, 1130), text, font=ImageFont.load_default(38), fill="#FFFFFF", anchor="mm")
+    out = BytesIO()
+    img.save(out, "JPEG", quality=80)
+    return out.getvalue()
 
 
 def _french(day: str | None) -> str:

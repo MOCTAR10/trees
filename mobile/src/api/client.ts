@@ -529,6 +529,22 @@ export async function recordCustodyEvent(
   return postJson("/api/felling/events", input, "Custody");
 }
 
+/** Photo of the trunk and its number, taken live before the cut; sending the same one again is harmless. */
+export async function attachTreePhoto(eventId: number, uri: string): Promise<void> {
+  const form = new FormData();
+  if (Platform.OS === "web") form.append("file", await (await fetch(uri)).blob(), "arbre.jpg");
+  else form.append("file", new File(uri) as unknown as Blob);
+  const resp = await timedFetch(
+    `${API_BASE}/api/felling/events/${eventId}/photo`,
+    { method: "POST", body: form, headers: headers() },
+    UPLOAD_TIMEOUT_MS,
+  );
+  if (!resp.ok) {
+    const detail = await resp.json().then((b) => b?.detail, () => null);
+    throw new Error(typeof detail === "string" ? detail : `Photo ${resp.status}`);
+  }
+}
+
 export async function setSntbgReference(treeCode: string, sntbgRef: string): Promise<void> {
   const resp = await timedFetch(`${API_BASE}/api/felling/trees/${encodeURIComponent(treeCode)}/sntbg`, {
     method: "PATCH",
@@ -551,6 +567,8 @@ export interface CustodyHistoryEntry {
   longitude: number | null;
   /** From the inventoried position. */
   distance_m?: number | null;
+  /** Photo joined before the cut. */
+  photo_id?: number | null;
 }
 
 export interface TreeCustody {
@@ -3618,7 +3636,7 @@ export interface SntbgRecord {
 export const getSntbgFollowUp = () => getLabeled<SntbgFollowUp>("/api/sntbg", "SNTBG");
 export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/api/sntbg/modules/${module}`, "SNTBG");
 
-export type TimberFlag = "annonce" | "sans_annonce" | "sans_reference" | "a_preserver";
+export type TimberFlag = "annonce" | "sans_annonce" | "sans_photo" | "sans_reference" | "a_preserver";
 export interface TimberFilters {
   q?: string;
   stage?: RegistryStatus | null;

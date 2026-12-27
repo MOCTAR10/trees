@@ -19,6 +19,7 @@ FLAGS: dict[str, str] = {
     "sans_reference": "needs_ref",
     "annonce": "announced",
     "sans_annonce": "unannounced",
+    "sans_photo": "no_photo",
     "a_preserver": "kept",
 }
 
@@ -41,7 +42,13 @@ _TREES = f"""
            (r.status = 'inventorie' AND coalesce(l.event = 'avant_coupe', FALSE)) AS announced,
            (r.status IN ({_FELLED}) AND NOT EXISTS (
                SELECT 1 FROM custody_events n
-               WHERE n.tree_code = r.tree_code AND n.event = 'avant_coupe')) AS unannounced
+               WHERE n.tree_code = r.tree_code AND n.event = 'avant_coupe')) AS unannounced,
+           (EXISTS (SELECT 1 FROM custody_events n
+                     WHERE n.tree_code = r.tree_code AND n.event = 'avant_coupe')
+            AND NOT EXISTS (
+               SELECT 1 FROM custody_events n
+               JOIN proof_files p ON p.record_type = 'tree_photo' AND p.record_id = n.id
+               WHERE n.tree_code = r.tree_code)) AS no_photo
     FROM tree_registry r
     LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
     LEFT JOIN management_units m ON m.id = b.ufa_id
@@ -71,7 +78,7 @@ _TREES = f"""
     ) l ON TRUE
 """
 
-#: A number is the one painted on the trunk, read whole (« 12 » is not « 112 »), or an SNTBG
+#: A number is read whole (« 12 » is not « 112 »), or an SNTBG
 #: reference, also read whole when it is only digits.
 _FOUND = """
     ($1::text IS NULL OR lower(painted_number) = $1 OR lower(tree_code) = $1 OR sntbg_ref ILIKE $2
@@ -156,6 +163,7 @@ async def register(
                count(*) FILTER (WHERE {FLAGS["sans_reference"]}) AS sans_reference,
                count(*) FILTER (WHERE {FLAGS["annonce"]}) AS annonce,
                count(*) FILTER (WHERE {FLAGS["sans_annonce"]}) AS sans_annonce,
+               count(*) FILTER (WHERE {FLAGS["sans_photo"]}) AS sans_photo,
                count(*) FILTER (WHERE {FLAGS["a_preserver"]}) AS a_preserver
         FROM ({_TREES}) x WHERE {_FOUND}
         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8

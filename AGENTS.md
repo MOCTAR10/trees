@@ -151,6 +151,9 @@ doc update — as separate logical commits. The full history lives in
   `storage/fellings.ts` keeps the inventoried trees with their `felling_refusal`, and queues events with a one-time `client_key` and `happened_at`.
   A tree **already cut** below the DME, reserved or outside its AAC is recorded and raises a hard anomaly; a kept tree or an AAC without
   authorization is refused. The Ministry follows it in « Traçabilité du bois », filter « Aujourd'hui » (the live view and `/api/felling/live` are gone).
+- **Optional photo before the cut (27 Dec 2026)** — migration `046_tree_photo.sql`: trunk with its number, live only (`LivePhoto`, no gallery), `POST /api/felling/events/{id}/photo`
+  (JPEG, by the author of the `avant_coupe` event, one per event, never replaced; the same file sent again is accepted). Stored in `proof_files` (`tree_photo`, record = event), read by `/api/proofs/content/{id}`.
+  It never blocks nor delays the record: `recordFelling` keeps the photo on the phone when it cannot be sent. The Ministry sees it in `TreeSheet`, and the flag `sans_photo` (« Annoncée sans photo »). No text requires it.
 - **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
   later by `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `aac_felling_log`, record = AAC) is refused
   before a tree is felled. Company side: `CompanyFelling` (one card per AAC).
@@ -194,7 +197,7 @@ doc update — as separate logical commits. The full history lives in
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 584** · **`tests_e2e` 252** · **`jest` 327 / 75 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 584** · **`tests_e2e` 253** · **`jest` 331 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
