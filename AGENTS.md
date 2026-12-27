@@ -175,6 +175,10 @@ doc update — as separate logical commits. The full history lives in
 - **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
   Taxes, Communautés, Diligence EUDR). `AdminAnomalies` and `AdminFiscal` are gone. **A new register uses `RegisterPage`** (forest band, side
   filters, table, phone cards) and **`RecordSheet`** for one record: a row opens its file, the decisions are taken there, never in the list.
+- **Map (27 Dec 2026)**: the Ministry sees the trees of the register, coloured by stage (`GET /api/admin/timber/positions`, 3 000 latest movements,
+  `counts` over all of them); a tree opens `TreeSheet`. Desktop: figure, search and layers in a fixed panel beside the map; phone: the legend sheet.
+  `web/GabonFrame.web.tsx` draws the provinces and veils the neighbouring countries (`GABON_AND_SEA`; keep the geoBoundaries credit).
+  Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
 Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 582** · **`tests_e2e` 246** · **`jest` 311 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
