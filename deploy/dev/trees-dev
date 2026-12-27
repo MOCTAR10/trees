@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Development containers only, for an account without Docker rights (sudo trees-dev …).
+# Nothing here reaches the public app, its database or Jenkins.
+set -euo pipefail
+AS="$(id -u claude):$(id -g claude)"
+run() { local c="$1" w="$2"; shift 2; docker exec -i --user "$AS" -e HOME=/tmp -w "$w" "$c" "$@"; }
+service() {
+  case "${1:-}" in
+    api | gateway | web | test | postgres | browser) echo "trees_dev_$1" ;;
+    *) echo "Service : api, gateway, web, test, postgres, browser" >&2; exit 2 ;;
+  esac
+}
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  mobile) run trees_dev_test /src "$@" ;;
+  api) run trees_dev_api /app "$@" ;;
+  gateway) run trees_dev_gateway /app "$@" ;;
+  browser) run trees_dev_browser /shots "$@" ;;
+  sql) docker exec -i trees_dev_postgres psql -U forestry -d forestry "$@" ;;
+  logs) docker logs --tail "${2:-100}" "$(service "${1:-}")" 2>&1 ;;
+  restart) docker restart "$(service "${1:-}")" ;;
+  ps) docker ps -a --filter name=trees_dev_ --format '{{.Names}}  {{.Status}}' ;;
+  *)
+    cat <<'HELP'
+trees-dev mobile  npx jest --ci <Screen>      app tests (also: npx tsc --noEmit)
+trees-dev api     python -m pytest tests -q   server tests, ruff, tools
+trees-dev gateway npm test
+trees-dev browser node <script.js>            screenshots, files in ~/shots
+trees-dev sql     [-c "select …"]             development database
+trees-dev logs|restart <service>              api, gateway, web, test, postgres, browser
+trees-dev ps
+HELP
+    ;;
+esac

@@ -239,6 +239,12 @@ the domain points to the VPS. The former server and its keys are lost: new Andro
 **Fast checks**: `trees_dev_test` is a permanent Node container with a warm cache — `docker exec trees_dev_test npx jest --ci <Screen>` (about 5 s) and
 `docker exec trees_dev_test npx tsc --noEmit` (8 s). While working run only the tests of what changed; GitHub runs every suite at the end of a topic.
 
+**Claude Code on the VPS** (`deploy/dev/claude.sh`, 27 Dec 2026): `ssh claude@<vps>` then `foresterie` opens the session in tmux, or comes back to it
+(leave it running: `Ctrl+B` then `D`). The account has no root and no Docker rights and cannot read the public app, its `.env`, the backups or the signing keys.
+Under that account `docker exec` is refused: use `sudo trees-dev` (`mobile`, `api`, `gateway`, `sql`, `browser`, `logs`, `restart`, `ps`), for example
+`sudo trees-dev mobile npx tsc --noEmit`. Screenshots: `sudo trees-dev browser node shot.js http://localhost:8083 mef.dp2@pilote.ga Anomalies` → `~/shots/shot.png`.
+The user works from the PC or from the VPS, as needed: both edit the same folder, so **never two sessions on it at once**.
+
 ## 3. Definition of done for a slice
 
 Follow the vertical order so history stays bisectable; one commit per layer:
