@@ -3,7 +3,7 @@
 *Foresterie Numérique · proposition au Ministère des Eaux et Forêts · modèle `proposition-2026-10-b` · 20 octobre 2026*
 
 L'entreprise dépose l'inventaire d'une AAC dans un tableur (Excel ou CSV) de **sept colonnes**. Chaque ligne est vérifiée,
-puis chaque arbre est inscrit au registre sous son numéro peint. La saisie arbre par arbre et le scan
+puis chaque arbre est inscrit au registre sous son numéro. La saisie arbre par arbre et le scan
 sur le terrain restent possibles. Si le Ministère a son propre modèle (art. 19), l'application l'adopte.
 
 ## Les colonnes
@@ -11,7 +11,7 @@ sur le terrain restent possibles. Si le Ministère a son propre modèle (art. 19
 | Colonne | Obligatoire | Exemple | Pourquoi (Loi 016/01) |
 | --- | --- | --- | --- |
 | `reference_aac` | oui | `AAC 2026-2` | Référence de l'AAC au plan d'aménagement ; elle doit être celle de l'AAC choisie (art. 119). |
-| `numero_arbre` | oui | `412` | Numéro peint sur le tronc, unique dans l'AAC (art. 122, 128). |
+| `numero_arbre` | oui | `412` | Numéro de l'arbre à l'inventaire, marqué sur le tronc, unique dans l'AAC (Guide technique national, 4.4.1 ; marquage : art. 122). |
 | `essence` | oui | `Okoumé` | Nom commercial ou scientifique : DME, essences réservées, CITES (art. 31, 61, 124). |
 | `latitude` | oui | `-0,6912` | Position GPS de l'arbre (art. 60 ; RDUE). |
 | `longitude` | oui | `13,2145` | Position GPS de l'arbre. |

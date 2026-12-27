@@ -102,7 +102,7 @@ def _item(
 
 
 def _tree(row: dict) -> str:
-    """The number painted on the trunk; the registry code only when there is none."""
+    """The number of the tree; the registry code only when there is none."""
     number = row.get("painted_number")
     return f"Arbre n° {number}" if number else row["tree_code"]
 

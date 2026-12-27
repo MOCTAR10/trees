@@ -53,7 +53,7 @@ function situation(m: SntbgModule): Finding[] {
 const urgency = (m: SntbgModule) => (m.unlawful || m.gaps ? 0 : m.without_ref ? 1 : 2);
 const records = (m: SntbgModule) => m.followed || m.at_sntbg;
 
-/** What people know the record by: the number painted on the trunk, the slip or the lot. */
+/** What people know the record by: the number of the tree, the slip or the lot. */
 function nameOf(r: SntbgRecord): string {
   const p = r.payload ?? {};
   if (p.painted_number) return t.tree(p.painted_number);

@@ -176,7 +176,7 @@ describe("CustodyScreen", () => {
     expect(view.getByTestId("custody-error")).toHaveTextContent("Abattage refusé : art. 14");
   });
 
-  it("goes back to the list when the painted number is another one", async () => {
+  it("goes back to the list when the number on the trunk is another one", async () => {
     mocked.nearbyTrees.mockResolvedValue([{ tree_code: "GA-DEMO-004", painted_number: "4", species_scientific_name: null, measured_dbh_cm: null, status: "inventorie", aac_label: null, distance_m: 8 }]);
     mocked.getTreeCustody.mockResolvedValue(tree() as never);
     const view = render(<CustodyScreen />);

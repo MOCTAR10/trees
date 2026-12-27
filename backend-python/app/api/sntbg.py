@@ -16,7 +16,7 @@ router = APIRouter()
 class InboundRecord(BaseModel):
     key: str = Field(..., min_length=1, max_length=200)
     tree_code: str | None = Field(None, max_length=200)
-    #: Number painted on the trunk and its AAC, when the sender does not know our code.
+    #: Number of the tree and its AAC, when the sender does not know our code.
     painted_number: str | None = Field(None, max_length=80)
     aac: str | None = Field(None, max_length=200)
     reference: str | None = Field(None, max_length=2000)

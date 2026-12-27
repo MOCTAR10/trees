@@ -45,8 +45,8 @@ async def _set_felling_reference(tree_code: str, reference: str) -> None:
 async def _reconcile(module: str, record: dict) -> tuple[str, str | None]:
     """Compare a received record with ours; nothing of ours is changed but a missing reference.
 
-    The SNTBG does not know our codes: a tree is found by the number painted on its trunk in
-    its AAC (loi 016/01, art. 122).
+    The SNTBG does not know our codes: a tree is found by its inventory number in
+    its AAC (Guide technique national, 4.4.1).
     """
     code, number, aac = record.get("tree_code"), record.get("painted_number"), record.get("aac")
     if not code and not number:

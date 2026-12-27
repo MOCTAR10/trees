@@ -10,7 +10,7 @@ export interface QueuedFelling extends CustodyEventInput {
   client_key: string;
   happened_at: string;
   user_id: number | null;
-  /** Number painted on the tree, to show the record. */
+  /** Number of the tree, to show the record. */
   label?: string;
   /** Why the server refused it; kept on the phone until the agent has read it. */
   refused?: string;

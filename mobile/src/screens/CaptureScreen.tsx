@@ -69,7 +69,7 @@ import { useDeviceTilt } from "../utils/useDeviceTilt";
 
 const t = fr.capture;
 
-/** A tree of the registry, or the number painted on one that is not in it yet. */
+/** A tree of the registry, or the number of one that is not in it yet. */
 interface LinkedTree {
   code?: string;
   number?: string;

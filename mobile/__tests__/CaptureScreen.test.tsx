@@ -440,7 +440,7 @@ describe("CaptureScreen tree number", () => {
     expect(view.queryByTestId("tree-chip")).toBeNull();
   });
 
-  it("takes the painted number of a tree that is not in the inventory yet", async () => {
+  it("takes the number of a tree that is not in the inventory yet", async () => {
     mockNearby.mockResolvedValue([]);
     const view = render(<CaptureScreen onCaptured={jest.fn()} onBack={jest.fn()} />);
     await ready(view);

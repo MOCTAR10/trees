@@ -188,9 +188,9 @@ async def nearby(
     status: str | None,
     limit: int,
 ) -> list[dict]:
-    """Trees around a point, or matching a painted number or an SNTBG reference.
+    """Trees around a point, or matching a tree number or an SNTBG reference.
 
-    The position proposes, the number painted on the trunk decides (loi 016/01 art. 122).
+    The position proposes, the number marked on the trunk decides (marking: loi 016/01 art. 122).
     """
     user = await acting_user(user)
     owner = user.get("company_id")

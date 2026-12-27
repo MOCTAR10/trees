@@ -3843,7 +3843,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-27T20:06:23.418224+00:00",
+   "generated_at": "2026-12-27T20:20:58.843343+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -58438,8 +58438,8 @@
      "required": true,
      "kind": "texte",
      "example": "412",
-     "help": "Numéro de la tige sur le terrain (peint sur le tronc, art. 122), unique dans l'AAC.",
-     "legal": "Art. 122 et 128 (marquage et code d'identification)",
+     "help": "Numéro de l'arbre à l'inventaire, marqué sur le tronc, unique dans l'AAC.",
+     "legal": "Guide technique national, 4.4.1 (N° arbre) ; art. 122 (marquage)",
      "values": []
     },
     {

@@ -40,7 +40,7 @@ function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPr
   );
 }
 
-/** Attaches a slip made in the SNTBG to the logs it carries: logs are picked by their painted number. */
+/** Attaches a slip made in the SNTBG to the logs it carries: logs are picked by their number. */
 export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
   const dialog = useDialog();
   const s = useStyles();

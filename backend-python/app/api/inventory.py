@@ -2,7 +2,7 @@
 
 The company downloads the template, uploads the filled file for a preview (every
 row checked, nothing written), then confirms: the stems enter the registry
-(``inventorie``) tied to the AAC, under the number painted on each of them.
+(``inventorie``) tied to the AAC, under the number of each of them.
 The Ministry reads the model, the templates and every organisation's imports.
 """
 

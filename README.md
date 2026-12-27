@@ -70,7 +70,7 @@ Health checks: `GET http://localhost:3000/health` (gateway + upstream) and
 - Import the 9 provinces (geoBoundaries ADM1, CC BY-SA 3.0, bundled in
   `backend-python/data/` — no network needed) once:
   `docker exec forestry_fastapi python -m tools.import_provinces`.
-- Trees are known by the number painted on the trunk (art. 122): the app proposes the nearest ones
+- Trees are known by their inventory number, marked on the trunk: the app proposes the nearest ones
   by GPS, the agent confirms the number. It prints and creates no QR code.
   (A4 PDF at 100 % + 1:1 SVG for laser engravers).
 - Training data: scans measured with a tape/caliper keep their DBH photo and

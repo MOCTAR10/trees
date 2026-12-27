@@ -86,7 +86,7 @@ def test_le_sntbg_lit_les_api_avec_sa_cle(world, felled, monkeypatch):
 
 
 def test_reception_par_numero_peint(world, felled, monkeypatch):
-    """Le SNTBG ne connaît pas nos codes : le numéro peint et l'AAC suffisent à retrouver l'arbre."""
+    """Le SNTBG ne connaît pas nos codes : le numéro de l'arbre et l'AAC suffisent à retrouver l'arbre."""
     if not isinstance(world.p.http, TestClient):
         pytest.skip("la clé de réception se règle dans le processus")
     monkeypatch.setattr(get_settings(), "sntbg_inbound_key", "cle-de-test")

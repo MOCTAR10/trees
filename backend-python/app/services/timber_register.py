@@ -1,6 +1,6 @@
 """The wood as the Ministry follows it: every tree of the registry, then the file of one tree.
 
-A tree is known by the number painted on its trunk (loi 016/01, art. 122) within its annual cut
+A tree is known by its inventory number (Guide technique national, 4.4.1) within its annual cut
 block. The register only reads what was recorded: the inventory, the agent's scan, the felling
 and its SNTBG reference, the transport documents, the field controls.
 """

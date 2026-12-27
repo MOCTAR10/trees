@@ -144,7 +144,7 @@
     │        + inventaire d'exploitation ──────► validation → PAO + CCC approuvés
     │        + PAO + CCC                        → Autorisation d'exploiter (AAC ouverte 3 ans)
     │
-    ├─6. Marquage des arbres (numéro peint, GPS)  [contrôle administration]
+    ├─6. Marquage des arbres (numéro de l'arbre, GPS)  [contrôle administration]
     │
     ├─7. Inventaire de l'AAC (art. 60–62) ─► scan avant la coupe ─► abattage (autorisation de l'AAC : art. 14, 121, 124)
     │        + marteau + code arbre
@@ -222,7 +222,7 @@
 | Tableau de bord Ministère | `services/dashboard.py` + `/api/dashboard` | ✅ Volumes par essence, taux de transformation, FDL/CCC, titres/AAC, documents, recettes, transport, certifications + PDF — §7.2 pt 7 |
 | EUDR — diligence au niveau parcelle d'origine | `eudr_diligence` + `/api/eudr` + PDF | ✅ Déclaration par parcelle (WKT PostGIS), compteurs grumes abattues/géolocalisées, **géolocalisation exacte de chaque grume** — le point de souche `COALESCE(stump_geom, geom)` est confronté au polygone (`ST_Covers`) : compteurs **dans/hors parcelle** + **liste par grume** (`GET /api/eudr/diligence/{id}/stems`) —, PV de consultation, décision Ministère, attestation PDF — Slice 12 |
 | Multi-autorités (DGF, DGFAP, DGE, ANPN, DGICBVPF, Douanes) | `admin` unique + `services/authorities.py` (boussole), `GET /api/admin/authorities` | ⚠️ **Phase pilote** : le **Ministère des Eaux et Forêts** réalise toutes les actions ; chaque dossier, décision et contrôle indique **pour le compte de quelle autorité** (DGF, Directions Provinciales, DGFAP, DGE, ANPN, DGICBVPF, DGI, Douanes) et que son **interface dédiée est à venir** ; page **Parties prenantes** (Menu Ministère) — la séparation effective des rôles reste à faire après concertation (Slice 23) |
-| Identité de l'arbre (art. 122, 127–128) | `tree_registry.painted_number` (unique dans l'AAC), `GET /api/felling/trees/nearby`, `TreePicker` | ✅ Le **numéro peint** identifie l'arbre ; le GPS propose les plus proches, l'agent confirme le numéro avant la coupe. Les plaques QR de l'application sont **retirées** (27 déc. 2026) : le QR est celui du SNTBG (arrêté 001/2023, art. 8), lu en option comme référence |
+| Identité de l'arbre (Guide technique 4.4.1 ; art. 122, 127–128) | `tree_registry.painted_number` (unique dans l'AAC), `GET /api/felling/trees/nearby`, `TreePicker` | ✅ Le **numéro de l'arbre** (celui de l'inventaire, marqué sur le tronc) identifie l'arbre ; le GPS propose les plus proches, l'agent confirme le numéro avant la coupe. Les plaques QR de l'application sont **retirées** (27 déc. 2026) : le QR est celui du SNTBG (arrêté 001/2023, art. 8), lu en option comme référence |
 | Contrôle RDUE au point d'abattage (déforestation après 2020) | `services/forest_watch.py` + `tree_scans.forest_checks` + `/api/map/point-check` | ✅ Perte de couvert par année, alertes **RADD**, forêt naturelle 2020, aire protégée, concession, biomasse cartographiée (**Global Forest Watch**, vérifié en conditions réelles) → verdict **indicatif** (avertissement) figé dans le scan ; 61 aires protégées, 70 concessions forestières et 36 concessions minières du Gabon importées — Slice 16 |
 | Mesure de l'arbre (DBH, hauteur) & stock de carbone | `/api/v1/process-scan` + `tree_scans` (colonnes Slice 14) | ✅ DBH d'une **référence terrain** (ruban à 1,30 m → C/π, ou compas) lorsqu'elle est saisie, la **photo** servant de **contrôle croisé** (écart %) ; sinon photo seule : modèle **tangent exact** de la silhouette, **focale** lue dans l'EXIF (repli 26 mm éq. signalé), **profil de bords** sans carte de profondeur, médiane multi-vues, **garde de plausibilité** (5–400 cm, tronc coupé par le cadre → rejet). Hauteur **mesurée** (clinomètre/saisie) prioritaire sur la courbe H-D ; **stock de carbone vivant** (Chave 2014 + racines, fraction 0,47 → CO₂e) ; codes qualité ; PDF — Slice 14. **Scanner IA (Slice 15)** : découpe du tronc **SAM 2.1** (Meta, Apache-2.0), **distance estimée** par **Depth Anything V2** métrique si non saisie (confiance réduite, signalée), espèce **non retenue** sous 15 % de confiance, **grume liée par QR** (`tree_code`), **clinomètre** + **niveau** en direct (capteurs du téléphone), **carbone mesuré par AAC** au tableau de bord (lien QR ou point GPS dans le polygone), **jeu d'entraînement** issu des scans au ruban |
 | Structures des parties (entité légale) | `organizations` + `users.organization_id` | ✅ Entité légale **distincte** (`organizations`) ; les comptes legacy `company` sans organisation sont **listés** (`GET /api/organizations/orphans`) puis **rattachés en lot, de façon idempotente** (`POST /api/organizations/backfill`), chaque organisation créée traçant son compte d'origine (`organizations.legacy_user_id`). L'auto-référence `users.company_id` n'est plus conservée que comme repli historique — Slice 13 |
@@ -339,7 +339,7 @@ Extensions **additives** sur l'existant :
 1. **Mon entreprise → Documents** : téléverser agrément, quittances (superficie/surveillance), PI/PDI. Statut affiché (manquant/valide/expiré). Documents manquants/expirés → **avertissement** (le Ministère tranche à l'instruction).
 2. **Titres & AAC** : voir titres (CFAD/PFA/PGG/FC), UFA, AAC et leur statut d'ouverture, ainsi que les **conventions** (provisoire/définitive) et l'**attestation de conformité** (lecture + PDF) ; **déposer les études environnementales** (**PPF** DGFAP / **EIE** DGE) et suivre le **certificat de conformité** délivré par le Ministère (lecture + PDF) ; soumettre la **diligence EUDR** (déclaration par parcelle) et **vérifier la géolocalisation exacte de chaque grume** — point de souche confronté au polygone (`GET /api/eudr/diligence/{id}/stems`, Slice 12).
 3. **Inventaire & PAO** : déposer l'inventaire d'exploitation, le PAO, le CCC → soumettre.
-4. **Scan avant la coupe** : l'agent choisit l'arbre (GPS), confirme son numéro peint ; AAC autorisée, DME, essence réservée, arbre à préserver, position dans l'AAC et GPS sont vérifiés aussitôt, aussi sans réseau. « Vous pouvez couper » ou « Ne coupez pas », avec le motif.
+4. **Scan avant la coupe** : l'agent choisit l'arbre (GPS), confirme son numéro ; AAC autorisée, DME, essence réservée, arbre à préserver, position dans l'AAC et GPS sont vérifiés aussitôt, aussi sans réseau. « Vous pouvez couper » ou « Ne coupez pas », avec le motif.
 5. **Abattage et carnets** : l'abattage s'enregistre dans le SNTBG (arrêté 001/2023 art. 6), puis se confirme dans **Suivi des grumes** avec la référence SNTBG (QR lu, ou ajoutée plus tard) et la position de la souche ; le **carnet d'abattage** (art. 49) ou l'extrait SNTBG se téléverse sur l'AAC une fois des arbres abattus. L'application ne crée aucun n° DF10.
 6. **Transport** : lire le QR ou recopier le n° du document officiel, choisir les grumes prêtes (abattues, sous garde, sans transport en cours), toucher la destination, confirmer le départ ; le destinataire **réceptionne**.
 7. **Transformation** : registre entrées/sorties, états trimestriels.
@@ -419,7 +419,7 @@ Extensions **additives** sur l'existant :
 30. ✅ **Slice 30 — Cohérence exploitation ↔ conformité, déclaration guidée par le titre, barre supérieure web** (audit du 19 octobre 2026) :
     la déclaration reprend du titre de l'AAC son type, sa référence, l'UFA et la campagne (le formulaire ne propose plus de type de
     titre : `ASC`/`ACBSL` n'ont pas d'AAC, `FC` était enregistré `PFA`) et affiche la note propre au type (CFAD, PFA, PGG, forêt
-    communautaire) ; chaque pied adapte ses champs au marquage (plaque QR scannable, numéro peint, GPS) et relève sa position — un pied
+    communautaire) ; chaque pied adapte ses champs au marquage (plaque QR scannable, numéro de l'arbre, GPS) et relève sa position — un pied
     sans position est bloqué `missing_position` (décision du 21/12/2026) ; la porte art. 14 bloque aussi une **AAC fermée** (`aac_closed`) et un **titre sans droit
     d'exploiter** (`title_not_exploitable`), et elle est **rejouée à l'abattage** ; pièces échues lues `expire` ; quittance ⇒ échéance
     réglée, double règlement refusé. Web : barre supérieure (titre de la page, écrans de l'espace en onglets, état de connexion, identité
@@ -440,7 +440,7 @@ Extensions **additives** sur l'existant :
     valeurs, **5 000 tiges et 5 Mo** au plus par fichier. **Lecture** (`services/inventory_import.py`) : `.xlsx` (openpyxl, MIT, lecture en
     flux) ou `.csv` (séparateur et encodage détectés, virgule décimale) ; feuille « Inventaire » ; colonnes inconnues signalées.
     **Règles par ligne** : DME de l'UFA et essence réservée pour les tiges à abattre, position obligatoire et dans l'AAC, doublons (registre,
-    fichier, numéro peint de l'AAC), formats et listes ; avertissements : CITES, aire protégée, hors concession, essence inconnue, qualité
+    fichier, numéro de l'arbre dans l'AAC), formats et listes ; avertissements : CITES, aire protégée, hors concession, essence inconnue, qualité
     inutilisable, AAC déjà autorisée (art. 62), AAC sans contour. **Porte** : `compliance.inventory_gate` (AAC fermée, titre sans droit,
     autre organisation ; jamais l'absence d'autorisation). **Confirmation** tout ou rien, insertion en une instruction, codes vides attribués
     `GA-I<import>-<n>`. **Arbres à préserver** : `kept_tree` bloque la déclaration, l'abattage est refusé (409), « Reprendre l'inventaire »
@@ -537,19 +537,19 @@ Extensions **additives** sur l'existant :
     `GET /api/felling/live`, onglet « En direct » (15 s). **Entreprise** : l'onglet Abattage liste ses AAC (à abattre, à préserver, abattus)
     et reçoit le carnet. Règles : `services/felling_rules.py`. Retirés : `/api/felling/declarations*`, `/api/felling/anomalies`,
     `/api/compliance/felling/{id}`, file et registre « Déclarations ».
-37. ✅ **Plaques QR retirées, arbre reconnu par son numéro peint (27 déc. 2026)** — aucune migration. Retirés : `qr_plate`,
+37. ✅ **Plaques QR retirées, arbre reconnu par son numéro (27 déc. 2026)** — aucune migration. Retirés : `qr_plate`,
     `plate_print`, `tools.print_qr_plates`, `plates.pdf`, lecture de plaque au scan, `QR_TAG_SIZE_CM`. Ajoutés :
     `/api/felling/trees/nearby` (position, numéro, référence SNTBG), champ `tree_number` du scan (arbre absent de l'inventaire),
     `TreePicker` (scan, suivi, contrôles ; sans réseau : arbres gardés), question « L'arbre porte-t-il le n° 12 ? » avant la coupe.
     `numero_arbre` devient **obligatoire** à l'import. Les points 15 à 31 décrivent les plaques telles qu'elles existaient.
     Vérifié : `pytest tests` 575, `tests_e2e` 246, `jest` 311.
 38. ✅ **Registre du bois pour le Ministère (27 déc. 2026)** — aucune migration. « Traçabilité du bois » montre chaque arbre, de l'inventaire à
-    l'usine : numéro peint, essence, diamètre d'inventaire et diamètre du scan, AAC, société, étape, référence SNTBG (« À compléter » si elle
+    l'usine : numéro de l'arbre, essence, diamètre d'inventaire et diamètre du scan, AAC, société, étape, référence SNTBG (« À compléter » si elle
     manque). Recherche, filtres, PDF de la sélection, fiche de l'arbre (parcours, scans, transport, contrôles, anomalies). Les états s'ouvrent sur
     l'année en cours. Seules les données enregistrées sont lues (`services/timber_register.py`, `/api/admin/timber`).
 39. ✅ **Anomalies, contrôles et fiscalité en registres (27 déc. 2026)** — aucune migration, aucune règle changée. Les trois pages suivent la même
     présentation que les autres registres : chiffres en tête, filtres, tableau, fiche d'un dossier où se prend la décision. Les arbres y sont
-    désignés par leur numéro peint. Page de connexion agrandie sur ordinateur.
+    désignés par leur numéro. Page de connexion agrandie sur ordinateur.
 
 ---
 
@@ -576,7 +576,7 @@ Extensions **additives** sur l'existant :
 18. **Art. 14 avant la coupe** : pas d'abattage sans autorisation **délivrée** pour l'AAC **et** démarrage **notifié** ; l'AAC est **obligatoire** et doit appartenir à l'organisation qui abat. Contrôlé au scan (la déclaration a été retirée : décision 38).
 19. **Pilote : le Ministère comme épicentre** : pendant la phase pilote, toutes les actions de l'administration sont réalisées par le **Ministère des Eaux et Forêts** dans son interface ; chaque action mentionne l'autorité compétente et que son interface dédiée viendra après concertation. Objectif : démontrer le workflow complet au Ministère, qui sait ainsi avec quelle partie prenante discuter ensuite.
 20. **Tout refus de l'administration est motivé** : rejet d'un titre, d'une pièce, d'une déclaration, d'une autorisation, d'une étude, d'une certification, d'une diligence RDUE — le motif est obligatoire (400 sinon), vérifié par le jeu pilote.
-21. **Inventaire par scan** *(depuis la décision 39 : numéro peint inconnu dans l'AAC)* : un scan de plaque **inconnue** par un agent ou une entreprise **inscrit** la tige au registre (`inventorie`) ; un code déjà inscrit par une autre entreprise n'est jamais repris. La déclaration accepte une tige inventoriée **par la même entreprise** (sinon `duplicate_code`).
+21. **Inventaire par scan** *(depuis la décision 39 : numéro de l'arbre inconnu dans l'AAC)* : un scan de plaque **inconnue** par un agent ou une entreprise **inscrit** la tige au registre (`inventorie`) ; un code déjà inscrit par une autre entreprise n'est jamais repris. La déclaration accepte une tige inventoriée **par la même entreprise** (sinon `duplicate_code`).
 22. **Comptes d'agents** : l'entreprise ouvre et suspend **ses propres** agents (jamais un autre rôle, jamais ceux d'une autre organisation) ; un compte n'est **pas supprimé** — suspendu, son historique reste.
 23. **Limite de débit** : comptée **par session** (jeton) avec un plafond **par IP** et une limite stricte des **connexions** ; valeurs par défaut 120 / 1 200 / 30 par minute, réglables (`RATE_LIMIT_MAX`, `RATE_LIMIT_IP_MAX`, `RATE_LIMIT_AUTH_MAX`).
 24. **Provinces** : la province d'un titre est **déduite de sa géométrie** (titre, sinon UFA, sinon AAC — plus grand recouvrement avec les 9 provinces geoBoundaries) et **corrigeable** par le Ministère ; l'autorité compétente est **affichée** sur chaque dossier, la décision reste au rôle `admin` unique (décision 3) — préparation de la répartition Direction provinciale / DGF / DGFAP / DGE / DGICBVPF / Douanes.
@@ -607,9 +607,10 @@ Extensions **additives** sur l'existant :
 
 38. **Pas de déclaration d'abattage (27/12/2026)** — aucun des trois textes lus n'en demande : l'étape est retirée (migration `045`). Le droit d'abattre vient de l'autorisation de l'AAC, les arbres viennent de l'inventaire, le contrôle se fait au **scan avant la coupe**. Un arbre **déjà coupé** sous le DME, réservé ou hors AAC est enregistré et relevé en anomalie grave ; il est refusé si l'arbre est à préserver ou si l'AAC n'est pas autorisée. À remettre seulement si un texte ou le SNTBG l'exige (question 3 de `docs/PASSERELLE_SNTBG_REUNION.md`).
 
-39. **Pas de QR créé par l'application (27/12/2026)** — les textes confient le QR au SNTBG, un par enregistrement (arrêté 001/2023, art. 8), sans parler de plaque. L'arbre est reconnu par son numéro peint (loi, art. 122). La plaque métallique portant le QR du SNTBG est une **option à lui proposer** (`docs/PASSERELLE_SNTBG_REUNION.md`). Remplace la décision 13.
-40. **L'arbre dans la passerelle SNTBG (27/12/2026)** — le SNTBG ne connaît pas nos codes : inventaire, abattage, carnet, transformation, transport et contrôle portent le **numéro peint et l'AAC** (loi 016/01, art. 122), et un enregistrement reçu est rapproché ainsi. Un numéro sans AAC, ou porté par deux arbres, est un écart à examiner : jamais deviné. Une référence du SNTBG déjà reçue n'est plus perdue si notre donnée change.
+39. **Pas de QR créé par l'application (27/12/2026)** — les textes confient le QR au SNTBG, un par enregistrement (arrêté 001/2023, art. 8), sans parler de plaque ; le Guide technique national (4.6.4.1) prévoit des **plaquettes d'identification** sur les arbres pistés, sans QR, posées par l'entreprise. L'arbre est reconnu par son numéro d'inventaire (voir décision 42). La plaque métallique portant le QR du SNTBG est une **option à lui proposer** (`docs/PASSERELLE_SNTBG_REUNION.md`). Remplace la décision 13.
+40. **L'arbre dans la passerelle SNTBG (27/12/2026)** — le SNTBG ne connaît pas nos codes : inventaire, abattage, carnet, transformation, transport et contrôle portent le **numéro de l'arbre et l'AAC** (Guide technique national, 4.4.1), et un enregistrement reçu est rapproché ainsi. Un numéro sans AAC, ou porté par deux arbres, est un écart à examiner : jamais deviné. Une référence du SNTBG déjà reçue n'est plus perdue si notre donnée change.
 41. **Foresterie Numérique, tour de contrôle du Ministère (27/12/2026)** — l'application **n'envoie rien** au SNTBG : connecteur, préparation, simulation et envoi sont retirés. Le Ministère **suit** les 9 modules (écran « Suivi du SNTBG ») avec la règle de loi de chacun, les enregistrements sans référence et les écarts. Le SNTBG peut utiliser les API du Ministère s'il en a besoin, avec une clé (`GET /api/sntbg/records/{module}`, `POST /api/sntbg/inbound/{module}`). Remplace la partie « envoi » des décisions 37 et 40.
+42. **« Numéro de l'arbre », pas « numéro peint » (27/12/2026)** — textes relus : l'art. 122 exige un **marquage** avant la coupe, sans parler de numéro ; le Guide technique national (4.4.1) met un **« N° arbre »** dans la base d'inventaire ; il prévoit des plaquettes d'identification au pistage (4.6.4.1) ; l'art. 128 exige le marteau et un **code d'identification** sur la souche, la culée et les grumes ; la peinture blanche à huile n'est écrite que pour le PGG (arrêté PGG, art. 10). À confirmer par le Ministère : le code de l'art. 128 est-il le numéro d'inventaire ? La colonne `painted_number` garde son nom.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.

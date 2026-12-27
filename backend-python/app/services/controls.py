@@ -1,7 +1,7 @@
 """Ministry field controls (guide, board 2): marking (art. 130–133), DF10
 logbook stamp (art. 49), roadside check (art. 135), transformation check.
 
-``lookup`` turns a tree picked by its painted number, or a slip reference, into the facts an agent needs on
+``lookup`` turns a tree picked by its number, or a slip reference, into the facts an agent needs on
 the spot, with automatic checks (ok / ko / warn); ``record`` stores the
 control and its result. A non-compliant control becomes an anomaly.
 """

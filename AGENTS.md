@@ -154,10 +154,10 @@ doc update — as separate logical commits. The full history lives in
 - **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
   later by `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `aac_felling_log`, record = AAC) is refused
   before a tree is felled. Company side: `CompanyFelling` (one card per AAC).
-- **No QR plates (27 Dec 2026)**: a tree is known by the **number painted on its trunk** (`tree_registry.painted_number`, unique within its
-  AAC, art. 122; `numero_arbre` mandatory at import). `GET /api/felling/trees/nearby` proposes the nearest trees or finds a number or an
+- **No QR plates (27 Dec 2026)**: a tree is known by its **inventory number, marked on the trunk** (`tree_registry.painted_number`, unique within its
+  AAC; UI: « Numéro de l'arbre », never « numéro peint »: Guide technique national 4.4.1 for the number, art. 122 for the marking only, art. 128 for the code after the cut; `numero_arbre` mandatory at import). `GET /api/felling/trees/nearby` proposes the nearest trees or finds a number or an
   SNTBG reference; `TreePicker` shows them (scan, custody, controls; offline from `storage/fellings.ts`), and the agent **always confirms
-  the painted number** before the cut. A scan of an unknown number sends `tree_number` and enters the tree. Show `treeLabel()` (« n° 12 »),
+  the number on the trunk** before the cut. A scan of an unknown number sends `tree_number` and enters the tree. Show `treeLabel()` (« n° 12 »),
   never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
   Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
 - **Register of the wood (27 Dec 2026)**: « Traçabilité du bois » is `ministry/TimberScreen` (two tabs: Arbres, Volumes). One list only: each tree shows its latest movement (time, agent, late arrival), latest first, refreshed every 30 s;
@@ -178,7 +178,7 @@ doc update — as separate logical commits. The full history lives in
   records followed; `gateway.py` counts them live, compares what is received and exposes them. The SNTBG **may** use our API with the key `SNTBG_INBOUND_KEY` (header `X-SNTBG-Key`,
   closed when empty): `GET /api/sntbg/records/{module}` (pages with `after` / `next`) and `POST /api/sntbg/inbound/{module}`. The Ministry reads `/api/sntbg` and `/modules/{module}`.
   Only « Abattage » and « Transport » must carry an SNTBG reference (`referenced`). Rows `sortant` of `sntbg_exchanges` are unused.
-- **Matching**: every tree carries its **painted number and AAC** (art. 122); a received one is matched the same way, `tree_code` being only ours. A number without its AAC, or found
+- **Matching**: every tree carries its **number and AAC** (Guide technique national 4.4.1); a received one is matched the same way, `tree_code` being only ours. A number without its AAC, or found
   twice, is an `ecart`, never guessed; a reference received never replaces ours.
 - **Page « Suivi du SNTBG »** (`SntbgScreen`, `SntbgBridge`): kept simple. Four columns, the last one « Situation » in words, modules to look at first; a felling without an authorization of its AAC valid that day is `unlawful` (art. 14); the pill « Données simulées » until the key is set; show « n° 12 »,
   never `record_key`. Say « référence fournie / manquante », not « au SNTBG »: a missing reference does not prove the record is absent there. **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » /
@@ -535,7 +535,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
 - `tree_registry.inventory_destination` = `preserver` (Slice 31 import, « a_abattre : non »; `avenir | reserve | semencier`
   from the first model are treated alike) marks a tree to **preserve**: felling it is refused. NULL (scan inventory) stays fellable. Imported stems always get
   a generated code `GA-I<import>-<n>`; the file's `numero_arbre` goes to `painted_number` (unique within the AAC).
-- A painted number unknown in the AAC, sent with a scan by a field user, **creates** a registry row (`inventorie`).
+- A tree number unknown in the AAC, sent with a scan by a field user, **creates** a registry row (`inventorie`).
 - `mobile/__tests__/CaptureScreen.test.tsx`, `OrgDocuments.test.tsx` and `ScreenAudit.test.tsx` can
   fail under full parallel `jest` on a loaded machine; they pass on re-run
   / in isolation. Unrelated to feature work.

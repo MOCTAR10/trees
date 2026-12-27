@@ -265,7 +265,7 @@ export interface TreeMeasurements {
   heightSource?: HeightSource;
   /** Tree of the registry picked by the agent. */
   treeCode?: string;
-  /** Number painted on a tree that is not in the inventory yet. */
+  /** Number of a tree that is not in the inventory yet. */
   treeNumber?: string;
   /** Where `arDepthM` comes from when a native sensor measured it. */
   depthSource?: "lidar" | "arcore";
@@ -616,7 +616,7 @@ export async function listRegistryTrees(status?: RegistryStatus): Promise<Regist
   return resp.json();
 }
 
-/** A tree proposed to the agent; the number painted on its trunk confirms it. */
+/** A tree proposed to the agent; the number marked on its trunk confirms it. */
 export interface NearbyTree {
   tree_code: string;
   painted_number: string | null;
@@ -629,7 +629,7 @@ export interface NearbyTree {
   distance_m: number | null;
 }
 
-/** Trees around a point, or matching a painted number or an SNTBG reference. */
+/** Trees around a point, or matching a tree number or an SNTBG reference. */
 export async function nearbyTrees(params: {
   latitude?: number;
   longitude?: number;

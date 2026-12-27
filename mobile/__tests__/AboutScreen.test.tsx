@@ -12,7 +12,7 @@ describe("AboutScreen", () => {
     fireEvent.press(getByText("Questions fréquentes"));
     expect(getByText(/les scans s'enregistrent/)).toBeTruthy();
     fireEvent.press(getByTestId("faq-2"));
-    expect(getByText(/Par le numéro peint sur le tronc/)).toBeTruthy();
+    expect(getByText(/Par le numéro de l'arbre/)).toBeTruthy();
     expect(queryByText(/les scans s'enregistrent/)).toBeNull();
   });
 });

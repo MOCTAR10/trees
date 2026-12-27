@@ -50,9 +50,9 @@ COLUMNS: tuple[Column, ...] = (
         True,
         "texte",
         "412",
-        "Numéro de la tige sur le terrain (peint sur le tronc, art. 122), unique dans l'AAC.",
-        "Art. 122 et 128 (marquage et code d'identification)",
-        aliases=("numero", "n_arbre", "numero_peint", "code_arbre"),
+        "Numéro de l'arbre à l'inventaire, marqué sur le tronc, unique dans l'AAC.",
+        "Guide technique national, 4.4.1 (N° arbre) ; art. 122 (marquage)",
+        aliases=("numero", "n_arbre", "numero_peint", "numero_de_l_arbre", "code_arbre"),
     ),
     Column(
         "essence",

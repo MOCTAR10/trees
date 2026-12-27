@@ -54,7 +54,7 @@ TREE_STATUS_LABEL = {
 
 
 def _tree_no(tree: dict) -> str | None:
-    """The number painted on the tree, else its code in the registry."""
+    """The number of the tree, else its code in the registry."""
     return f"n° {tree['painted_number']}" if tree.get("painted_number") else tree.get("tree_code")
 
 
@@ -282,8 +282,8 @@ MEASUREMENT_NOTE_LABELS = {
     "ai_segmentation": "Tronc découpé par IA (SAM 2.1)",
     "edges_operator": "Bords du tronc placés / confirmés par l'opérateur sur la photo",
     "depth_sensor": "Distance mesurée par le capteur de profondeur (LiDAR / ARCore)",
-    "tree_number_no_aac": "Numéro peint non enregistré : aucune AAC de l'organisation à cette position",
-    "tree_number_refused": "Numéro peint non enregistré : numéro illisible ou compte sans organisation",
+    "tree_number_no_aac": "Numéro de l'arbre non enregistré : aucune AAC de l'organisation à cette position",
+    "tree_number_refused": "Numéro de l'arbre non enregistré : numéro illisible ou compte sans organisation",
     "tree_inventoried": "Arbre inscrit au registre (inventorié) par ce scan",
     "species_low_confidence": "Espèce non retenue : confiance d'identification < 15 %",
     "trunk_exceeds_frame": "Tronc plus large que le cadre — reculez",

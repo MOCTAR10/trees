@@ -220,7 +220,7 @@ async def nearby_trees(
     limit: int = Query(20, ge=1, le=100),
     user: dict = Depends(require_roles("company", "admin", "operator")),
 ):
-    """Trees around the agent, or by painted number: the number on the trunk confirms."""
+    """Trees around the agent, or by tree number: the number on the trunk confirms."""
     return await custody.nearby(user, latitude, longitude, q, status, limit)
 
 

@@ -28,7 +28,7 @@ interface Props {
   refresh?: unknown;
 }
 
-/** The trees around the agent: the position proposes, the number painted on the trunk confirms. */
+/** The trees around the agent: the position proposes, the number marked on the trunk confirms. */
 export default function TreePicker({ onPick, status, position, onNew, onSubmit, showOrg, refresh }: Props) {
   const s = useStyles();
   const theme = useTheme();

@@ -1,7 +1,7 @@
 """The nine modules of the SNTBG (arrêté 001/2023 art. 6): the rule and the records followed.
 
 Field names are ours: the SNTBG has not published its own. A tree always travels with the
-number painted on its trunk (loi 016/01, art. 122) and its AAC: ``tree_code`` is only ours.
+inventory number (Guide technique national, 4.4.1) and its AAC: ``tree_code`` is only ours.
 """
 
 from dataclasses import dataclass
@@ -33,7 +33,7 @@ _PLACE_FIELDS = "'operator', o.name, 'title', t.reference, 'ufa', u.label, 'aac'
 
 
 def _trees(codes: str) -> str:
-    """The logs of a lot or a slip, by the number painted on each and its AAC."""
+    """The logs of a lot or a slip, by the number of each tree and its AAC."""
     return f"""(SELECT jsonb_agg(jsonb_build_object('painted_number', x.painted_number,
                  'aac', coalesce(xb.label, x.aac_label), 'species', x.species_scientific_name)
                  ORDER BY x.tree_code)
@@ -47,7 +47,7 @@ MODULES: tuple[Module, ...] = (
         "Inventaire",
         "Arbres inventoriés : essence, diamètre, position, AAC",
         "Chaque arbre numéroté dans son AAC",
-        "Loi 016/01, art. 122",
+        "Décret 689/2004, art. 19 ; Guide technique national, 4.4.1",
         f"""
         SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
                  'tree_code', r.tree_code, 'painted_number', r.painted_number,

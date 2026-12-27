@@ -12,7 +12,7 @@ Le SNTBG peut utiliser les API du Ministère s'il en a besoin.
 
 | Module SNTBG (art. 6) | Règle | Texte |
 | --- | --- | --- |
-| Inventaire | Chaque arbre numéroté dans son AAC | Loi 016/01, art. 122 |
+| Inventaire | Chaque arbre numéroté dans son AAC | Décret 689/2004, art. 19 ; Guide technique national, 4.4.1 |
 | Abattage | Coupe autorisée et enregistrée | Loi, art. 14 ; arrêté, art. 6 |
 | Carnet de chantier | Un carnet par AAC, coté et paraphé | Loi, art. 130 à 133 |
 | Transport | Un bordereau pour tout transport de grumes | Loi, art. 135 |
@@ -26,7 +26,7 @@ Fermées tant que la clé `SNTBG_INBOUND_KEY` n'est pas donnée (en-tête `X-SNT
 
 - Lire : `GET /api/sntbg/records/{module}`, page par page (`after`, `limit`).
 - Déposer : `POST /api/sntbg/inbound/{module}`, 500 enregistrements au plus par appel.
-- L'arbre est désigné par son numéro peint et son AAC (loi, art. 122).
+- L'arbre est désigné par le numéro de l'arbre et son AAC (Guide technique national, 4.4.1).
 
 ## Questions à poser
 
@@ -56,11 +56,11 @@ Fermées tant que la clé `SNTBG_INBOUND_KEY` n'est pas donnée (en-tête `X-SNT
 
 ## Option à proposer au SNTBG : le QR sur une plaque métallique
 
-- L'arrêté dit qu'un QR est généré à chaque enregistrement (art. 8). Il ne parle ni de plaque, ni d'impression.
+- L'arrêté dit qu'un QR est généré à chaque enregistrement (art. 8). Il ne parle ni de plaque, ni d'impression. Le Guide technique national (4.6.4.1) prévoit déjà des plaquettes d'identification sur les arbres pistés, sans QR.
 - L'option : si le SNTBG donne un QR par arbre, l'imprimer sur une plaque métallique posée sur l'arbre ou la grume.
 - La source reste le SNTBG. Foresterie Numérique ne crée aucun QR : elle lirait le leur, sans second système à payer.
-- La passerelle joint à chaque arbre son numéro peint et son AAC, et retrouve de même un arbre reçu ; notre code interne n'est qu'un repère à nous.
-- Sans plaque, rien ne change : l'arbre est reconnu par son numéro peint (loi 016/01, art. 122), confirmé par l'agent.
+- La passerelle joint à chaque arbre son numéro et son AAC, et retrouve de même un arbre reçu ; notre code interne n'est qu'un repère à nous.
+- Sans plaque, rien ne change : l'arbre est reconnu par son numéro d'inventaire, marqué sur le tronc, confirmé par l'agent.
 - À décider avec eux : qui fabrique, qui pose, qui paie.
 
 ## Après la réunion

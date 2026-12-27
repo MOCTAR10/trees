@@ -104,7 +104,7 @@ def test_la_confirmation_est_refusee_tant_qu_une_ligne_est_en_erreur(world):
 
 
 def test_l_import_confirme_inscrit_chaque_tige_a_l_inventaire_de_l_aac(world):
-    """L'import confirmé inscrit chaque tige « inventorié » dans l'AAC, sous son numéro peint, obligatoire (art. 122)."""
+    """L'import confirmé inscrit chaque tige « inventorié » dans l'AAC, sous son numéro, obligatoire (Guide technique, 4.4.1)."""
     rows = inventory_rows(world, [(OKOUME, 96, "oui"), (OKOUME, 50, "non")], start=2)
     extra = inventory_rows(world, [("Lophira alata", 80, "non")], start=4)[0]
     rows.append({**extra, "numero_arbre": ""})

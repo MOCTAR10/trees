@@ -102,7 +102,7 @@ def _timber(world, **filters):
 
 
 def test_registre_du_bois_filtre_et_compte(world):
-    """Le Ministère retrouve un arbre par son numéro peint et filtre par étape, société et AAC."""
+    """Le Ministère retrouve un arbre par son numéro et filtre par étape, société et AAC."""
     code = felled_trees(world, 1)[0]
     tree = world.p.get("admin", f"/api/admin/timber/{code}")
     assert tree["status"] == "abattu" and tree["needs_ref"] and tree["province_name"]

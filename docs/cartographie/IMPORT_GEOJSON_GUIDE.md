@@ -32,7 +32,7 @@ Un fichier `.geojson` contenant une **FeatureCollection** : **un point par arbre
 |---|---|
 | `latitude` / `longitude` | `geometry.coordinates` — **attention : l'ordre GeoJSON est [longitude, latitude]** |
 | `reference_aac` | `properties.reference_aac` (référence de l'AAC au plan d'aménagement) |
-| `numero_arbre` | `properties.numero_arbre` (n° peint, **obligatoire et unique dans l'AAC**) |
+| `numero_arbre` | `properties.numero_arbre` (numéro de l'arbre, **obligatoire et unique dans l'AAC**) |
 | `essence` | `properties.essence` (nom commercial ou scientifique) |
 | `diametre_cm` | `properties.diametre_cm` (diamètre à 1,30 m, en cm — nombre, virgule ou point décimal acceptés) |
 | `a_abattre` | `properties.a_abattre` : `"oui"` / `"non"` (les booléens `true`/`false` sont aussi acceptés) — `"non"` = arbre à préserver, jamais abattable |

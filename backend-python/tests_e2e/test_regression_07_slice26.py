@@ -44,7 +44,7 @@ def _registry(world, code: str) -> dict | None:
 
 
 def test_un_numero_peint_nouveau_inscrit_l_arbre_a_l_inventaire(world):
-    """Un numéro peint absent de l'inventaire y inscrit l'arbre, dans l'AAC du point."""
+    """Un numéro d'arbre absent de l'inventaire y inscrit l'arbre, dans l'AAC du point."""
     out = _scan(world, "hob.agent1", "N12")
     assert "tree_inventoried" in out["measurement_notes"]
     tree = _registry(world, out["tree_code"])
@@ -52,7 +52,7 @@ def test_un_numero_peint_nouveau_inscrit_l_arbre_a_l_inventaire(world):
 
 
 def test_un_numero_peint_deja_connu_retrouve_le_meme_arbre(world):
-    """Un numéro peint déjà inscrit dans l'AAC retrouve le même arbre, sans doublon."""
+    """Un numéro d'arbre déjà inscrit dans l'AAC retrouve le même arbre, sans doublon."""
     first = _scan(world, "hob.agent1", "N13", i=8)
     again = _scan(world, "hob.agent1", " n13 ", i=8)
     assert again["tree_code"] == first["tree_code"]
@@ -68,7 +68,7 @@ def test_une_tige_inventoriee_par_scan_peut_etre_abattue(world):
 
 
 def test_le_meme_numero_chez_deux_entreprises_reste_deux_arbres(world):
-    """Un numéro peint vaut dans son AAC : le même numéro ailleurs est un autre arbre."""
+    """Un numéro d'arbre vaut dans son AAC : le même numéro ailleurs est un autre arbre."""
     one = _scan(world, "hob.agent1", "N15", i=9)["tree_code"]
     other = _scan(world, "cfn.agent1", "N15", aac="cfn1")["tree_code"]
     assert other != one

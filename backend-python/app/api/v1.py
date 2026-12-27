@@ -493,10 +493,10 @@ async def _numbered_tree(
     longitude: float,
     project_id: int | None,
 ) -> tuple[str | None, str | None]:
-    """The tree carrying this painted number in its AAC, entered in the inventory when new.
+    """The tree carrying this number in its AAC, entered in the inventory when new.
 
     Returns ``(code, note)``. The number belongs to the company and is unique within the
-    AAC (loi 016/01 art. 122); the code only identifies the row in the registry.
+    AAC (Guide technique national, 4.4.1); the code only identifies the row in the registry.
     """
     number = " ".join(number.upper().split())
     if user is None or _tree_company(user) is None or not PAINTED_NUMBER.match(number):
@@ -615,7 +615,7 @@ async def process_scan(
     height_source: str | None = Form(None, description="clinometer | manual"),
     tree_code: str | None = Form(None, description="Arbre du registre choisi par l'agent"),
     tree_number: str | None = Form(
-        None, max_length=40, description="Numéro peint d'un arbre absent de la liste (art. 122)"
+        None, max_length=40, description="Numéro d'un arbre absent de la liste"
     ),
     depth_source: str | None = Form(
         None, description="Origine de ar_depth_m : lidar | arcore (capteur) ou saisie"
