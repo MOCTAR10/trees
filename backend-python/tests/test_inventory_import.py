@@ -202,7 +202,7 @@ def test_tree_number_required_and_unique_in_the_file(fake_rules):
 
 
 def test_warnings_do_not_block(fake_rules):
-    fake_rules["spatial"] = {"A1": {"protected_area": "Parc", "outside_concession": True}}
+    fake_rules["spatial"] = {"#ligne2": {"protected_area": "Parc", "outside_concession": True}}
     result = _analyse(
         _csv(
             _line("A1"),

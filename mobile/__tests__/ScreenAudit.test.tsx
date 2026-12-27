@@ -364,12 +364,9 @@ describe("Audit des écrans avec données réelles", () => {
     }
     await audit("Agent · Projets", wrap(<Projets user={agent} onOpenProject={noop} onCreateProject={noop} onBack={noop} />));
     await audit("Agent · Profil", wrap(<Profile user={agent} onLogout={noop} onBack={noop} />));
-    const trees: any[] = await client.listRegistryTrees();
-    const felled = trees.find((t) => t.status === "abattu") ?? trees[0];
     await audit("Agent · Suivi des grumes", wrap(<Custody onBack={noop} />), async (view) => {
-      if (!felled) return;
-      fireEvent.changeText(view.getByTestId("custody-code"), felled.tree_code);
-      fireEvent.press(view.getByTestId("custody-check"));
+      const near = view.queryAllByTestId(/^tree-GA-/);
+      if (near.length) fireEvent.press(near[0]);
     });
     await audit("Agent · Espèces", wrap(<Species />));
     await audit("Agent · Fiche espèce", wrap(<SpeciesDetail name="Aucoumea klaineana" onBack={noop} />));

@@ -22,12 +22,14 @@ interface Props {
   onNew?: (number: string) => void;
   /** Validated text that is not a tree number (slip reference…). */
   onSubmit?: (text: string) => void;
+  /** The Ministry sees the trees of every company. */
+  showOrg?: boolean;
   /** Changes when the list must be read again. */
   refresh?: unknown;
 }
 
 /** The trees around the agent: the position proposes, the number painted on the trunk confirms. */
-export default function TreePicker({ onPick, status, position, onNew, onSubmit, refresh }: Props) {
+export default function TreePicker({ onPick, status, position, onNew, onSubmit, showOrg, refresh }: Props) {
   const s = useStyles();
   const theme = useTheme();
   const [query, setQuery] = useState("");
@@ -134,7 +136,7 @@ export default function TreePicker({ onPick, status, position, onNew, onSubmit, 
                   r.species_scientific_name,
                   r.measured_dbh_cm != null ? `Ø ${String(r.measured_dbh_cm).replace(".", ",")} cm` : null,
                   r.aac_label,
-                  onNew || onSubmit ? null : r.org_name,
+                  showOrg ? r.org_name : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}

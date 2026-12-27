@@ -276,7 +276,7 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
                 <Txt variant="caption" tone="muted">
                   {t.codeLabel}
                 </Txt>
-                <TreePicker position={gps} onPick={(r) => void check(r.tree_code)} onSubmit={(text) => void check(text)} />
+                <TreePicker showOrg position={gps} onPick={(r) => void check(r.tree_code)} onSubmit={(text) => void check(text)} />
                 <Button
                   testID="control-scan"
                   compact

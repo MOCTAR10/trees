@@ -25,6 +25,7 @@ if [ ! -f .env ]; then
   set_env POSTGRES_PASSWORD "$pg"
   set_env DATABASE_URL "postgresql+asyncpg://forestry:${pg}@db:5432/forestry"
   set_env JWT_SECRET "$(secret 32)"
+  set_env ADMIN_EMAIL admin@forestry.local
   set_env ADMIN_PASSWORD "$(secret 10)"
   set_env AI_MODELS_ENABLED false
   for key in PLANTNET_API_KEY GFW_API_KEY GROQ_API_KEY; do set_env "$key" ""; done
