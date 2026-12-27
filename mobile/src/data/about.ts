@@ -9,7 +9,7 @@ export const ABOUT_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Ce que fait l'application",
-    body: "Scan intelligent des arbres et reconnaissance des plantes, suivi des abattages, chantiers et projets, bordereaux de transport, titres et taxes, contrôles terrain, anomalies détectées automatiquement, carte du territoire et rapports officiels en PDF.",
+    body: "Scan intelligent des arbres et reconnaissance des plantes, suivi des abattages, chantiers et projets, bordereaux de transport, titres et taxes, contrôles terrain, anomalies détectées automatiquement, carte du territoire et fiches de suivi en PDF. Elle ne délivre aucun document officiel : l'entreprise téléverse ceux qu'elle a reçus, le Ministère les vérifie.",
   },
   {
     title: "Vos données",
@@ -27,7 +27,7 @@ export const SNTBG_SYNERGY = {
     "Foresterie Numérique est la tour de contrôle du Ministère. Elle suit ce qui se fait au SNTBG (Système National de Traçabilité du Bois du Gabon, arrêté n° 001/MEFPECCHF/CAB-M du 3 octobre 2023) et le vérifie au regard de la loi.",
   sides: [
     { label: "Le SNTBG", body: "Les opérateurs y saisissent inventaire, abattage, carnet de chantier, transformation, transport, stocks, colisage, empotage et contrôle." },
-    { label: "Foresterie Numérique", body: "Le Ministère y instruit, décide et contrôle : titres et autorisations, taxes, contrôles et PV, anomalies, RDUE, mesure des arbres." },
+    { label: "Foresterie Numérique", body: "Le Ministère y instruit, décide et contrôle : titres et autorisations, taxes, contrôles de terrain, anomalies, RDUE, mesure des arbres." },
   ],
   bridge:
     "Chaque module du SNTBG est suivi avec la règle de loi qui s'y applique. Un abattage sans référence SNTBG ou un écart est signalé au Ministère, qui décide de la suite.",
@@ -49,7 +49,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Pourquoi mon document est-il non conforme ?", a: "Le motif du Ministère s'affiche sur le document et dans « Décisions reçues ». Corrigez le point indiqué, puis déposez à nouveau." },
   { q: "Comment installer une mise à jour ?", a: "Quand « Nouvelle mise à jour disponible » apparaît en haut de l'écran, touchez-le, terminez votre saisie, puis choisissez « Installer maintenant »." },
   { q: "J'ai perdu mon téléphone ou je quitte l'entreprise", a: "Prévenez votre entreprise ou le Ministère : le compte est suspendu en un geste, l'historique est conservé." },
-  { q: "Les documents PDF ont-ils une valeur officielle ?", a: "Chaque document porte l'en-tête du Ministère, sa base légale et sa date de génération. La signature électronique reste à valider avec le Ministère pendant le pilote." },
+  { q: "Les documents PDF ont-ils une valeur officielle ?", a: "Non : ce sont des fiches de suivi. L'application ne délivre aucun document officiel ; seuls comptent les documents remis par l'administration compétente, que l'entreprise téléverse et que le Ministère vérifie." },
   { q: "Quel est le lien avec le SNTBG ?", a: "Les opérateurs enregistrent leur activité au SNTBG. Avec Foresterie Numérique, le Ministère suit les 9 modules, les vérifie au regard de la loi et décide. Un abattage sans référence SNTBG ou un écart lui est signalé." },
   { q: "Foresterie Numérique envoie-t-elle des données au SNTBG ?", a: "Non. Le Ministère met des API à disposition : le SNTBG peut les utiliser s'il en a besoin, avec une clé d'accès." },
   { q: "L'application crée-t-elle des QR codes ?", a: "Non. Le SNTBG génère un QR à chaque enregistrement (arrêté du 3 octobre 2023, art. 8). Ici, on peut le lire pour en garder la référence ; c'est facultatif." },

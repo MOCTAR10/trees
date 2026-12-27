@@ -37,7 +37,7 @@ describe("CompanyFelling", () => {
     const view = render(<CompanyFelling onImport={onImport} onFollow={onFollow} />);
     await waitFor(() => expect(view.getByTestId("felling-aac-1")).toHaveTextContent(/12 à abattre · 3 à préserver · 1 abattu/));
     expect(view.getByTestId("felling-log-1")).toBeTruthy();
-    expect(view.getByTestId("felling-aac-2")).toHaveTextContent(/Abattage bloqué.*Aucune autorisation vérifiée.*Aucun arbre inventorié/);
+    expect(view.getByTestId("felling-aac-2")).toHaveTextContent(/Abattage bloqué.*Aucune autorisation valable.*Aucun arbre inventorié/);
     expect(view.queryByTestId("felling-log-2")).toBeNull();
     expect(mocked.listProofFiles).toHaveBeenCalledWith("aac_felling_log", 1);
     fireEvent.press(view.getByTestId("import-inventory"));

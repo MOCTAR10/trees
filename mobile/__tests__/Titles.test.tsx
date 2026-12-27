@@ -163,7 +163,10 @@ describe("File of a title", () => {
     expect(view.queryByTestId("aac-open-90")).toBeNull();
     fireEvent.press(view.getByTestId("aac-open-91"));
     fireEvent.press(view.getByTestId("end-act-confirm"));
-    await waitFor(() => expect(mocked.actOnAac).toHaveBeenCalledWith(91, { action: "ouvrir" }));
+    expect(mocked.actOnAac).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByTestId("end-act-on"), "02122026");
+    fireEvent.press(view.getByTestId("end-act-confirm"));
+    await waitFor(() => expect(mocked.actOnAac).toHaveBeenCalledWith(91, { action: "ouvrir", on: "2026-12-02" }));
   });
 
   it("moves a title by hand only when no convention exists for its type", async () => {
@@ -172,7 +175,20 @@ describe("File of a title", () => {
     expect(concession.queryByTestId("title-advance")).toBeNull();
     concession.unmount();
     const permit = open({ title_type: "PFA", status: "provisoire", conventions: [] });
-    expect(await permit.findByTestId("title-advance")).toBeTruthy();
+    fireEvent.press(await permit.findByTestId("title-advance"));
+    fireEvent.changeText(permit.getByTestId("end-act-reference"), "ARR-12");
+    fireEvent.changeText(permit.getByTestId("end-act-issued_at"), "03/11/2026");
+    fireEvent.press(permit.getByTestId("end-act-confirm"));
+    await waitFor(() =>
+      expect(mocked.decideTitle).toHaveBeenCalledWith(30, "actif", null, { reference: "ARR-12", issued_at: "2026-11-03" }),
+    );
+  });
+
+  it("draws only the steps of the type of title", async () => {
+    const view = open({ title_type: "PFA", status: "actif", conventions: [] });
+    const steps = await view.findByTestId("title-steps");
+    expect(steps).toHaveTextContent(/Demande.*En vigueur/);
+    expect(steps).not.toHaveTextContent(/Exploration|Provisoire/);
   });
 
   it("shows why a title ended, with nothing left to decide", async () => {

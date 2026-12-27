@@ -246,6 +246,11 @@ export default function CompanyTitles() {
                                   {aac.pao_reference ? (
                                     <ProofFiles type="pao" id={aac.id} canAttach={aac.status === "soumis"} />
                                   ) : null}
+                                  {aac.status === "prepare" && aac.pao_motif ? (
+                                    <Text style={styles.meta} testID={`pao-refused-${aac.id}`}>
+                                      {fr.titles.paoRefused(aac.pao_motif)}
+                                    </Text>
+                                  ) : null}
                                   {aac.status === "prepare" ? (
                                     <TouchableOpacity
                                       style={styles.action}

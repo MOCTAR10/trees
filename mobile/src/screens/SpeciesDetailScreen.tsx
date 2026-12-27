@@ -115,6 +115,17 @@ export default function SpeciesDetailScreen({ name, onBack }: Props) {
 
           {kind === "arbre" ? (
             <>
+              {detail.dme_cm != null || detail.reserved ? (
+                <Section title="Règles de coupe">
+                  {detail.dme_cm != null ? <KeyValue label="Diamètre minimum (DME)" value={`${dec(detail.dme_cm, 0)} cm`} /> : null}
+                  {detail.dme_source ? (
+                    <Txt variant="caption" tone="muted">
+                      {`${detail.dme_source}. Le plan d'aménagement d'une UFA peut fixer un autre diamètre.`}
+                    </Txt>
+                  ) : null}
+                  {detail.reserved ? <Pill tone="risk" label="Essence mise en réserve : coupe interdite" /> : null}
+                </Section>
+              ) : null}
               <Section title="Caractéristiques">
                 <KeyValue label="Densité du bois" value={`${dec(detail.wood_density_g_cm3, 2)} g/cm³`} />
                 <KeyValue label="Hauteur maximale" value={`${dec(detail.max_height_m, 0)} m`} />

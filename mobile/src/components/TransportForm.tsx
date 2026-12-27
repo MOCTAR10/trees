@@ -57,6 +57,7 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
   const [transporter, setTransporter] = useState("");
   const [vehicle, setVehicle] = useState("");
   const [scanning, setScanning] = useState(false);
+  const [exported, setExported] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,6 +131,7 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
         transporter: transporter.trim() || null,
         vehicle_ref: vehicle.trim() || null,
         destination_org_id: destination,
+        is_export: exported,
       });
       const left = await actOnTransportDocument(doc.id, "emis").then(
         () => true,
@@ -240,6 +242,18 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
             )}
 
             <Txt bold>{t.stepDestination}</Txt>
+            <Pressable
+              testID="transport-export"
+              onPress={() => setExported(!exported)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: exported }}
+              style={[s.log, exported && s.logOn]}
+            >
+              <View style={[s.box, exported && s.boxOn]}>{exported ? <Txt variant="caption" tone="onOlive">✓</Txt> : null}</View>
+              <Txt variant="small" style={s.flex}>
+                {t.export}
+              </Txt>
+            </Pressable>
             <View style={s.chips}>
               {destinations.map((d) => (
                 <Chip

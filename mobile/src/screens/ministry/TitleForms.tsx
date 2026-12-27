@@ -6,6 +6,8 @@ import { useDialog } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { Button, PillTone, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import DateField from "../../components/DateField";
+import { isoFromFr } from "../../utils/dates";
 import { serverDetail } from "../../utils/serverDetail";
 import { Chip, FormField, FormSheet } from "./FormSheet";
 import OrgPicker from "./OrgPicker";
@@ -13,6 +15,13 @@ import OrgPicker from "./OrgPicker";
 const t = fr.ministry;
 const TITLE_TYPES = ["CFAD", "PFA", "PGG", "FC"] as const;
 const STATUSES = ["actif", "provisoire", "exploration", "demande"] as const;
+/** Situations that exist for each type of title: only a CFAD has an exploration, a PFA and a PGG have no convention. */
+const STATUSES_OF: Record<(typeof TITLE_TYPES)[number], readonly (typeof STATUSES)[number][]> = {
+  CFAD: STATUSES,
+  FC: ["actif", "provisoire", "demande"],
+  PFA: ["actif", "demande"],
+  PGG: ["actif", "demande"],
+};
 
 export function titleTone(status: string): PillTone {
   if (status === "actif") return "ok";
@@ -62,6 +71,11 @@ export function RegisterTitle({
     setError(null);
   }, [visible]);
 
+  const chooseType = (next: (typeof TITLE_TYPES)[number]) => {
+    setType(next);
+    if (!STATUSES_OF[next].includes(status)) setStatus("actif");
+  };
+
   const submit = async () => {
     const holder = orgId ?? org;
     if (holder == null) {
@@ -98,7 +112,7 @@ export function RegisterTitle({
       </Txt>
       <View style={s.chips}>
         {TITLE_TYPES.map((k) => (
-          <Chip key={k} testID={`title-register-type-${k}`} label={k} on={type === k} onPress={() => setType(k)} />
+          <Chip key={k} testID={`title-register-type-${k}`} label={k} on={type === k} onPress={() => chooseType(k)} />
         ))}
       </View>
       <Txt variant="caption" tone="muted">
@@ -110,7 +124,7 @@ export function RegisterTitle({
         {t.titleStatus}
       </Txt>
       <View style={s.chips}>
-        {STATUSES.map((k) => (
+        {STATUSES_OF[type].map((k) => (
           <Chip key={k} testID={`title-register-status-${k}`} label={t.titleStatuses[k]} on={status === k} onPress={() => setStatus(k)} />
         ))}
       </View>
@@ -281,6 +295,43 @@ export function AddAac({ ufaId, onClose, onDone }: { ufaId: number | null; onClo
   );
 }
 
+type FieldSpec = { key: string; label: string; type: "text" | "date" };
+
+/** Values typed from an act, dates as ISO days; the label of the first missing one otherwise. */
+export function readFields(fields: FieldSpec[], typed: Record<string, string>): Record<string, string> | string {
+  const values: Record<string, string> = {};
+  for (const f of fields) {
+    const raw = (typed[f.key] ?? "").trim();
+    const value = f.type === "date" ? isoFromFr(raw) : raw;
+    if (!value) return f.label;
+    values[f.key] = value;
+  }
+  return values;
+}
+
+/** The number and the dates copied from the document. */
+export function ActFieldsForm({
+  fields,
+  values,
+  onChange,
+  testID,
+}: {
+  fields: FieldSpec[];
+  values: Record<string, string>;
+  onChange: (values: Record<string, string>) => void;
+  testID: string;
+}) {
+  return (
+    <>
+      {fields.map((f) => {
+        const common = { testID: `${testID}-${f.key}`, label: f.label, value: values[f.key] ?? "" };
+        const set = (v: string) => onChange({ ...values, [f.key]: v });
+        return f.type === "date" ? <DateField key={f.key} {...common} onChange={set} /> : <FormField key={f.key} {...common} onChangeText={set} />;
+      })}
+    </>
+  );
+}
+
 export interface EndAct {
   title: string;
   hint: string;
@@ -289,7 +340,9 @@ export interface EndAct {
   choices?: { key: string; label: string }[];
   /** A reason goes to the holder. */
   reason?: boolean;
-  run: (choice: string, motif: string | null) => Promise<unknown>;
+  /** What is read on the act, all required; a date is given as an ISO day. */
+  fields?: { key: string; label: string; type: "text" | "date" }[];
+  run: (choice: string, motif: string | null, values: Record<string, string>) => Promise<unknown>;
 }
 
 /** Confirmation of an act that ends or changes a right. */
@@ -298,12 +351,14 @@ export function EndActSheet({ act, onClose, onDone }: { act: EndAct | null; onCl
   const s = useStyles();
   const [choice, setChoice] = useState("");
   const [motif, setMotif] = useState("");
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setChoice(act?.choices?.[0]?.key ?? "");
     setMotif("");
+    setTyped({});
     setError(null);
   }, [act]);
 
@@ -313,10 +368,15 @@ export function EndActSheet({ act, onClose, onDone }: { act: EndAct | null; onCl
       setError(t.titles.motifRequired);
       return;
     }
+    const values = readFields(act.fields ?? [], typed);
+    if (typeof values === "string") {
+      setError(t.titles.fieldRequired(values));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await act.run(choice, motif.trim() || null);
+      await act.run(choice, motif.trim() || null, values);
       onDone();
       onClose();
     } catch (err) {
@@ -342,6 +402,7 @@ export function EndActSheet({ act, onClose, onDone }: { act: EndAct | null; onCl
               ))}
             </View>
           ) : null}
+          <ActFieldsForm fields={act.fields ?? []} values={typed} onChange={setTyped} testID="end-act" />
           {act.reason ? <FormField testID="end-act-motif" label={t.motifAsk} value={motif} onChangeText={setMotif} multiline /> : null}
           {error ? (
             <Txt variant="small" tone="risk">

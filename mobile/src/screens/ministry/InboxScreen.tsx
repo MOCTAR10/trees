@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { getInboxItems, getProvinces, InboxItem, InboxQueueKey, ProvinceSummary } from "../../api/client";
+import { frDate } from "../../design/format";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, Card, EmptyState, Txt } from "../../design/ui";
@@ -267,13 +268,20 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
         title: t.inbox.wait,
         width: 104,
         sortValue: ({ days }) => days,
-        render: ({ days }) =>
+        render: ({ item, days }) =>
           days != null ? (
-            <View style={s.waitLabel}>
-              <View style={[s.dot, { backgroundColor: signal[waitOf(days)] }]} />
-              <Txt variant="small" bold={days >= 3} tone={days >= 7 ? "risk" : "ink"} numberOfLines={1}>
-                {t.waitDays(days)}
-              </Txt>
+            <View>
+              <View style={s.waitLabel}>
+                <View style={[s.dot, { backgroundColor: signal[waitOf(days)] }]} />
+                <Txt variant="small" bold={days >= 3} tone={days >= 7 ? "risk" : "ink"} numberOfLines={1}>
+                  {t.waitDays(days)}
+                </Txt>
+              </View>
+              {item.answer_due ? (
+                <Txt variant="caption" tone="muted">
+                  {t.answerBy(frDate(item.answer_due))}
+                </Txt>
+              ) : null}
             </View>
           ) : null,
       },
@@ -366,6 +374,11 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
                         {t.age(days)}
                       </Txt>
                     </View>
+                  ) : null}
+                  {item.answer_due ? (
+                    <Txt variant="caption" tone="muted">
+                      {t.answerBy(frDate(item.answer_due))}
+                    </Txt>
                   ) : null}
                 </View>
                 <ChevronRight size={16} color={theme.c.muted} />

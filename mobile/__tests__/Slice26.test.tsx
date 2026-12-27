@@ -56,7 +56,7 @@ jest.mock("../src/api/client", () => ({
     anomalies: [],
     controls: [],
   })),
-  fileAnnualStatement: jest.fn(),
+  fileStatement: jest.fn(),
 }));
 
 import * as client from "../src/api/client";

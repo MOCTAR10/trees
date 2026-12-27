@@ -953,6 +953,10 @@ export interface SpeciesDetail {
   native_to_africa: boolean | null;
   countries: string[];
   type?: string;
+  /** Administrative minimum diameter (arrêté 117/2004), and whether the species is set aside. */
+  dme_cm?: number | null;
+  dme_source?: string | null;
+  reserved?: boolean;
 }
 
 export async function getSpecies(name: string): Promise<SpeciesDetail> {
@@ -1724,6 +1728,9 @@ export type TitleStatus =
   | "rejete";
 export type TitleDecision = "exploration" | "provisoire" | "actif" | "rejete" | "retire";
 
+/** What the Ministry reads on the uploaded act: number, date, validity. */
+export type ActFields = Partial<Record<"reference" | "issued_at" | "valid_from" | "valid_to", string>>;
+
 export interface ForestTitle {
   id: number;
   title_type: TitleType;
@@ -1771,6 +1778,9 @@ export interface AnnualCutBlock {
   status: AacStatus;
   pao_reference: string | null;
   pao_submitted_at?: string | null;
+  /** Result of the verification of the PAO, with its reason when refused. */
+  pao_decision?: "autorise" | "rejete" | null;
+  pao_motif?: string | null;
 }
 
 export async function listTitles(): Promise<ForestTitle[]> {
@@ -1798,11 +1808,12 @@ export async function decideTitle(
   id: number,
   decision: TitleDecision,
   motif?: string | null,
+  act?: ActFields,
 ): Promise<{ id: number; title_type: TitleType; reference: string | null; status: TitleStatus }> {
   const resp = await timedFetch(`${API_BASE}/api/titles/${id}`, {
     method: "PATCH",
     headers: headers(true),
-    body: JSON.stringify({ decision, motif: motif ?? null }),
+    body: JSON.stringify({ decision, motif: motif ?? null, ...act }),
   });
   if (!resp.ok) throw new Error(`Decision ${resp.status}: ${await resp.text()}`);
   return resp.json();
@@ -1854,13 +1865,17 @@ export async function createAac(
   return resp.json();
 }
 
-export type DmeOrigin = "ufa" | "provisional" | "unknown";
+export type DmeOrigin = "ufa" | "administrative" | "unknown";
 
 export interface UfaDmeEntry {
   species_scientific_name: string;
   dme_cm: number;
   source: string | null;
   origin: DmeOrigin;
+  trade_name?: string | null;
+  /** DME of the arrêté 117/2004 for this species. */
+  administrative_cm?: number | null;
+  below_administrative?: boolean;
 }
 
 export interface UfaDmeView {
@@ -1905,6 +1920,8 @@ export async function actOnAac(
   input: {
     action: AacAction;
     pao_reference?: string | null;
+    /** Real day the AAC was opened or closed. */
+    on?: string;
     motif?: string | null;
   },
 ): Promise<{ id: number; status: AacStatus }> {
@@ -1933,7 +1950,8 @@ export interface AacAuthorization {
   issued_at?: string | null;
   valid_from: string | null;
   valid_to: string | null;
-  startup_notified_at: string | null;
+  /** Day the Ministry verified the document. */
+  verified_at?: string | null;
   plan_document_id: number | null;
   status: AuthorizationStatus;
   decision_motif?: string | null;
@@ -1955,6 +1973,7 @@ export async function requestAuthorization(
   input: {
     authorization_type: AuthorizationType;
     reference?: string | null;
+    issued_at?: string | null;
     valid_from?: string | null;
     valid_to?: string | null;
   },
@@ -1979,17 +1998,6 @@ export async function decideAuthorization(
     body: JSON.stringify({ decision, motif: motif ?? null }),
   });
   if (!resp.ok) throw new Error(`Authorization ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export async function notifyStartup(
-  id: number,
-): Promise<{ id: number; aac_id: number; status: AuthorizationStatus }> {
-  const resp = await timedFetch(`${API_BASE}/api/titles/authorizations/${id}/notify-startup`, {
-    method: "POST",
-    headers: headers(true),
-  });
-  if (!resp.ok) throw new Error(`Startup ${resp.status}: ${await resp.text()}`);
   return resp.json();
 }
 
@@ -2253,6 +2261,7 @@ export interface TransportDocument {
   org_name?: string | null;
   received_at?: string | null;
   direction?: "entrant" | "sortant";
+  is_export?: boolean;
 }
 
 export interface TransportDestination {
@@ -2291,6 +2300,8 @@ export async function createTransportDocument(input: {
   title_id?: number | null;
   aac_id?: number | null;
   destination_org_id?: number | null;
+  /** The wood leaves the country: a CITES species then needs its permit. */
+  is_export?: boolean;
 }): Promise<TransportDocument> {
   const resp = await timedFetch(`${API_BASE}/api/transport/documents`, {
     method: "POST",
@@ -2360,11 +2371,26 @@ export interface StatementAbandon {
   label: string;
   count: number;
 }
+/** An AAC already cut, beside its possibility. */
+export interface StatementAac {
+  aac_id: number;
+  label: string;
+  campaign_year: number | null;
+  org_name: string | null;
+  stems: number;
+  volume_m3: number;
+  total_stems: number;
+  total_m3: number;
+  possibility_m3: number | null;
+  gap_pct: number | null;
+  to_check: boolean;
+}
 export interface Statement {
   period: { year: number; quarter: number | null };
   totals: StatementTotals;
   by_species: StatementSpecies[];
   transformation_rate: number;
+  by_aac?: StatementAac[];
   abandoned: StatementAbandon[];
   transport: { documents: number; volume_m3: number };
 }
@@ -2870,7 +2896,7 @@ export interface InboxQueue {
 
 export interface InboxAlert {
   level: "risk" | "warn";
-  kind: "anomalies_hard" | "documents_expired" | "taxes_overdue" | "statements_overdue" | "aac_open_too_long";
+  kind: "anomalies_hard" | "documents_expired" | "taxes_overdue" | "statements_overdue" | "aac_open_too_long" | "answers_due";
   count: number;
   amount_fcfa?: number;
 }
@@ -2890,6 +2916,9 @@ export interface InboxItem extends Partial<Competence> {
   authority: string;
   province_code: string | null;
   province_name: string | null;
+  /** Legal deadline of the answer, and its article. */
+  answer_due?: string | null;
+  answer_ref?: string | null;
 }
 
 export interface ProvinceSummary {
@@ -3106,6 +3135,8 @@ export interface TitleBlock {
   closed_at: string | null;
   close_by: string | null;
   permit_verified: boolean;
+  pao_decision?: "autorise" | "rejete" | null;
+  pao_motif?: string | null;
 }
 
 export interface TitleUnit {
@@ -3178,10 +3209,11 @@ export type AacBlocker =
   | "no_aac"
   | "aac_not_held"
   | "aac_closed"
+  | "aac_expired"
+  | "convention_expired"
   | "title_not_exploitable"
   | "no_authorization"
-  | "authorization_pending"
-  | "startup_not_notified";
+  | "authorization_pending";
 
 export interface FellingAacOption {
   id: number;
@@ -3214,6 +3246,8 @@ export interface InboxDetail extends InboxItem {
   checks: { level: CheckLevel; label: string }[];
   items: { label: string; detail: string }[];
   approve_label: string;
+  /** What to read on the act before a favourable conclusion. */
+  fields?: { key: keyof ActFields; label: string; type: "text" | "date" }[];
   can_complement?: boolean;
   blocking: boolean;
   links?: DocumentLinks | null;
@@ -3237,10 +3271,11 @@ export function decideInbox(
   approve: boolean,
   motif?: string | null,
   complement = false,
+  act?: ActFields,
 ): Promise<unknown> {
   return postJson(
     `/api/admin/inbox/${type}/${id}/decision`,
-    { approve, motif: motif ?? null, ...(complement ? { complement: true } : {}) },
+    { approve, motif: motif ?? null, ...(complement ? { complement: true } : {}), ...act },
     "Decision",
   );
 }
@@ -3325,6 +3360,7 @@ export interface CompanyTodo {
   target: string;
   count?: number;
   year?: number;
+  quarter?: number;
   followup_id?: number;
   can_contest?: boolean;
 }
@@ -3426,6 +3462,7 @@ export const getDocumentCompass = () => getLabeled<DocumentCompass>("/api/docume
 export interface StatementFiling {
   id: number;
   period_year: number;
+  quarter?: number | null;
   stems_felled: number | null;
   volume_m3: number | null;
   reference: string;
@@ -3435,8 +3472,9 @@ export interface StatementFiling {
   org_name?: string;
 }
 
-export function fileAnnualStatement(year: number): Promise<StatementFiling> {
-  return postJson("/api/traceability/statements/file", { year }, "Filing");
+/** Transmits the statement of a closed year, or of one of its quarters. */
+export function fileStatement(year: number, quarter?: number): Promise<StatementFiling> {
+  return postJson("/api/traceability/statements/file", quarter ? { year, quarter } : { year }, "Filing");
 }
 
 export const listStatementFilings = () => getLabeled<StatementFiling[]>("/api/traceability/filings", "Filings");

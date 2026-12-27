@@ -161,6 +161,38 @@ describe("Ministry decisions and field controls", () => {
     expect(mocked.decideInbox).toHaveBeenCalledWith("documents", 5, false, "Scan illisible", true);
   });
 
+  it("asks for the number and dates of the act before a favourable conclusion", async () => {
+    mocked.getInboxDetail.mockResolvedValueOnce({
+      id: 9,
+      type: "titles",
+      label: "CFAD · DEM-1",
+      org_name: "SFD",
+      province_name: null,
+      authority: "DGF",
+      created_at: "2026-10-04T08:00:00Z",
+      facts: [],
+      checks: [],
+      items: [],
+      approve_label: "Conforme",
+      fields: [
+        { key: "valid_from", label: "Début de l'exploration", type: "date" },
+        { key: "valid_to", label: "Fin de l'exploration", type: "date" },
+      ],
+      blocking: false,
+    } as never);
+    const view = render(<DecisionScreen type="titles" id={9} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
+    await flush();
+    fireEvent.changeText(view.getByTestId("decision-valid_from"), "01/02/2026");
+    fireEvent.press(view.getByTestId("decision-approve"));
+    await flush();
+    expect(mocked.decideInbox).not.toHaveBeenCalled();
+    expect(view.getByTestId("decision-error")).toHaveTextContent(/fin de l'exploration/);
+    fireEvent.changeText(view.getByTestId("decision-valid_to"), "31/01/2027");
+    fireEvent.press(view.getByTestId("decision-approve"));
+    await flush();
+    expect(mocked.decideInbox).toHaveBeenCalledWith("titles", 9, true, null, false, { valid_from: "2026-02-01", valid_to: "2027-01-31" });
+  });
+
   it("approves with the domain label and surfaces server refusals", async () => {
     mocked.decideInbox.mockRejectedValueOnce(new Error("Autorisation manquante"));
     const onDecided = jest.fn();

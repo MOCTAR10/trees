@@ -15,16 +15,17 @@ import {
   AuthorizationType,
   decideAuthorization,
   listAuthorizations,
-  notifyStartup,
   requestAuthorization,
 } from "../api/client";
 import { fr } from "../i18n/fr";
 import { exportAuthorizationPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import DateField from "./DateField";
 import ProofFiles from "./ProofFiles";
 import Badge, { authTone } from "./Badge";
 import { frDate } from "../design/format";
+import { isoFromFr } from "../utils/dates";
 
 const TYPES: AuthorizationType[] = [
   "certificat_assiette",
@@ -35,9 +36,8 @@ const TYPES: AuthorizationType[] = [
 
 /** Harvest authorizations of one AAC (Loi 016/01, art. 14).
  *
- * Company: requests an authorization (assiette / PAO / vente de coupe / CAE)
- * and notifies the start of activities once delivered. Ministry: delivers or
- * rejects a pending request. Shared by CompanyTitles and TitleScreen.
+ * Company: files the authorization it received (assiette / AME / vente de coupe / CAE)
+ * with its dates. Ministry: verifies it. Shared by CompanyTitles and TitleScreen.
  */
 export default function AacAuthorizations({
   aacId,
@@ -103,22 +103,6 @@ export default function AacAuthorizations({
     }
   };
 
-  const notify = async (auth: AacAuthorization) => {
-    if (busy) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      await notifyStartup(auth.id);
-      setMessage(fr.titles.auth.notified);
-      await load();
-    } catch (err) {
-      console.error("startup notification failed", err);
-      setMessage(fr.titles.auth.error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const exportPdf = async (id: number) => {
     if (exporting) return;
     setExporting(true);
@@ -171,17 +155,14 @@ export default function AacAuthorizations({
             {auth.reference ? (
               <Text style={styles.meta}>{`${fr.titles.auth.reference} : ${auth.reference}`}</Text>
             ) : null}
+            {auth.issued_at ? <Text style={styles.meta}>{`${fr.titles.auth.issuedAt} : ${frDate(auth.issued_at)}`}</Text> : null}
             {auth.valid_from || auth.valid_to ? (
               <Text style={styles.meta}>
-                {`${fr.titles.auth.validity} : ${auth.valid_from ?? "—"} → ${auth.valid_to ?? "—"}`}
+                {`${fr.titles.auth.validity} : ${auth.valid_from ? frDate(auth.valid_from) : "—"} → ${auth.valid_to ? frDate(auth.valid_to) : "—"}`}
               </Text>
             ) : null}
             {auth.decision_motif ? <Text style={styles.meta}>{auth.decision_motif}</Text> : null}
-            {auth.startup_notified_at ? (
-              <Text style={styles.meta}>
-                {`${fr.titles.auth.notifiedOn} : ${frDate(auth.startup_notified_at)}`}
-              </Text>
-            ) : null}
+            {auth.verified_at ? <Text style={styles.meta}>{fr.titles.auth.verifiedOn(frDate(auth.verified_at))}</Text> : null}
 
             <ProofFiles type="authorization" id={auth.id} canAttach={mode === "company" && auth.status !== "delivre"} />
 
@@ -208,16 +189,6 @@ export default function AacAuthorizations({
                     <Text style={styles.smallBtnText}>{fr.titles.auth.decide.rejete}</Text>
                   </TouchableOpacity>
                 </>
-              ) : null}
-              {mode === "company" && auth.status === "delivre" && !auth.startup_notified_at ? (
-                <TouchableOpacity
-                  style={styles.smallBtn}
-                  disabled={busy}
-                  onPress={() => void notify(auth)}
-                  testID={`auth-notify-${auth.id}`}
-                >
-                  <Text style={styles.smallBtnText}>{fr.titles.auth.notifyStartup}</Text>
-                </TouchableOpacity>
               ) : null}
               <TouchableOpacity
                 style={styles.smallBtn}
@@ -271,6 +242,8 @@ function RequestModal({
   const styles = useStyles();
   const [authType, setAuthType] = useState<AuthorizationType>("permis_annuel_operations");
   const [reference, setReference] = useState("");
+  const [issuedAt, setIssuedAt] = useState("");
+  const [validFrom, setValidFrom] = useState("");
   const [validTo, setValidTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -279,19 +252,29 @@ function RequestModal({
     if (!visible) return;
     setAuthType("permis_annuel_operations");
     setReference("");
+    setIssuedAt("");
+    setValidFrom("");
     setValidTo("");
     setError(null);
   }, [visible]);
 
   const submit = async () => {
     if (busy) return;
+    const typed = [issuedAt, validFrom, validTo];
+    const days = typed.map((d) => (d.trim() ? isoFromFr(d) : null));
+    if (typed.some((d, i) => d.trim() && !days[i])) {
+      setError(fr.titles.auth.dateInvalid);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await requestAuthorization(aacId, {
         authorization_type: authType,
         reference: reference.trim() || null,
-        valid_to: validTo.trim() || null,
+        issued_at: days[0],
+        valid_from: days[1],
+        valid_to: days[2],
       });
       onCreated();
     } catch (err) {
@@ -332,13 +315,13 @@ function RequestModal({
               onChangeText={setReference}
               autoCapitalize="characters"
             />
-            <TextInput
-              style={styles.input}
-              placeholder="Validité (AAAA-MM-JJ)"
-              placeholderTextColor={th.c.muted}
-              value={validTo}
-              onChangeText={setValidTo}
-            />
+            {visible ? (
+              <View style={styles.dates}>
+                <DateField testID="auth-issued" label={fr.titles.auth.issuedAt} value={issuedAt} onChange={setIssuedAt} />
+                <DateField testID="auth-from" label={fr.titles.auth.validFrom} value={validFrom} onChange={setValidFrom} />
+                <DateField testID="auth-to" label={fr.titles.auth.validTo} value={validTo} onChange={setValidTo} />
+              </View>
+            ) : null}
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <View style={styles.actions}>
@@ -485,6 +468,7 @@ const useStyles = makeStyles((th) => ({
   },
   form: { paddingBottom: th.space.sm },
   fieldLabel: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body, marginBottom: th.space.xs },
+  dates: { gap: th.space.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs, marginBottom: th.space.sm },
   chip: {
     paddingHorizontal: th.space.lg,

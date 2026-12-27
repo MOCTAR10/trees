@@ -9,7 +9,7 @@ import UfaDme from "../src/components/UfaDme";
 
 const mocked = client as jest.Mocked<typeof client>;
 
-const provisional: client.UfaDmeView = {
+const administrative: client.UfaDmeView = {
   ufa_id: 60,
   title_id: 30,
   label: "UFA-3",
@@ -17,14 +17,16 @@ const provisional: client.UfaDmeView = {
     {
       species_scientific_name: "Aucoumea klaineana",
       dme_cm: 70,
-      source: "seuil provisoire",
-      origin: "provisional",
+      source: "Arrêté n° 000117/2004, art. 3",
+      origin: "administrative",
+      administrative_cm: 70,
+      trade_name: "Okoumé",
     },
   ],
 };
 
 const withOverride: client.UfaDmeView = {
-  ...provisional,
+  ...administrative,
   entries: [
     {
       species_scientific_name: "Aucoumea klaineana",
@@ -39,15 +41,15 @@ describe("UfaDme", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("lists the effective matrix with its origin", async () => {
-    mocked.getUfaDme.mockResolvedValue(provisional);
+    mocked.getUfaDme.mockResolvedValue(administrative);
     const { getByText } = render(<UfaDme ufaId={60} mode="admin" />);
-    await waitFor(() => expect(getByText("Aucoumea klaineana")).toBeTruthy());
-    expect(getByText("Provisoire")).toBeTruthy();
+    await waitFor(() => expect(getByText(/Aucoumea klaineana/)).toBeTruthy());
+    expect(getByText("Arrêté 117/2004")).toBeTruthy();
     expect(getByText("DME (cm) : 70")).toBeTruthy();
   });
 
   it("lets the Ministry fix a species DME for the UFA", async () => {
-    mocked.getUfaDme.mockResolvedValue(provisional);
+    mocked.getUfaDme.mockResolvedValue(administrative);
     mocked.setUfaDme.mockResolvedValue(withOverride);
     const { getByTestId, getByText } = render(<UfaDme ufaId={60} mode="admin" />);
     await waitFor(() => expect(getByTestId("dme-fix-60-Aucoumea klaineana")).toBeTruthy());
@@ -67,11 +69,21 @@ describe("UfaDme", () => {
       ]),
     );
     await waitFor(() => expect(getByText("DME de l'UFA enregistré.")).toBeTruthy());
-    expect(getByText("Arrêté UFA")).toBeTruthy();
+    expect(getByText("Fixé pour l'UFA")).toBeTruthy();
+  });
+
+  it("asks for the management plan before going under the arrêté", async () => {
+    mocked.getUfaDme.mockResolvedValue(administrative);
+    const view = render(<UfaDme ufaId={60} mode="admin" />);
+    fireEvent.press(await view.findByTestId("dme-fix-60-Aucoumea klaineana"));
+    fireEvent.changeText(view.getByTestId("dme-input"), "60");
+    fireEvent.press(view.getByTestId("dme-save"));
+    expect(view.getByText(/Sous 70 cm/)).toBeTruthy();
+    expect(mocked.setUfaDme).not.toHaveBeenCalled();
   });
 
   it("rejects an out-of-range diameter", async () => {
-    mocked.getUfaDme.mockResolvedValue(provisional);
+    mocked.getUfaDme.mockResolvedValue(administrative);
     const { getByTestId, getByText } = render(<UfaDme ufaId={60} mode="admin" />);
     await waitFor(() => expect(getByTestId("dme-fix-60-Aucoumea klaineana")).toBeTruthy());
 
@@ -83,22 +95,22 @@ describe("UfaDme", () => {
     expect(mocked.setUfaDme).not.toHaveBeenCalled();
   });
 
-  it("lets the Ministry clear an override back to provisional", async () => {
+  it("lets the Ministry clear an override back to administrative", async () => {
     mocked.getUfaDme.mockResolvedValue(withOverride);
-    mocked.clearUfaDme.mockResolvedValue(provisional);
+    mocked.clearUfaDme.mockResolvedValue(administrative);
     const { getByTestId, getByText } = render(<UfaDme ufaId={60} mode="admin" />);
     await waitFor(() => expect(getByTestId("dme-reset-60-Aucoumea klaineana")).toBeTruthy());
 
     fireEvent.press(getByTestId("dme-reset-60-Aucoumea klaineana"));
 
     await waitFor(() => expect(mocked.clearUfaDme).toHaveBeenCalledWith(60, "Aucoumea klaineana"));
-    await waitFor(() => expect(getByText("Seuil provisoire rétabli.")).toBeTruthy());
+    await waitFor(() => expect(getByText("DME de l'arrêté rétabli.")).toBeTruthy());
   });
 
   it("is read-only for companies", async () => {
     mocked.getUfaDme.mockResolvedValue(withOverride);
     const { getByText, queryByTestId } = render(<UfaDme ufaId={60} mode="company" />);
-    await waitFor(() => expect(getByText("Aucoumea klaineana")).toBeTruthy());
+    await waitFor(() => expect(getByText(/Aucoumea klaineana/)).toBeTruthy());
     expect(queryByTestId("dme-reset-60-Aucoumea klaineana")).toBeNull();
     expect(queryByTestId("dme-fix-60-Aucoumea klaineana")).toBeNull();
   });

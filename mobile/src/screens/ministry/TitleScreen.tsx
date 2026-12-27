@@ -38,7 +38,13 @@ const t = fr.ministry;
 const u = t.titles;
 
 type Step = "demande" | "exploration" | "provisoire" | "actif";
-const STEPS: Step[] = ["demande", "exploration", "provisoire", "actif"];
+/** What each type of title goes through: a PFA and a PGG are granted at once (art. 112 and 114). */
+const STEPS_OF: Record<string, Step[]> = {
+  CFAD: ["demande", "exploration", "provisoire", "actif"],
+  FC: ["demande", "provisoire", "actif"],
+  PFA: ["demande", "actif"],
+  PGG: ["demande", "actif"],
+};
 const ENDED = ["rejete", "retire", "expire"];
 /** Titles whose situation follows a verified convention. */
 const WITH_CONVENTION = ["CFAD", "FC"];
@@ -109,19 +115,22 @@ function PieceRow({ piece: p, first, past, onError }: { piece: TitlePiece; first
 function Steps({ data }: { data: TitleSheet }) {
   const theme = useTheme();
   const s = useStyles();
-  const at = STEPS.indexOf(data.status as Step);
+  const all = [...new Set([...(STEPS_OF[data.title_type] ?? STEPS_OF.CFAD), data.status as Step])].sort(
+    (a, b) => STEPS_OF.CFAD.indexOf(a) - STEPS_OF.CFAD.indexOf(b),
+  );
+  const at = all.indexOf(data.status as Step);
   const start = (kind: string) => data.conventions.find((c) => c.convention_type === kind)?.start_date ?? null;
   const dates: Record<Step, string | null> = {
     demande: at === 0 ? data.created_at : null,
     exploration: data.exploration_start,
     provisoire: start("provisoire"),
-    actif: start("definitive") ?? data.pa_approved_at,
+    actif: start("definitive") ?? data.grant_date ?? null,
   };
-  const steps = STEPS.filter((k, i) => k !== "exploration" || i >= at || dates.exploration);
+  const steps = all.filter((k, i) => k !== "exploration" || i >= at || dates.exploration);
   return (
     <View style={s.steps} accessibilityLabel={`${u.state} : ${u.stateOne[data.status] ?? data.status}`} testID="title-steps">
       {steps.map((key, n) => {
-        const i = STEPS.indexOf(key);
+        const i = all.indexOf(key);
         const done = i < at || (i === at && key === "actif");
         const here = i === at;
         const date = i <= at ? dates[key] : null;
@@ -268,15 +277,18 @@ export default function TitleScreen({ id, onBack, onOpenItem, onOpenOrganisation
     return p ? fileOf(p) : null;
   };
 
-  const next: Step | null = withConvention ? null : data.status === "exploration" ? "provisoire" : data.status === "provisoire" ? "actif" : null;
+  const canGrant = !withConvention && ["exploration", "provisoire"].includes(data.status);
   const canEnd = ["exploration", "provisoire", "actif"].includes(data.status);
-  const advance = () =>
-    next &&
+  const grant = () =>
     setAct({
-      title: next === "actif" ? u.toActif : u.toProvisoire,
+      title: u.toActif,
       hint: u.stepHint,
-      confirm: next === "actif" ? u.toActif : u.toProvisoire,
-      run: () => decideTitle(data.id, next as TitleDecision),
+      confirm: u.toActif,
+      fields: [
+        { key: "reference", label: u.grantNumber, type: "text" },
+        { key: "issued_at", label: u.grantDay, type: "date" },
+      ],
+      run: (_choice, _motif, act) => decideTitle(data.id, "actif", null, act),
     });
   const end = () =>
     setAct({
@@ -301,7 +313,8 @@ export default function TitleScreen({ id, onBack, onOpenItem, onOpenOrganisation
       title: action === "ouvrir" ? u.openAacTitle(b.label) : u.closeAacTitle(b.label),
       hint: action === "ouvrir" ? u.openAacHint : u.closeAacHint,
       confirm: action === "ouvrir" ? u.openAac : u.closeAac,
-      run: () => actOnAac(b.id, { action }),
+      fields: [{ key: "on", label: action === "ouvrir" ? u.openDay : u.closeDay, type: "date" }],
+      run: (_choice, _motif, { on }) => actOnAac(b.id, { action, on }),
     });
 
   const right = (
@@ -382,7 +395,7 @@ export default function TitleScreen({ id, onBack, onOpenItem, onOpenOrganisation
           <Txt variant="caption" tone="muted" style={s.flex}>
             {withConvention ? (data.conventions.length ? u.conventionHint : `${u.noConvention} ${u.conventionHint}`) : u.noConventionType}
           </Txt>
-          {next ? <Button testID="title-advance" label={next === "actif" ? u.toActif : u.toProvisoire} compact onPress={advance} /> : null}
+          {canGrant ? <Button testID="title-advance" label={u.toActif} compact onPress={grant} /> : null}
           {canEnd ? <Button testID="title-end" label={u.endTitle} variant="secondary" compact onPress={end} /> : null}
         </View>
       )}
@@ -416,6 +429,7 @@ export default function TitleScreen({ id, onBack, onOpenItem, onOpenOrganisation
                 {dates}
               </Txt>
             ) : null}
+            {b.status === "prepare" && b.pao_motif ? <Txt variant="caption">{fr.titles.paoRefused(b.pao_motif)}</Txt> : null}
             {b.status === "autorise" && !b.permit_verified ? <Txt variant="caption">{u.needsPermit}</Txt> : null}
           </View>
           <Status tone={AAC_TONE[b.status]} label={fr.titles.aacStatus[b.status] ?? b.status} />

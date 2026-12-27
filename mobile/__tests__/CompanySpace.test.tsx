@@ -7,8 +7,8 @@ jest.mock("../src/pdf", () => ({
 
 jest.mock("../src/api/client", () => ({
   listProofFiles: jest.fn(async () => []),
-  fileAnnualStatement: jest.fn(async (year: number) => ({
-    id: 1, period_year: year, stems_felled: 12, volume_m3: 96.5, reference: `EA-${year}-0010`,
+  fileStatement: jest.fn(async (year: number, quarter?: number) => ({
+    id: 1, period_year: year, quarter, stems_felled: 12, volume_m3: 96.5, reference: null,
     filed_at: "2026-10-14T10:00:00Z", due: `${year + 1}-03-31`, late: true,
   })),
   getCompanySpace: jest.fn(async () => ({
@@ -17,6 +17,7 @@ jest.mock("../src/api/client", () => ({
       { kind: "document", level: "risk", label: "Agrément professionnel : manquant", target: "documents" },
       { kind: "to_fell", level: "info", label: "1 arbre(s) vérifié(s) à abattre", target: "grumes", count: 1 },
       { kind: "statement", level: "risk", label: "État annuel 2025 à transmettre", target: "tracabilite", year: 2025 },
+      { kind: "quarter", level: "warn", label: "État du 3e trimestre 2026 à transmettre", target: "tracabilite", year: 2026, quarter: 3 },
     ],
     decisions: [
       {
@@ -110,8 +111,16 @@ describe("Company space and authority compass", () => {
     await flush();
     fireEvent.press(view.getByTestId("file-statement-2025"));
     await flush();
-    expect(client.fileAnnualStatement).toHaveBeenCalledWith(2025);
-    expect(view.getByTestId("company-notice")).toHaveTextContent("État annuel transmis hors délai · EA-2025-0010");
+    expect(client.fileStatement).toHaveBeenCalledWith(2025, undefined);
+    expect(view.getByTestId("company-notice")).toHaveTextContent("État transmis au Ministère, hors délai.");
+  });
+
+  it("transmits a quarterly statement (art. 136)", async () => {
+    const view = render(<CompanyHomeScreen onOpen={jest.fn()} />);
+    await flush();
+    fireEvent.press(view.getByTestId("file-statement-2026-3"));
+    await flush();
+    expect(client.fileStatement).toHaveBeenCalledWith(2026, 3);
   });
 
   it("groups the company screens into work areas", () => {

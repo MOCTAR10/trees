@@ -19,6 +19,7 @@ import CertificateActions from "./CertificateActions";
 import Panel from "./Panel";
 import { QUEUE_ICON } from "./queueIcons";
 import { daysSince } from "./shared";
+import { ActFieldsForm, readFields } from "./TitleForms";
 import StickyBand, { THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
 
 const t = fr.ministry;
@@ -155,6 +156,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
   const [busy, setBusy] = useState<"approve" | "reject" | "complement" | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [decideError, setDecideError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -178,10 +180,15 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       setMotifError(true);
       return;
     }
+    const act = approve && data?.fields?.length ? readFields(data.fields, typed) : undefined;
+    if (typeof act === "string") {
+      setDecideError(t.titles.fieldRequired(act));
+      return;
+    }
     setBusy(complement ? "complement" : approve ? "approve" : "reject");
     setDecideError(null);
     try {
-      await decideInbox(type, id, approve, motif.trim() || null, complement);
+      await decideInbox(type, id, approve, motif.trim() || null, complement, ...(act ? [act] : []));
       onDecided();
     } catch (err) {
       setDecideError(err instanceof Error && err.message ? err.message : t.decideError);
@@ -315,6 +322,15 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       ) : null}
     </View>
   );
+  const actForm =
+    data.fields?.length && !data.result ? (
+      <View style={s.reason}>
+        <Txt variant="small" bold>
+          {t.actTitle}
+        </Txt>
+        <ActFieldsForm fields={data.fields} values={typed} onChange={setTyped} testID="decision" />
+      </View>
+    ) : null;
   const others = (
     <View style={s.actions}>
       <Button
@@ -373,6 +389,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
           { label: t.authority, value: data.authority },
           ...(days != null ? [{ label: t.submitted, value: t.age(days) }] : []),
         ]),
+    ...(data.answer_due && !data.result ? [{ label: t.answerLimit, value: `${frDate(data.answer_due)}${data.answer_ref ? ` · ${data.answer_ref}` : ""}` }] : []),
     ...data.facts.filter((fact) => !desktop || fact.value !== data.label),
   ];
   const openLarge = async () => {
@@ -515,6 +532,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
                     />
                   ))}
                 </View>
+                {outcome === "approve" ? actForm : null}
                 {chosen ? reason : null}
                 <Button
                   testID="decision-confirm"
@@ -550,6 +568,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       {data.result ? null : (
         <View style={s.bar}>
           {notes}
+          {actForm}
           {reason}
           {approve}
           {others}

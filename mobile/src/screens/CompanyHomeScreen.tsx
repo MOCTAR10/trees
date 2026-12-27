@@ -2,7 +2,7 @@ import { AlertTriangle, ChevronRight, CircleAlert, CircleCheck, CircleX, Clipboa
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
-import { CompanySpace, contestFollowup, fileAnnualStatement, getCompanySpace } from "../api/client";
+import { CompanySpace, contestFollowup, fileStatement, getCompanySpace } from "../api/client";
 import ProofFiles from "../components/ProofFiles";
 import { SplitPane } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -55,12 +55,12 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
     }
   };
 
-  const fileStatement = async (year: number) => {
-    setFiling(year);
+  const transmit = async (year: number, quarter?: number) => {
+    setFiling(quarter ?? 0);
     setNotice(null);
     try {
-      const out = await fileAnnualStatement(year);
-      setNotice({ tone: "ok", text: out.late ? t.filedLate(out.reference) : t.filed(out.reference) });
+      const out = await fileStatement(year, quarter);
+      setNotice({ tone: "ok", text: out.late ? t.filedLate : t.filed });
       setData(await getCompanySpace());
     } catch (err) {
       setNotice({ tone: "risk", text: err instanceof Error && err.message ? err.message : t.fileError });
@@ -195,13 +195,13 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
                         </View>
                       </View>
                     ) : null}
-                    {item.kind === "statement" && item.year ? (
+                    {(item.kind === "statement" || item.kind === "quarter") && item.year ? (
                       <Button
-                        testID={`file-statement-${item.year}`}
-                        label={t.fileStatement(item.year)}
+                        testID={`file-statement-${item.year}${item.quarter ? `-${item.quarter}` : ""}`}
+                        label={t.fileStatement(item.year, item.quarter)}
                         compact
-                        loading={filing === item.year}
-                        onPress={() => void fileStatement(item.year as number)}
+                        loading={filing === (item.quarter ?? 0)}
+                        onPress={() => void transmit(item.year as number, item.quarter)}
                       />
                     ) : null}
                   </View>

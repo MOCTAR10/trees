@@ -18,17 +18,16 @@ import Badge, { type Tone } from "./Badge";
 
 function originTone(origin: UfaDmeEntry["origin"]): Tone {
   if (origin === "ufa") return "success";
-  if (origin === "provisional") return "warning";
+  if (origin === "administrative") return "neutral";
   return "neutral";
 }
 
 /**
  * Minimum exploitable diameters for a management unit (UFA, Loi 016/01 art. 124).
  *
- * The list is the *effective* matrix: official values fixed for this UFA
- * (origin „ufa") merged over the provisional literature defaults. Ministry
- * users fix or clear an entry; the owning company sees the values that will be
- * enforced when it declares felling. Shared by CompanyTitles and TitleScreen.
+ * The values applied before a tree is cut: those of the management plan of this UFA
+ * (origin „ufa") over those of the arrêté 117/2004. The Ministry fixes or clears an
+ * entry; the company reads them. Shared by CompanyTitles and TitleScreen.
  */
 export default function UfaDme({ ufaId, mode }: { ufaId: number; mode: "company" | "admin" }) {
   const th = useTheme();
@@ -38,6 +37,11 @@ export default function UfaDme({ ufaId, mode }: { ufaId: number; mode: "company"
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [editing, setEditing] = useState<UfaDmeEntry | null>(null);
+  const [query, setQuery] = useState("");
+  const words = query.trim().toLowerCase();
+  const entries = (view?.entries ?? []).filter(
+    (e) => !words || [e.species_scientific_name, e.trade_name].some((n) => n?.toLowerCase().includes(words)),
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -73,19 +77,51 @@ export default function UfaDme({ ufaId, mode }: { ufaId: number; mode: "company"
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{fr.titles.dme.section}</Text>
       <Text style={styles.hint}>{fr.titles.dme.hint}</Text>
+      {(view?.entries.length ?? 0) > 10 ? (
+        <TextInput
+          style={styles.input}
+          placeholder={fr.titles.dme.search}
+          accessibilityLabel={fr.titles.dme.search}
+          placeholderTextColor={th.c.muted}
+          value={query}
+          onChangeText={setQuery}
+          testID={`dme-search-${ufaId}`}
+        />
+      ) : null}
 
       {loading ? (
         <ActivityIndicator color={th.c.olive} />
       ) : (view?.entries.length ?? 0) === 0 ? (
         <Text style={styles.dim}>{fr.titles.dme.noEntries}</Text>
+      ) : entries.length === 0 ? (
+        <>
+          <Text style={styles.dim}>{fr.titles.dme.noMatch}</Text>
+          {mode === "admin" ? (
+            <TouchableOpacity
+              style={[styles.smallBtn, { alignSelf: "flex-start" }]}
+              onPress={() => {
+                setMessage(null);
+                setEditing({ species_scientific_name: query.trim(), dme_cm: 70, source: null, origin: "unknown" });
+              }}
+              testID={`dme-add-${ufaId}`}
+            >
+              <Text style={styles.smallBtnText}>{fr.titles.dme.add(query.trim())}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </>
       ) : (
-        (view?.entries ?? []).map((entry) => (
+        entries.map((entry) => (
           <View key={entry.species_scientific_name} style={styles.row}>
             <View style={styles.info}>
-              <Text style={styles.species}>{entry.species_scientific_name}</Text>
+              <Text style={styles.species}>
+                {entry.trade_name ? `${entry.trade_name} · ${entry.species_scientific_name}` : entry.species_scientific_name}
+              </Text>
               <Text style={styles.meta}>{`${fr.titles.dme.dmeCm} : ${entry.dme_cm}`}</Text>
               {entry.origin === "ufa" && entry.source ? (
                 <Text style={styles.meta}>{entry.source}</Text>
+              ) : null}
+              {entry.below_administrative && entry.administrative_cm != null ? (
+                <Text style={styles.warn}>{fr.titles.dme.belowAdministrative(entry.administrative_cm)}</Text>
               ) : null}
             </View>
             <View style={styles.trailing}>
@@ -169,6 +205,11 @@ function EditModal({
     const value = Number(dmeText.replace(",", "."));
     if (!Number.isFinite(value) || value <= 0 || value > 400) {
       setError(fr.titles.dme.invalid);
+      return;
+    }
+    const floor = entry.administrative_cm ?? null;
+    if (floor != null && value < floor && !source.trim()) {
+      setError(fr.titles.dme.sourceRequired(floor));
       return;
     }
     setBusy(true);
@@ -257,6 +298,7 @@ const useStyles = makeStyles((th) => ({
   info: { flex: 1, gap: 2 },
   species: { color: th.c.ink, fontSize: 12, fontFamily: th.fonts.bodyBold },
   meta: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body },
+  warn: { color: th.c.warn, fontSize: 12, fontFamily: th.fonts.body },
   trailing: { alignItems: "flex-end", gap: th.space.xs },
   smallBtn: {
     borderRadius: 6,

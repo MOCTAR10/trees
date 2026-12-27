@@ -66,12 +66,13 @@ interface Props {
 type AlertKind = AdminInbox["alerts"][number]["kind"];
 
 /** The controls watched on the Accueil, always in this order. */
-const ALERTS: { kind: AlertKind; domain: DomainKey; documents?: DocumentFilters }[] = [
+const ALERTS: { kind: AlertKind; domain?: DomainKey; documents?: DocumentFilters }[] = [
   { kind: "anomalies_hard", domain: "anomalies" },
   { kind: "documents_expired", domain: "documents", documents: { scope: null, state: "expire" } },
   { kind: "taxes_overdue", domain: "fiscal" },
   { kind: "statements_overdue", domain: "anomalies" },
   { kind: "aac_open_too_long", domain: "anomalies" },
+  { kind: "answers_due" },
 ];
 
 type Hover = { pressed: boolean; hovered?: boolean };
@@ -219,7 +220,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         value={figure(overview?.harvest?.estimated_volume_m3)}
         unit="m³"
         label={t.kpiVolume}
-        hint={overview?.harvest?.registry_stems != null ? t.kpiVolumeHint(overview.harvest.registry_stems) : undefined}
+        hint={overview?.harvest?.stems_felled != null ? t.kpiVolumeHint(overview.harvest.stems_felled) : undefined}
       />
       <Kpi
         right
@@ -363,7 +364,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
               <Pressable
                 key={kind}
                 testID={`alert-${kind}`}
-                onPress={() => (documents ? onOpenDomain(domain, documents) : onOpenDomain(domain))}
+                onPress={() => (!domain ? onOpenInbox() : documents ? onOpenDomain(domain, documents) : onOpenDomain(domain))}
                 accessibilityRole="button"
                 accessibilityLabel={`${count} ${item.title}, ${detail}`}
                 style={(state) => [desktop ? s.alertCell : s.row, i > 0 && (desktop ? s.alertCellRule : s.rowRule), ...hoverStyle(state)]}

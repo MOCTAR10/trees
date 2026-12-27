@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, FileDown } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { getStatement, Statement, StatementSpecies } from "../../api/client";
+import { getStatement, Statement, StatementAac, StatementSpecies } from "../../api/client";
 import { BarList } from "../../design/charts";
 import { dec } from "../../design/format";
 import { DataTable, useDesktop, useDesktopBleed } from "../../design/layout";
@@ -218,6 +218,71 @@ export default function TimberStatements() {
       />
     </Card>
   );
+  const possibilityOf = (b: StatementAac) => (b.possibility_m3 != null ? `${b.possibility_m3.toLocaleString("fr-FR")} m³` : "—");
+  const gapOf = (b: StatementAac) =>
+    b.gap_pct == null ? "—" : `${dec(100 + b.gap_pct)} %${b.to_check ? ` · ${t.toCheck}` : ""}`;
+  const blocks = data?.by_aac?.length ? (
+    <View style={s.stack} testID="statement-aacs">
+      <SectionHead title={t.byAac} />
+      {desktop ? (
+        <DataTable
+          official
+          testID="statement-aac-table"
+          rows={data.by_aac}
+          rowKey={(b) => String(b.aac_id)}
+          columns={[
+            {
+              key: "aac",
+              title: t.aacCols.aac,
+              flex: 1.8,
+              render: (b) => (
+                <View>
+                  <Txt variant="small" bold>
+                    {b.label}
+                  </Txt>
+                  {b.org_name ? (
+                    <Txt variant="caption" tone="muted">
+                      {b.org_name}
+                    </Txt>
+                  ) : null}
+                </View>
+              ),
+            },
+            { key: "trees", title: t.aacCols.trees, width: 80, align: "right", render: (b) => <Txt variant="small" numeric>{String(b.total_stems)}</Txt> },
+            { key: "volume", title: t.aacCols.volume, width: 130, align: "right", render: (b) => <Txt variant="small" numeric>{`${dec(b.total_m3)} m³`}</Txt> },
+            { key: "possibility", title: t.aacCols.possibility, width: 130, align: "right", render: (b) => <Txt variant="small" numeric>{possibilityOf(b)}</Txt> },
+            {
+              key: "gap",
+              title: t.aacCols.gap,
+              width: 170,
+              align: "right",
+              render: (b) => (
+                <Txt variant="small" numeric bold={b.to_check} tone={b.to_check ? "warn" : "ink"}>
+                  {gapOf(b)}
+                </Txt>
+              ),
+            },
+          ]}
+        />
+      ) : (
+        <Card>
+          {data.by_aac.map((b) => (
+            <View key={b.aac_id}>
+              <Txt variant="small" bold>
+                {b.label}
+              </Txt>
+              <Txt variant="caption" tone={b.to_check ? "warn" : "muted"}>
+                {[`${dec(b.total_m3)} m³`, `${t.aacCols.possibility.toLowerCase()} ${possibilityOf(b)}`, `${t.aacCols.gap.toLowerCase()} ${gapOf(b)}`].join(" · ")}
+              </Txt>
+            </View>
+          ))}
+        </Card>
+      )}
+      <Txt variant="caption" tone="muted">
+        {t.aacNote}
+      </Txt>
+    </View>
+  ) : null;
   const abandoned = data?.abandoned.length ? (
     <Panel title={t.abandonedTitle}>
       <BarList data={data.abandoned.map((a) => ({ label: a.label, value: a.count }))} />
@@ -248,6 +313,7 @@ export default function TimberStatements() {
             </View>
             {abandoned ? <View style={desktop && s.aside}>{abandoned}</View> : null}
           </View>
+          {blocks}
         </>
       )}
     </>

@@ -301,7 +301,7 @@ export default function CompanyTraceability() {
                     {entry.felled_at ? (
                       <Text style={styles.meta}>{`${fr.traceability.df10} · ${frDate(entry.felled_at)}`}</Text>
                     ) : null}
-                    {!FELLED.has(entry.status) ? (
+                    {["inventorie", "abattu"].includes(entry.status) && !entry.abandon_code ? (
                       <TouchableOpacity
                         style={styles.smallBtn}
                         onPress={() => {
@@ -470,6 +470,7 @@ function AbandonModal({
       <View style={[styles.backdrop, dialog.backdrop]}>
         <View style={[styles.modal, dialog.sheet]}>
           <Text style={styles.modalTitle}>{fr.traceability.abandonTitle}</Text>
+          {entry?.status === "abattu" ? <Text style={styles.meta}>{fr.traceability.abandonFelledHint}</Text> : null}
           <Text style={styles.meta}>{entry ? treeLabel(entry) : null}</Text>
           <ScrollView contentContainerStyle={styles.form}>
             <View style={styles.chips}>
