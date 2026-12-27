@@ -11,10 +11,9 @@ import {
 import MillRegister from "../../components/MillRegister";
 import { useDesktop, useDesktopBleed, useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, EmptyState, Pill, ScreenHeader, Txt } from "../../design/ui";
+import { EmptyState, Pill, ScreenHeader, Txt } from "../../design/ui";
 import { frDate } from "../../design/format";
 import { fr } from "../../i18n/fr";
-import { exportInventoryPlatesPdf, sharePdf } from "../../pdf";
 import { CONTENT_MAX_WIDTH } from "../../web/DesktopFrame";
 import CreateAccount from "./CreateAccount";
 import OrgSeal from "./OrgSeal";
@@ -327,13 +326,6 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
               {[i.imported_by_name ?? i.imported_by_email, i.model_version].filter(Boolean).join(" · ")}
             </Txt>
           </View>
-          <Button
-            compact
-            variant="ghost"
-            label={fr.inventory.plates}
-            onPress={() => void exportInventoryPlatesPdf(i.id).then(sharePdf).catch((err) => console.error("plates", err))}
-            testID={`org-inventory-plates-${i.id}`}
-          />
         </View>
       ))}
     </Panel>

@@ -28,7 +28,6 @@ function label(map: Record<string, string>, code: string | null | undefined): st
 
 function distanceSource(source: V1Report["distance_source"]): string {
   if (source === "ai") return t.distanceAi;
-  if (source === "qr") return t.distanceQr;
   if (source === "lidar" || source === "arcore") return t.distanceSensor;
   return t.distanceTyped;
 }

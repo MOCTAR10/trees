@@ -16,7 +16,7 @@ export interface FlowStep {
 }
 
 export const LOG_LIFECYCLE: FlowStep[] = [
-  { label: "Inventorié", who: "Agent", detail: "Plaque QR posée et lue : l'arbre entre au registre." },
+  { label: "Inventorié", who: "Agent", detail: "Numéro peint sur le tronc, position et diamètre : l'arbre entre au registre." },
   { label: "Scanné avant la coupe", who: "Agent", detail: "AAC autorisée, diamètre minimum et essence vérifiés aussitôt ; le Ministère voit la coupe en direct." },
   { label: "Abattu", who: "Agent", detail: "Enregistré dans le SNTBG et au carnet d'abattage (art. 49), puis confirmé ici avec la référence SNTBG." },
   { label: "En transport", who: "Entreprise", detail: "Bordereau de roulage fait dans le SNTBG (art. 135), puis rattaché ici." },
@@ -33,13 +33,13 @@ export const FILE_FLOW: FlowStep[] = [
 
 export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] = [
   {
-    title: "La plaque QR",
-    intro: "Une plaque, un arbre, une histoire : la plaque porte seulement le code national de l'arbre.",
+    title: "Le numéro peint",
+    intro: "Un arbre, un numéro : celui que l'entreprise peint sur le tronc et inscrit à l'inventaire (art. 122).",
     steps: [
-      { label: "Production", who: "Ministère", detail: "Plaques gravées sur métal ou imprimées, pour les codes du registre." },
-      { label: "Pose", who: "Agent", detail: "Clouée et lue : l'arbre entre au registre." },
-      { label: "Lectures", who: "Tous", detail: "Mesure, abattage, contrôle, réception : chaque lecture est datée et localisée." },
-      { label: "Fiche", who: "Application", detail: "Essence, titre, AAC, détenteur, référence SNTBG, bordereau, historique — selon votre rôle." },
+      { label: "Marquage", who: "Entreprise", detail: "Le numéro est peint sur l'arbre et inscrit à l'inventaire de l'AAC." },
+      { label: "Proposition", who: "Application", detail: "La position GPS montre les arbres les plus proches." },
+      { label: "Confirmation", who: "Agent", detail: "Il vérifie le numéro peint, toujours, avant de couper." },
+      { label: "Après la coupe", who: "Entreprise", detail: "Marteau et code de l'arbre sur la souche, la culée et les grumes (art. 128)." },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] =
       { label: "Arbre", who: "Photo", detail: "La silhouette entière." },
       { label: "Écorce", who: "Photo", detail: "Sa texture aide à reconnaître l'essence." },
       { label: "Feuilles", who: "Photo", detail: "Fleurs et fruits en option." },
-      { label: "Diamètre à 1,30 m", who: "Agent", detail: "Les deux bords du tronc validés ; plaque QR ou capteur pour la distance." },
+      { label: "Diamètre à 1,30 m", who: "Agent", detail: "Les deux bords du tronc validés ; capteur ou distance indiquée." },
       { label: "Rapport", who: "Plateforme", detail: "Espèce, diamètre, hauteur, carbone, contrôle RDUE." },
     ],
   },
@@ -57,7 +57,7 @@ export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] =
     title: "Un contrôle sur le terrain",
     intro: "Du constat à la sanction, tout est tracé et le procès-verbal est produit en PDF.",
     steps: [
-      { label: "Contrôle", who: "Inspecteur", detail: "Lecture de la plaque ou du bordereau : vérifications immédiates." },
+      { label: "Contrôle", who: "Inspecteur", detail: "Numéro de l'arbre ou bordereau : vérifications immédiates." },
       { label: "Procès-verbal", who: "Ministère", detail: "Conforme, avec réserve ou non conforme, avec la base légale." },
       { label: "Suite", who: "Ministère", detail: "Mise en demeure, amende, saisie… avec une échéance." },
       { label: "Contestation", who: "Entreprise", detail: "Une fois, depuis « À faire » ; elle arrive dans « À traiter »." },
@@ -174,7 +174,7 @@ export const GLOSSARY: GlossarySection[] = [
     key: "application",
     title: "Termes de l'application",
     entries: [
-      { term: "Plaque QR", definition: "Porte uniquement le code national de l'arbre ; la fiche s'ouvre dans l'application." },
+      { term: "Numéro peint", definition: "Numéro de l'arbre à l'inventaire, peint sur le tronc par l'entreprise ; il identifie l'arbre dans l'application." },
       { term: "Chantier", definition: "Site officiel d'une AAC, sur invitation, avec les tiges du registre à mesurer." },
       { term: "Projet ouvert", definition: "Campagne participative que chacun peut rejoindre en un geste." },
       { term: "Groupe", definition: "Votre entreprise : le travail de l'équipe, mis à jour en direct." },

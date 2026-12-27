@@ -6,6 +6,7 @@ import { useDesktop } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Card, Pill, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
+import { treeLabel } from "../utils/trees";
 
 const t = fr.live;
 const EVERY_MS = 15000;
@@ -31,7 +32,7 @@ function Row({ item }: { item: LiveFelling }) {
       </Txt>
       <View style={s.flex}>
         <Txt variant="small" bold>
-          {[item.tree_code, item.species_scientific_name].filter(Boolean).join(" · ")}
+          {[treeLabel(item), item.species_scientific_name].filter(Boolean).join(" · ")}
         </Txt>
         <Txt variant="caption" tone="muted">
           {[item.org_name, item.aac_label, item.province_name, item.actor].filter(Boolean).join(" · ")}

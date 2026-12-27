@@ -19,9 +19,8 @@ describe("SensorHud", () => {
       <SensorHud gps="ok" position={{ lat: 0.3901, lon: 9.4544 }} depthSensor={false} aiSegmentation={true} />,
     );
     expect(getByText("0.3901  9.4544", H)).toBeTruthy();
-    expect(getByText("PLAQUE QR", H)).toBeTruthy();
+    expect(getByText("À INDIQUER", H)).toBeTruthy();
     expect(getByText("SEGMENTATION", H)).toBeTruthy();
-    expect(getByText("LECTURE ACTIVE", H)).toBeTruthy();
     expect(queryByText("CAPTEUR ACTIF", H)).toBeNull();
   });
 

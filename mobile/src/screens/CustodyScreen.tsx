@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { Check, MapPin, QrCode, Search, Truck } from "lucide-react-native";
+import { Check, MapPin, QrCode, Truck } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
 
@@ -11,10 +11,10 @@ import {
   setSntbgReference,
   TransportDocument,
   TreeCustody,
-  listRegistryTrees,
-  RegistryTree,
+  nearbyTrees,
 } from "../api/client";
 import QrScanner from "../components/QrScanner";
+import TreePicker from "../components/TreePicker";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, Divider, KeyValue, Pill, ScreenHeader, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
@@ -30,6 +30,7 @@ import {
   saveFellingTrees,
 } from "../storage/fellings";
 import { isNetworkError } from "../storage/queue";
+import { treeLabel } from "../utils/trees";
 
 const t = fr.custody;
 const STEP_STATUS = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
@@ -71,6 +72,7 @@ function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
   const status = felled ? "abattu" : "inventorie";
   return {
     tree_code: r.tree_code,
+    painted_number: r.painted_number,
     status,
     status_label: fr.traceability.registryStatus[status] ?? status,
     species_scientific_name: r.species_scientific_name,
@@ -105,7 +107,6 @@ const at = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2
 export default function CustodyScreen({ onBack }: Props) {
   const theme = useTheme();
   const s = useStyles();
-  const [code, setCode] = useState("");
   const [tree, setTree] = useState<TreeCustody | null>(null);
   const [slip, setSlip] = useState<TransportDocument | null>(null);
   const [loading, setLoading] = useState(false);
@@ -116,9 +117,9 @@ export default function CustodyScreen({ onBack }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [registry, setRegistry] = useState<RegistryTree[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [cutDone, setCutDone] = useState(false);
+  const [numberSeen, setNumberSeen] = useState(false);
   const [waiting, setWaiting] = useState<QueuedFelling[]>([]);
 
   useEffect(() => {
@@ -134,21 +135,9 @@ export default function CustodyScreen({ onBack }: Props) {
     };
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    Promise.resolve()
-      .then(() => listRegistryTrees())
-      .then((rows) => alive && setRegistry(rows))
-      .catch(() => alive && setRegistry([]));
-    return () => {
-      alive = false;
-    };
-  }, [info]);
-
   const open = async (raw: string) => {
     const parsed = parseScannedCode(raw);
     if (!parsed.code) return;
-    setCode(parsed.code);
     setLoading(true);
     setError(null);
     setInfo(null);
@@ -157,6 +146,7 @@ export default function CustodyScreen({ onBack }: Props) {
     setSntbgRef("");
     setOffline(false);
     setCutDone(false);
+    setNumberSeen(false);
     try {
       if (parsed.kind === "slip") {
         const docs = await listTransportDocuments().catch(() => [] as TransportDocument[]);
@@ -180,10 +170,22 @@ export default function CustodyScreen({ onBack }: Props) {
         setSlip(slipFound);
         return;
       }
+      const found = await nearbyTrees({ q: raw.trim() }).catch(() => []);
+      if (found.length === 1) {
+        setTree(await getTreeCustody(found[0].tree_code).catch(() => null));
+        return;
+      }
       setError(err instanceof Error && err.message && !/^Tree \d+$/.test(err.message) ? err.message : t.notFound);
     } finally {
       setLoading(false);
     }
+  };
+
+  const close = () => {
+    setTree(null);
+    setSlip(null);
+    setError(null);
+    setInfo(null);
   };
 
   const reload = async (code: string) => {
@@ -226,6 +228,7 @@ export default function CustodyScreen({ onBack }: Props) {
           sntbg_ref: event === "abattu" ? sntbgRef.trim() || null : null,
         },
         offline,
+        treeLabel(tree),
       );
       setNote("");
       setSntbgRef("");
@@ -278,6 +281,7 @@ export default function CustodyScreen({ onBack }: Props) {
   const felled = !!tree && tree.history.some((h) => h.event === "abattu");
   const announcedAt = tree?.history.filter((h) => h.event === "avant_coupe").pop()?.created_at;
   const toFell = tree?.next_event === "abattu";
+  const toConfirm = !!tree?.is_holder && tree.status === "inventorie" && !announcedAt && !numberSeen;
   const pending = waiting.filter((w) => !w.refused);
   const refused = waiting.filter((w) => w.refused);
   const sntbgField = (
@@ -309,36 +313,9 @@ export default function CustodyScreen({ onBack }: Props) {
         <Txt variant="small" tone="muted">
           {t.intro}
         </Txt>
-        <View style={s.codeRow}>
-          <TextInput
-            testID="custody-code"
-            style={[s.input, s.flex]}
-            value={code}
-            onChangeText={setCode}
-            onSubmitEditing={() => void open(code)}
-            autoCapitalize="characters"
-            placeholder={t.codeLabel}
-            placeholderTextColor={theme.c.muted}
-          />
-          <Pressable
-            testID="custody-scan"
-            onPress={() => setScanning(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t.scanQr}
-            style={s.squareBtn}
-          >
-            <QrCode size={20} color={theme.c.onOlive} />
-          </Pressable>
-          <Pressable
-            testID="custody-check"
-            onPress={() => void open(code)}
-            accessibilityRole="button"
-            accessibilityLabel={t.check}
-            style={[s.squareBtn, s.squareSecondary]}
-          >
-            <Search size={20} color={theme.c.olive} />
-          </Pressable>
-        </View>
+        {tree || slip ? (
+          <Button testID="custody-other" variant="secondary" label={t.otherTree} onPress={close} />
+        ) : null}
 
         {loading ? <ActivityIndicator color={theme.c.olive} /> : null}
         {error ? (
@@ -363,7 +340,7 @@ export default function CustodyScreen({ onBack }: Props) {
         {refused.map((w) => (
           <Card key={w.client_key} testID={`custody-refused-${w.tree_code}`}>
             <Txt variant="small" bold tone="risk">
-              {`${w.tree_code} · ${t.events[w.event] ?? w.event} · ${at(w.happened_at)}`}
+              {`${w.label ?? w.tree_code} · ${t.events[w.event] ?? w.event} · ${at(w.happened_at)}`}
             </Txt>
             <Txt variant="small">{w.refused}</Txt>
             <Button variant="secondary" label={t.dismiss} onPress={() => void removeFelling(w.client_key)} />
@@ -401,7 +378,7 @@ export default function CustodyScreen({ onBack }: Props) {
             <Card raised testID="custody-tree">
               <View style={s.row}>
                 <Txt variant="heading" style={s.flex}>
-                  {tree.tree_code}
+                  {treeLabel(tree)}
                 </Txt>
                 <Pill tone={tree.status === "transforme" ? "ok" : "info"} label={tree.status_label} />
               </View>
@@ -446,7 +423,14 @@ export default function CustodyScreen({ onBack }: Props) {
                 {t.offline}
               </Txt>
             ) : null}
-            {tree.is_holder && tree.felling_refusal && !cutDone ? (
+            {toConfirm ? (
+              <Card testID="custody-number">
+                <Txt variant="heading">{t.numberAsk(treeLabel(tree))}</Txt>
+                <Txt variant="small">{t.numberHint}</Txt>
+                <Button testID="custody-number-ok" label={t.numberYes(treeLabel(tree))} onPress={() => setNumberSeen(true)} />
+                <Button testID="custody-number-no" variant="secondary" label={t.numberNo} onPress={close} />
+              </Card>
+            ) : tree.is_holder && tree.felling_refusal && !cutDone ? (
               <Card testID="custody-cannot-cut">
                 <Txt variant="heading" tone="risk">
                   {t.cannotCut}
@@ -558,38 +542,20 @@ export default function CustodyScreen({ onBack }: Props) {
             </Card>
           </>
         ) : null}
-        {!tree && !slip && !loading && registry ? (
-          <Card testID="custody-registry">
-            <Txt variant="label" tone="olive">
-              {t.registryTitle}
-            </Txt>
+        {!tree && !slip && !loading ? (
+          <Card>
+            <TreePicker onPick={(r) => void open(r.tree_code)} onSubmit={(text) => void open(text)} refresh={waiting.length} />
+            <Divider />
             <Txt variant="caption" tone="muted">
-              {registry.length ? t.registryHint : t.registryEmpty}
+              {t.sntbgOptional}
             </Txt>
-            {registry.slice(0, 40).map((r, i) => (
-              <View key={r.tree_code}>
-                {i > 0 ? <Divider /> : null}
-                <Pressable
-                  testID={`custody-registry-${r.tree_code}`}
-                  accessibilityRole="button"
-                  onPress={() => void open(r.tree_code)}
-                  style={s.registryRow}
-                >
-                  <View style={s.flex}>
-                    <Txt variant="small" bold>
-                      {r.tree_code}
-                    </Txt>
-                    <Txt variant="caption" tone="muted">
-                      {[r.species_scientific_name, r.aac_label].filter(Boolean).join(" · ")}
-                    </Txt>
-                  </View>
-                  <Pill
-                    label={fr.traceability.registryStatus[r.status] ?? r.status}
-                    tone={r.status === "transforme" || r.status === "receptionne" ? "ok" : r.status === "abattu" || r.status === "transporte" ? "warn" : "info"}
-                  />
-                </Pressable>
-              </View>
-            ))}
+            <Button
+              testID="custody-scan"
+              variant="secondary"
+              label={t.scanQr}
+              icon={<QrCode size={18} color={theme.c.olive} />}
+              onPress={() => setScanning(true)}
+            />
           </Card>
         ) : null}
       </ScrollView>
@@ -625,7 +591,6 @@ const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
-  registryRow: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingVertical: th.space.sm },
   italic: { fontStyle: "italic" },
   row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   codeRow: { flexDirection: "row", gap: th.space.sm, alignItems: "center" },
@@ -648,7 +613,6 @@ const useStyles = makeStyles((th) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  squareSecondary: { backgroundColor: th.c.surface, borderWidth: 1.5, borderColor: th.c.olive },
   steps: { flexDirection: "row", justifyContent: "space-between", paddingVertical: th.space.sm },
   step: { alignItems: "center", flex: 1, gap: 4 },
   dot: {

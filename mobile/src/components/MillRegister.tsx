@@ -8,6 +8,7 @@ import { dec, frDate } from "../design/format";
 import { Button, Card, Divider, EmptyState, Pill, Stat, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import { exportMillRegisterPdf, sharePdf } from "../pdf";
+import { treeLabel } from "../utils/trees";
 
 const t = fr.mill;
 const PRODUCTS: MillProduct[] = ["sciage", "placage", "contreplaque", "bois_profile", "autre"];
@@ -173,7 +174,7 @@ export default function MillRegister({ mode, orgId }: Props) {
                   style={[s.chip, picked.has(tree.tree_code) && s.chipOn]}
                 >
                   <Txt variant="caption" tone={picked.has(tree.tree_code) ? "onOlive" : "ink"}>
-                    {tree.tree_code}
+                    {treeLabel(tree)}
                   </Txt>
                 </Pressable>
               ))}

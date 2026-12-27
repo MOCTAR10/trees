@@ -49,7 +49,7 @@ jest.mock("../src/api/client", () => {
 });
 
 import { confirmInventory, InventoryRefusal, listInventoryImports, previewInventory } from "../src/api/client";
-import { exportInventoryPlatesPdf, exportInventoryTemplate, shareFile, sharePdf } from "../src/pdf";
+import { exportInventoryTemplate, shareFile } from "../src/pdf";
 import InventoryImportScreen from "../src/screens/InventoryImportScreen";
 
 const file = { name: "inventaire.csv", blob: new Blob(["x"]) };
@@ -57,13 +57,12 @@ const file = { name: "inventaire.csv", blob: new Blob(["x"]) };
 describe("InventoryImportScreen", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("previews a file, shows rows to review, confirms and prints the plates", async () => {
+  it("previews a file, shows rows to review, and confirms", async () => {
     (previewInventory as jest.Mock).mockResolvedValue(okPreview);
     (confirmInventory as jest.Mock).mockResolvedValue({
       ...okPreview,
       import: { id: 9, created_at: "2026-10-19T10:00:00Z", stems_created: 3, tree_codes: ["GA-1", "GA-I9-00002", "GA-3"] },
     });
-    (exportInventoryPlatesPdf as jest.Mock).mockResolvedValue("file://plaques.pdf");
     const { getByTestId, getByText, getAllByText, queryByTestId } = render(
       <InventoryImportScreen onBack={jest.fn()} initialAacId={400} pickFile={async () => file} />,
     );
@@ -85,10 +84,6 @@ describe("InventoryImportScreen", () => {
     expect(confirmInventory).toHaveBeenCalledWith(400, file);
     expect(getByText("3 tiges inscrites au registre")).toBeTruthy();
     expect(listInventoryImports).toHaveBeenCalledTimes(2);
-
-    fireEvent.press(getByTestId("inventory-plates"));
-    await waitFor(() => expect(sharePdf).toHaveBeenCalledWith("file://plaques.pdf"));
-    expect(exportInventoryPlatesPdf).toHaveBeenCalledWith(9);
   });
 
   it("blocks the confirmation while a row is in error", async () => {

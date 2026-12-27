@@ -493,6 +493,7 @@ export default function App() {
               measuredHeightM: capture.measuredHeightM,
               heightSource: capture.heightSource,
               treeCode: capture.treeCode,
+              treeNumber: capture.treeNumber,
               depthSource: capture.depthSource,
               edgeLeft: capture.edgeLeft,
               edgeRight: capture.edgeRight,

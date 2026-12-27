@@ -51,10 +51,7 @@ export const DEFAULT_EDGES = { left: 0.35, right: 0.65 };
 /** Phone photos in portrait: width / height. */
 export const PHOTO_ASPECT = 3 / 4;
 
-/** Printed QR plate side (cm) — must match the server's `QR_TAG_SIZE_CM`. */
-export const QR_PLATE_CM = 8;
-
-/** Quick distance picks (m) when no sensor nor plate gives it. */
+/** Quick distance picks (m) when no sensor gives it. */
 export const DISTANCE_PRESETS = [1.5, 2, 2.5, 3];
 
 /**
@@ -68,44 +65,4 @@ export function previewFraction(photoFrac: number, viewW: number, viewH: number,
   if (viewAspect >= aspect) return photoFrac;
   const visible = viewAspect / aspect;
   return 0.5 + (photoFrac - 0.5) / visible;
-}
-
-/** Side of a detected code in preview points (average of the four sides). */
-export function codeSidePx(event: {
-  cornerPoints?: { x: number; y: number }[];
-  bounds?: { size?: { width: number; height: number } };
-}): number | null {
-  const pts = event.cornerPoints;
-  if (pts && pts.length === 4) {
-    let sum = 0;
-    for (let i = 0; i < 4; i += 1) {
-      const a = pts[i];
-      const b = pts[(i + 1) % 4];
-      sum += Math.hypot(b.x - a.x, b.y - a.y);
-    }
-    return sum / 4 > 0 ? sum / 4 : null;
-  }
-  const size = event.bounds?.size;
-  if (size && size.width > 0 && size.height > 0) return (size.width + size.height) / 2;
-  return null;
-}
-
-/**
- * Live, approximate phone-to-plate distance from the plate's size in the
- * preview — a guide only; the server measures it again on the full photo.
- */
-export function plateDistanceFromPreview(
-  sidePx: number,
-  viewW: number,
-  viewH: number,
-  focal35mm = DEFAULT_FOCAL_35MM,
-  plateCm = QR_PLATE_CM,
-  aspect = PHOTO_ASPECT,
-): number | null {
-  if (!(sidePx > 0) || !(viewW > 0) || !(viewH > 0)) return null;
-  const viewAspect = viewW / viewH;
-  const photoW = viewAspect < aspect ? viewH * aspect : viewW;
-  const photoH = photoW / aspect;
-  const distance = (focalPx(focal35mm, photoW, photoH) * plateCm) / 100 / sidePx;
-  return distance >= 0.3 && distance <= 10 ? distance : null;
 }

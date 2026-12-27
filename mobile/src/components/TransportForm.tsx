@@ -15,8 +15,8 @@ import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
-import { parseScannedCode } from "../api/client";
 import QrScanner from "./QrScanner";
+import { treeLabel } from "../utils/trees";
 
 const t = fr.traceability;
 const DOC_TYPES: TransportDocType[] = ["bordereau_roulage", "feuille_route", "specification"];
@@ -40,7 +40,7 @@ function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPr
   );
 }
 
-/** Attaches a slip made in the SNTBG to the logs it carries: read by QR or picked, never typed again. */
+/** Attaches a slip made in the SNTBG to the logs it carries: logs are picked by their painted number. */
 export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
   const dialog = useDialog();
   const s = useStyles();
@@ -56,7 +56,7 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
   const [toLabel, setToLabel] = useState("");
   const [transporter, setTransporter] = useState("");
   const [vehicle, setVehicle] = useState("");
-  const [scanning, setScanning] = useState<"slip" | "log" | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,16 +105,9 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
     });
 
   const scanned = (raw: string) => {
-    const target = scanning;
-    setScanning(null);
+    setScanning(false);
     setError(null);
-    if (target === "slip") {
-      setReference(raw.trim());
-      return;
-    }
-    const code = parseScannedCode(raw).code;
-    if (ready.some((l) => l.tree_code === code)) setPicked((prev) => new Set(prev).add(code));
-    else setError(t.logNotReady(code));
+    setReference(raw.trim());
   };
 
   const submit = async () => {
@@ -160,12 +153,6 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
       placeholderTextColor={theme.c.muted}
     />
   );
-  const scanButton = (target: "slip" | "log", label: string) => (
-    <Pressable testID={`transport-scan-${target}`} onPress={() => setScanning(target)} accessibilityRole="button" accessibilityLabel={label} style={s.scan}>
-      <QrCode size={20} color={theme.c.onOlive} />
-    </Pressable>
-  );
-
   return (
     <Modal visible transparent animationType={dialog.animation} onRequestClose={onClose}>
       <View style={[s.backdrop, dialog.backdrop]}>
@@ -178,7 +165,9 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
             </Txt>
             <View style={s.row}>
               {field(reference, setReference, t.referenceSntbg, "transport-reference")}
-              {scanButton("slip", t.scanSlip)}
+              <Pressable testID="transport-scan-slip" onPress={() => setScanning(true)} accessibilityRole="button" accessibilityLabel={t.scanSlip} style={s.scan}>
+                <QrCode size={20} color={theme.c.onOlive} />
+              </Pressable>
             </View>
             <View style={s.chips}>
               {DOC_TYPES.map((d) => (
@@ -190,10 +179,7 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
             <Txt variant="small" tone="muted">
               {t.logsNote}
             </Txt>
-            <View style={s.row}>
-              {field(query, setQuery, t.searchLog, "transport-search")}
-              {scanButton("log", t.scanLog)}
-            </View>
+            <View style={s.row}>{field(query, setQuery, t.searchLog, "transport-search")}</View>
             {aacs.length > 1 ? (
               <View style={s.chips}>
                 <Chip label={t.filterAll} on={!aac} onPress={() => setAac(null)} />
@@ -235,7 +221,7 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
                         <View style={[s.box, on && s.boxOn]}>{on ? <Txt variant="caption" tone="onOlive">✓</Txt> : null}</View>
                         <View style={s.flex}>
                           <Txt variant="small" bold>
-                            {l.tree_code}
+                            {treeLabel(l)}
                           </Txt>
                           <Txt variant="caption" tone="muted">
                             {[l.species_scientific_name, l.measured_dbh_cm != null ? `Ø ${l.measured_dbh_cm} cm` : null, l.aac_label].filter(Boolean).join(" · ")}
@@ -288,10 +274,10 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
         <QrScanner
           safeArea
           testID="transport-scanner"
-          hint={scanning === "slip" ? t.scanSlip : t.scanLog}
+          hint={t.scanSlip}
           cancelLabel={fr.admin.cancel}
           onCode={scanned}
-          onClose={() => setScanning(null)}
+          onClose={() => setScanning(false)}
         />
       ) : null}
     </Modal>

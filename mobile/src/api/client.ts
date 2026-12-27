@@ -137,7 +137,7 @@ export interface V1Report {
   carbon_stock_kg?: number | null;
   co2e_kg?: number | null;
   distance_m?: number | null;
-  distance_source?: "lidar" | "arcore" | "qr" | "typed" | "ai" | null;
+  distance_source?: "lidar" | "arcore" | "typed" | "ai" | null;
   tree_code?: string | null;
   species_candidates?: {
     scientific_name: string;
@@ -263,8 +263,10 @@ export interface TreeMeasurements {
   caliperDbhCm?: number;
   measuredHeightM?: number;
   heightSource?: HeightSource;
-  /** Registry code of the tree (scanned from its QR tag). */
+  /** Tree of the registry picked by the agent. */
   treeCode?: string;
+  /** Number painted on a tree that is not in the inventory yet. */
+  treeNumber?: string;
   /** Where `arDepthM` comes from when a native sensor measured it. */
   depthSource?: "lidar" | "arcore";
   /** Trunk edges confirmed by the operator on the DBH photo (fractions 0..1). */
@@ -308,6 +310,7 @@ export async function processScanV1(
     ["measured_height_m", params.measuredHeightM],
     ["height_source", params.measuredHeightM ? params.heightSource : undefined],
     ["tree_code", params.treeCode?.trim() || undefined],
+    ["tree_number", params.treeNumber?.trim() || undefined],
     ["depth_source", params.arDepthM ? params.depthSource : undefined],
     ["edge_left", params.edgeRight != null ? params.edgeLeft?.toFixed(4) : undefined],
     ["edge_right", params.edgeLeft != null ? params.edgeRight?.toFixed(4) : undefined],
@@ -550,6 +553,7 @@ export interface CustodyHistoryEntry {
 
 export interface TreeCustody {
   tree_code: string;
+  painted_number?: string | null;
   /** Why this tree may not be cut now; null when it may. */
   felling_refusal?: string | null;
   sntbg_ref?: string | null;
@@ -593,7 +597,7 @@ export async function getTreeCustody(code: string): Promise<TreeCustody> {
   return resp.json();
 }
 
-/** A scanned QR is either a plate (bare tree code) or a slip (type|reference|n|volume). */
+/** What was typed or read: a slip (type|reference|n|volume), else a tree or a reference. */
 export function parseScannedCode(raw: string): { kind: "tree" | "slip"; code: string } {
   const value = raw.trim();
   const parts = value.split("|");
@@ -607,6 +611,35 @@ export async function listRegistryTrees(status?: RegistryStatus): Promise<Regist
   const qs = status ? `?status=${status}` : "";
   const resp = await timedFetch(`${API_BASE}/api/felling/trees${qs}`, { headers: headers() });
   if (!resp.ok) throw new Error(`Registry ${resp.status}`);
+  return resp.json();
+}
+
+/** A tree proposed to the agent; the number painted on its trunk confirms it. */
+export interface NearbyTree {
+  tree_code: string;
+  painted_number: string | null;
+  species_scientific_name: string | null;
+  measured_dbh_cm: number | null;
+  status: RegistryStatus;
+  aac_label: string | null;
+  org_name?: string | null;
+  /** Metres from the agent, when both positions are known. */
+  distance_m: number | null;
+}
+
+/** Trees around a point, or matching a painted number or an SNTBG reference. */
+export async function nearbyTrees(params: {
+  latitude?: number;
+  longitude?: number;
+  q?: string;
+  status?: RegistryStatus;
+}): Promise<NearbyTree[]> {
+  const qs = Object.entries(params)
+    .filter(([, v]) => v != null)
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join("&");
+  const resp = await timedFetch(`${API_BASE}/api/felling/trees/nearby?${qs}`, { headers: headers() });
+  if (!resp.ok) throw new Error(`Nearby ${resp.status}`);
   return resp.json();
 }
 
@@ -1340,6 +1373,7 @@ export async function updateMyNames(firstName: string, lastName: string): Promis
 export interface ChantierTree {
   id: number;
   tree_code: string;
+  painted_number?: string | null;
   species_scientific_name: string | null;
   status: string;
   measured_dbh_cm: number | null;
@@ -2110,6 +2144,7 @@ export type AbandonCode =
 
 export interface Df10Entry {
   tree_code: string;
+  painted_number?: string | null;
   species_scientific_name: string | null;
   measured_dbh_cm: number | null;
   marking_type: string | null;
@@ -3180,6 +3215,7 @@ export interface ControlLookup {
   code: string;
   tree?: {
     tree_code: string;
+    painted_number?: string | null;
     status: string;
     species_scientific_name: string | null;
     hammer_mark: string | null;
@@ -3440,7 +3476,7 @@ export interface MillRegister {
     from_org: string | null;
   }[];
   outputs: MillOutput[];
-  stock: { tree_code: string; species_scientific_name: string | null }[];
+  stock: { tree_code: string; painted_number?: string | null; species_scientific_name: string | null }[];
   totals: {
     input_m3: number;
     output_m3: number;
@@ -3578,6 +3614,7 @@ export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/a
 export interface LiveFelling {
   id: number;
   tree_code: string;
+  painted_number?: string | null;
   event: "avant_coupe" | "abattu";
   happened_at: string;
   received_at: string;

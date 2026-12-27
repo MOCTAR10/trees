@@ -39,7 +39,7 @@ function scan(
       carbon_stock_kg: Math.round(co2e * 0.27),
       co2e_kg: co2e,
       distance_m: 2.4,
-      distance_source: "qr",
+      distance_source: "typed",
       tree_code: code,
       species_candidates: [],
       forest_checks: { verdict, flags: verdict === "conforme" ? [] : ["aire_protegee"] } as never,

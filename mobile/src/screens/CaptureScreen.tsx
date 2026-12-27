@@ -1,4 +1,4 @@
-import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Location from "expo-location";
 import {
   Check,
@@ -8,9 +8,9 @@ import {
   FlashlightOff,
   Pencil,
   Plus,
-  QrCode,
   RotateCcw,
   Ruler,
+  TreeDeciduous,
   X,
   ZoomIn,
 } from "lucide-react-native";
@@ -23,6 +23,7 @@ import {
   Image,
   KeyboardAvoidingView,
   LayoutChangeEvent,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -43,6 +44,7 @@ import {
 } from "../api/client";
 import Clinometer from "../components/Clinometer";
 import EdgeAdjuster, { Edges } from "../components/EdgeAdjuster";
+import TreePicker from "../components/TreePicker";
 import { dec } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Pill, Txt } from "../design/ui";
@@ -52,24 +54,29 @@ import SensorHud from "../components/SensorHud";
 import { dbhFromEdges, isPlausibleDbh } from "../utils/dbh";
 import {
   ALL_STEPS,
-  codeSidePx,
   CORE_STEPS,
   DEFAULT_EDGES,
   DISTANCE_PRESETS,
   EXTRA_STEPS,
-  plateDistanceFromPreview,
   previewFraction,
   REQUIRED_KEYS,
   ScanStep,
   stepByKey,
 } from "../utils/scanFlow";
 import { isLevel } from "../utils/tilt";
+import { treeLabel } from "../utils/trees";
 import { useDeviceTilt } from "../utils/useDeviceTilt";
 
 const t = fr.capture;
 
+/** A tree of the registry, or the number painted on one that is not in it yet. */
+interface LinkedTree {
+  code?: string;
+  number?: string;
+  label: string;
+}
+
 const GPS_TIMEOUT_MS = 20000;
-const PLATE_FRESH_MS = 1500;
 const TOAST_MS = 1800;
 const REVIEW = "review";
 
@@ -155,10 +162,8 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
   const [heightSource, setHeightSource] = useState<HeightSource>("manual");
   const [heightEditing, setHeightEditing] = useState(false);
   const [clinoOpen, setClinoOpen] = useState(false);
-  const [qrMode, setQrMode] = useState(false);
-  const [treeCode, setTreeCode] = useState<string | null>(null);
-  const [plateLive, setPlateLive] = useState<number | null>(null);
-  const [plateOnDbh, setPlateOnDbh] = useState<{ distance: number | null } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [tree, setTree] = useState<LinkedTree | null>(null);
   const [edges, setEdges] = useState<Edges>(DEFAULT_EDGES);
   const [edgesConfirmed, setEdgesConfirmed] = useState(false);
   const [dbhPhotoSize, setDbhPhotoSize] = useState<{ width: number; height: number } | null>(null);
@@ -173,16 +178,13 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
 
   const cameraRef = useRef<CameraView>(null);
   const positionRef = useRef<{ lat: number; lon: number } | null>(null);
-  const treeCodeRef = useRef<string | null>(null);
-  const plateRef = useRef<{ at: number; distance: number | null } | null>(null);
-  const plateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flash = useRef(new Animated.Value(0)).current;
 
   const step: ScanStep | undefined = current === REVIEW ? undefined : stepByKey(current);
   const shot = step ? shots[step.key] : undefined;
-  const cameraLive = qrMode || (!!step && !shot);
-  const canZoom = zoomAllowed(step) && !qrMode;
+  const cameraLive = !!step && !shot;
+  const canZoom = zoomAllowed(step);
 
   useEffect(() => {
     setZoomIndex(0);
@@ -236,7 +238,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
     void getScanCapabilities().then((c) => alive && setCaps(c));
     return () => {
       alive = false;
-      if (plateTimer.current) clearTimeout(plateTimer.current);
       if (toastTimer.current) clearTimeout(toastTimer.current);
     };
   }, []);
@@ -252,9 +253,9 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
   const height = parseNum(heightText);
   const dbhShot = shots.dbh;
   const dbhUri = dbhShot?.image.uri;
-  const edgeDistance = depth > 0 ? depth : (plateOnDbh?.distance ?? null);
+  const edgeDistance = depth > 0 ? depth : null;
 
-  const guiding = !!step && step.key === "dbh" && cameraLive && !qrMode;
+  const guiding = !!step && step.key === "dbh" && cameraLive;
   const tilt = useDeviceTilt(guiding);
   const level = isLevel(tilt.elevationDeg, tilt.rollDeg);
 
@@ -287,31 +288,12 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
     }
   }, []);
 
-  const onBarcode = useCallback(
-    (event: BarcodeScanningResult) => {
-      const code = event.data?.trim();
-      if (!code) return;
-      const side = codeSidePx(event);
-      const distance = side ? plateDistanceFromPreview(side, view.w, view.h) : null;
-      plateRef.current = { at: Date.now(), distance };
-      setPlateLive((prev) => (distance == null || prev == null || Math.abs(prev - distance) > 0.05 ? distance : prev));
-      if (plateTimer.current) clearTimeout(plateTimer.current);
-      plateTimer.current = setTimeout(() => setPlateLive(null), PLATE_FRESH_MS);
-      if (code !== treeCodeRef.current) {
-        treeCodeRef.current = code;
-        setTreeCode(code);
-        showToast(t.plateDetected(code));
-        buzz();
-      }
-      setQrMode(false);
-    },
-    [view.w, view.h, showToast],
-  );
-
-  const unlinkTree = useCallback(() => {
-    treeCodeRef.current = null;
-    setTreeCode(null);
+  const linkTree = useCallback((linked: LinkedTree) => {
+    setTree(linked);
+    setPicking(false);
+    buzz();
   }, []);
+  const unlinkTree = useCallback(() => setTree(null), []);
 
   const storeShot = useCallback(
     (key: string, value: StepShot) => {
@@ -322,8 +304,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
       Animated.timing(flash, { toValue: 0, duration: 260, useNativeDriver: true }).start();
       const st = stepByKey(key);
       if (key === "dbh") {
-        const plate = plateRef.current;
-        setPlateOnDbh(plate && Date.now() - plate.at < PLATE_FRESH_MS ? { distance: plate.distance } : null);
         if (sensorAvailable && !(depth > 0)) void measureWithSensor();
         return;
       }
@@ -357,7 +337,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
       delete next[key];
       return next;
     });
-    if (key === "dbh") setPlateOnDbh(null);
   }, [step]);
 
   const confirmDbh = useCallback(() => {
@@ -367,10 +346,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
 
   const shotsTaken = Object.keys(shots).length > 0;
   const goBack = useCallback(() => {
-    if (qrMode) {
-      setQrMode(false);
-      return;
-    }
     if (!shotsTaken) {
       onBack();
       return;
@@ -379,7 +354,7 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
       { text: t.keepEditing, style: "cancel" },
       { text: t.discardYes, style: "destructive", onPress: onBack },
     ]);
-  }, [qrMode, shotsTaken, onBack]);
+  }, [shotsTaken, onBack]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -395,7 +370,7 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
 
   const missing = REQUIRED_KEYS.filter((k) => !shots[k]);
   const measureReady =
-    measureMode === "photo" ? depth > 0 || plateOnDbh != null || caps.ai_distance : reference > 0;
+    measureMode === "photo" ? depth > 0 || caps.ai_distance : reference > 0;
   const blockReason = missing.length
     ? t.missingPhotos(missing.map((k) => stepByKey(k)?.short ?? k).join(", "))
     : !position
@@ -424,7 +399,8 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
       caliperDbhCm: measureMode === "caliper" ? reference : undefined,
       measuredHeightM: height > 0 ? height : undefined,
       heightSource: height > 0 ? heightSource : undefined,
-      treeCode: treeCode ?? undefined,
+      treeCode: tree?.code,
+      treeNumber: tree?.number,
       depthSource: depth > 0 ? depthSource : undefined,
       edgeLeft: edgesConfirmed && dbhUri ? edges.left : undefined,
       edgeRight: edgesConfirmed && dbhUri ? edges.right : undefined,
@@ -440,7 +416,7 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
     reference,
     height,
     heightSource,
-    treeCode,
+    tree,
     depthSource,
     edges,
     edgesConfirmed,
@@ -488,17 +464,12 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
   }
 
   const coreIndex = step ? CORE_STEPS.findIndex((st) => st.key === step.key) : -1;
-  const title = qrMode ? t.qrScan : step ? step.title : t.reviewTitle;
-  const subtitle = qrMode
-    ? t.qrHint
-    : coreIndex >= 0
-      ? t.stepOf(coreIndex + 1, CORE_STEPS.length)
-      : step
-        ? t.extrasTitle
-        : t.railReview;
+  const title = step ? step.title : t.reviewTitle;
+  const subtitle =
+    coreIndex >= 0 ? t.stepOf(coreIndex + 1, CORE_STEPS.length) : step ? t.extrasTitle : t.railReview;
   const bracketLeft = previewFraction(DEFAULT_EDGES.left, view.w, view.h);
   const bracketRight = previewFraction(DEFAULT_EDGES.right, view.w, view.h);
-  const autoDistance = depthSource != null || plateOnDbh != null;
+  const autoDistance = depthSource != null;
 
   return (
     <View style={s.screen}>
@@ -568,7 +539,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
                 key={st.key}
                 testID={`rail-${st.key}`}
                 onPress={() => {
-                  setQrMode(false);
                   setCurrent(st.key);
                 }}
                 style={s.railItem}
@@ -597,7 +567,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
           <Pressable
             testID="rail-review"
             onPress={() => {
-              setQrMode(false);
               setCurrent(REVIEW);
             }}
             style={s.railItem}
@@ -616,7 +585,7 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
       </View>
 
       <KeyboardAvoidingView style={s.body} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        {(cameraLive && step) || qrMode ? (
+        {cameraLive && step ? (
           <View style={s.cameraWrap} onLayout={onCameraLayout}>
             <CameraView
               ref={cameraRef}
@@ -626,17 +595,9 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
               enableTorch={torchOn && cameraReady}
               zoom={canZoom ? ZOOM_LEVELS[zoomIndex] : 0}
               onCameraReady={() => setCameraReady(true)}
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={onBarcode}
             />
 
-            {qrMode ? (
-              <View style={s.qrOverlay} testID="qr-overlay" pointerEvents="box-none">
-                <View style={s.qrFrame} pointerEvents="none" />
-                <Text style={s.hintPill}>{t.qrHint}</Text>
-                <Button testID="qr-cancel" label={t.qrCancel} variant="secondary" compact onPress={() => setQrMode(false)} />
-              </View>
-            ) : step ? (
+            {step ? (
               <>
                 <FramingGuide frame={step.frame} left={bracketLeft} right={bracketRight} />
                 {hudOn ? (
@@ -661,7 +622,14 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
 
                 <View style={s.chips} pointerEvents="box-none">
                   <GpsChip status={gpsStatus} onRetry={() => void locate(true)} />
-                  {treeCode ? <TreeChip code={treeCode} onUnlink={unlinkTree} /> : null}
+                  {tree ? (
+                    <TreeChip label={tree.label} onUnlink={unlinkTree} />
+                  ) : (
+                    <Pressable testID="tree-choose" onPress={() => setPicking(true)} style={s.chip} accessibilityRole="button">
+                      <TreeDeciduous size={14} color={th.c.gold} strokeWidth={2.4} />
+                      <Text style={s.chipLabel}>{t.treeChoose}</Text>
+                    </Pressable>
+                  )}
                   <Pressable
                     testID="hud-toggle"
                     onPress={() => setHudOn((v) => !v)}
@@ -682,11 +650,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
                       <CircleHelp size={14} color={th.c.gold} strokeWidth={2.4} />
                       <Text style={s.chipLabel}>{t.dbhWhy}</Text>
                     </Pressable>
-                  ) : null}
-                  {guiding && plateLive != null ? (
-                    <Text style={s.chipText} testID="plate-live">
-                      {t.plateDistance(plateLive)}
-                    </Text>
                   ) : null}
                 </View>
 
@@ -770,12 +733,6 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
                   </View>
                   {depthSource && !overrideAuto ? (
                     <Pill tone="ok" label={t.distanceSensor(depthSource, depth)} testID="distance-auto" />
-                  ) : plateOnDbh && !overrideAuto && !(depth > 0) ? (
-                    <Pill
-                      tone="ok"
-                      testID="distance-auto"
-                      label={plateOnDbh.distance != null ? t.plateDistance(plateOnDbh.distance) : t.plateSeen}
-                    />
                   ) : (
                     <View style={s.presetRow}>
                       {DISTANCE_PRESETS.map((m) => {
@@ -917,9 +874,9 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
               setHeightSource("manual");
             }}
             onClinometer={() => setClinoOpen(true)}
-            treeCode={treeCode}
+            tree={tree}
             onUnlink={unlinkTree}
-            onScanQr={() => setQrMode(true)}
+            onChooseTree={() => setPicking(true)}
             gpsStatus={gpsStatus}
             position={position}
             onRetryGps={() => void locate(true)}
@@ -930,6 +887,23 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
             onSubmit={submit}
           />
         )}
+
+        {picking ? (
+          <Modal visible animationType="slide" onRequestClose={() => setPicking(false)}>
+            <ScrollView contentContainerStyle={s.picker} keyboardShouldPersistTaps="handled" testID="tree-modal">
+              <Txt variant="title">{t.treeWhich}</Txt>
+              <Txt variant="small" tone="muted">
+                {t.treeWhichHint}
+              </Txt>
+              <TreePicker
+                position={position ? { latitude: position.lat, longitude: position.lon } : null}
+                onPick={(r) => linkTree({ code: r.tree_code, label: treeLabel(r) })}
+                onNew={(number) => linkTree({ number, label: treeLabel({ tree_code: number, painted_number: number }) })}
+              />
+              <Button testID="tree-cancel" variant="secondary" label={fr.admin.cancel} onPress={() => setPicking(false)} />
+            </ScrollView>
+          </Modal>
+        ) : null}
 
         {toast ? (
           <View style={s.toastWrap} pointerEvents="none">
@@ -1016,13 +990,13 @@ function GpsChip({ status, onRetry }: { status: "waiting" | "ok" | "error"; onRe
   );
 }
 
-function TreeChip({ code, onUnlink }: { code: string; onUnlink: () => void }) {
+function TreeChip({ label, onUnlink }: { label: string; onUnlink: () => void }) {
   const s = useStyles();
   return (
     <View style={[s.chip, s.chipGold]} testID="tree-chip">
-      <QrCode size={13} color="#1B2114" strokeWidth={2.4} />
+      <TreeDeciduous size={13} color="#1B2114" strokeWidth={2.4} />
       <Text style={[s.chipLabel, s.chipLabelDark]} numberOfLines={1}>
-        {t.treeLinked(code)}
+        {t.treeLinked(label)}
       </Text>
       <Pressable testID="tree-unlink" onPress={onUnlink} hitSlop={8} accessibilityLabel={t.unlinkTree}>
         <X size={14} color="#1B2114" strokeWidth={2.6} />
@@ -1094,9 +1068,9 @@ function Review(props: {
   onHeightEdit: () => void;
   onHeightChange: (text: string) => void;
   onClinometer: () => void;
-  treeCode: string | null;
+  tree: LinkedTree | null;
   onUnlink: () => void;
-  onScanQr: () => void;
+  onChooseTree: () => void;
   gpsStatus: "waiting" | "ok" | "error";
   position: { lat: number; lon: number } | null;
   onRetryGps: () => void;
@@ -1211,21 +1185,20 @@ function Review(props: {
               <Txt variant="caption" tone="muted">
                 {t.treeTitle}
               </Txt>
-              {props.treeCode ? (
-                <TreeChip code={props.treeCode} onUnlink={props.onUnlink} />
+              {props.tree ? (
+                <TreeChip label={props.tree.label} onUnlink={props.onUnlink} />
               ) : (
                 <Txt tone="muted">{t.treeNone}</Txt>
               )}
             </View>
-            {!props.treeCode ? (
+            {!props.tree ? (
               <Button
-                testID="qr-button"
-                label={t.treeScan}
-                accessibilityLabel={t.qrScan}
+                testID="tree-button"
+                label={t.treeChoose}
                 variant="secondary"
                 compact
-                onPress={props.onScanQr}
-                icon={<QrCode size={16} color={th.c.olive} />}
+                onPress={props.onChooseTree}
+                icon={<TreeDeciduous size={16} color={th.c.olive} />}
               />
             ) : null}
           </View>
@@ -1543,8 +1516,7 @@ const useStyles = makeStyles((th) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  qrOverlay: { ...{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, alignItems: "center", justifyContent: "center", gap: th.space.lg },
-  qrFrame: { width: 230, height: 230, borderWidth: 3, borderColor: th.c.gold, borderRadius: 18 },
+  picker: { padding: th.space.lg, paddingTop: th.space.xxl, gap: th.space.md, backgroundColor: th.c.page, flexGrow: 1 },
   adjustWrap: { flex: 1, backgroundColor: "#000" },
   sideBtnOn: { backgroundColor: th.c.gold },
   zoomText: { color: "#FFFFFF", fontFamily: th.fonts.bodyBold, fontSize: 10 },

@@ -1,13 +1,17 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+
 jest.mock("expo-camera", () => ({
   CameraView: () => null,
   useCameraPermissions: () => [{ granted: true }, jest.fn()],
 }));
 
 jest.mock("expo-location", () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: "granted" })),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: -0.5, longitude: 11.2 } })),
 }));
@@ -18,6 +22,9 @@ jest.mock("../src/pdf", () => ({
 }));
 
 jest.mock("../src/api/client", () => ({
+  nearbyTrees: jest.fn(async () => [
+    { tree_code: "GA-DEMO-009", painted_number: "9", species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "abattu", aac_label: "AAC 2026", org_name: "SFD", distance_m: 12 },
+  ]),
   getInboxDetail: jest.fn(async () => ({
     id: 41,
     type: "pao",
@@ -190,8 +197,8 @@ describe("Ministry decisions and field controls", () => {
     expect(mocked.createFieldControl).not.toHaveBeenCalled();
     expect(view.getByTestId("control-error")).toBeTruthy();
 
-    fireEvent.changeText(view.getByTestId("control-code"), "GA-DEMO-009");
-    fireEvent.press(view.getByTestId("control-check"));
+    expect(view.getByTestId("tree-GA-DEMO-009")).toHaveTextContent(/n° 9.*SFD.*12 m/);
+    fireEvent.press(view.getByTestId("tree-GA-DEMO-009"));
     await flush();
     expect(mocked.lookupControlCode).toHaveBeenCalledWith("GA-DEMO-009");
     expect(view.getByTestId("control-lookup")).toHaveTextContent(/sans bordereau/);

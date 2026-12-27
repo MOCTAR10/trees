@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -18,11 +18,12 @@ jest.mock("expo-location", () => ({
 
 const tree = (over: Record<string, unknown> = {}) => ({
   tree_code: "GA-DEMO-004",
+  painted_number: "4",
   status: "inventorie",
   status_label: "Inventorié",
   species_scientific_name: "Aucoumea klaineana",
   measured_dbh_cm: 90,
-  marking_type: "qr",
+  marking_type: "peinture",
   hammer_mark: null,
   felled_at: null,
   aac_label: "DEMO-AAC-2026-01",
@@ -44,8 +45,9 @@ jest.mock("../src/api/client", () => {
     setSntbgReference: jest.fn(async () => undefined),
     listTransportDocuments: jest.fn(async () => []),
     actOnTransportDocument: jest.fn(async () => ({ id: 18, status: "receptionne" })),
-    listRegistryTrees: jest.fn(async () => [
-      { id: 1, tree_code: "GA-REG-01", marking_type: "qr", species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "abattu", permit_number: null, aac_label: "AAC 1", latitude: null, longitude: null, created_at: "2026-10-01" },
+    listRegistryTrees: jest.fn(async () => []),
+    nearbyTrees: jest.fn(async () => [
+      { tree_code: "GA-DEMO-004", painted_number: "4", species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "inventorie", aac_label: "AAC 1", distance_m: 8 },
     ]),
   };
 });
@@ -60,6 +62,13 @@ const flush = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+
+const pick = async (view: ReturnType<typeof render>, code = "GA-DEMO-004") => {
+  await waitFor(() => expect(view.getByTestId(`tree-${code}`)).toBeTruthy());
+  fireEvent.press(view.getByTestId(`tree-${code}`));
+  await flush();
+};
+const confirmNumber = (view: ReturnType<typeof render>) => fireEvent.press(view.getByTestId("custody-number-ok"));
 
 describe("CustodyScreen", () => {
   beforeEach(async () => {
@@ -80,9 +89,7 @@ describe("CustodyScreen", () => {
     };
     mocked.getTreeCustody.mockResolvedValueOnce(tree(felled) as never).mockResolvedValueOnce(tree({ ...felled, sntbg_ref: "SNTBG-9" }) as never);
     const view = render(<CustodyScreen />);
-    fireEvent.changeText(view.getByTestId("custody-code"), "GA-DEMO-004");
-    fireEvent.press(view.getByTestId("custody-check"));
-    await flush();
+    await pick(view);
     expect(view.getByText("À compléter")).toBeTruthy();
     fireEvent.changeText(view.getByTestId("custody-sntbg-ref"), "SNTBG-9");
     fireEvent.press(view.getByTestId("custody-sntbg-save"));
@@ -99,9 +106,10 @@ describe("CustodyScreen", () => {
       .mockResolvedValueOnce(tree({ history: [event("avant_coupe")] }) as never)
       .mockResolvedValueOnce(tree({ status: "abattu", status_label: "Abattu", next_event: null, history: [event("avant_coupe"), event("abattu")] }) as never);
     const view = render(<CustodyScreen />);
-    fireEvent.changeText(view.getByTestId("custody-code"), "GA-DEMO-004");
-    fireEvent.press(view.getByTestId("custody-check"));
-    await flush();
+    await pick(view);
+    expect(view.getByTestId("custody-number")).toHaveTextContent(/L'arbre porte-t-il le n° 4/);
+    expect(view.queryByText("Vous pouvez couper cet arbre")).toBeNull();
+    confirmNumber(view);
     expect(view.getByText("Vous pouvez couper cet arbre")).toBeTruthy();
     expect(view.queryByTestId("custody-record")).toBeNull();
     fireEvent.press(view.getByTestId("custody-announce"));
@@ -123,9 +131,8 @@ describe("CustodyScreen", () => {
   it("tells the agent not to cut, with the reason", async () => {
     mocked.getTreeCustody.mockResolvedValueOnce(tree({ felling_refusal: "Arbre à préserver (art. 122)" }) as never);
     const view = render(<CustodyScreen />);
-    fireEvent.changeText(view.getByTestId("custody-code"), "GA-DEMO-004");
-    fireEvent.press(view.getByTestId("custody-check"));
-    await flush();
+    await pick(view);
+    confirmNumber(view);
     expect(view.getByTestId("custody-cannot-cut")).toHaveTextContent(/Ne coupez pas cet arbre.*art\. 122/);
     expect(view.queryByTestId("custody-announce")).toBeNull();
   });
@@ -142,9 +149,7 @@ describe("CustodyScreen", () => {
       }) as never,
     );
     const view = render(<CustodyScreen />);
-    fireEvent.changeText(view.getByTestId("custody-code"), "GA-DEMO-004");
-    fireEvent.press(view.getByTestId("custody-check"));
-    await flush();
+    await pick(view);
     expect(view.getByTestId("custody-transport")).toHaveTextContent(/BDR-AUDIT vers Scierie Demo/);
     fireEvent.press(view.getByTestId("custody-receive"));
     await flush();
@@ -154,45 +159,49 @@ describe("CustodyScreen", () => {
   it("shows server refusals and unknown codes", async () => {
     mocked.getTreeCustody.mockRejectedValueOnce(new Error("Tree 404"));
     const view = render(<CustodyScreen />);
-    fireEvent.changeText(view.getByTestId("custody-code"), "NOPE");
-    fireEvent.press(view.getByTestId("custody-check"));
+    mocked.nearbyTrees.mockResolvedValue([]);
+    fireEvent.changeText(view.getByTestId("tree-number"), "NOPE");
+    fireEvent(view.getByTestId("tree-number"), "submitEditing");
     await flush();
-    expect(view.getByTestId("custody-error")).toHaveTextContent("Code inconnu au registre.");
+    expect(view.getByTestId("custody-error")).toHaveTextContent("Aucun arbre ni bordereau trouvé.");
+    mocked.nearbyTrees.mockResolvedValue([{ tree_code: "GA-DEMO-004", painted_number: "4", species_scientific_name: null, measured_dbh_cm: null, status: "inventorie", aac_label: null, distance_m: null }]);
+    fireEvent.changeText(view.getByTestId("tree-number"), "4");
 
     mocked.getTreeCustody.mockResolvedValueOnce(tree() as never);
     mocked.recordCustodyEvent.mockRejectedValueOnce(new Error("Abattage refusé : art. 14"));
-    fireEvent.changeText(view.getByTestId("custody-code"), "GA-DEMO-004");
-    fireEvent.press(view.getByTestId("custody-check"));
-    await flush();
+    await pick(view);
+    confirmNumber(view);
     fireEvent.press(view.getByTestId("custody-announce"));
     await flush();
     expect(view.getByTestId("custody-error")).toHaveTextContent("Abattage refusé : art. 14");
   });
 
-  it("lists the organisation's logs and opens one on tap", async () => {
-    mocked.getTreeCustody.mockResolvedValue(tree({ tree_code: "GA-REG-01", status: "abattu", next_event: null }) as never);
+  it("goes back to the list when the painted number is another one", async () => {
+    mocked.nearbyTrees.mockResolvedValue([{ tree_code: "GA-DEMO-004", painted_number: "4", species_scientific_name: null, measured_dbh_cm: null, status: "inventorie", aac_label: null, distance_m: 8 }]);
+    mocked.getTreeCustody.mockResolvedValue(tree() as never);
     const view = render(<CustodyScreen />);
-    await flush();
-    expect(view.getByTestId("custody-registry")).toBeTruthy();
-    expect(view.getByText("Abattu")).toBeTruthy();
-    fireEvent.press(view.getByTestId("custody-registry-GA-REG-01"));
-    await flush();
-    expect(mocked.getTreeCustody).toHaveBeenCalledWith("GA-REG-01");
-    expect(view.queryByTestId("custody-registry")).toBeNull();
+    await waitFor(() => expect(view.getByTestId("tree-GA-DEMO-004")).toHaveTextContent(/n° 4.*8 m/));
+    await pick(view);
+    fireEvent.press(view.getByTestId("custody-number-no"));
+    expect(view.queryByTestId("custody-tree")).toBeNull();
+    expect(view.getByTestId("tree-picker")).toBeTruthy();
+    expect(mocked.recordCustodyEvent).not.toHaveBeenCalled();
   });
 
   it("works without network: verdict from the saved list, record sent later once, refusal shown", async () => {
     const noNetwork = new TypeError("Network request failed");
     mocked.listRegistryTrees.mockImplementation(async (status) =>
-      status === "inventorie" ? ([{ id: 2, tree_code: "GA-OFF-1", marking_type: "qr", species_scientific_name: null, measured_dbh_cm: 90, status: "inventorie", permit_number: null, aac_label: null, latitude: null, longitude: null, created_at: "2026-10-01" }] as never) : [],
+      status === "inventorie" ? ([{ id: 2, tree_code: "GA-OFF-1", painted_number: "77", marking_type: "peinture", species_scientific_name: null, measured_dbh_cm: 90, status: "inventorie", permit_number: null, aac_label: null, latitude: -0.2201, longitude: 11.5, created_at: "2026-10-01" }] as never) : [],
     );
     mocked.getTreeCustody.mockRejectedValue(noNetwork);
+    mocked.nearbyTrees.mockRejectedValue(noNetwork);
     mocked.recordCustodyEvent.mockRejectedValue(noNetwork);
     const view = render(<CustodyScreen />);
     await flush();
-    fireEvent.changeText(view.getByTestId("custody-code"), "ga-off-1");
-    fireEvent.press(view.getByTestId("custody-check"));
-    await flush();
+    fireEvent.changeText(view.getByTestId("tree-number"), "77");
+    await waitFor(() => expect(view.getByTestId("tree-GA-OFF-1")).toHaveTextContent(/n° 77.*11 m/));
+    await pick(view, "GA-OFF-1");
+    confirmNumber(view);
     expect(view.getByTestId("custody-offline")).toBeTruthy();
     fireEvent.press(view.getByTestId("custody-announce"));
     await flush();

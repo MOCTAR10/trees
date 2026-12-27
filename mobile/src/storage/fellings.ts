@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { CustodyEventInput, listRegistryTrees, recordCustodyEvent, RegistryTree } from "../api/client";
+import { CustodyEventInput, listRegistryTrees, NearbyTree, recordCustodyEvent, RegistryTree } from "../api/client";
+import { metresBetween } from "../utils/trees";
 import { isNetworkError } from "./queue";
 import { loadSession } from "./session";
 
@@ -9,6 +10,8 @@ export interface QueuedFelling extends CustodyEventInput {
   client_key: string;
   happened_at: string;
   user_id: number | null;
+  /** Number painted on the tree, to show the record. */
+  label?: string;
   /** Why the server refused it; kept on the phone until the agent has read it. */
   refused?: string;
 }
@@ -61,7 +64,7 @@ export const removeFelling = (key: string) => update((rows) => rows.filter((r) =
 export function flushFellings(): Promise<void> {
   flushing ??= (async () => {
     try {
-      for (const { user_id: _user, refused, ...input } of await loadFellings()) {
+      for (const { user_id: _user, label: _label, refused, ...input } of await loadFellings()) {
         try {
           await recordCustodyEvent(input);
           await removeFelling(input.client_key);
@@ -81,16 +84,17 @@ export function flushFellings(): Promise<void> {
 }
 
 /** Records now, or keeps the record on the phone. Resolves to true when the server has it. */
-export async function recordFelling(input: CustodyEventInput, offline: boolean): Promise<boolean> {
+export async function recordFelling(input: CustodyEventInput, offline: boolean, label?: string): Promise<boolean> {
   const record: QueuedFelling = {
     ...input,
     client_key: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`,
     happened_at: new Date().toISOString(),
     user_id: await currentUser(),
+    label,
   };
   if (!offline && !(await loadFellings()).some((r) => !r.refused)) {
     try {
-      const { user_id: _user, ...body } = record;
+      const { user_id: _user, label: _label, ...body } = record;
       await recordCustodyEvent(body);
       return true;
     } catch (err) {
@@ -103,13 +107,16 @@ export async function recordFelling(input: CustodyEventInput, offline: boolean):
 
 export type SavedTree = Pick<
   RegistryTree,
-  "tree_code" | "species_scientific_name" | "measured_dbh_cm" | "marking_type" | "aac_label" | "felling_refusal"
+  "tree_code" | "painted_number" | "latitude" | "longitude" | "species_scientific_name" | "measured_dbh_cm" | "marking_type" | "aac_label" | "felling_refusal"
 >;
 
 /** Keeps the trees not cut yet, with the answer to give before the cut when there is no network. */
 export async function saveFellingTrees(): Promise<void> {
   const trees: SavedTree[] = (await listRegistryTrees("inventorie")).map((r) => ({
     tree_code: r.tree_code,
+    painted_number: r.painted_number ?? null,
+    latitude: r.latitude,
+    longitude: r.longitude,
     species_scientific_name: r.species_scientific_name,
     measured_dbh_cm: r.measured_dbh_cm,
     marking_type: r.marking_type,
@@ -119,8 +126,41 @@ export async function saveFellingTrees(): Promise<void> {
   await AsyncStorage.setItem(TREES, JSON.stringify({ user_id: await currentUser(), trees }));
 }
 
-export async function findFellingTree(code: string): Promise<SavedTree | null> {
+async function savedTrees(): Promise<SavedTree[] | null> {
   const saved = await read<{ user_id: number | null; trees: SavedTree[] } | null>(TREES, null);
-  if (!saved || saved.user_id !== (await currentUser())) return null;
-  return saved.trees.find((t) => t.tree_code.toUpperCase() === code.toUpperCase()) ?? null;
+  return saved && saved.user_id === (await currentUser()) ? saved.trees : null;
+}
+
+export async function findFellingTree(code: string): Promise<SavedTree | null> {
+  return (await savedTrees())?.find((t) => t.tree_code === code) ?? null;
+}
+
+/** The same list as the server's, from the trees kept on the phone; null when none were kept. */
+export async function savedTreesNear(
+  here: { latitude: number; longitude: number } | null,
+  number: string,
+  limit = 20,
+): Promise<NearbyTree[] | null> {
+  const wanted = number.toUpperCase();
+  const trees = (await savedTrees())
+    ?.filter((r) => !wanted || (r.painted_number ?? r.tree_code).toUpperCase().startsWith(wanted))
+    .map((r) => ({
+      tree_code: r.tree_code,
+      painted_number: r.painted_number ?? null,
+      species_scientific_name: r.species_scientific_name,
+      measured_dbh_cm: r.measured_dbh_cm,
+      status: "inventorie" as const,
+      aac_label: r.aac_label,
+      distance_m:
+        here && r.latitude != null && r.longitude != null
+          ? metresBetween(here, { latitude: r.latitude, longitude: r.longitude })
+          : null,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.painted_number?.toUpperCase() === wanted) - Number(a.painted_number?.toUpperCase() === wanted) ||
+        (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity) ||
+        0,
+    );
+  return trees?.slice(0, limit) ?? null;
 }

@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { MapPin, Plus, QrCode, Search } from "lucide-react-native";
+import { MapPin, Plus, QrCode } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
@@ -13,15 +13,18 @@ import {
   listFieldControls,
   listOpenFollowups,
   lookupControlCode,
+  nearbyTrees,
 } from "../../api/client";
 import ControlFollowups from "./ControlFollowups";
 import QrScanner from "../../components/QrScanner";
+import TreePicker from "../../components/TreePicker";
 import { exportControlPdf, sharePdf } from "../../pdf";
 import { useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, Card, EmptyState, Pill, PillTone, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { CheckRow } from "./DecisionScreen";
+import { treeLabel } from "../../utils/trees";
 
 const t = fr.ministry;
 const TYPES: ControlType[] = ["marquage", "visa_df10", "route", "transformation"];
@@ -46,7 +49,7 @@ function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPr
   );
 }
 
-/** Ministry field controls: list, then a new control from a scanned or typed code. */
+/** Ministry field controls: list, then a new control for a tree or a slip. */
 export default function ControlsScreen() {
   const theme = useTheme();
   const s = useStyles();
@@ -165,7 +168,6 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
   const theme = useTheme();
   const s = useStyles();
   const [type, setType] = useState<ControlType>("route");
-  const [code, setCode] = useState("");
   const [lookup, setLookup] = useState<ControlLookup | null>(null);
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<ControlResult>("conforme");
@@ -179,7 +181,6 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
   useEffect(() => {
     if (!visible) return;
     setType("route");
-    setCode("");
     setLookup(null);
     setResult("conforme");
     setNotes("");
@@ -201,11 +202,14 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
   const check = async (value: string) => {
     const v = value.trim();
     if (!v) return;
-    setCode(v);
     setChecking(true);
     setError(null);
     try {
-      const found = await lookupControlCode(v);
+      let found = await lookupControlCode(v);
+      if (found.kind === "unknown") {
+        const trees = await nearbyTrees({ q: v });
+        if (trees.length === 1) found = await lookupControlCode(trees[0].tree_code);
+      }
       setLookup(found);
       if (found.checks.some((c) => c.level === "ko")) setResult("non_conforme");
     } catch {
@@ -263,47 +267,31 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
             <Txt variant="caption" tone="muted">
               {t.controlHints[type]}
             </Txt>
-            <Txt variant="caption" tone="muted">
-              {t.codeLabel}
-            </Txt>
-            <View style={s.codeRow}>
-              <TextInput
-                testID="control-code"
-                style={[s.input, s.flex]}
-                value={code}
-                onChangeText={(v) => {
-                  setCode(v);
-                  setLookup(null);
-                }}
-                onSubmitEditing={() => void check(code)}
-                autoCapitalize="characters"
-                placeholder="GA-…"
-                placeholderTextColor={theme.c.muted}
-              />
-              <Pressable
-                testID="control-scan"
-                onPress={() => setScanning(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t.scanQr}
-                style={s.squareBtn}
-              >
-                <QrCode size={20} color={theme.c.onOlive} />
-              </Pressable>
-              <Pressable
-                testID="control-check"
-                onPress={() => void check(code)}
-                accessibilityRole="button"
-                accessibilityLabel={t.check}
-                style={[s.squareBtn, s.squareSecondary]}
-              >
-                {checking ? <ActivityIndicator color={theme.c.olive} /> : <Search size={20} color={theme.c.olive} />}
-              </Pressable>
-            </View>
+            {lookup ? (
+              <Button testID="control-other" compact variant="secondary" label={t.otherCode} onPress={() => setLookup(null)} />
+            ) : checking ? (
+              <ActivityIndicator color={theme.c.olive} />
+            ) : (
+              <>
+                <Txt variant="caption" tone="muted">
+                  {t.codeLabel}
+                </Txt>
+                <TreePicker position={gps} onPick={(r) => void check(r.tree_code)} onSubmit={(text) => void check(text)} />
+                <Button
+                  testID="control-scan"
+                  compact
+                  variant="secondary"
+                  label={t.scanQr}
+                  icon={<QrCode size={18} color={theme.c.olive} />}
+                  onPress={() => setScanning(true)}
+                />
+              </>
+            )}
             {lookup ? (
               <View style={s.lookup} testID="control-lookup">
                 {lookup.tree ? (
                   <Txt variant="small" bold>
-                    {[lookup.tree.tree_code, lookup.tree.species_scientific_name, lookup.tree.aac_label, lookup.tree.org_name]
+                    {[treeLabel(lookup.tree), lookup.tree.species_scientific_name, lookup.tree.aac_label, lookup.tree.org_name]
                       .filter(Boolean)
                       .join(" · ")}
                   </Txt>

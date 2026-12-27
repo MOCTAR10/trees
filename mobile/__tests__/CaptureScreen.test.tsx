@@ -2,6 +2,10 @@ import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { Alert, Image } from "react-native";
 
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+
 const cameraProps: { current: any } = { current: null };
 
 type MotionListener = (data: { rotation: { alpha: number; beta: number; gamma: number } }) => void;
@@ -68,6 +72,12 @@ jest.mock("expo-location", () => ({
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 0.4162, longitude: 9.4541 },
   })),
+}));
+
+const mockNearby = jest.fn(async (..._args: unknown[]): Promise<unknown[]> => []);
+jest.mock("../src/api/client", () => ({
+  ...jest.requireActual("../src/api/client"),
+  nearbyTrees: (...args: unknown[]) => mockNearby(...args),
 }));
 
 import CaptureScreen from "../src/screens/CaptureScreen";
@@ -403,41 +413,43 @@ describe("CaptureScreen controls", () => {
   });
 });
 
-describe("CaptureScreen QR plate", () => {
-  it("links the tree as soon as the camera sees its plate, and lets the server measure the distance", async () => {
+describe("CaptureScreen tree number", () => {
+  it("proposes the nearest trees and links the one whose number is painted on the trunk", async () => {
+    mockNearby.mockResolvedValue([
+      { tree_code: "GA-I1-00012", painted_number: "12", species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "inventorie", aac_label: "AAC 1", distance_m: 6 },
+    ]);
     const onCaptured = jest.fn();
     const view = render(<CaptureScreen onCaptured={onCaptured} onBack={jest.fn()} />);
     await ready(view);
-    expect(cameraProps.current.barcodeScannerSettings.barcodeTypes).toContain("qr");
-    act(() => cameraProps.current.onBarcodeScanned({ data: " GA-DEMO-005 " }));
-    expect(view.getByText("Arbre lié : GA-DEMO-005")).toBeTruthy();
-    expect(view.getByTestId("toast").props.children).toBe("Plaque QR détectée · GA-DEMO-005");
+    fireEvent.press(view.getByTestId("tree-choose"));
+    await waitFor(() => expect(view.getByTestId("tree-GA-I1-00012")).toHaveTextContent(/n° 12.*6 m/));
+    expect(mockNearby).toHaveBeenCalledWith(expect.objectContaining({ latitude: 0.4162, longitude: 9.4541 }));
+    fireEvent.press(view.getByTestId("tree-GA-I1-00012"));
+    expect(view.queryByTestId("tree-modal")).toBeNull();
+    expect(view.getByText("Arbre n° 12")).toBeTruthy();
 
     await captureCore(view);
-    act(() => cameraProps.current.onBarcodeScanned({ data: "GA-DEMO-005" }));
     await captureDbh(view);
-    expect(view.getByTestId("distance-auto")).toBeTruthy();
+    fireEvent.press(view.getByTestId("distance-2"));
     fireEvent.press(view.getByTestId("dbh-confirm"));
     fireEvent.press(view.getByTestId("analyze-button"));
     await flush();
-    const result = submitted(onCaptured);
-    expect(result.treeCode).toBe("GA-DEMO-005");
-    expect(result.arDepthM).toBeUndefined();
-
+    expect(submitted(onCaptured).treeCode).toBe("GA-I1-00012");
+    expect(submitted(onCaptured).treeNumber).toBeUndefined();
     fireEvent.press(view.getByTestId("tree-unlink"));
     expect(view.queryByTestId("tree-chip")).toBeNull();
   });
 
-  it("scans a plate on demand from the review", async () => {
+  it("takes the painted number of a tree that is not in the inventory yet", async () => {
+    mockNearby.mockResolvedValue([]);
     const view = render(<CaptureScreen onCaptured={jest.fn()} onBack={jest.fn()} />);
     await ready(view);
     fireEvent.press(view.getByTestId("rail-review"));
-    fireEvent.press(view.getByTestId("qr-button"));
-    expect(view.getByTestId("qr-overlay")).toBeTruthy();
-    act(() => cameraProps.current.onBarcodeScanned({ data: "GA-DEMO-007" }));
-    expect(view.queryByTestId("qr-overlay")).toBeNull();
-    expect(view.getByTestId("review")).toBeTruthy();
-    expect(view.getByText("Arbre lié : GA-DEMO-007")).toBeTruthy();
+    fireEvent.press(view.getByTestId("tree-button"));
+    fireEvent.changeText(view.getByTestId("tree-number"), "507");
+    await waitFor(() => expect(view.getByTestId("tree-new")).toHaveTextContent("Nouvel arbre : n° 507"));
+    fireEvent.press(view.getByTestId("tree-new"));
+    expect(view.getByText("Arbre n° 507")).toBeTruthy();
   });
 });
 

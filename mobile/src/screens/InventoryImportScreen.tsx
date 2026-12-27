@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Printer, Upload } from "lucide-react-native";
+import { FileSpreadsheet, Upload } from "lucide-react-native";
 import React from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, View } from "react-native";
 
@@ -22,10 +22,8 @@ import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, EmptyState, Pill, PillTone, ScreenHeader, Stat, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import {
-  exportInventoryPlatesPdf,
   exportInventoryTemplate,
   INVENTORY_TEMPLATE_TYPES,
-  sharePdf,
   shareFile,
 } from "../pdf";
 
@@ -67,7 +65,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
   const [file, setFile] = React.useState<InventoryFile | null>(null);
   const [preview, setPreview] = React.useState<InventoryPreview | null>(null);
   const [done, setDone] = React.useState<InventoryPreview | null>(null);
-  const [busy, setBusy] = React.useState<"preview" | "import" | "plates" | "xlsx" | "csv" | "geojson" | "report" | null>(null);
+  const [busy, setBusy] = React.useState<"preview" | "import" | "xlsx" | "csv" | "geojson" | "report" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [shown, setShown] = React.useState(PAGE);
   const [history, setHistory] = React.useState<InventoryImportRecord[]>([]);
@@ -134,18 +132,6 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
     } catch (err) {
       console.error("inventory import failed", err);
       setError(err instanceof InventoryRefusal ? err.message : t.error);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const plates = async (importId: number) => {
-    setBusy("plates");
-    try {
-      await sharePdf(await exportInventoryPlatesPdf(importId));
-    } catch (err) {
-      console.error("inventory plates failed", err);
-      setError(t.error);
     } finally {
       setBusy(null);
     }
@@ -477,17 +463,6 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               {t.confirmedHint}
             </Txt>
             <View style={s.actions}>
-              {(done.imports ?? [done.import!]).map((imp) => (
-                <Button
-                  key={imp.id}
-                  compact
-                  label={busy === "plates" ? t.platesBusy : t.plates}
-                  loading={busy === "plates"}
-                  icon={<Printer size={18} color={theme.c.onOlive} />}
-                  onPress={() => void plates(imp.id)}
-                  testID={done.imports ? `inventory-plates-${imp.id}` : "inventory-plates"}
-                />
-              ))}
               <Button compact variant="secondary" label={t.another} onPress={reset} testID="inventory-another" />
             </View>
           </Card>
@@ -513,15 +488,6 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               <Txt variant="caption" tone="muted">
                 {t.by(h.imported_by_name ?? h.imported_by_email ?? "—", frDate(h.created_at))}
               </Txt>
-              <Button
-                compact
-                variant="secondary"
-                label={t.plates}
-                disabled={busy != null}
-                onPress={() => void plates(h.id)}
-                testID={`inventory-import-plates-${h.id}`}
-                style={s.start}
-              />
             </Card>
           ))
         )}

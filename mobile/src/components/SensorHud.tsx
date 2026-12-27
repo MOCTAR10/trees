@@ -133,8 +133,7 @@ export default function SensorHud({ gps, position, depthSensor, aiSegmentation, 
           label="INCL."
           value={tilt.available ? `${Math.round(tilt.elevationDeg)}°  ROULIS ${Math.round(roll)}°` : "ABSENTE"}
         />
-        <Row ok={depthSensor} label="PROF." value={depthSensor ? "CAPTEUR ACTIF" : "PLAQUE QR"} />
-        <Row ok label="QR" value="LECTURE ACTIVE" />
+        <Row ok={depthSensor} label="PROF." value={depthSensor ? "CAPTEUR ACTIF" : "À INDIQUER"} />
         {aiSegmentation ? <Row ok label="IA" value="SEGMENTATION" /> : null}
       </View>
     </View>

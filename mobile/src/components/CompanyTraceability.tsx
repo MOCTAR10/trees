@@ -25,6 +25,7 @@ import TransportForm from "./TransportForm";
 import { frDate } from "../design/format";
 import { CardGrid, useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { treeLabel } from "../utils/trees";
 
 const FELLED = new Set(["abattu", "transporte", "receptionne", "transforme"]);
 const ABANDON_CHOICES: AbandonCode[] = [
@@ -280,7 +281,7 @@ export default function CompanyTraceability() {
                   <View key={entry.tree_code} style={styles.card}>
                     <View style={styles.cardTop}>
                       <Text style={styles.title}>
-                        {entry.tree_code}
+                        {treeLabel(entry)}
                       </Text>
                       <Badge
                         label={fr.traceability.registryStatus[entry.status] ?? entry.status}
@@ -469,7 +470,7 @@ function AbandonModal({
       <View style={[styles.backdrop, dialog.backdrop]}>
         <View style={[styles.modal, dialog.sheet]}>
           <Text style={styles.modalTitle}>{fr.traceability.abandonTitle}</Text>
-          <Text style={styles.meta}>{entry?.tree_code}</Text>
+          <Text style={styles.meta}>{entry ? treeLabel(entry) : null}</Text>
           <ScrollView contentContainerStyle={styles.form}>
             <View style={styles.chips}>
               {ABANDON_CHOICES.map((c) => (

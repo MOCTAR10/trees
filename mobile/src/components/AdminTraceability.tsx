@@ -16,6 +16,7 @@ import { CardGrid } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import Badge from "./Badge";
 import LiveFellings from "./LiveFellings";
+import { treeLabel } from "../utils/trees";
 
 const QUARTERS: (number | null)[] = [null, 1, 2, 3, 4];
 
@@ -171,7 +172,7 @@ export default function AdminTraceability() {
                   <View key={entry.tree_code} style={styles.card}>
                     <View style={styles.cardTop}>
                       <Text style={styles.title}>
-                        {entry.tree_code}
+                        {treeLabel(entry)}
                       </Text>
                       <Badge
                         label={fr.traceability.registryStatus[entry.status] ?? entry.status}

@@ -17,6 +17,7 @@ import { Button, Card, Divider, EmptyState, Pill, ScreenHeader, Segmented, Txt }
 import { fr } from "../i18n/fr";
 import { toPolygons } from "../utils/geojson";
 import { regionForBox } from "../utils/mapMath";
+import { treeLabel } from "../utils/trees";
 
 const t = fr.chantier;
 const MEASURED = "#5DBE7E";
@@ -222,7 +223,7 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
                     key={tr.id}
                     testID={`chantier-marker-${tr.id}`}
                     coordinate={{ latitude: tr.latitude as number, longitude: tr.longitude as number }}
-                    title={tr.tree_code}
+                    title={treeLabel(tr)}
                     description={tr.species_scientific_name ?? undefined}
                     pinColor={tr.measured_by_me ? MINE : tr.measured ? MEASURED : TO_MEASURE}
                     opacity={focused == null || focused === tr.id ? 1 : 0.55}
@@ -269,7 +270,7 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
                   />
                   <View style={s.flex}>
                     <Txt variant="small" bold>
-                      {tr.tree_code}
+                      {treeLabel(tr)}
                     </Txt>
                     <Txt variant="caption" tone="muted">
                       {[
