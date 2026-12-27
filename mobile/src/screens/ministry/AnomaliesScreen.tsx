@@ -1,4 +1,4 @@
-import { CircleAlert, FileDown, Layers, OctagonAlert, TriangleAlert } from "lucide-react-native";
+import { FileDown, OctagonAlert, TriangleAlert } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -11,6 +11,7 @@ import { exportAnomaliesPdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
 import { FormField } from "./FormSheet";
 import RecordSheet from "./RecordSheet";
+import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, StateDot, TextCell } from "./RegisterPage";
 
 const u = fr.anomaly;
@@ -174,7 +175,7 @@ export default function AnomaliesScreen() {
         {
           title: u.severity,
           options: [
-            { key: "all", testID: "anomaly-filter-all", label: u.all, count: count({ severity: null }), on: !filters.severity, onPress: pick({ severity: null }), Icon: Layers },
+            { key: "all", testID: "anomaly-filter-all", label: u.all, count: count({ severity: null }), on: !filters.severity, onPress: pick({ severity: null }) },
             ...SEVERITIES.map((key) => ({
               key,
               testID: `anomaly-filter-${key}`,
@@ -182,7 +183,6 @@ export default function AnomaliesScreen() {
               count: count({ severity: key }),
               on: filters.severity === key,
               onPress: pick({ severity: filters.severity === key ? null : key }),
-              Icon: key === "hard" ? OctagonAlert : TriangleAlert,
             })),
           ],
         },
@@ -195,14 +195,15 @@ export default function AnomaliesScreen() {
             count: count({ type: key }),
             on: filters.type === key,
             onPress: pick({ type: filters.type === key ? null : key }),
-            Icon: CircleAlert,
           })),
         },
       ].filter((side) => side.options.length)}
-      title={
-        [filters.review && u.reviews[filters.review], filters.severity && u[filters.severity], filters.type && (u.type[filters.type] ?? "")].filter(Boolean).join(" · ") ||
-        u.title
-      }
+      title={q || filters.severity || filters.type || filters.review ? fr.ministry.panel.results(shown.length) : u.title}
+      active={activeFilters(
+        ["review", filters.review && u.reviews[filters.review], pick({ review: null })],
+        ["severity", filters.severity && u[filters.severity], pick({ severity: null })],
+        ["type", filters.type && (u.type[filters.type] ?? all.find((i) => i.type === filters.type)?.label ?? filters.type), pick({ type: null })],
+      )}
       onClear={
         q || filters.severity || filters.type || filters.review
           ? () => {

@@ -1355,6 +1355,7 @@ export const fr = {
       less: "Réduire la liste",
       remove: (label: string) => `Retirer le filtre ${label}`,
       clear: "Tout effacer",
+      results: (n: number) => (n > 1 ? `${n.toLocaleString("fr-FR")} résultats` : `${n} résultat`),
     },
     provincesTitle: "Provinces",
     provinceCols: { name: "Province", organisations: "Organisations", titles: "Titres", aac: "AAC", surface: "Superficie" },

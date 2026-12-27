@@ -1,4 +1,4 @@
-import { Axe, Building2, Layers, LocateOff, ScanLine, Unlink } from "lucide-react-native";
+import { Axe } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
@@ -8,6 +8,7 @@ import { Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { treeLabel } from "../../utils/trees";
+import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, StateDot, TextCell } from "./RegisterPage";
 import TreeSheet from "./TreeSheet";
 
@@ -19,10 +20,10 @@ const LATE_MS = 2 * 60 * 1000;
 type Move = LiveFelling["event"];
 type Flag = "unannounced" | "noRef" | "noPosition";
 const MOVES: Move[] = ["avant_coupe", "abattu"];
-const FLAGS: { key: Flag; Icon: typeof Axe; test: (i: LiveFelling) => boolean }[] = [
-  { key: "unannounced", Icon: ScanLine, test: (i) => i.event === "abattu" && !i.announced },
-  { key: "noRef", Icon: Unlink, test: (i) => i.event === "abattu" && !i.sntbg_ref },
-  { key: "noPosition", Icon: LocateOff, test: (i) => i.latitude == null },
+const FLAGS: { key: Flag; test: (i: LiveFelling) => boolean }[] = [
+  { key: "unannounced", test: (i) => i.event === "abattu" && !i.announced },
+  { key: "noRef", test: (i) => i.event === "abattu" && !i.sntbg_ref },
+  { key: "noPosition", test: (i) => i.latitude == null },
 ];
 interface Filters {
   move: Move | null;
@@ -99,11 +100,11 @@ export default function LiveFellings() {
   const position = (i: LiveFelling) => (i.distance_m != null ? t.distance(i.distance_m) : i.latitude != null ? t.located : t.noPosition);
 
   const shown = found.filter((i) => match(i, filters));
-  const active = [
-    ...(filters.move ? [{ key: "move", label: t.moves[filters.move], onRemove: pick({ move: null }) }] : []),
-    ...(filters.flag ? [{ key: "flag", label: t.flags[filters.flag], onRemove: pick({ flag: null }) }] : []),
-    ...(filters.org ? [{ key: "org", label: filters.org, onRemove: pick({ org: null }) }] : []),
-  ];
+  const active = activeFilters(
+    ["move", filters.move && t.moves[filters.move], pick({ move: null })],
+    ["flag", filters.flag && t.flags[filters.flag], pick({ flag: null })],
+    ["org", filters.org, pick({ org: null })],
+  );
 
   return (
     <RegisterPage<LiveFelling, Move>
@@ -121,14 +122,13 @@ export default function LiveFellings() {
         {
           title: t.watch,
           watch: true,
-          options: FLAGS.map(({ key, Icon }) => ({
+          options: FLAGS.map(({ key }) => ({
             key,
             testID: `live-flag-${key}`,
             label: t.flags[key],
             count: count({ flag: key }),
             on: filters.flag === key,
             onPress: pick({ flag: filters.flag === key ? null : key }),
-            Icon,
             alert: true,
           })),
         },
@@ -137,7 +137,7 @@ export default function LiveFellings() {
               {
                 title: fr.timber.company,
                 options: [
-                  { key: "all", testID: "live-org-all", label: fr.timber.allCompanies, count: count({ org: null }), on: !filters.org, onPress: pick({ org: null }), Icon: Layers },
+                  { key: "all", testID: "live-org-all", label: fr.timber.allCompanies, count: count({ org: null }), on: !filters.org, onPress: pick({ org: null }) },
                   ...orgs.map((o) => ({
                     key: o,
                     testID: `live-org-${o}`,
@@ -145,7 +145,6 @@ export default function LiveFellings() {
                     count: count({ org: o }),
                     on: filters.org === o,
                     onPress: pick({ org: filters.org === o ? null : o }),
-                    Icon: Building2,
                   })),
                 ],
               },

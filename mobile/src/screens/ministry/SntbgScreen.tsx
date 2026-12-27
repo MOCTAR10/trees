@@ -31,6 +31,7 @@ import { Button, Card, Pill, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import RecordSheet from "./RecordSheet";
+import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 
 const t = fr.sntbg;
@@ -216,7 +217,8 @@ export default function SntbgScreen() {
         items: CELLS.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: t.cells[key], count: sum(COUNT[key]), color: onBand[key] })),
       }}
       sides={[]}
-      title={cell ? t.cells[cell] : t.modules}
+      title={t.modules}
+      active={activeFilters(["cell", cell && t.cells[cell], () => setCell(null)])}
       onClear={cell ? () => setCell(null) : undefined}
       notice={
         <Card style={s.notice}>

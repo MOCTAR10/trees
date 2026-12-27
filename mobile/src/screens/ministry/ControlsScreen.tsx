@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { ClipboardCheck, FileDown, Layers, MapPin, Plus, QrCode, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react-native";
+import { FileDown, MapPin, Plus, QrCode, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, TextInput, View } from "react-native";
 
@@ -27,6 +27,7 @@ import { fr } from "../../i18n/fr";
 import { CheckRow } from "./DecisionScreen";
 import { Chip } from "./FormSheet";
 import RecordSheet from "./RecordSheet";
+import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, StateDot, TextCell } from "./RegisterPage";
 import { haptic } from "../../utils/haptics";
 import { treeLabel } from "../../utils/trees";
@@ -169,7 +170,7 @@ export default function ControlsScreen() {
         {
           title: t.controlKind,
           options: [
-            { key: "all", testID: "control-filter-all", label: t.allControls, count: select(null, result).length, on: !type, onPress: () => pick(null, result), Icon: Layers },
+            { key: "all", testID: "control-filter-all", label: t.allControls, count: select(null, result).length, on: !type, onPress: () => pick(null, result) },
             ...TYPES.map((key) => ({
               key,
               testID: `control-filter-${key}`,
@@ -177,12 +178,15 @@ export default function ControlsScreen() {
               count: select(key, result).length,
               on: type === key,
               onPress: () => pick(type === key ? null : key, result),
-              Icon: ClipboardCheck,
             })),
           ],
         },
       ]}
-      title={[type && t.controlTypes[type], result && t.resultsMany[result]].filter(Boolean).join(" · ") || t.allControls}
+      title={q || type || result ? fr.ministry.panel.results(shown.length) : t.allControls}
+      active={activeFilters(
+        ["type", type && t.controlTypes[type], () => pick(null, result)],
+        ["result", result && t.resultsMany[result], () => pick(type, null)],
+      )}
       onClear={
         q || type || result
           ? () => {

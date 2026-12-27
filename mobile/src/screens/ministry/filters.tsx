@@ -1,11 +1,9 @@
-import { Layers } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { useDesktop } from "../../design/layout";
-import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Card, Txt } from "../../design/ui";
-import { motion } from "../../web/DesktopFrame";
+import { makeStyles } from "../../design/ThemeProvider";
+import { Txt } from "../../design/ui";
 import { PIN_TOP, pinnedAt, THIN_SCROLL } from "./StickyBand";
 
 export interface Option {
@@ -19,7 +17,6 @@ export interface Option {
   alert?: boolean;
   /** Choices that depend on this one, shown under it. */
   children?: Option[];
-  Icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 }
 
 function Chip({ option }: { option: Option }) {
@@ -55,43 +52,6 @@ export function ChipStrip({ options }: { options: Option[] }) {
         ))}
       </ScrollView>
     </View>
-  );
-}
-
-/** Desktop filter: a register whose rows are the choices, with the number of entries behind each. */
-export function FilterRegister({ title, options }: { title: string; options: Option[] }) {
-  const theme = useTheme();
-  const s = useStyles();
-  return (
-    <Card style={[s.register, s.options]}>
-      <View style={s.optionsHead}>
-        <View style={s.mark} />
-        <Txt variant="heading" numberOfLines={1} accessibilityRole="header">
-          {title}
-        </Txt>
-      </View>
-      {options.map(({ key, testID: id, label, count, on, onPress, Icon = Layers }) => (
-        <Pressable
-          key={key}
-          testID={id}
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`${label} (${count})`}
-          accessibilityState={{ selected: on }}
-          style={(state) => [s.option, motion("background-color", 160), (state as { hovered?: boolean }).hovered && s.optionHover, on && s.optionOn]}
-        >
-          <Icon size={18} color={on ? theme.c.goldBright : count ? theme.c.olive : theme.c.muted} strokeWidth={1.7} />
-          <Txt variant="small" bold={on} tone={on ? "onForest" : count ? "ink" : "muted"} style={s.flex}>
-            {label}
-          </Txt>
-          <View style={[s.optionCount, on && s.optionCountOn, !count && !on && s.optionCountNone]}>
-            <Txt variant="small" numeric tone={on ? "onForest" : count ? "ink" : "muted"}>
-              {String(count)}
-            </Txt>
-          </View>
-        </Pressable>
-      ))}
-    </Card>
   );
 }
 
@@ -216,16 +176,6 @@ const useStyles = makeStyles((th) => ({
   soft: { color: th.c.onForestMuted },
   dot: { width: 8, height: 8, borderRadius: 4 },
   cellLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
-  register: {
-    padding: 0,
-    gap: 0,
-    borderRadius: th.radius.md,
-    overflow: "hidden",
-    shadowColor: th.c.shadow,
-    shadowOpacity: th.scheme === "dark" ? 0.3 : 0.07,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 8 },
-  },
   chipStrip: { marginHorizontal: -th.space.lg, marginVertical: -th.space.xs, paddingVertical: th.space.xs, backgroundColor: th.c.bg },
   chips: { gap: th.space.sm, paddingHorizontal: th.space.lg },
   chip: {
@@ -240,24 +190,7 @@ const useStyles = makeStyles((th) => ({
     backgroundColor: th.c.surface,
   },
   chipOn: { backgroundColor: th.c.forest, borderColor: th.c.forest },
-  options: { padding: th.space.sm, paddingBottom: th.space.sm, gap: 2 },
-  optionsHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm + 2, minHeight: 40, paddingHorizontal: th.space.sm },
-  mark: { width: 7, height: 7, borderRadius: 1, backgroundColor: th.c.gold, transform: [{ rotate: "45deg" }] },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.sm + 2,
-    minHeight: 40,
-    paddingVertical: 5,
-    paddingLeft: th.space.sm + 2,
-    paddingRight: th.space.sm,
-    borderRadius: th.radius.sm + 2,
-  },
   optionHover: { backgroundColor: th.c.surface2 },
-  optionOn: { backgroundColor: th.c.forest },
-  optionCount: { minWidth: 30, alignItems: "center", paddingHorizontal: th.space.sm, paddingVertical: 1, borderRadius: th.radius.pill, backgroundColor: th.c.oliveSoft },
-  optionCountOn: { backgroundColor: "rgba(255,255,255,0.16)" },
-  optionCountNone: { backgroundColor: "transparent" },
   strip: {
     height: STRIP_HEIGHT,
     zIndex: 3,

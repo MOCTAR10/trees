@@ -17,10 +17,11 @@ import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import { BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
 import OrgSeal from "./OrgSeal";
 import SectionHead from "./SectionHead";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 const t = fr.ministry;
 const NO_PROFILE = "none";
@@ -60,7 +61,6 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   const { width } = useWindowDimensions();
   const wide = width >= 1240;
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [orgs, setOrgs] = useState<OrganisationEntry[]>([]);
@@ -144,13 +144,12 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
         count: forProfile.filter((o) => profileOf(o) === code).length,
         on: profile === code,
         onPress: pick({ profile: profile === code ? null : code }),
-        Icon: profileIcon(code),
       })),
   ];
   const provinceOptions: Option[] = [
     { key: "all", testID: "org-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
     ...provinces
-      .filter((p) => (desktop && wide) || p.code === province || orgs.some((o) => o.provinces.includes(p.code)))
+      .filter((p) => desktop || p.code === province || orgs.some((o) => o.provinces.includes(p.code)))
       .map((p) => ({
         key: p.code,
         testID: `org-province-${p.code}`,
@@ -267,10 +266,13 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   const refresh = <RefreshControl refreshing={loading && orgs.length > 0} onRefresh={() => void load()} />;
   const dialog = <CreateOrganisation visible={creating} onClose={() => setCreating(false)} onCreated={() => void load()} />;
 
+  const active = activeFilters(
+    ["profile", profile && profileLabels.get(profile), pick({ profile: null })],
+    ["province", province && provinceName(province), pick({ province: null })],
+    ["state", state && t.orgs.states[state], pick({ state: null })],
+  );
+
   if (desktop) {
-    const heading =
-      [profile && profileLabels.get(profile), province && provinceName(province), state && t.orgs.states[state]].filter(Boolean).join(" · ") ||
-      t.orgs.all;
     const columns: TableColumn<OrganisationEntry>[] = [
       {
         key: "name",
@@ -342,11 +344,16 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
             {states}
           </StickyBand>
           <View style={s.body}>
-            <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
-              <FilterRegister title={t.orgProfile} options={profileOptions} />
-            </View>
+            <FilterPanel sections={[{ title: t.orgProfile, options: profileOptions }]} />
             <View style={s.main}>
-              <SectionHead title={heading} action={profile || province || state || q ? t.inbox.clear : undefined} onAction={clear} testID="org-clear" />
+              <SectionHead
+                title={profile || province || state || q ? t.panel.results(shown.length) : t.orgs.all}
+                action={profile || province || state || q ? t.panel.clear : undefined}
+                onAction={clear}
+                testID="org-clear"
+              >
+                {active.length ? <ActiveFilters filters={active} /> : null}
+              </SectionHead>
               <View style={s.tools}>
                 {search}
                 {add}
@@ -547,8 +554,6 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { width: 216, borderRadius: th.radius.md },
-  sideWide: { width: 264 },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   tools: { flexDirection: "row", alignItems: "center", gap: th.space.md },
   search: {

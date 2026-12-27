@@ -1,4 +1,4 @@
-import { FileDown, Globe, Handshake, Layers, Plus, ReceiptText } from "lucide-react-native";
+import { FileDown, Globe, Handshake, Plus, ReceiptText } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -29,6 +29,7 @@ import { haptic } from "../../utils/haptics";
 import { useDesktopTopTabs } from "../../web/DesktopFrame";
 import { Chip, FormField, FormSheet } from "./FormSheet";
 import RecordSheet from "./RecordSheet";
+import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, StateDot, TextCell } from "./RegisterPage";
 
 const u = fr.fiscal;
@@ -109,7 +110,7 @@ function Dues() {
         {
           title: u.taxType,
           options: [
-            { key: "all", testID: "due-type-all", label: u.allTaxes, count: rows(status, null).length, on: !type, onPress: () => pick(status, null), Icon: Layers },
+            { key: "all", testID: "due-type-all", label: u.allTaxes, count: rows(status, null).length, on: !type, onPress: () => pick(status, null) },
             ...TAX_TYPES.filter((k) => all.some((d) => d.tax_type === k)).map((key) => ({
               key,
               testID: `due-type-${key}`,
@@ -117,12 +118,15 @@ function Dues() {
               count: rows(status, key).length,
               on: type === key,
               onPress: () => pick(status, type === key ? null : key),
-              Icon: ReceiptText,
             })),
           ],
         },
       ]}
-      title={[status && u.dueStatuses[status], type && typeOf(type)].filter(Boolean).join(" · ") || u.allDues}
+      title={q || status || type ? fr.ministry.panel.results(rows(status, type).length) : u.allDues}
+      active={activeFilters(
+        ["status", status && u.dueStatuses[status], () => pick(null, type)],
+        ["type", type && typeOf(type), () => pick(status, null)],
+      )}
       onClear={
         q || status || type
           ? () => {
@@ -289,7 +293,10 @@ function Agreements() {
         items: AGREEMENT_STATUSES.map((key) => ({ key, testID: `agreement-${key}`, label: u.agreementStatuses[key], count: of(key).length, color: onBand[key] })),
       }}
       sides={[]}
-      title={status ? u.agreementStatuses[status] : u.allAgreements}
+      title={status ? fr.ministry.panel.results(of(status).length) : u.allAgreements}
+      active={activeFilters(
+        ["status", status && u.agreementStatuses[status], () => setStatus(null)],
+      )}
       onClear={status ? () => setStatus(null) : undefined}
       rows={of(status)}
       rowKey={(a) => String(a.id)}
@@ -401,7 +408,10 @@ function Diligence() {
         items: EUDR_STATUSES.map((key) => ({ key, testID: `eudr-filter-${key}`, label: u.eudrStatuses[key], count: of(key).length, color: onBand[key] })),
       }}
       sides={[]}
-      title={status ? u.eudrStatuses[status] : u.allDiligence}
+      title={status ? fr.ministry.panel.results(of(status).length) : u.allDiligence}
+      active={activeFilters(
+        ["status", status && u.eudrStatuses[status], () => setStatus(null)],
+      )}
       onClear={status ? () => setStatus(null) : undefined}
       rows={of(status)}
       rowKey={(d) => String(d.id)}

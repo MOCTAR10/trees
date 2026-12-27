@@ -1,16 +1,18 @@
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react-native";
-import React, { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Card, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { motion } from "../../web/DesktopFrame";
 import { Option } from "./filters";
+import { FILTER_SCROLL_CSS, pinnedFilters } from "./StickyBand";
 
 const t = fr.ministry.panel;
-/** Choices in sight before the search and « Voir les autres ». */
-const SHOWN = 6;
+/** Choices in sight before the search and « Voir les autres »; a list just above it is shown whole. */
+const SHOWN = 8;
+const WHOLE = 10;
 
 export interface FilterSection {
   title: string;
@@ -23,6 +25,10 @@ export interface ActiveFilter {
   label: string;
   onRemove: () => void;
 }
+
+/** Tags of the filters in use: those without a label are not. */
+export const activeFilters = (...list: [key: string, label: string | false | null | undefined, onRemove: () => void][]): ActiveFilter[] =>
+  list.flatMap(([key, label, onRemove]) => (label ? [{ key, label, onRemove }] : []));
 
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const inUse = (options: Option[]): Option | undefined => options.find((o) => o.on && o.key !== "all");
@@ -70,10 +76,11 @@ function Choices({ options, watch, nested }: { options: Option[]; watch?: boolea
   const [all, setAll] = useState(false);
   const whole = options.find((o) => o.key === "all");
   const list = options.filter((o) => o.key !== "all");
-  const long = list.length > SHOWN;
+  const long = list.length > WHOLE;
   const q = plain(query.trim());
   const found = q ? list.filter((o) => plain(o.label).includes(q)) : list;
-  const shown = q || all ? found : found.filter((o, i) => i < SHOWN || o.on);
+  const first = new Set([...list].sort((a, b) => Number(b.count > 0) - Number(a.count > 0)).slice(0, SHOWN));
+  const shown = q || all || !long ? found : found.filter((o) => first.has(o) || o.on);
   const total = whole?.count ?? Math.max(0, ...list.map((o) => o.count));
   const left = found.length - shown.length;
   return (
@@ -119,45 +126,59 @@ function Choices({ options, watch, nested }: { options: Option[]; watch?: boolea
   );
 }
 
-/** Desktop filters in one card: sections that fold, a gold edge on the choice in use, what depends on it right under it. */
+function useHairlineBar(): void {
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined" || document.getElementById("fn-filter-scroll")) return;
+    const style = document.createElement("style");
+    style.id = "fn-filter-scroll";
+    style.textContent = FILTER_SCROLL_CSS;
+    document.head.appendChild(style);
+  }, []);
+}
+
+/** Desktop filters in one pinned card: sections that fold, a gold edge on the choice in use, what depends on it right under it. */
 export default function FilterPanel({ sections }: { sections: FilterSection[] }) {
   const theme = useTheme();
   const s = useStyles();
+  useHairlineBar();
+  const width = useWindowDimensions().width >= 1240 ? 272 : 224;
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   return (
-    <Card style={s.panel}>
+    <Card style={[s.panel, pinnedFilters(width)]}>
       <View style={s.head}>
         <SlidersHorizontal size={16} color={theme.c.gold} strokeWidth={1.9} />
         <Txt variant="heading" accessibilityRole="header">
           {t.title}
         </Txt>
       </View>
-      {sections.map(({ title, options, watch }) => {
-        const folded = !!closed[title];
-        const used = inUse(options);
-        return (
-          <View key={title} style={s.section}>
-            <Pressable
-              onPress={() => setClosed({ ...closed, [title]: !folded })}
-              accessibilityRole="button"
-              accessibilityLabel={title}
-              accessibilityState={{ expanded: !folded }}
-              style={s.sectionHead}
-            >
-              <Txt variant="small" bold tone="muted">
-                {title}
-              </Txt>
-              <Txt variant="caption" tone="olive" bold numberOfLines={1} style={s.used}>
-                {folded ? used?.label : null}
-              </Txt>
-              <View style={[motion("transform", 180), { transform: [{ rotate: folded ? "-90deg" : "0deg" }] }]}>
-                <ChevronDown size={16} color={theme.c.muted} />
-              </View>
-            </Pressable>
-            {folded ? null : <Choices options={options} watch={watch} />}
-          </View>
-        );
-      })}
+      <View style={s.scroll} {...({ dataSet: { filterscroll: "1" } } as object)}>
+        {sections.map(({ title, options, watch }) => {
+          const folded = !!closed[title];
+          const used = inUse(options);
+          return (
+            <View key={title} style={s.section}>
+              <Pressable
+                onPress={() => setClosed({ ...closed, [title]: !folded })}
+                accessibilityRole="button"
+                accessibilityLabel={title}
+                accessibilityState={{ expanded: !folded }}
+                style={s.sectionHead}
+              >
+                <Txt variant="small" bold tone="muted">
+                  {title}
+                </Txt>
+                <Txt variant="caption" tone="olive" bold numberOfLines={1} style={s.used}>
+                  {folded ? used?.label : null}
+                </Txt>
+                <View style={[motion("transform", 180), { transform: [{ rotate: folded ? "-90deg" : "0deg" }] }]}>
+                  <ChevronDown size={16} color={theme.c.muted} />
+                </View>
+              </Pressable>
+              {folded ? null : <Choices options={options} watch={watch} />}
+            </View>
+          );
+        })}
+      </View>
     </Card>
   );
 }
@@ -199,7 +220,8 @@ const useStyles = makeStyles((th) => ({
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 8 },
   },
-  head: { flexDirection: "row", alignItems: "center", gap: th.space.sm + 2, minHeight: 48, paddingHorizontal: th.space.lg },
+  scroll: { flexShrink: 1, minHeight: 0 },
+  head: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: th.space.sm + 2, minHeight: 48, paddingHorizontal: th.space.lg },
   section: { borderTopWidth: 1, borderTopColor: th.c.line, paddingBottom: th.space.sm },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm, minHeight: 40, paddingHorizontal: th.space.lg },
   used: { flex: 1, minWidth: 0, textAlign: "right" },

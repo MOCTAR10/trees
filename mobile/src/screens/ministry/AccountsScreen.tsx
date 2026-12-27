@@ -1,4 +1,4 @@
-import { ChevronRight, HardHat, Landmark, LucideIcon, Search, UserPlus, UserRoundCog } from "lucide-react-native";
+import { ChevronRight, Search, UserPlus } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -12,10 +12,11 @@ import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
 import AccountSheet from "./AccountSheet";
 import CreateAccount from "./CreateAccount";
-import { BandCells, ChipStrip, FilterRegister, Option } from "./filters";
+import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, Option } from "./filters";
 import OrgSeal from "./OrgSeal";
 import SectionHead from "./SectionHead";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 const t = fr.ministry;
 const u = t.users;
@@ -23,8 +24,6 @@ const u = t.users;
 type State = "active" | "link" | "off";
 const STATES: State[] = ["active", "link", "off"];
 const ROLES: Role[] = ["operator", "company", "admin"];
-const ROLE_ICON: Record<Role, LucideIcon> = { operator: HardHat, company: UserRoundCog, admin: Landmark };
-
 function stateOf(a: AdminUser): State {
   return !a.is_active ? "off" : a.role !== "admin" && a.organization_id == null ? "link" : "active";
 }
@@ -44,7 +43,6 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
   const { width } = useWindowDimensions();
   const wide = width >= 1240;
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -107,7 +105,6 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
       count: forRole.filter((a) => a.role === key).length,
       on: role === key,
       onPress: pick({ role: role === key ? null : key }),
-      Icon: ROLE_ICON[key],
     })),
   ];
 
@@ -223,6 +220,11 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
     </>
   );
 
+  const active = activeFilters(
+    ["role", role && u.roles[role], pick({ role: null })],
+    ["state", state && u.states[state], pick({ state: null })],
+  );
+
   if (desktop) {
     const columns: TableColumn<AdminUser>[] = [
       {
@@ -289,16 +291,16 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
             {states}
           </StickyBand>
           <View style={s.body}>
-            <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
-              <FilterRegister title={u.role} options={roleOptions} />
-            </View>
+            <FilterPanel sections={[{ title: u.role, options: roleOptions }]} />
             <View style={s.main}>
               <SectionHead
-                title={[role && u.roles[role], state && u.states[state]].filter(Boolean).join(" · ") || u.all}
-                action={role || state || q ? t.inbox.clear : undefined}
+                title={role || state || q ? t.panel.results(shown.length) : u.all}
+                action={role || state || q ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="account-clear"
-              />
+              >
+                {active.length ? <ActiveFilters filters={active} /> : null}
+              </SectionHead>
               <View style={s.tools}>
                 {search}
                 {add}
@@ -391,8 +393,6 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { width: 216, borderRadius: th.radius.md },
-  sideWide: { width: 264 },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   tools: { flexDirection: "row", alignItems: "center", gap: th.space.md },
   search: {

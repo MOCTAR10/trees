@@ -1,4 +1,4 @@
-import { Axe, Building2, FileDown, Layers, ScanLine, ShieldCheck } from "lucide-react-native";
+import { FileDown } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -11,6 +11,7 @@ import { fr } from "../../i18n/fr";
 import { exportTimberPdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
 import { treeLabel } from "../../utils/trees";
+import { activeFilters } from "./FilterPanel";
 import { Option } from "./filters";
 import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 import TreeSheet from "./TreeSheet";
@@ -19,11 +20,7 @@ import WoodPath, { STAGE_ICONS, StageProgress, STAGES } from "./WoodPath";
 const t = fr.ministry;
 const u = fr.timber;
 
-const FLAGS: { key: TimberFlag; Icon: typeof Axe }[] = [
-  { key: "sans_reference", Icon: Axe },
-  { key: "sans_scan", Icon: ScanLine },
-  { key: "a_preserver", Icon: ShieldCheck },
-];
+const FLAGS: TimberFlag[] = ["sans_reference", "sans_scan", "a_preserver"];
 /** Longest list of choices on the phone; beyond, the search finds the company or the AAC. */
 const CHOICES = 8;
 const TYPING_MS = 300;
@@ -127,7 +124,7 @@ export default function TimberRegister() {
 
   const aacOptions: Option[] = aacs.length
     ? [
-        { key: "all", testID: "timber-aac-all", label: u.allAacs, count: count({ aac_id: null }), on: filters.aac_id == null, onPress: pick({ aac_id: null }), Icon: Layers },
+        { key: "all", testID: "timber-aac-all", label: u.allAacs, count: count({ aac_id: null }), on: filters.aac_id == null, onPress: pick({ aac_id: null }) },
         ...aacs.map((c) => ({
           key: String(c.id),
           testID: `timber-aac-${c.id}`,
@@ -135,12 +132,11 @@ export default function TimberRegister() {
           count: c.count,
           on: filters.aac_id === c.id,
           onPress: pick({ aac_id: filters.aac_id === c.id ? null : c.id }),
-          Icon: Layers,
         })),
       ]
     : [];
   const companyOptions: Option[] = [
-    { key: "all", testID: "timber-org-all", label: u.allCompanies, count: count({ org_id: null, aac_id: null }), on: filters.org_id == null, onPress: pick({ org_id: null, aac_id: null }), Icon: Building2 },
+    { key: "all", testID: "timber-org-all", label: u.allCompanies, count: count({ org_id: null, aac_id: null }), on: filters.org_id == null, onPress: pick({ org_id: null, aac_id: null }) },
     ...companies.map((c) => ({
       key: String(c.id),
       testID: `timber-org-${c.id}`,
@@ -148,18 +144,16 @@ export default function TimberRegister() {
       count: c.count,
       on: filters.org_id === c.id,
       onPress: pick({ org_id: filters.org_id === c.id ? null : c.id, aac_id: null }),
-      Icon: Building2,
       children: desktop && filters.org_id === c.id ? aacOptions.filter((o) => o.key !== "all") : undefined,
     })),
   ];
-  const flagOptions: Option[] = FLAGS.map(({ key, Icon }) => ({
+  const flagOptions: Option[] = FLAGS.map((key) => ({
     key,
     testID: `timber-flag-${key}`,
     label: u.flags[key],
     count: count({ flag: key }),
     on: filters.flag === key,
     onPress: pick({ flag: filters.flag === key ? null : key }),
-    Icon,
     alert: key === "sans_reference",
   }));
   /** Every province of the country, those without a tree included, so the row never changes with the data. */
@@ -183,14 +177,13 @@ export default function TimberRegister() {
     })),
   ];
 
-  const named = (key: string, label: string | null | undefined, next: Partial<Filters>) => (label ? [{ key, label, onRemove: pick(next) }] : []);
-  const active = [
-    ...named("stage", filters.stage && u.stages[filters.stage as keyof typeof u.stages], { stage: null }),
-    ...named("flag", filters.flag && u.flags[filters.flag], { flag: null }),
-    ...named("org", companies.find((c) => c.id === filters.org_id)?.label, { org_id: null, aac_id: null }),
-    ...named("aac", aacs.find((c) => c.id === filters.aac_id)?.label, { aac_id: null }),
-    ...named("province", provinces.find(([code]) => code === filters.province)?.[1], { province: null }),
-  ];
+  const active = activeFilters(
+    ["stage", filters.stage && u.stages[filters.stage as keyof typeof u.stages], pick({ stage: null })],
+    ["flag", filters.flag && u.flags[filters.flag], pick({ flag: null })],
+    ["org", companies.find((c) => c.id === filters.org_id)?.label, pick({ org_id: null, aac_id: null })],
+    ["aac", aacs.find((c) => c.id === filters.aac_id)?.label, pick({ aac_id: null })],
+    ["province", provinces.find(([code]) => code === filters.province)?.[1], pick({ province: null })],
+  );
 
   const exportPdf = async () => {
     setExporting(true);

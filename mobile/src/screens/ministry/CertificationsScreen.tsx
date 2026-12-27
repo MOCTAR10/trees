@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, ChevronRight, Search, TreePine } from "lucide-react-native";
+import { BadgeCheck, ChevronRight, Search, TreePine } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -11,10 +11,11 @@ import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { motion } from "../../web/DesktopFrame";
 import { useRegisterStyles } from "./DocumentsScreen";
-import { BandCells, ChipStrip, FilterRegister, Option } from "./filters";
+import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, Option } from "./filters";
 import SectionHead from "./SectionHead";
 import { daysSince } from "./shared";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 import { daysUntil } from "./TitlesScreen";
 
 const t = fr.ministry;
@@ -65,7 +66,6 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
   const { width } = useWindowDimensions();
   const wide = width >= 1240;
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [certificates, setCertificates] = useState<Certification[]>([]);
@@ -128,7 +128,6 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
       count: forScheme.filter((e) => e.scheme === key).length,
       on: scheme === key,
       onPress: pick({ scheme: scheme === key ? null : key }),
-      Icon: Award,
     })),
   ];
 
@@ -249,6 +248,11 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
 
   const refresh = <RefreshControl refreshing={loading && certificates.length > 0} onRefresh={() => void load()} />;
 
+  const active = activeFilters(
+    ["scheme", scheme, pick({ scheme: null })],
+    ["state", state && c.states[state], pick({ state: null })],
+  );
+
   if (desktop) {
     const columns: TableColumn<Certification>[] = [
       {
@@ -344,16 +348,16 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
             {states}
           </StickyBand>
           <View style={s.body}>
-            <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
-              <FilterRegister title={c.scheme} options={schemeOptions} />
-            </View>
+            <FilterPanel sections={[{ title: c.scheme, options: schemeOptions }]} />
             <View style={s.main}>
               <SectionHead
-                title={[scheme, state && c.states[state]].filter(Boolean).join(" · ") || c.all}
-                action={scheme || state || q ? t.inbox.clear : undefined}
+                title={scheme || state || q ? t.panel.results(shown.length) : c.all}
+                action={scheme || state || q ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="certificate-clear"
-              />
+              >
+                {active.length ? <ActiveFilters filters={active} /> : null}
+              </SectionHead>
               {search}
               {status}
               {shown.length ? (

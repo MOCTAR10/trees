@@ -8,28 +8,34 @@ const option = (key: string, label: string, over: Partial<Option> = {}): Option 
 const companies = (n: number) => Array.from({ length: n }, (_, i) => option(String(i + 1), `Société ${i + 1}`));
 
 describe("Panneau de filtres", () => {
-  it("shows six choices, the others on demand or by search, accents ignored", () => {
-    const view = render(<FilterPanel sections={[{ title: "Société", options: [option("all", "Toutes", { on: true, count: 9 }), ...companies(8), option("9", "Énergie Bois")] }]} />);
-    expect(view.getByTestId("o-6")).toBeTruthy();
-    expect(view.queryByTestId("o-7")).toBeNull();
-    fireEvent.press(view.getByText("Voir les 3 autres"));
-    expect(view.getByTestId("o-9")).toBeTruthy();
+  it("shows eight choices of a long list, the others on demand or by search, accents ignored", () => {
+    const view = render(<FilterPanel sections={[{ title: "Société", options: [option("all", "Toutes", { on: true, count: 12 }), ...companies(11), option("12", "Énergie Bois", { count: 0 })] }]} />);
+    expect(view.getByTestId("o-8")).toBeTruthy();
+    expect(view.queryByTestId("o-9")).toBeNull();
+    fireEvent.press(view.getByText("Voir les 4 autres"));
+    expect(view.getByTestId("o-12")).toBeTruthy();
     fireEvent.press(view.getByText("Réduire la liste"));
     fireEvent.changeText(view.getByTestId("o-all-search"), "energie");
-    expect(view.getByTestId("o-9")).toBeTruthy();
+    expect(view.getByTestId("o-12")).toBeTruthy();
     expect(view.queryByTestId("o-1")).toBeNull();
   });
 
+  it("shows a short register whole, zeros included", () => {
+    const view = render(<FilterPanel sections={[{ title: "Nature", options: companies(10).map((o) => ({ ...o, count: 0 })) }]} />);
+    expect(view.getByTestId("o-10")).toBeTruthy();
+    expect(view.queryByText(/Voir/)).toBeNull();
+  });
+
   it("keeps the choice in use in sight, with what depends on it, and names it once folded", () => {
-    const list = companies(8);
-    list[7] = option("8", "Société 8", { on: true, children: [option("a1", "AAC 2026-1")] });
+    const list = companies(12);
+    list[11] = option("12", "Société 12", { on: true, children: [option("a1", "AAC 2026-1")] });
     const view = render(<FilterPanel sections={[{ title: "Société", options: list }]} />);
-    expect(view.getByTestId("o-8")).toBeTruthy();
+    expect(view.getByTestId("o-12")).toBeTruthy();
     fireEvent.press(view.getByTestId("o-a1"));
-    expect(list[7].children?.[0].onPress).toHaveBeenCalled();
+    expect(list[11].children?.[0].onPress).toHaveBeenCalled();
     fireEvent.press(view.getByLabelText("Société"));
-    expect(view.queryByTestId("o-8")).toBeNull();
-    expect(view.getByText("Société 8")).toBeTruthy();
+    expect(view.queryByTestId("o-12")).toBeNull();
+    expect(view.getByText("Société 12")).toBeTruthy();
   });
 
   it("takes a filter away from its tag", () => {

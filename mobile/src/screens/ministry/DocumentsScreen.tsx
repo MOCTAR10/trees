@@ -10,10 +10,11 @@ import { Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import { BandCells, ChipStrip, FilterRegister, Option } from "./filters";
+import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, Option } from "./filters";
 import SectionHead from "./SectionHead";
 import { daysSince } from "./shared";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 import { daysUntil } from "./TitlesScreen";
 
 const t = fr.ministry;
@@ -62,7 +63,6 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
   const { width } = useWindowDimensions();
   const wide = width >= 1240;
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [documents, setDocuments] = useState<DocumentEntry[]>([]);
@@ -125,7 +125,6 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
       count: forScope.filter((e) => e.scope_type === key).length,
       on: scope === key,
       onPress: pick({ scope: scope === key ? null : key }),
-      Icon: SCOPE_ICON[key],
     })),
   ];
 
@@ -253,6 +252,11 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
 
   const refresh = <RefreshControl refreshing={loading && documents.length > 0} onRefresh={() => void load()} />;
 
+  const active = activeFilters(
+    ["scope", scope && d.scopes[scope], pick({ scope: null })],
+    ["state", state && d.states[state], pick({ state: null })],
+  );
+
   if (desktop) {
     const columns: TableColumn<DocumentEntry>[] = [
       {
@@ -362,16 +366,16 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
             {states}
           </StickyBand>
           <View style={s.body}>
-            <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
-              <FilterRegister title={d.scope} options={scopeOptions} />
-            </View>
+            <FilterPanel sections={[{ title: d.scope, options: scopeOptions }]} />
             <View style={s.main}>
               <SectionHead
-                title={[scope && d.scopes[scope], state && d.states[state]].filter(Boolean).join(" · ") || d.all}
-                action={scope || state || q ? t.inbox.clear : undefined}
+                title={scope || state || q ? t.panel.results(shown.length) : d.all}
+                action={scope || state || q ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="document-clear"
-              />
+              >
+                {active.length ? <ActiveFilters filters={active} /> : null}
+              </SectionHead>
               {search}
               {status}
               {shown.length ? (
@@ -469,8 +473,6 @@ export const useRegisterStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { width: 216, borderRadius: th.radius.md },
-  sideWide: { width: 264 },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   search: {
     flexDirection: "row",

@@ -10,9 +10,10 @@ import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import { BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
 import SectionHead from "./SectionHead";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 import { RegisterTitle } from "./TitleForms";
 
 const t = fr.ministry;
@@ -50,7 +51,6 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
   const { width } = useWindowDimensions();
   const wide = width >= 1240;
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [titles, setTitles] = useState<TitleEntry[]>([]);
@@ -111,7 +111,7 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
   };
 
   const typeOptions: Option[] = [
-    { key: "all", testID: "title-type-all", label: u.allTypes, count: forType.length, on: !type, onPress: pick({ type: null }), Icon: Landmark },
+    { key: "all", testID: "title-type-all", label: u.allTypes, count: forType.length, on: !type, onPress: pick({ type: null }) },
     ...TYPES.map((key) => ({
       key,
       testID: `title-type-${key}`,
@@ -119,13 +119,12 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
       count: forType.filter((e) => e.title_type === key).length,
       on: type === key,
       onPress: pick({ type: type === key ? null : key }),
-      Icon: TYPE_ICON[key],
     })),
   ];
   const provinceOptions: Option[] = [
     { key: "all", testID: "title-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
     ...provinces
-      .filter((p) => (desktop && wide) || p.code === province || titles.some((e) => e.province_code === p.code))
+      .filter((p) => desktop || p.code === province || titles.some((e) => e.province_code === p.code))
       .map((p) => ({
         key: p.code,
         testID: `title-province-${p.code}`,
@@ -253,6 +252,12 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
   const refresh = <RefreshControl refreshing={loading && titles.length > 0} onRefresh={() => void load()} />;
   const dialog = <RegisterTitle visible={creating} orgs={orgs} provinces={provinces} onClose={() => setCreating(false)} onDone={onOpen} />;
 
+  const active = activeFilters(
+    ["type", type && u.types[type], pick({ type: null })],
+    ["province", province && provinces.find((p) => p.code === province)?.name, pick({ province: null })],
+    ["state", state && u.states[state], pick({ state: null })],
+  );
+
   if (desktop) {
     const columns: TableColumn<TitleEntry>[] = [
       {
@@ -264,10 +269,10 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
           <View style={s.nameCell}>
             {seal(e)}
             <View style={s.flex}>
-              <Txt variant="small" bold numberOfLines={1}>
+              <Txt variant="small" bold numberOfLines={2}>
                 {nameOf(e)}
               </Txt>
-              <Txt variant="caption" tone="muted" numberOfLines={1}>
+              <Txt variant="caption" tone="muted" numberOfLines={2}>
                 {e.holder_name ?? u.noHolder}
               </Txt>
             </View>
@@ -344,19 +349,16 @@ export default function TitlesScreen({ onOpen }: { onOpen: (id: number) => void 
             {states}
           </StickyBand>
           <View style={s.body}>
-            <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
-              <FilterRegister title={u.type} options={typeOptions} />
-            </View>
+            <FilterPanel sections={[{ title: u.type, options: typeOptions }]} />
             <View style={s.main}>
               <SectionHead
-                title={
-                  [type && u.types[type], province && provinces.find((p) => p.code === province)?.name, state && u.states[state]].filter(Boolean).join(" · ") ||
-                  u.all
-                }
-                action={type || province || state || q ? t.inbox.clear : undefined}
+                title={type || province || state || q ? t.panel.results(shown.length) : u.all}
+                action={type || province || state || q ? t.panel.clear : undefined}
                 onAction={clear}
                 testID="title-clear"
-              />
+              >
+                {active.length ? <ActiveFilters filters={active} /> : null}
+              </SectionHead>
               <View style={s.tools}>
                 {search}
                 {add}
@@ -457,8 +459,6 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { width: 216, borderRadius: th.radius.md },
-  sideWide: { width: 264 },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   tools: { flexDirection: "row", alignItems: "center", gap: th.space.md },
   search: {

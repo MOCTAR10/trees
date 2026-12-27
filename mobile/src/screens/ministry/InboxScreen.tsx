@@ -9,11 +9,12 @@ import { Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import { BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveFilters, activeFilters } from "./FilterPanel";
+import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
 import { QUEUE_ICON } from "./queueIcons";
 import SectionHead from "./SectionHead";
 import { daysSince, DECIDABLE, DomainKey, QUEUE_DOMAIN } from "./shared";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 const t = fr.ministry;
 
@@ -38,7 +39,6 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   const desktop = useDesktop();
   const { width } = useWindowDimensions();
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   const wide = width >= 1240;
   useDesktopBleed();
@@ -115,13 +115,12 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
       count: forType.filter((r) => r.item.type === k).length,
       on: type === k,
       onPress: pick({ type: type === k ? null : k }),
-      Icon: QUEUE_ICON[k] ?? FileText,
     })),
   ];
   const provinceOptions: Option[] = [
     { key: "all", testID: "inbox-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !province, onPress: pick({ province: null }) },
     ...provinces
-      .filter((p) => (desktop && wide) || items.some((i) => i.province_code === p.code))
+      .filter((p) => desktop || items.some((i) => i.province_code === p.code))
       .map((p) => ({
         key: p.code,
         testID: `inbox-province-${p.code}`,
@@ -180,9 +179,6 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
     setProvince(null);
     setWait(null);
   };
-  const heading =
-    [type && typeName(type), province && provinces.find((p) => p.code === province)?.name, wait && t.inbox.waits[wait]].filter(Boolean).join(" · ") ||
-    t.inbox.all;
 
   const status =
     loading && items.length === 0 ? (
@@ -207,6 +203,12 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   };
 
   const refresh = <RefreshControl refreshing={loading && items.length > 0} onRefresh={() => void load()} />;
+
+  const active = activeFilters(
+    ["type", type && typeName(type), pick({ type: null })],
+    ["province", province && provinces.find((p) => p.code === province)?.name, pick({ province: null })],
+    ["wait", wait && t.inbox.waits[wait], pick({ wait: null })],
+  );
 
   if (desktop) {
     const columns: TableColumn<Row>[] = [
@@ -289,11 +291,16 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
           {waits}
         </StickyBand>
         <View style={s.body}>
-          <View style={[s.side, wide && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
-            <FilterRegister title={t.inbox.kind} options={typeOptions} />
-          </View>
+          <FilterPanel sections={[{ title: t.inbox.kind, options: typeOptions }]} />
           <View style={s.main}>
-            <SectionHead title={heading} action={filtered ? t.inbox.clear : undefined} onAction={clear} testID="inbox-clear" />
+            <SectionHead
+                title={filtered ? t.panel.results(shown.length) : t.inbox.all}
+                action={filtered ? t.panel.clear : undefined}
+                onAction={clear}
+                testID="inbox-clear"
+              >
+                {active.length ? <ActiveFilters filters={active} /> : null}
+              </SectionHead>
             {pinProvinces ? <FilterStrip title={t.cols.province} options={provinceOptions} stuck={folded} testID="inbox-provinces" /> : null}
             {status}
             {shown.length ? (
@@ -393,8 +400,6 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { width: 216, borderRadius: th.radius.md, gap: th.space.lg },
-  sideWide: { width: 264 },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   register: {
     padding: 0,

@@ -1,16 +1,16 @@
 import { LucideIcon, Search, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import { BandCell, BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import { BandCell, BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
 import FilterPanel, { ActiveFilter, ActiveFilters, FilterSection } from "./FilterPanel";
 import SectionHead from "./SectionHead";
-import StickyBand, { CONTENT_TOP, PIN_TOP, pinnedFilters, THIN_SCROLL, useBandFold } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 interface Props<T, K extends string> {
   testID: string;
@@ -23,8 +23,8 @@ interface Props<T, K extends string> {
   band?: (folded: boolean) => React.ReactNode;
   /** Choices of the side column (on the phone: chips, the first ones in sight and the others behind « Filtrer » when there are more than two rows). */
   sides: FilterSection[];
-  /** Desktop: the filters in one panel, those in use as tags beside the title. */
-  active?: ActiveFilter[];
+  /** Desktop: the filters in use, as tags beside the title. */
+  active: ActiveFilter[];
   /** Quick filter on one row above the table. */
   strip?: { title: string; options: Option[] };
   title: string;
@@ -57,14 +57,13 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
-  const { width } = useWindowDimensions();
   const { folded, onScroll } = useBandFold();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [more, setMore] = useState(false);
   const moved = useRef(false);
   moved.current = desktop && folded;
-  const chosen = p.active ? p.active.map((f) => f.label).join("|") : p.title;
+  const chosen = p.active.map((f) => f.label).join("|");
   useEffect(() => {
     if (moved.current) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   }, [chosen]);
@@ -145,23 +144,15 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
             {cells}
           </StickyBand>
           <View style={s.body}>
-            {p.sides.length ? (
-              <View style={[s.side, pinnedFilters(width >= 1240 ? 272 : 232)]} testID={`${p.testID}-side`}>
-                {p.active ? (
-                  <FilterPanel sections={p.sides} />
-                ) : (
-                  p.sides.map((side) => <FilterRegister key={side.title} title={side.title} options={side.options} />)
-                )}
-              </View>
-            ) : null}
+            {p.sides.length ? <FilterPanel sections={p.sides} /> : null}
             <View style={s.main}>
               <SectionHead
                 title={p.title}
-                action={p.onClear ? (p.active ? fr.ministry.panel.clear : fr.ministry.inbox.clear) : undefined}
+                action={p.onClear ? fr.ministry.panel.clear : undefined}
                 onAction={p.onClear}
                 testID={`${p.testID}-clear`}
               >
-                {p.active?.length ? <ActiveFilters filters={p.active} /> : null}
+                {p.active.length ? <ActiveFilters filters={p.active} /> : null}
               </SectionHead>
               {search || p.action ? (
                 <View style={s.tools}>
@@ -324,7 +315,6 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { gap: th.space.lg },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   tools: { flexDirection: "row", alignItems: "center", gap: th.space.md },
   search: {
