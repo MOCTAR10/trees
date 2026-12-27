@@ -16,6 +16,7 @@ export function leafletHtml(start: MapStart, mapType: string): string {
 <style>
 html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #dfe6dc; }
 .leaflet-container { font-family: sans-serif; }
+.fn-cluster { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%; background: #1E4429; border: 2px solid #D9B44A; color: #fff; font: 700 14px sans-serif; }
 </style>
 </head>
 <body>
@@ -63,12 +64,28 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
     return layer;
   }
 
+  function tip(lines) {
+    var box = document.createElement("div");
+    lines.filter(Boolean).forEach(function (text) {
+      var row = document.createElement("div");
+      row.textContent = text;
+      box.appendChild(row);
+    });
+    return box;
+  }
+
   function build(it) {
     var p = it.p;
     if (it.k === "marker") {
+      if (p.badge) {
+        var size = p.badge > 99 ? 44 : p.badge > 9 ? 38 : 34;
+        var group = L.marker(ll(p.coordinate), { icon: L.divIcon({ className: "fn-cluster", html: String(Number(p.badge)), iconSize: [size, size] }) });
+        group.on("click", function () { post({ t: "press", id: group.__id, c: p.coordinate }); });
+        return group;
+      }
       var color = PIN[p.pinColor || ""] || p.pinColor || "#C0392B";
       var m = L.circleMarker(ll(p.coordinate), { radius: 8, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 });
-      if (p.title || p.description) m.bindTooltip([p.title, p.description].filter(Boolean).join("<br>"));
+      if (p.title || p.description) m.bindTooltip(tip([p.title, p.description]));
       m.on("click", function (e) {
         L.DomEvent.stopPropagation(e);
         post({ t: "press", id: m.__id, c: p.coordinate });

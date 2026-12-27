@@ -12,14 +12,40 @@ import { View } from "react-native";
 
 require("leaflet/dist/leaflet.css");
 
+/** Leaflet's own controls in the colours of the app, and a calmer street map. */
+const STYLE = `
+.leaflet-container { font-family: AtkinsonHyperlegible_400Regular, sans-serif; background: #E3E8DA; }
+.fn-plan { filter: saturate(0.62) sepia(0.08) brightness(1.02); }
+.leaflet-touch .leaflet-bar, .leaflet-bar { border: 1px solid #D9DECB; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 14px rgba(18,48,28,0.16); }
+.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: #1E4429; border-bottom-color: #D9DECB; }
+.leaflet-bar a:hover, .leaflet-bar a:focus { background: #E8ECD9; color: #1E4429; }
+.leaflet-container .leaflet-control-attribution { background: rgba(255,255,255,0.82); color: #5C6650; padding: 2px 8px; border-top-left-radius: 8px; }
+.leaflet-container .leaflet-control-attribution a { color: #4F5F2A; }
+.leaflet-tooltip { background: #12301C; color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 18px; box-shadow: 0 6px 18px rgba(18,48,28,0.28); }
+.leaflet-tooltip-left::before { border-left-color: #12301C; }
+.leaflet-tooltip-right::before { border-right-color: #12301C; }
+.leaflet-tooltip-top::before { border-top-color: #12301C; }
+.leaflet-tooltip-bottom::before { border-bottom-color: #12301C; }
+.fn-cluster { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%; background: #1E4429; border: 2px solid #D9B44A; color: #fff; font: 700 15px BarlowSemiCondensed_700Bold, sans-serif; box-shadow: 0 0 0 5px rgba(30,68,41,0.2), 0 4px 12px rgba(18,48,28,0.35); }
+`;
+
+function dress() {
+  if (document.getElementById("fn-map-style")) return;
+  const tag = document.createElement("style");
+  tag.id = "fn-map-style";
+  tag.textContent = STYLE;
+  document.head.appendChild(tag);
+}
+
 type LatLng = { latitude: number; longitude: number };
 type Region = LatLng & { latitudeDelta: number; longitudeDelta: number };
 type PressEvent = { nativeEvent: { coordinate: LatLng } };
 
 const MapContext = createContext<L.Map | null>(null);
 
-const BASE: Record<string, { url: string; attribution: string; labels?: string }> = {
+const BASE: Record<string, { url: string; attribution: string; labels?: string; className?: string }> = {
   standard: {
+    className: "fn-plan",
     url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution: "© OpenStreetMap",
   },
@@ -37,6 +63,16 @@ const BASE: Record<string, { url: string; attribution: string; labels?: string }
 const toLatLng = (c: LatLng): L.LatLngTuple => [c.latitude, c.longitude];
 const fromLatLng = (p: L.LatLng): LatLng => ({ latitude: p.lat, longitude: p.lng });
 const zoomFor = (r: Region) => Math.max(1, Math.min(18, Math.round(Math.log2(360 / Math.max(r.longitudeDelta, 1e-4)))));
+
+/** Closest zoom showing the whole region in this window. */
+function zoomIn(map: L.Map, r: Region): number {
+  const { x, y } = map.getSize();
+  if (!x || !y) return zoomFor(r);
+  const lat = r.latitudeDelta / 2;
+  const lon = r.longitudeDelta / 2;
+  const box = L.latLngBounds([r.latitude - lat, r.longitude - lon], [r.latitude + lat, r.longitude + lon]);
+  return Math.max(1, Math.min(18, map.getBoundsZoom(box)));
+}
 
 function regionOf(map: L.Map): Region {
   const b = map.getBounds();
@@ -76,7 +112,11 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
   useEffect(() => {
     if (!host.current) return undefined;
     const start = region ?? initialRegion ?? { latitude: -0.8, longitude: 11.6, latitudeDelta: 6, longitudeDelta: 6 };
-    const m = L.map(host.current, { zoomControl: true, attributionControl: true }).setView(toLatLng(start), zoomFor(start));
+    dress();
+    const m = L.map(host.current, { zoomControl: false, attributionControl: true });
+    m.attributionControl.setPrefix("Leaflet");
+    L.control.zoom({ position: host.current.clientWidth < 700 ? "topleft" : "bottomright", zoomInTitle: "Agrandir", zoomOutTitle: "Réduire" }).addTo(m);
+    m.setView(toLatLng(start), zoomIn(m, start));
     m.on("click", (e: L.LeafletMouseEvent) => handlers.current.onPress?.({ nativeEvent: { coordinate: fromLatLng(e.latlng) } }));
     m.on("contextmenu", (e: L.LeafletMouseEvent) =>
       handlers.current.onLongPress?.({ nativeEvent: { coordinate: fromLatLng(e.latlng) } }),
@@ -95,7 +135,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
   useEffect(() => {
     if (!map) return undefined;
     const base = BASE[mapType] ?? BASE.standard;
-    const layers = [L.tileLayer(base.url, { attribution: base.attribution, maxZoom: 19 })];
+    const layers = [L.tileLayer(base.url, { attribution: base.attribution, maxZoom: 19, className: base.className })];
     if (base.labels) layers.push(L.tileLayer(base.labels, { maxZoom: 19 }));
     layers.forEach((l) => l.addTo(map).bringToBack());
     return () => layers.forEach((l) => l.remove());
@@ -104,7 +144,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
   useImperativeHandle(
     ref,
     () => ({
-      animateToRegion: (r: Region) => map?.flyTo(toLatLng(r), zoomFor(r), { duration: 0.6 }),
+      animateToRegion: (r: Region) => map?.flyTo(toLatLng(r), zoomIn(map, r), { duration: 0.6 }),
       fitToCoordinates: (coords: LatLng[], opts) => {
         if (!map || coords.length === 0) return;
         const p = opts?.edgePadding ?? {};
@@ -126,7 +166,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
 });
 
 /** Adds a Leaflet layer while mounted and rebuilds it when its inputs change. */
-function useLayer(build: (map: L.Map) => L.Layer | null, deps: unknown[]) {
+export function useLayer(build: (map: L.Map) => L.Layer | null, deps: unknown[]) {
   const map = useContext(MapContext);
   useEffect(() => {
     if (!map) return undefined;
@@ -139,7 +179,28 @@ function useLayer(build: (map: L.Map) => L.Layer | null, deps: unknown[]) {
   }, [map, ...deps]);
 }
 
+type OnPress = ((e: PressEvent) => void) | undefined;
+
+/** The latest press handler behind a stable one, so a new closure never redraws the layer. */
+function usePress(onPress: OnPress): OnPress {
+  const latest = useRef(onPress);
+  latest.current = onPress;
+  const stable = useRef((e: PressEvent) => latest.current?.(e));
+  return onPress ? stable.current : undefined;
+}
+
 const PIN: Record<string, string> = { red: "#C0392B", green: "#2E7D32", blue: "#1F6FB2", orange: "#E67E22", gold: "#D4A017" };
+
+/** Built from nodes: names come from the register and must never be read as HTML. */
+function tooltip(...lines: (string | undefined)[]): HTMLElement {
+  const box = document.createElement("div");
+  lines.filter(Boolean).forEach((text, i) => {
+    const row = document.createElement(i ? "div" : "strong");
+    row.textContent = text as string;
+    box.appendChild(row);
+  });
+  return box;
+}
 
 export function Marker(props: {
   coordinate: LatLng;
@@ -148,11 +209,21 @@ export function Marker(props: {
   pinColor?: string;
   onPress?: (e: PressEvent) => void;
   zIndex?: number;
+  /** Number of places gathered under one mark. */
+  badge?: number;
   children?: React.ReactNode;
   [key: string]: unknown;
 }) {
-  const { coordinate, title, description, pinColor, onPress, zIndex } = props;
+  const { coordinate, title, description, pinColor, zIndex, badge } = props;
+  const onPress = usePress(props.onPress);
   useLayer(() => {
+    if (badge) {
+      const size = badge > 99 ? 48 : badge > 9 ? 42 : 36;
+      const icon = L.divIcon({ className: "fn-cluster", html: String(Number(badge)), iconSize: [size, size] });
+      const group = L.marker(toLatLng(coordinate), { icon, title });
+      group.on("click", () => onPress?.({ nativeEvent: { coordinate } }));
+      return group;
+    }
     const color = PIN[pinColor ?? ""] ?? pinColor ?? "#C0392B";
     const m = L.circleMarker(toLatLng(coordinate), {
       radius: 8,
@@ -162,13 +233,13 @@ export function Marker(props: {
       fillOpacity: 1,
       pane: zIndex && zIndex > 3 ? "markerPane" : "overlayPane",
     });
-    if (title || description) m.bindTooltip([title, description].filter(Boolean).join("<br>"));
+    if (title || description) m.bindTooltip(tooltip(title, description));
     m.on("click", (e: L.LeafletMouseEvent) => {
       L.DomEvent.stopPropagation(e);
       onPress?.({ nativeEvent: { coordinate } });
     });
     return m;
-  }, [coordinate.latitude, coordinate.longitude, title, description, pinColor, onPress]);
+  }, [coordinate.latitude, coordinate.longitude, title, description, pinColor, onPress, badge]);
   return null;
 }
 
@@ -202,7 +273,8 @@ function clickable(layer: L.Path, onPress?: (e: PressEvent) => void) {
 }
 
 export function Polygon(props: PathProps & { coordinates: LatLng[]; holes?: LatLng[][] }) {
-  const { coordinates, holes, onPress } = props;
+  const { coordinates, holes } = props;
+  const onPress = usePress(props.onPress);
   useLayer(
     () =>
       clickable(
@@ -215,7 +287,8 @@ export function Polygon(props: PathProps & { coordinates: LatLng[]; holes?: LatL
 }
 
 export function Polyline(props: PathProps & { coordinates: LatLng[] }) {
-  const { coordinates, onPress } = props;
+  const { coordinates } = props;
+  const onPress = usePress(props.onPress);
   useLayer(() => clickable(L.polyline(coordinates.map(toLatLng), pathOptions(props)), onPress), [
     coordinates,
     props.strokeColor,
@@ -226,7 +299,8 @@ export function Polyline(props: PathProps & { coordinates: LatLng[] }) {
 }
 
 export function Circle(props: PathProps & { center: LatLng; radius: number }) {
-  const { center, radius, onPress } = props;
+  const { center, radius } = props;
+  const onPress = usePress(props.onPress);
   useLayer(() => clickable(L.circle(toLatLng(center), { radius, ...pathOptions(props) }), onPress), [
     center.latitude,
     center.longitude,

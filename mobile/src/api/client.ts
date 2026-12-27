@@ -3693,6 +3693,15 @@ export interface TimberRegister {
   groups: TimberGroup[];
   items: TimberTree[];
 }
+/** A tree of the register placed on the national map. */
+export type TimberPosition = Pick<
+  TimberTree,
+  "tree_code" | "painted_number" | "species_scientific_name" | "species_common" | "status" | "kept" | "aac_label" | "org_name"
+> & { latitude: number; longitude: number };
+export interface TimberPositions {
+  counts: Partial<Record<RegistryStatus, number>>;
+  items: TimberPosition[];
+}
 export interface TimberSheet extends TimberTree {
   hammer_mark: string | null;
   abandon_label: string | null;
@@ -3732,4 +3741,5 @@ export function timberQuery(filters: TimberFilters): string {
   return qs.toString();
 }
 export const getTimberRegister = (filters: TimberFilters) => getLabeled<TimberRegister>(`/api/admin/timber?${timberQuery(filters)}`, "Timber");
+export const getTimberPositions = () => getLabeled<TimberPositions>("/api/admin/timber/positions", "Positions");
 export const getTimberSheet = (code: string) => getLabeled<TimberSheet>(`/api/admin/timber/${encodeURIComponent(code)}`, "Tree");

@@ -28,6 +28,7 @@ import {
   getMapFeature,
   getMapLayers,
   getMapTiles,
+  getTimberPositions,
   getNationalContext,
   listGroupTrees,
   listMyTrees,
@@ -39,12 +40,21 @@ import {
   MapTileLayer,
   MyTree,
   NationalContext,
+  RegistryStatus,
   searchMap,
+  TimberPosition,
+  TimberPositions,
 } from "../api/client";
 import ForestChecksCard, { VERDICT_COLORS } from "../components/ForestChecksCard";
 import { fr } from "../i18n/fr";
-import { useSystemInsets } from "../design/layout";
+import { useDesktop, useDesktopBleed, useDialog, useSystemInsets } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { Txt } from "../design/ui";
+import GabonFrame from "../web/GabonFrame";
+import { BAND_LIGHT, BAND_RULE } from "./ministry/SectionHead";
+import { THIN_SCROLL } from "./ministry/StickyBand";
+import TreeSheet from "./ministry/TreeSheet";
+import { treeLabel } from "../utils/trees";
 import { compactFr, toPolygons } from "../utils/geojson";
 import { bboxFor, clusterPoints, regionForBox, zoomFor } from "../utils/mapMath";
 
@@ -54,7 +64,7 @@ type Verdict = "conforme" | "a_verifier" | "risque_deforestation" | "none";
 
 const t = fr.map;
 
-const GABON: Region = { latitude: -0.7, longitude: 11.6, latitudeDelta: 6, longitudeDelta: 6 };
+const GABON: Region = { latitude: -0.8, longitude: 11.6, latitudeDelta: 6.4, longitudeDelta: 6.4 };
 const PREFS_KEY = "forestry:map-prefs";
 const FETCH_DEBOUNCE_MS = 450;
 const VECTOR_KEYS = ["aac", "protected_areas", "logging_concessions", "mining_concessions"];
@@ -68,12 +78,26 @@ export const LAYER_STYLE: Record<string, { stroke: string; fill: string }> = {
   mining_concessions: { stroke: "#7E57C2", fill: "rgba(126,87,194,0.14)" },
 };
 
+const STAGES: RegistryStatus[] = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
+/** One colour per stage, apart from one another on the street map as on the satellite view. */
+const STAGE_COLORS: Record<RegistryStatus, string> = {
+  inventorie: "#6E8F3C",
+  abattu: "#D9822B",
+  transporte: "#2F74C0",
+  receptionne: "#8A5BB8",
+  transforme: "#1E4429",
+};
+
+/** Read by our own map (phone and web), unknown to the react-native-maps types. */
+const gathered = (badge: number) => ({ badge });
+
 const mapCache = new Map<Mode, MapTree[]>();
 
 interface Prefs {
   enabled: string[];
   mapType: MapType;
   verdicts: Verdict[];
+  stages: RegistryStatus[];
   projects: boolean;
 }
 
@@ -81,6 +105,7 @@ const DEFAULT_PREFS: Prefs = {
   enabled: ["aac", "protected_areas"],
   mapType: "standard",
   verdicts: [...VERDICTS],
+  stages: [...STAGES],
   projects: true,
 };
 
@@ -112,9 +137,13 @@ export default function MapScreen({
   role,
 }: { onOpenProject?: (p: Project) => void; role?: string } = {}) {
   // A company manager rarely scans: the team's scans come first. The Ministry
-  // has no team, so it only sees its own scans.
+  // follows the trees of the national register, each at its stage.
   const initialMode: Mode = role === "company" ? "group" : "mine";
-  const showModes = role !== "admin";
+  const national = role === "admin";
+  const showModes = !national;
+  const desktop = useDesktop();
+  useDesktopBleed();
+  const contextDialog = useDialog(560);
   const th = useTheme();
   const styles = useStyles();
   const insets = useSystemInsets();
@@ -133,7 +162,9 @@ export default function MapScreen({
   }, []);
   const [mode, setMode] = React.useState<Mode>(initialMode);
   const [trees, setTrees] = React.useState<MapTree[]>(() => mapCache.get(initialMode) ?? []);
-  const [loading, setLoading] = React.useState(() => !mapCache.has(initialMode));
+  const [stems, setStems] = React.useState<TimberPositions | null>(null);
+  const [opened, setOpened] = React.useState<TimberPosition | null>(null);
+  const [loading, setLoading] = React.useState(() => national || !mapCache.has(initialMode));
   const [error, setError] = React.useState<string | null>(null);
   const [prefs, setPrefs] = React.useState<Prefs>(DEFAULT_PREFS);
   const [tiles, setTiles] = React.useState<MapTileLayer[]>([]);
@@ -194,9 +225,22 @@ export default function MapScreen({
     }
   }, []);
 
+  const loadStems = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setStems(await getTimberPositions());
+    } catch (err) {
+      console.error("map register failed", err);
+      setError(t.treesError);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  const reloadTrees = React.useCallback(() => (national ? loadStems() : loadTrees(mode)), [national, loadStems, loadTrees, mode]);
   React.useEffect(() => {
-    void loadTrees(mode);
-  }, [loadTrees, mode]);
+    void reloadTrees();
+  }, [reloadTrees]);
 
   React.useEffect(() => {
     void getMapTiles()
@@ -251,6 +295,21 @@ export default function MapScreen({
       if (fetchTimer.current) clearTimeout(fetchTimer.current);
     };
   }, [region, enabledKey]);
+
+  const shapes = React.useMemo(
+    () =>
+      Object.entries(layers?.layers ?? {}).flatMap(([layer, fc]) =>
+        fc.features.flatMap((f, i) =>
+          toPolygons(f.geometry).map((coordinates, j) => ({
+            key: `${layer}-${String(f.properties.id ?? i)}-${j}`,
+            layer,
+            id: f.properties.id != null ? Number(f.properties.id) : null,
+            coordinates,
+          })),
+        ),
+      ),
+    [layers],
+  );
 
   // --- search ----------------------------------------------------------------
   const onQuery = (text: string) => {
@@ -327,13 +386,19 @@ export default function MapScreen({
     [trees, prefs.verdicts],
   );
 
+  const stage = React.useMemo(
+    () => (stems?.items ?? []).filter((tr) => prefs.stages.includes(tr.status)),
+    [stems, prefs.stages],
+  );
+
   const fit = () => {
-    if (filtered.length === 0) {
+    const shown: { latitude?: number | null; longitude?: number | null }[] = national ? stage : filtered;
+    if (shown.length === 0) {
       mapRef.current?.animateToRegion(GABON, 500);
       return;
     }
-    const lats = filtered.map((tr) => tr.latitude as number);
-    const lons = filtered.map((tr) => tr.longitude as number);
+    const lats = shown.map((tr) => tr.latitude as number);
+    const lons = shown.map((tr) => tr.longitude as number);
     mapRef.current?.animateToRegion(
       regionForBox(Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats), 1.6),
       500,
@@ -349,6 +414,22 @@ export default function MapScreen({
     [filtered, region],
   );
 
+  const stemClusters = React.useMemo(
+    () => clusterPoints(stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, item: tr })), region, desktop ? 16 : 8),
+    [stage, region, desktop],
+  );
+  const zoomOn = (c: { latitude: number; longitude: number }) =>
+    mapRef.current?.animateToRegion(
+      {
+        latitude: c.latitude,
+        longitude: c.longitude,
+        latitudeDelta: region.latitudeDelta / 4,
+        longitudeDelta: region.longitudeDelta / 4,
+      },
+      400,
+    );
+  const located = Object.values(stems?.counts ?? {}).reduce((sum, n) => sum + n, 0);
+
   const verdictCounts = React.useMemo(() => {
     const out: Record<Verdict, number> = { conforme: 0, a_verifier: 0, risque_deforestation: 0, none: 0 };
     for (const tr of trees) out[verdictOf(tr)] += 1;
@@ -359,6 +440,9 @@ export default function MapScreen({
     updatePrefs({
       enabled: prefs.enabled.includes(key) ? prefs.enabled.filter((k) => k !== key) : [...prefs.enabled, key],
     });
+
+  const toggleStage = (v: RegistryStatus) =>
+    updatePrefs({ stages: prefs.stages.includes(v) ? prefs.stages.filter((x) => x !== v) : [...prefs.stages, v] });
 
   const toggleVerdict = (v: Verdict) =>
     updatePrefs({
@@ -378,9 +462,8 @@ export default function MapScreen({
 
   const labelFor = (key: string) => layers?.labels[key] ?? key;
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.top}>
+  const searchBox = (
+    <>
         <View style={styles.searchBox}>
           <Search size={18} color={th.c.muted} />
           <TextInput
@@ -388,7 +471,8 @@ export default function MapScreen({
             style={styles.searchInput}
             value={query}
             onChangeText={onQuery}
-            placeholder={t.searchPlaceholder}
+            placeholder={desktop ? t.searchShort : t.searchPlaceholder}
+            accessibilityLabel={t.searchPlaceholder}
             placeholderTextColor={th.c.muted}
             returnKeyType="search"
           />
@@ -426,7 +510,9 @@ export default function MapScreen({
             )}
           </View>
         ) : null}
-        {showModes ? (
+    </>
+  );
+  const modeSwitch = showModes ? (
         <View style={styles.segment}>
           {(role === "company" ? (["group", "mine"] as Mode[]) : (["mine", "group"] as Mode[])).map((m) => (
             <TouchableOpacity
@@ -441,18 +527,153 @@ export default function MapScreen({
             </TouchableOpacity>
           ))}
         </View>
-        ) : null}
-      </View>
+        ) : null;
+  const treeChoices = national ? (
+    <>
+            <Section title={t.stages} />
+            {STAGES.map((v) => (
+              <LegendRow
+                key={v}
+                testID={`stage-${v}`}
+                color={STAGE_COLORS[v]}
+                round
+                label={fr.timber.stages[v]}
+                count={stems ? (stems.counts[v] ?? 0) : undefined}
+                on={prefs.stages.includes(v)}
+                onPress={() => toggleStage(v)}
+              />
+            ))}
+    </>
+  ) : (
+    <>
+            <Section title={t.scansFilter} />
+            {VERDICTS.map((v) => (
+              <LegendRow
+                key={v}
+                testID={`verdict-${v}`}
+                color={v === "none" ? th.c.olive : VERDICT_COLORS[v]}
+                label={v === "none" ? t.unknownVerdict : t.verdicts[v]}
+                count={verdictCounts[v]}
+                on={prefs.verdicts.includes(v)}
+                onPress={() => toggleVerdict(v)}
+              />
+            ))}
+    </>
+  );
+  const layerChoices = (
+    <>
+            {national || desktop ? treeChoices : null}
+            <Section title={t.baseMap} />
+            <View style={styles.rowWrap}>
+              {(
+                [
+                  ["standard", t.baseStandard],
+                  ["satellite", t.baseSatellite],
+                  ["hybrid", t.baseHybrid],
+                ] as [MapType, string][]
+              ).map(([value, label]) => (
+                <TouchableOpacity
+                  key={value}
+                  testID={`base-${value}`}
+                  style={[styles.chip, prefs.mapType === value && styles.chipOn]}
+                  onPress={() => updatePrefs({ mapType: value })}
+                >
+                  <Text style={[styles.chipText, prefs.mapType === value && styles.chipTextOn]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
-      {error && trees.length === 0 ? (
+            {tiles.length ? <Section title={desktop ? t.satellite : t.gfwLayers} /> : null}
+            {tiles.map((tl) => (
+              <LegendRow
+                key={tl.key}
+                testID={`layer-${tl.key}`}
+                color={tl.key === "radd_alerts" ? "#E91E63" : "#FF6F61"}
+                label={tl.label}
+                on={prefs.enabled.includes(tl.key)}
+                onPress={() => toggleLayer(tl.key)}
+              />
+            ))}
+
+            <Section title={t.vectorLayers} />
+            {VECTOR_KEYS.map((key) => (
+              <LegendRow
+                key={key}
+                testID={`layer-${key}`}
+                color={LAYER_STYLE[key].stroke}
+                label={labelFor(key)}
+                count={layers?.counts?.[key]}
+                on={prefs.enabled.includes(key)}
+                onPress={() => toggleLayer(key)}
+              />
+            ))}
+
+            <Section title={t.projectsSection} />
+            <LegendRow
+              testID="layer-projects"
+              color={PROJECT_COLORS.chantier}
+              label={t.projectsLayer}
+              count={projects.filter((p) => projectPosition(p) != null).length}
+              on={prefs.projects}
+              onPress={() => updatePrefs({ projects: !prefs.projects })}
+            />
+            {national || desktop ? null : treeChoices}
+    </>
+  );
+  const total = national ? located : trees.length;
+  const organisations = new Set((stems?.items ?? []).map((tr) => tr.org_name).filter(Boolean)).size;
+  const hint = Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint;
+
+  return (
+    <View style={[styles.container, desktop && styles.row]}>
+      {desktop ? (
+        <View style={styles.panel} testID="map-panel">
+          <View style={[styles.panelBand, BAND_LIGHT]}>
+            <Txt variant="hero" numeric tone="onForest" style={styles.panelFigure} testID="map-total">
+              {loading && total === 0 ? "–" : String(total)}
+            </Txt>
+            <View style={styles.flex}>
+              <Txt variant="heading" tone="onForest" accessibilityRole="header">
+                {national ? t.located(total) : t.scans(total)}
+              </Txt>
+              {national && stems ? (
+                <Txt variant="caption" style={styles.soft}>
+                  {stems.items.length < located ? t.locatedCapped(stems.items.length) : t.locatedNote(organisations)}
+                </Txt>
+              ) : null}
+            </View>
+          </View>
+          <View style={BAND_RULE} />
+          <View style={styles.panelSearch}>
+            {searchBox}
+            {modeSwitch}
+          </View>
+          <ScrollView style={[styles.flex, THIN_SCROLL]} contentContainerStyle={styles.panelBody}>
+            {layerChoices}
+            <TouchableOpacity testID="panel-context" style={styles.panelLink} onPress={() => void openContext()} accessibilityRole="button">
+              <ChartColumn size={18} color={th.c.olive} />
+              <Txt variant="small" bold tone="olive" style={styles.flex}>
+                {t.contextTitle}
+              </Txt>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      ) : (
+        <View style={styles.top}>
+          {searchBox}
+          {modeSwitch}
+        </View>
+      )}
+
+      {error && total === 0 ? (
         <View style={styles.center}>
           <Text style={styles.error}>{error}</Text>
-          <TouchableOpacity onPress={() => void loadTrees(mode)}>
+          <TouchableOpacity onPress={() => void reloadTrees()}>
             <Text style={styles.link}>{fr.common.retry}</Text>
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={styles.mapWrap}>
+        <View style={[styles.mapWrap, desktop && styles.mapWrapDesktop]}>
           <MapView
             ref={mapRef}
             style={styles.flex}
@@ -464,31 +685,26 @@ export default function MapScreen({
             toolbarEnabled={false}
             testID="map-view"
           >
+            {desktop ? <GabonFrame /> : null}
             {tiles
               .filter((tl) => prefs.enabled.includes(tl.key))
               .map((tl) => (
                 <UrlTile key={tl.key} urlTemplate={tl.url} maximumZ={13} zIndex={1} opacity={0.8} />
               ))}
-            {Object.entries(layers?.layers ?? {})
-              .filter(([key]) => prefs.enabled.includes(key))
-              .flatMap(([key, fc]) =>
-                fc.features.flatMap((f, i) =>
-                  toPolygons(f.geometry).map((coords, j) => (
-                    <Polygon
-                      key={`${key}-${String(f.properties.id ?? i)}-${j}`}
-                      coordinates={coords}
-                      strokeColor={LAYER_STYLE[key]?.stroke ?? th.c.olive}
-                      fillColor={LAYER_STYLE[key]?.fill ?? "rgba(212,160,23,0.15)"}
-                      strokeWidth={key === "aac" ? 3 : 1.5}
-                      zIndex={key === "aac" ? 4 : 2}
-                      tappable
-                      onPress={() =>
-                        f.properties.id != null && void openFeature(key, Number(f.properties.id))
-                      }
-                    />
-                  )),
-                ),
-              )}
+            {shapes
+              .filter((shape) => prefs.enabled.includes(shape.layer))
+              .map((shape) => (
+                <Polygon
+                  key={shape.key}
+                  coordinates={shape.coordinates}
+                  strokeColor={LAYER_STYLE[shape.layer]?.stroke ?? th.c.olive}
+                  fillColor={LAYER_STYLE[shape.layer]?.fill ?? "rgba(212,160,23,0.15)"}
+                  strokeWidth={shape.layer === "aac" ? 3 : 1.5}
+                  zIndex={shape.layer === "aac" ? 4 : 2}
+                  tappable
+                  onPress={() => shape.id != null && void openFeature(shape.layer, shape.id)}
+                />
+              ))}
             {clusters.map((c) =>
               c.items.length === 1 ? (
                 <Marker
@@ -516,19 +732,38 @@ export default function MapScreen({
                 <Marker
                   key={`cluster-${c.key}`}
                   testID="cluster"
+                  {...gathered(c.items.length)}
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   zIndex={10}
-                  onPress={() =>
-                    mapRef.current?.animateToRegion(
-                      {
-                        latitude: c.latitude,
-                        longitude: c.longitude,
-                        latitudeDelta: region.latitudeDelta / 4,
-                        longitudeDelta: region.longitudeDelta / 4,
-                      },
-                      400,
-                    )
-                  }
+                  onPress={() => zoomOn(c)}
+                >
+                  <View style={styles.cluster}>
+                    <Text style={styles.clusterText}>{c.items.length}</Text>
+                  </View>
+                </Marker>
+              ),
+            )}
+            {stemClusters.map((c) =>
+              c.items.length === 1 ? (
+                <Marker
+                  key={`stem-${c.items[0].tree_code}`}
+                  testID={`stem-${c.items[0].tree_code}`}
+                  coordinate={{ latitude: c.latitude, longitude: c.longitude }}
+                  title={[treeLabel(c.items[0]), c.items[0].species_common ?? c.items[0].species_scientific_name].filter(Boolean).join(" · ")}
+                  description={[fr.timber.stageOne[c.items[0].status], c.items[0].aac_label, c.items[0].org_name].filter(Boolean).join(" · ")}
+                  pinColor={STAGE_COLORS[c.items[0].status]}
+                  zIndex={10}
+                  onPress={() => setOpened(c.items[0])}
+                />
+              ) : (
+                <Marker
+                  key={`stems-${c.key}`}
+                  testID="stem-cluster"
+                  {...gathered(c.items.length)}
+                  coordinate={{ latitude: c.latitude, longitude: c.longitude }}
+                  title={t.gathered(c.items.length)}
+                  zIndex={10}
+                  onPress={() => zoomOn(c)}
                 >
                   <View style={styles.cluster}>
                     <Text style={styles.clusterText}>{c.items.length}</Text>
@@ -568,25 +803,28 @@ export default function MapScreen({
             ) : null}
           </MapView>
 
-          <View style={styles.fabs}>
-            <TouchableOpacity testID="legend-button" style={styles.fab} onPress={() => setLegendOpen(true)}>
-              <Layers size={20} color={th.c.onOlive} />
-            </TouchableOpacity>
-            <TouchableOpacity testID="locate-button" style={styles.fab} onPress={() => void locate()}>
-              <Crosshair size={20} color={th.c.onOlive} />
-            </TouchableOpacity>
-            <TouchableOpacity testID="fit-button" style={styles.fab} onPress={fit}>
-              <Maximize size={20} color={th.c.onOlive} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="context-button"
-              style={styles.fab}
-              onPress={() => void openContext()}
-              accessibilityRole="button"
-              accessibilityLabel={t.contextTitle}
-            >
-              <ChartColumn size={20} color={th.c.onOlive} />
-            </TouchableOpacity>
+          <View style={[styles.fabs, desktop && styles.tools]}>
+            {(
+              [
+                desktop ? null : { id: "legend-button", label: t.layers, Icon: Layers, press: () => setLegendOpen(true) },
+                { id: "locate-button", label: t.locate, Icon: Crosshair, press: () => void locate() },
+                { id: "fit-button", label: t.fit, Icon: Maximize, press: fit },
+                desktop ? null : { id: "context-button", label: t.contextTitle, Icon: ChartColumn, press: () => void openContext() },
+              ] as const
+            ).map((tool) =>
+              tool ? (
+                <TouchableOpacity
+                  key={tool.id}
+                  testID={tool.id}
+                  style={desktop ? styles.tool : styles.fab}
+                  onPress={tool.press}
+                  accessibilityRole="button"
+                  accessibilityLabel={tool.label}
+                >
+                  <tool.Icon size={20} color={desktop ? th.c.forest : th.c.onOlive} />
+                </TouchableOpacity>
+              ) : null,
+            )}
           </View>
 
           {loading || fetching ? (
@@ -597,7 +835,7 @@ export default function MapScreen({
           ) : null}
 
           {project ? (
-            <View style={styles.sheet} testID="project-sheet">
+            <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="project-sheet">
               <View style={styles.sheetHead}>
                 <View
                   style={[
@@ -660,7 +898,7 @@ export default function MapScreen({
               </View>
             </View>
           ) : feature ? (
-            <View style={styles.sheet} testID="feature-sheet">
+            <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="feature-sheet">
               <View style={styles.sheetHead}>
                 <View style={[styles.swatch, { backgroundColor: LAYER_STYLE[feature.layer]?.stroke ?? th.c.olive }]} />
                 <Text style={styles.sheetTitle} numberOfLines={2}>
@@ -707,7 +945,7 @@ export default function MapScreen({
               </View>
             </View>
           ) : point ? (
-            <View style={styles.sheet} testID="point-sheet">
+            <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="point-sheet">
               {point.status === "loading" ? (
                 <View style={styles.rowCenter}>
                   <ActivityIndicator color={th.c.olive} />
@@ -723,9 +961,9 @@ export default function MapScreen({
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={styles.hintBadge}>
+            <View style={[styles.hintBadge, desktop && styles.hintDesktop]}>
               <Text style={styles.hintText}>
-                {`${t.shownOf(filtered.length, trees.length)} · ${Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint}`}
+                {desktop ? hint : `${t.shownOf(national ? stage.length : filtered.length, national ? (stems?.items.length ?? 0) : trees.length)} · ${hint}`}
               </Text>
             </View>
           )}
@@ -741,73 +979,7 @@ export default function MapScreen({
           >
             <Text style={styles.legendTitle}>{t.layers}</Text>
 
-            <Text style={styles.section}>{t.baseMap}</Text>
-            <View style={styles.rowWrap}>
-              {(
-                [
-                  ["standard", t.baseStandard],
-                  ["satellite", t.baseSatellite],
-                  ["hybrid", t.baseHybrid],
-                ] as [MapType, string][]
-              ).map(([value, label]) => (
-                <TouchableOpacity
-                  key={value}
-                  testID={`base-${value}`}
-                  style={[styles.chip, prefs.mapType === value && styles.chipOn]}
-                  onPress={() => updatePrefs({ mapType: value })}
-                >
-                  <Text style={[styles.chipText, prefs.mapType === value && styles.chipTextOn]}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={styles.section}>{t.gfwLayers}</Text>
-            {tiles.map((tl) => (
-              <LegendRow
-                key={tl.key}
-                testID={`layer-${tl.key}`}
-                color={tl.key === "radd_alerts" ? "#E91E63" : "#FF6F61"}
-                label={tl.label}
-                on={prefs.enabled.includes(tl.key)}
-                onPress={() => toggleLayer(tl.key)}
-              />
-            ))}
-
-            <Text style={styles.section}>{t.vectorLayers}</Text>
-            {VECTOR_KEYS.map((key) => (
-              <LegendRow
-                key={key}
-                testID={`layer-${key}`}
-                color={LAYER_STYLE[key].stroke}
-                label={labelFor(key)}
-                count={layers?.counts?.[key]}
-                on={prefs.enabled.includes(key)}
-                onPress={() => toggleLayer(key)}
-              />
-            ))}
-
-            <Text style={styles.section}>{t.projectsSection}</Text>
-            <LegendRow
-              testID="layer-projects"
-              color={PROJECT_COLORS.chantier}
-              label={t.projectsLayer}
-              count={projects.filter((p) => projectPosition(p) != null).length}
-              on={prefs.projects}
-              onPress={() => updatePrefs({ projects: !prefs.projects })}
-            />
-
-            <Text style={styles.section}>{t.scansFilter}</Text>
-            {VERDICTS.map((v) => (
-              <LegendRow
-                key={v}
-                testID={`verdict-${v}`}
-                color={v === "none" ? th.c.olive : VERDICT_COLORS[v]}
-                label={v === "none" ? t.unknownVerdict : t.verdicts[v]}
-                count={verdictCounts[v]}
-                on={prefs.verdicts.includes(v)}
-                onPress={() => toggleVerdict(v)}
-              />
-            ))}
+            {layerChoices}
 
             <TouchableOpacity
               testID="legend-context"
@@ -826,9 +998,12 @@ export default function MapScreen({
         </View>
       </Modal>
 
-      <Modal visible={contextOpen} animationType="slide" onRequestClose={() => setContextOpen(false)}>
+      {opened ? <TreeSheet tree={opened} onClose={() => setOpened(null)} /> : null}
+
+      <Modal visible={contextOpen} transparent={desktop} animationType={contextDialog.animation} onRequestClose={() => setContextOpen(false)}>
+        <View style={[styles.flex, contextDialog.backdrop, desktop && styles.dim50]}>
         <ScrollView
-          style={styles.modal}
+          style={[styles.modal, desktop && styles.modalDesktop, contextDialog.sheet]}
           contentContainerStyle={[styles.modalContent, { paddingTop: th.space.xl + insets.top, paddingBottom: th.space.xl + insets.bottom }]}
           testID="context-modal"
         >
@@ -859,12 +1034,28 @@ export default function MapScreen({
             <Text style={styles.link}>{t.close}</Text>
           </TouchableOpacity>
         </ScrollView>
+        </View>
       </Modal>
     </View>
   );
 }
 
+function Section({ title }: { title: string }) {
+  const styles = useStyles();
+  const desktop = useDesktop();
+  if (!desktop) return <Text style={styles.section}>{title}</Text>;
+  return (
+    <View style={styles.sectionHead}>
+      <View style={styles.sectionMark} />
+      <Txt variant="heading" accessibilityRole="header">
+        {title}
+      </Txt>
+    </View>
+  );
+}
+
 function LegendRow({
+  round,
   testID,
   color,
   label,
@@ -872,6 +1063,7 @@ function LegendRow({
   on,
   onPress,
 }: {
+  round?: boolean;
   testID: string;
   color: string;
   label: string;
@@ -889,8 +1081,8 @@ function LegendRow({
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
     >
-      <View style={[styles.swatch, { backgroundColor: color, opacity: on ? 1 : 0.3 }]} />
-      <Text style={[styles.legendLabel, !on && styles.legendOff]} numberOfLines={1}>
+      <View style={[styles.swatch, round && styles.round, { backgroundColor: color, opacity: on ? 1 : 0.3 }]} />
+      <Text style={[styles.legendLabel, !on && styles.legendOff]} numberOfLines={2}>
         {label}
       </Text>
       {count != null ? <Text style={styles.dimSmall}>{count}</Text> : null}
@@ -903,7 +1095,42 @@ function LegendRow({
 
 const useStyles = makeStyles((th) => ({
   container: { flex: 1, backgroundColor: th.c.bg },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
+  row: { flexDirection: "row" },
+  soft: { color: th.c.onForestMuted },
+  panel: { width: 340, backgroundColor: th.c.surface, borderRightWidth: 1, borderRightColor: th.c.line, zIndex: 20 },
+  panelBand: {
+    minHeight: 112,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.lg,
+    paddingHorizontal: th.space.xl,
+    paddingVertical: th.space.lg,
+    backgroundColor: th.c.forestDeep,
+  },
+  panelFigure: { fontSize: 52, lineHeight: 58 },
+  panelSearch: { padding: th.space.lg, paddingBottom: th.space.sm, gap: th.space.sm, zIndex: 20 },
+  panelBody: { paddingHorizontal: th.space.lg, paddingBottom: th.space.xl, gap: 2 },
+  panelLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.sm,
+    minHeight: 44,
+    marginTop: th.space.lg,
+    borderTopWidth: 1,
+    borderTopColor: th.c.line,
+    paddingTop: th.space.md,
+  },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm, marginTop: th.space.lg, marginBottom: th.space.xs },
+  sectionMark: { width: 7, height: 7, borderRadius: 1, backgroundColor: th.c.gold, transform: [{ rotate: "45deg" }] },
+  round: { borderRadius: 7 },
+  mapWrapDesktop: { marginTop: 0 },
+  tools: { right: 10, top: 10, gap: 0, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: th.c.line, backgroundColor: th.c.surface },
+  tool: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  sheetDesktop: { right: "auto", width: 400, shadowColor: th.c.shadow, shadowOpacity: 0.2, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  hintDesktop: { right: "auto", backgroundColor: "rgba(18,48,28,0.88)", paddingHorizontal: th.space.md },
+  dim50: { backgroundColor: "rgba(0,0,0,0.5)" },
+  modalDesktop: { flexGrow: 0, flexShrink: 1, flexBasis: "auto" },
   top: { paddingHorizontal: th.space.lg, paddingTop: th.space.sm, gap: th.space.xs, zIndex: 20 },
   searchBox: {
     flexDirection: "row",

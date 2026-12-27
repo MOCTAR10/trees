@@ -133,8 +133,10 @@ function Body({ tree }: { tree: TimberSheet }) {
   );
 }
 
+type SheetHead = Pick<TimberTree, "tree_code" | "painted_number" | "species_scientific_name" | "species_common" | "status" | "kept">;
+
 /** One tree, from its inventory to the mill: what was recorded, by whom and when. */
-export default function TreeSheet({ tree, onClose }: { tree: TimberTree; onClose: () => void }) {
+export default function TreeSheet({ tree, onClose }: { tree: SheetHead; onClose: () => void }) {
   const theme = useTheme();
   const s = useStyles();
   const dialog = useDialog(680, "lg");

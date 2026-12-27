@@ -34,6 +34,12 @@ jest.mock("react-native-maps", () => {
 
 const mockSquare = [[[11, -1], [12, -1], [12, 0], [11, -1]]];
 
+let mockDesktop = false;
+jest.mock("../src/web/DesktopFrame", () => ({
+  ...jest.requireActual("../src/web/DesktopFrame"),
+  useDesktop: () => mockDesktop,
+}));
+
 jest.mock("../src/api/client", () => ({
   listMyTrees: jest.fn(async () => [
     { id: 1, latitude: -0.2, longitude: 11.5, eudr_verdict: "conforme", co2e_kg: 5400, measured_dbh_cm: 62 },
@@ -82,6 +88,15 @@ jest.mock("../src/api/client", () => ({
     provinces: [],
   })),
   checkMapPoint: jest.fn(async () => ({ verdict: "a_verifier", flags: ["aire_protegee"], protected_area: "Lopé" })),
+  getTimberPositions: jest.fn(async () => ({
+    counts: { inventorie: 1, abattu: 2 },
+    items: [
+      { tree_code: "A1", painted_number: "12", species_common: "Okoumé", status: "inventorie", kept: false, org_name: "Bois du Haut-Ogooué", latitude: 1.2, longitude: 13.1 },
+      { tree_code: "A2", painted_number: "13", species_common: "Moabi", status: "abattu", kept: false, org_name: "Bois du Haut-Ogooué", latitude: -2.9, longitude: 11.0 },
+      { tree_code: "A3", painted_number: "14", species_common: "Azobé", status: "abattu", kept: false, org_name: "Bois du Haut-Ogooué", latitude: -2.9001, longitude: 11.0001 },
+    ],
+  })),
+  getTimberSheet: jest.fn(() => new Promise(() => undefined)),
   listProjects: jest.fn(async () => [
     {
       id: 7, title: "Chantier AAC 2026-1", kind: "chantier", status: "open", latitude: null, longitude: null,
@@ -101,6 +116,7 @@ import MapScreen from "../src/screens/MapScreen";
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockDesktop = false;
   jest.useFakeTimers();
 });
 
@@ -222,5 +238,46 @@ describe("MapScreen (fluid map)", () => {
     await settle();
     expect(admin.queryByText("Groupe")).toBeNull();
     expect(admin.queryByText("Scans de l'équipe")).toBeNull();
+  });
+
+  it("places the trees of the register for the Ministry, by stage, and opens the tree", async () => {
+    const { getByTestId, getAllByTestId, queryByTestId, queryAllByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(client.listMyTrees).not.toHaveBeenCalled();
+    expect(getAllByTestId("stem-cluster")).toHaveLength(1);
+    fireEvent.press(getByTestId("legend-button"));
+    fireEvent.press(getByTestId("stage-abattu"));
+    expect(queryAllByTestId("stem-cluster")).toHaveLength(0);
+    expect(queryByTestId("verdict-conforme")).toBeNull();
+    await act(async () => {
+      getByTestId("stem-A1").props.onPress();
+    });
+    expect(getByTestId("tree-sheet")).toBeTruthy();
+    expect(client.getTimberSheet).toHaveBeenCalledWith("A1");
+  });
+
+  it("keeps search, stages and layers beside the map on the desktop", async () => {
+    mockDesktop = true;
+    const { getByTestId, getByText, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(getByTestId("map-panel")).toBeTruthy();
+    expect(getByTestId("map-total")).toHaveTextContent("3");
+    expect(getByText("arbres localisés")).toBeTruthy();
+    expect(queryByTestId("legend-button")).toBeNull();
+    fireEvent.press(getByTestId("stage-inventorie"));
+    expect(queryByTestId("stem-A1")).toBeNull();
+    fireEvent.press(getByTestId("base-satellite"));
+    expect(mockMapProps.current.mapType).toBe("satellite");
+  });
+
+  it("offers to try again when the register cannot be read", async () => {
+    (client.getTimberPositions as jest.Mock).mockRejectedValueOnce(new Error("503"));
+    const { getByText, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(queryByTestId("map-view")).toBeNull();
+    await act(async () => {
+      fireEvent.press(getByText("Réessayer"));
+    });
+    expect(queryByTestId("map-view")).toBeTruthy();
   });
 });
