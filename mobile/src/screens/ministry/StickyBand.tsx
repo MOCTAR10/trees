@@ -46,13 +46,13 @@ const PAGE_END = 56;
 export const pinnedFilters = (width: number): ViewStyle =>
   css({ position: "sticky", top: PIN_TOP + 24, width, maxHeight: `calc(100vh - ${TOP_BAR + PIN_TOP + 24 + PAGE_END}px)` });
 
-/** Browser: hairline bar of the filter column, drawn only while the mouse is over it. */
+/** Browser: hairline bar of the filter column. */
 export const FILTER_SCROLL_CSS = [
-  "[data-filterscroll]{overflow-y:auto}",
+  "[data-filterscroll]{overflow-y:auto;scrollbar-width:auto;scrollbar-color:auto}",
   "[data-filterscroll]::-webkit-scrollbar{width:4px}",
   "[data-filterscroll]::-webkit-scrollbar-track{background:transparent}",
-  "[data-filterscroll]::-webkit-scrollbar-thumb{background:transparent;border-radius:2px}",
-  "[data-filterscroll]:hover::-webkit-scrollbar-thumb{background:rgba(120,130,95,0.45)}",
+  "[data-filterscroll]::-webkit-scrollbar-thumb{background:rgba(120,130,95,0.38);border-radius:2px}",
+  "[data-filterscroll]::-webkit-scrollbar-thumb:hover{background:rgba(120,130,95,0.7)}",
   "@supports not selector(::-webkit-scrollbar){[data-filterscroll]{scrollbar-width:thin;scrollbar-color:rgba(120,130,95,0.45) transparent}}",
 ].join("");
 
