@@ -2,11 +2,11 @@ import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 
 jest.mock("../src/pdf", () => ({
-  exportControlPdf: jest.fn(async () => "file://pv.pdf"),
   sharePdf: jest.fn(async () => undefined),
 }));
 
 jest.mock("../src/api/client", () => ({
+  listProofFiles: jest.fn(async () => []),
   fileAnnualStatement: jest.fn(async (year: number) => ({
     id: 1, period_year: year, stems_felled: 12, volume_m3: 96.5, reference: `EA-${year}-0010`,
     filed_at: "2026-10-14T10:00:00Z", due: `${year + 1}-03-31`, late: true,
@@ -77,7 +77,6 @@ jest.mock("../src/api/client", () => ({
 
 import * as client from "../src/api/client";
 import CompanyNav, { groupOf } from "../src/components/CompanyNav";
-import * as pdf from "../src/pdf";
 import CompanyHomeScreen from "../src/screens/CompanyHomeScreen";
 import AuthoritiesScreen from "../src/screens/ministry/AuthoritiesScreen";
 
@@ -102,10 +101,8 @@ describe("Company space and authority compass", () => {
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/Motif : Page 2 absente/);
     expect(view.getByTestId("company-anomalies")).toHaveTextContent(/GA-DEMO-001/);
     expect(view.getByTestId("company-control-2")).toHaveTextContent(/PV PV-DEMO-002/);
-    fireEvent.press(view.getByTestId("company-control-pdf-2"));
-    await flush();
-    expect(pdf.exportControlPdf).toHaveBeenCalledWith(2, "PV-DEMO-002");
-    expect(pdf.sharePdf).toHaveBeenCalledWith("file://pv.pdf");
+    expect(client.listProofFiles).toHaveBeenCalledWith("control", 2);
+    expect(view.queryByTestId("proof-attach-control-2")).toBeNull();
   });
 
   it("transmits the annual statement from the to-do list", async () => {

@@ -1659,7 +1659,7 @@ export async function uploadDocument(input: UploadDocumentInput): Promise<LegalD
   return resp.json();
 }
 
-export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log";
+export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log" | "control";
 
 /** A file the company uploaded; `superseded_at` marks a version replaced since. */
 export interface ProofFile {

@@ -1316,7 +1316,7 @@ def controls(ctx: Ctx) -> None:
             "control_type": "visa_df10",
             "result": "conforme",
             "aac_id": ctx.aac["hob1"],
-            "notes": "Carnet visé, entrées à jour",
+            "notes": "Carnet à jour",
             "pv_reference": ctx.ref("PV-V-003"),
         },
         expect=201,
@@ -1364,7 +1364,7 @@ def controls(ctx: Ctx) -> None:
         )
         reviewed += 1
     ctx.note(
-        f"contrôles : 4 PV (conforme, non conforme, visa, réserve) ; {reviewed} anomalies revues"
+        f"contrôles : 4 PV (conforme, non conforme, carnet, réserve) ; {reviewed} anomalies revues"
     )
 
 
@@ -1472,7 +1472,7 @@ def projects(ctx: Ctx) -> None:
 
 
 def deadlines_and_reports(ctx: Ctx) -> None:
-    """Annual statement (31 March, art. 244), AAC 3-year limit (art. 121), control PV."""
+    """Annual statement (31 March, art. 244), AAC 3-year limit (art. 121), signed control report."""
     p = ctx.p
     last = TODAY.year - 1
     p.refused(
@@ -1500,12 +1500,13 @@ def deadlines_and_reports(ctx: Ctx) -> None:
         "état annuel déjà transmis",
     )
     pv = ctx.slip["pv_marquage"]["id"]
-    for actor in ("admin", "hob.dg"):
-        pdf = p.call(actor, "GET", f"/api/controls/{pv}/pdf", expect=200, note="PV du contrôle")
-        assert bytes(pdf).startswith(b"%PDF"), "PV non PDF"
-    p.refused("sdl.dg", "GET", f"/api/controls/{pv}/pdf", None, 403, "PV d'une autre organisation")
+    p.attach("mef.dp2", "control", pv)
+    assert len(p.get("hob.dg", f"/api/proofs/control/{pv}")) == 1, "PV signé non joint"
+    p.refused(
+        "sdl.dg", "GET", f"/api/proofs/control/{pv}", None, 403, "PV d'une autre organisation"
+    )
     ctx.note(
-        f"échéances : état annuel {last} transmis (HOB), FC en retard ; AAC FC ouverte > 3 ans ; PV PDF"
+        f"échéances : état annuel {last} transmis (HOB), FC en retard ; AAC FC ouverte > 3 ans ; PV signé joint"
     )
 
 

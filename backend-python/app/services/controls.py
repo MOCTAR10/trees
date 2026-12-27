@@ -3,7 +3,8 @@ logbook stamp (art. 49), roadside check (art. 135), transformation check.
 
 ``lookup`` turns a tree picked by its number, or a slip reference, into the facts an agent needs on
 the spot, with automatic checks (ok / ko / warn); ``record`` stores the
-control and its result. A non-compliant control becomes an anomaly.
+control and its result. A non-compliant control becomes an anomaly. The report
+(procès-verbal) is written and signed outside the application, then attached.
 """
 
 import json
@@ -159,7 +160,9 @@ async def record(body: dict, admin: dict) -> dict:
             status_code=422, detail="Code de l'arbre requis pour un contrôle du marquage"
         )
     if kind == "visa_df10" and not aac_id:
-        raise HTTPException(status_code=422, detail="AAC requise pour viser le carnet DF10")
+        raise HTTPException(
+            status_code=422, detail="AAC requise pour contrôler le carnet de chantier"
+        )
     if kind == "route" and not (tree_code or transport_id):
         raise HTTPException(
             status_code=422, detail="Grume ou bordereau requis pour un contrôle en route"
@@ -241,34 +244,6 @@ async def list_controls(
         item.update(authorities.competence(CONTROL_AUTHORITY.get(item["control_type"])))
         out.append(item)
     return out
-
-
-async def get_control(control_id: int) -> dict | None:
-    """One control with the names a PV needs (operator, AAC, slip, agent)."""
-    row = await db.fetch_one(
-        """
-        SELECT c.*, b.label AS aac_label, o.name AS org_name, d.reference AS transport_reference,
-               COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
-                        u.display_name, u.email) AS controlled_by_name,
-               u.matricule AS controlled_by_matricule,
-               ST_Y(c.geom) AS latitude, ST_X(c.geom) AS longitude
-        FROM field_controls c
-        LEFT JOIN annual_cut_blocks b ON b.id = c.aac_id
-        LEFT JOIN organizations o ON o.id = c.org_id
-        LEFT JOIN transport_documents d ON d.id = c.transport_document_id
-        LEFT JOIN users u ON u.id = c.controlled_by
-        WHERE c.id = $1
-        """,
-        control_id,
-    )
-    if row is None:
-        return None
-    item = dict(row)
-    findings = item.get("findings")
-    item["findings"] = json.loads(findings) if isinstance(findings, str) else (findings or [])
-    item.update(authorities.competence(CONTROL_AUTHORITY.get(item["control_type"])))
-    item["followups"] = await list_followups(control_id)
-    return item
 
 
 FOLLOWUP_TYPES = (

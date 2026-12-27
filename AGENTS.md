@@ -199,9 +199,10 @@ doc update — as separate logical commits. The full history lives in
   `web/GabonFrame.web.tsx` draws the provinces and veils the neighbouring countries (`GABON_AND_SEA`; keep the geoBoundaries credit).
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **Certificates are optional (27 Dec 2026)**: no text read makes FSC / PAFC / legality certification a condition to operate; the finance law ties the **area tax rate** to it (rates not confirmed: never compute them). They live in « Fiscalité » → « Certificats (facultatif) » (`FiscalScreen`, tab `certs`) and, for the company, in Finances (`cert`); no menu entry, no `DomainKey`. Never word them as required, and never as issued by the app or the Ministry.
+- **Field controls (27 Dec 2026)** — migration `048_control_report.sql`: the law gives them to the Ministry (loi 016/01 art. 15, 25, 122, 262 to 267), so the screen stays. The app **writes no procès-verbal** (art. 264: made by sworn agents in a set form, or void): `render_control_pdf` and `/api/controls/{id}/pdf` are gone, do not add them back. The report signed outside the app is attached by the Ministry (`proof_files`, record type `control`, optional) and read by the company controlled. `visa_df10` reads « Carnet de chantier »: the stamp is put on the paper book (art. 132). A follow-up (fine, seizure…) is decided outside and only **noted** here. Any document the Ministry must produce is produced outside the app. The diligence PDF is a follow-up sheet, not the EUDR declaration.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 591** · **`tests_e2e` 255** · **`jest` 335 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 589** · **`tests_e2e` 255** · **`jest` 335 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

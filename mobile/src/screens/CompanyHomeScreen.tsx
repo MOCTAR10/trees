@@ -3,11 +3,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
 import { CompanySpace, contestFollowup, fileAnnualStatement, getCompanySpace } from "../api/client";
+import ProofFiles from "../components/ProofFiles";
 import { SplitPane } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, Divider, EmptyState, Pill, PillTone, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
-import { exportControlPdf, sharePdf } from "../pdf";
 
 const t = fr.companySpace;
 const RESULT_TONE: Record<string, PillTone> = { conforme: "ok", reserve: "warn", non_conforme: "risk" };
@@ -66,14 +66,6 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
       setNotice({ tone: "risk", text: err instanceof Error && err.message ? err.message : t.fileError });
     } finally {
       setFiling(null);
-    }
-  };
-
-  const openPv = async (id: number, reference: string | null) => {
-    try {
-      await sharePdf(await exportControlPdf(id, reference));
-    } catch {
-      setNotice({ tone: "risk", text: fr.ministry.pvError });
     }
   };
 
@@ -308,16 +300,10 @@ export default function CompanyHomeScreen({ onOpen }: Props) {
                           {[fmtDate(c.controlled_at), c.pv_reference ? `PV ${c.pv_reference}` : null].filter(Boolean).join(" · ")}
                         </Txt>
                         {c.notes ? <Txt variant="caption">{c.notes}</Txt> : null}
+                        <ProofFiles type="control" id={c.id} optional />
                       </View>
                       <View style={s.controlSide}>
                         <Pill tone={RESULT_TONE[c.result] ?? "neutral"} label={fr.ministry.results[c.result]} />
-                        <Button
-                          testID={`company-control-pdf-${c.id}`}
-                          label={t.pvPdf}
-                          variant="secondary"
-                          compact
-                          onPress={() => void openPv(c.id, c.pv_reference)}
-                        />
                       </View>
                     </View>
                   </View>

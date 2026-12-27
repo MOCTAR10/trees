@@ -1,7 +1,7 @@
 """Slice 24 — legal deadlines, annual statement filing, control PV (DB mocked)."""
 
 import asyncio
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import anomalies, controls, db, deadlines, pdf_report
+from app.services import anomalies, db, deadlines
 
 BASE = {
     "is_active": True,
@@ -165,50 +165,3 @@ def test_annual_statement_filing(client, fake):
     assert body["late"] == (date.today() > date(last + 1, 3, 31))
     again = file(COMPANY, last)
     assert again.status_code == 409 and "déjà transmis" in again.json()["detail"]
-
-
-def test_control_pv_for_the_ministry_and_the_controlled_operator(client, fake, monkeypatch):
-    control = {
-        "id": 7,
-        "control_type": "route",
-        "result": "non_conforme",
-        "tree_code": "GA-9",
-        "transport_reference": None,
-        "aac_label": "AAC-1",
-        "org_id": 10,
-        "org_name": "SFD",
-        "pv_reference": "PV-12/2026",
-        "controlled_at": datetime(2026, 10, 1, 9, 30, tzinfo=UTC),
-        "controlled_by_name": "Aline Kombila",
-        "controlled_by_matricule": "MEF-BRG-01",
-        "latitude": -0.7,
-        "longitude": 13.1,
-        "notes": "Grume sans bordereau",
-        "findings": [{"level": "ko", "label": "En transport sans bordereau"}],
-        "acting_authority": "Ministère des Eaux et Forêts",
-        "competent_codes": ["DGF"],
-        "competent_names": ["Direction Générale des Forêts"],
-    }
-
-    async def get_control(control_id):
-        return control if control_id == 7 else None
-
-    monkeypatch.setattr(controls, "get_control", get_control)
-    r = client.get("/api/controls/7/pdf", headers=_auth(ADMIN))
-    assert r.status_code == 200 and r.content.startswith(b"%PDF")
-    assert 'filename="PV_PV-12-2026.pdf"' in r.headers["content-disposition"]
-    assert client.get("/api/controls/7/pdf", headers=_auth(COMPANY)).status_code == 200
-    assert client.get("/api/controls/7/pdf", headers=_auth(OTHER)).status_code == 403
-    assert client.get("/api/controls/8/pdf", headers=_auth(ADMIN)).status_code == 404
-
-
-def test_pv_renders_without_optional_fields():
-    pdf = pdf_report.render_control_pdf(
-        {
-            "id": 1,
-            "control_type": "marquage",
-            "result": "conforme",
-            "controlled_at": (datetime.now(UTC) - timedelta(hours=1)),
-        }
-    )
-    assert pdf.startswith(b"%PDF")

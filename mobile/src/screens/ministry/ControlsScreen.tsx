@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { FileDown, MapPin, Plus, QrCode, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react-native";
+import { MapPin, Plus, QrCode, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, TextInput, View } from "react-native";
 
@@ -16,9 +16,9 @@ import {
   nearbyTrees,
 } from "../../api/client";
 import ControlFollowups from "./ControlFollowups";
+import ProofFiles from "../../components/ProofFiles";
 import QrScanner from "../../components/QrScanner";
 import TreePicker from "../../components/TreePicker";
-import { exportControlPdf, sharePdf } from "../../pdf";
 import { frDate } from "../../design/format";
 import { useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
@@ -51,20 +51,7 @@ function ControlSheet({
   onChanged: () => void;
   onClose: () => void;
 }) {
-  const theme = useTheme();
-  const [exporting, setExporting] = useState(false);
-  const [error, setError] = useState(false);
-  const exportPdf = async () => {
-    setExporting(true);
-    setError(false);
-    try {
-      await sharePdf(await exportControlPdf(c.id, c.pv_reference));
-    } catch {
-      setError(true);
-    } finally {
-      setExporting(false);
-    }
-  };
+  const s = useStyles();
   return (
     <RecordSheet
       Icon={RESULT_ICON[c.result]}
@@ -72,17 +59,6 @@ function ControlSheet({
       subtitle={`${t.results[c.result]} · ${frDate(c.controlled_at)}`}
       onClose={onClose}
       testID="control-sheet"
-      footer={
-        <Button
-          testID={`control-pdf-${c.id}`}
-          label={t.pvPdf}
-          variant="secondary"
-          compact
-          loading={exporting}
-          onPress={() => void exportPdf()}
-          icon={<FileDown size={16} color={theme.c.olive} />}
-        />
-      }
     >
       <View>
         {onTree(c) ? <KeyValue label={t.controlledItem} value={onTree(c) ?? ""} /> : null}
@@ -93,8 +69,16 @@ function ControlSheet({
         {c.competent_codes?.length ? <KeyValue label={t.competence} value={c.competent_codes.join(" / ")} /> : null}
       </View>
       {c.notes ? <Txt>{c.notes}</Txt> : null}
+      <View style={s.report} testID={`control-report-${c.id}`}>
+        <Txt variant="label" tone="muted">
+          {t.signedReport}
+        </Txt>
+        <Txt variant="caption" tone="muted">
+          {t.signedReportHint}
+        </Txt>
+        <ProofFiles type="control" id={c.id} canAttach optional />
+      </View>
       {c.result !== "conforme" && c.org_id ? <ControlFollowups controlId={c.id} followups={followups} onChanged={onChanged} /> : null}
-      {error ? <Txt tone="risk">{fr.timber.exportError}</Txt> : null}
     </RecordSheet>
   );
 }
@@ -445,6 +429,7 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
 
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1 },
+  report: { gap: th.space.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
   sheet: {

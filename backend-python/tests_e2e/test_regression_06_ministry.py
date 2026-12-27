@@ -27,8 +27,8 @@ def test_controle_exige_son_objet(world):
         world.p.call("mef.brigade", "POST", "/api/controls", json=body, expect=422)
 
 
-def test_controle_releve_les_verifications_et_produit_un_pv(world):
-    """Le contrôle relève les vérifications automatiques ; son PV est un PDF."""
+def test_controle_releve_les_verifications_et_garde_le_pv_signe(world):
+    """Le contrôle relève les vérifications automatiques ; le PV signé, fait hors de l'application, est joint par le Ministère."""
     code = felled_trees(world)[0]
     look = world.p.get("mef.brigade", f"/api/controls/lookup?code={code}")
     assert look["kind"] == "tree" and look["checks"]
@@ -43,10 +43,16 @@ def test_controle_releve_les_verifications_et_produit_un_pv(world):
         },
         expect=201,
     )
-    pdf = world.p.call("mef.brigade", "GET", f"/api/controls/{ctl['id']}/pdf", expect=200)
+    path = f"/api/proofs/control/{ctl['id']}"
+    world.p.refused("hob.dg", "POST", path, None, 422, "aucun fichier envoyé")
+    world.p.attach("hob.dg", "control", ctl["id"], expect=403)
+    world.p.attach("mef.brigade", "control", ctl["id"])
+    files = world.p.get("hob.dg", path)
+    assert len(files) == 1
+    pdf = world.p.call("hob.dg", "GET", f"/api/proofs/content/{files[0]['id']}", expect=200)
     assert bytes(pdf).startswith(b"%PDF")
-    world.p.call("hob.dg", "GET", f"/api/controls/{ctl['id']}/pdf", expect=200)
-    world.p.call("cfn.dg", "GET", f"/api/controls/{ctl['id']}/pdf", expect=403)
+    world.p.call("cfn.dg", "GET", path, expect=403)
+    world.p.call("mef.brigade", "GET", f"/api/controls/{ctl['id']}/pdf", expect=404)
 
 
 def test_code_inconnu_signale(world):

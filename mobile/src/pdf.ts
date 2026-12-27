@@ -97,12 +97,6 @@ export async function exportTransportPdf(id: number): Promise<string> {
   return getPdfToCache(`/api/transport/documents/${id}/pdf`, `transport_${id}.pdf`);
 }
 
-/** Field-control procès-verbal (template to be validated by the Ministry). */
-export async function exportControlPdf(id: number, reference?: string | null): Promise<string> {
-  const name = (reference ?? `controle_${id}`).replace(/[^A-Za-z0-9_-]/g, "-");
-  return getPdfToCache(`/api/controls/${id}/pdf`, `PV_${name}.pdf`);
-}
-
 /** Transformation register of a mill (the caller's, or an organisation's for the Ministry). */
 export async function exportMillRegisterPdf(orgId?: number | null, year?: number | null): Promise<string> {
   const qs = new URLSearchParams();

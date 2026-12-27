@@ -3751,7 +3751,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-27T21:25:05.171937+00:00",
+   "generated_at": "2026-12-27T21:42:38.757653+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -58724,6 +58724,18 @@
    }
   ]
  },
+ "company GET /api/proofs/control/56": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/control/57": {
+  "status": 200,
+  "body": []
+ },
+ "company GET /api/proofs/control/58": {
+  "status": 200,
+  "body": []
+ },
  "company GET /api/proofs/document/315": {
   "status": 200,
   "body": [
@@ -63878,6 +63890,10 @@
     "superseded_at": null
    }
   ]
+ },
+ "sawmill GET /api/proofs/control/59": {
+  "status": 200,
+  "body": []
  },
  "sawmill GET /api/proofs/document/324": {
   "status": 200,

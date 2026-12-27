@@ -55,11 +55,11 @@ export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] =
   },
   {
     title: "Un contrôle sur le terrain",
-    intro: "Du constat à la sanction, tout est tracé et le procès-verbal est produit en PDF.",
+    intro: "Du constat à la sanction, tout est suivi. Le procès-verbal est établi et signé hors de l'application.",
     steps: [
       { label: "Contrôle", who: "Inspecteur", detail: "Numéro de l'arbre ou bordereau : vérifications immédiates." },
-      { label: "Procès-verbal", who: "Ministère", detail: "Conforme, avec réserve ou non conforme, avec la base légale." },
-      { label: "Suite", who: "Ministère", detail: "Mise en demeure, amende, saisie… avec une échéance." },
+      { label: "Résultat", who: "Inspecteur", detail: "Conforme, avec réserve ou non conforme. Le procès-verbal signé est joint s'il y en a un." },
+      { label: "Suite", who: "Ministère", detail: "Mise en demeure, amende, saisie… décidée hors de l'application, notée ici avec son échéance." },
       { label: "Contestation", who: "Entreprise", detail: "Une fois, depuis « À faire » ; elle arrive dans « À traiter »." },
     ],
   },

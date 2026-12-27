@@ -2,7 +2,6 @@ import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 
 jest.mock("../src/pdf", () => ({
-  exportControlPdf: jest.fn(async () => "file://pv.pdf"),
   exportMillRegisterPdf: jest.fn(async () => "file://registre.pdf"),
   sharePdf: jest.fn(async () => undefined),
 }));

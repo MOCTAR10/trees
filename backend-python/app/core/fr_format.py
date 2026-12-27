@@ -89,7 +89,7 @@ def pv_label(reference: str | None) -> str:
 
 CONTROL_TYPE_LABEL = {
     "marquage": "Contrôle du marquage",
-    "visa_df10": "Visa du carnet de chantier (DF10)",
+    "visa_df10": "Contrôle du carnet de chantier",
     "route": "Contrôle en route",
     "transformation": "Contrôle de transformation",
 }

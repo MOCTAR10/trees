@@ -17,11 +17,11 @@ jest.mock("expo-location", () => ({
 }));
 
 jest.mock("../src/pdf", () => ({
-  exportControlPdf: jest.fn(async () => "file://pv.pdf"),
   sharePdf: jest.fn(async () => undefined),
 }));
 
 jest.mock("../src/api/client", () => ({
+  listProofFiles: jest.fn(async () => []),
   nearbyTrees: jest.fn(async () => [
     { tree_code: "GA-DEMO-009", painted_number: "9", species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "abattu", aac_label: "AAC 2026", org_name: "SFD", distance_m: 12 },
   ]),
@@ -97,7 +97,6 @@ jest.mock("../src/api/client", () => ({
 }));
 
 import * as client from "../src/api/client";
-import * as pdf from "../src/pdf";
 import ControlsScreen from "../src/screens/ministry/ControlsScreen";
 import DecisionScreen from "../src/screens/ministry/DecisionScreen";
 
@@ -184,9 +183,9 @@ describe("Ministry decisions and field controls", () => {
     expect(view.queryByTestId("control-2")).toBeNull();
     expect(view.getByTestId("control-1")).toBeTruthy();
     fireEvent.press(view.getByTestId("control-1"));
-    fireEvent.press(view.getByTestId("control-pdf-1"));
     await flush();
-    expect(pdf.exportControlPdf).toHaveBeenCalledWith(1, "PV-DEMO-002");
+    expect(view.getByTestId("control-report-1")).toHaveTextContent(/signé hors de l'application/);
+    expect(view.getByTestId("proof-attach-control-1")).toBeTruthy();
   });
 
   it("records a control from a looked-up code with findings and GPS", async () => {
