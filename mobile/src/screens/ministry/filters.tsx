@@ -15,6 +15,8 @@ export interface Option {
   onPress: () => void;
   /** Asks for action when it counts something. */
   alert?: boolean;
+  /** Follows what is happening now. */
+  live?: boolean;
   /** Choices that depend on this one, shown under it. */
   children?: Option[];
 }

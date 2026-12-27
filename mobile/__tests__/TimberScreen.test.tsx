@@ -24,6 +24,12 @@ const tree = (over: Partial<client.TimberTree> = {}): client.TimberTree => ({
   kept: false,
   felled_at: "2026-12-21T09:00:00Z",
   updated_at: "2026-12-21T09:00:00Z",
+  last_event: "abattu",
+  last_at: "2026-12-21T09:00:00Z",
+  last_received_at: "2026-12-21T09:00:20Z",
+  last_actor: "Léa",
+  announced: false,
+  unannounced: false,
   aac_id: 40,
   aac_label: "AAC 2026-1",
   title_id: 30,
@@ -38,7 +44,7 @@ const tree = (over: Partial<client.TimberTree> = {}): client.TimberTree => ({
   needs_ref: true,
   ...over,
 });
-const standing = tree({ tree_code: "T-13", painted_number: "13", status: "inventorie", scan_dbh_cm: null, scanned_at: null, felled_at: null, needs_ref: false, kept: true });
+const standing = tree({ tree_code: "T-13", painted_number: "13", status: "inventorie", scan_dbh_cm: null, scanned_at: null, felled_at: null, needs_ref: false, kept: true, last_event: null, last_at: null, last_received_at: null, last_actor: null });
 const group = (over: Partial<client.TimberGroup>): client.TimberGroup => ({
   status: "abattu",
   province_code: "GA-6",
@@ -47,14 +53,16 @@ const group = (over: Partial<client.TimberGroup>): client.TimberGroup => ({
   org_name: "Bois SA",
   aac_id: 40,
   aac_label: "AAC 2026-1",
+  today: true,
   trees: 3,
   sans_reference: 1,
-  sans_scan: 2,
+  annonce: 0,
+  sans_annonce: 1,
   a_preserver: 0,
   ...over,
 });
 const REGISTER: client.TimberRegister = {
-  groups: [group({}), group({ status: "inventorie", trees: 5, sans_reference: 0, sans_scan: 5, a_preserver: 2 })],
+  groups: [group({}), group({ status: "inventorie", trees: 5, sans_reference: 0, today: false, annonce: 1, sans_annonce: 0, a_preserver: 2 })],
   items: [tree(), standing],
 };
 const SHEET: client.TimberSheet = {
@@ -90,7 +98,6 @@ beforeEach(() => {
     { code: "GA-1", name: "Estuaire" },
     { code: "GA-6", name: "Ogooué-Ivindo" },
   ] as client.ProvinceSummary[]);
-  mocked.getLiveFellings.mockResolvedValue({ today: { announced: 0, felled: 0, unannounced: 0, without_ref: 0 }, items: [] });
   mocked.getStatement.mockResolvedValue({
     period: { year: 2026, quarter: null },
     totals: { stems_felled: 3, estimated_volume_m3: 9.5, by_status: { abattu: 3 } },
@@ -102,30 +109,6 @@ beforeEach(() => {
   mockedPdf.exportTimberPdf.mockResolvedValue("file://arbres.pdf");
   mockedPdf.exportStatementPdf.mockResolvedValue("file://etat.pdf");
   mockedPdf.sharePdf.mockResolvedValue(undefined);
-});
-
-const move = (over: Partial<client.LiveFelling>): client.LiveFelling => ({
-  id: 1,
-  tree_code: "T-12",
-  painted_number: "12",
-  status: "abattu",
-  kept: false,
-  species_scientific_name: "Aucoumea klaineana",
-  species_common: "Okoumé",
-  measured_dbh_cm: 96,
-  event: "abattu",
-  happened_at: "2026-12-27T09:00:00Z",
-  received_at: "2026-12-27T11:00:00Z",
-  announced: false,
-  sntbg_ref: null,
-  aac_label: "AAC 2026-1",
-  org_name: "Bois SA",
-  province_name: "Nyanga",
-  latitude: -0.7,
-  longitude: 12.5,
-  distance_m: 14,
-  actor: "Léa",
-  ...over,
 });
 
 const lastFilters = () => mocked.getTimberRegister.mock.calls.at(-1)?.[0];
@@ -203,7 +186,7 @@ describe("Traçabilité du bois", () => {
     const year = new Date().getFullYear();
     const view = render(<TimberScreen />);
     await act(async () => {
-      fireEvent.press(view.getByText("États"));
+      fireEvent.press(view.getByText("Volumes"));
     });
     await waitFor(() => expect(view.getByTestId("statement-felled")).toHaveTextContent(/3/));
     expect(mocked.getStatement).toHaveBeenCalledWith(year, null);
@@ -215,25 +198,38 @@ describe("Traçabilité du bois", () => {
     await waitFor(() => expect(mockedPdf.exportStatementPdf).toHaveBeenCalledWith(year, 1));
   });
 
-  it("follows the fellings live and singles out what is missing", async () => {
-    mocked.getLiveFellings.mockResolvedValue({
-      today: { announced: 1, felled: 2, unannounced: 1, without_ref: 1 },
+  it("puts the latest movement on each tree and singles out those of today", async () => {
+    mocked.getTimberRegister.mockResolvedValue({
+      groups: REGISTER.groups,
       items: [
-        move({}),
-        move({ id: 2, tree_code: "T-13", painted_number: "13", announced: true, sntbg_ref: "S-1", received_at: "2026-12-27T09:00:30Z" }),
-        move({ id: 3, tree_code: "T-14", painted_number: "14", event: "avant_coupe", status: "inventorie", announced: true, latitude: null, longitude: null, distance_m: null }),
+        tree({ unannounced: true, last_received_at: "2026-12-21T11:00:00Z" }),
+        tree({ tree_code: "T-14", painted_number: "14", status: "inventorie", last_event: "avant_coupe", announced: true, felled_at: null, needs_ref: false }),
       ],
     });
     const view = render(<TimberScreen />);
-    fireEvent.press(view.getByText("En direct"));
-    await waitFor(() => expect(view.getByTestId("live-total")).toHaveTextContent("2"));
-    expect(view.getByTestId("live-T-12")).toHaveTextContent(/n° 12.*Okoumé.*À 14 m.*Reçu le.*Abattu.*Sans scan avant la coupe.*Sans référence SNTBG/);
-    expect(view.getByTestId("live-T-14")).toHaveTextContent(/Sans position GPS.*Coupe annoncée/);
-    fireEvent.press(view.getByTestId("live-flag-noRef"));
-    expect(view.queryByTestId("live-T-13")).toBeNull();
-    fireEvent.press(view.getByTestId("live-T-12"));
-    await waitFor(() => expect(mocked.getTimberSheet).toHaveBeenCalledWith("T-12"));
-    expect(view.getByTestId("tree-sheet")).toBeTruthy();
+    await waitFor(() => expect(view.getByTestId("timber-T-12")).toHaveTextContent(/Abattu.*21 déc.*Léa · Reçu le 21 déc.*Sans scan avant la coupe/));
+    expect(view.getByTestId("timber-T-14")).toHaveTextContent(/Coupe annoncée/);
+    expect(view.queryByText("En direct")).toBeNull();
+    expect(view.getByTestId("timber-today")).toHaveTextContent(/3/);
+    fireEvent.press(view.getByTestId("timber-today"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ today: true }));
+    fireEvent.press(view.getByTestId("timber-flag-sans_annonce"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ today: true, flag: "sans_annonce" }));
+  });
+
+  it("refreshes by itself and says when it cannot", async () => {
+    jest.useFakeTimers();
+    const view = render(<TimberScreen />);
+    await waitFor(() => expect(view.getByTestId("timber-T-12")).toBeTruthy());
+    const before = mocked.getTimberRegister.mock.calls.length;
+    mocked.getTimberRegister.mockRejectedValueOnce(new Error("réseau"));
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(mocked.getTimberRegister.mock.calls.length).toBe(before + 1);
+    expect(view.getByTestId("timber-updated")).toHaveTextContent(/nouvel essai/);
+    expect(view.getByTestId("timber-T-12")).toBeTruthy();
     view.unmount();
+    jest.useRealTimers();
   });
 });

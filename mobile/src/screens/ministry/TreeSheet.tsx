@@ -86,7 +86,7 @@ function Body({ tree }: { tree: TimberSheet }) {
       </View>
       <Section title={u.history} empty={u.noHistory} testID="tree-history">
         {tree.history.map((h, i) => (
-          <Entry key={i} title={u.events[h.event] ?? h.event} detail={line(moment(h.created_at), h.actor)} note={h.note} />
+          <Entry key={i} title={u.events[h.event] ?? h.event} detail={line(moment(h.created_at), h.actor)} note={line(h.note, h.distance_m != null && u.fromInventory(h.distance_m))} />
         ))}
       </Section>
       <Section title={u.scans} empty={u.noScans} testID="tree-scans">

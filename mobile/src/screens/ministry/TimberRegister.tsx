@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { getProvinces, getTimberRegister, ProvinceSummary, TimberFilters, TimberFlag, TimberGroup, TimberRegister as Register, TimberTree } from "../../api/client";
-import { dec, frDate } from "../../design/format";
+import { dec } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { useTheme } from "../../design/ThemeProvider";
 import { Button, Txt } from "../../design/ui";
@@ -20,13 +20,18 @@ import WoodPath, { STAGE_ICONS, StageProgress, STAGES } from "./WoodPath";
 const t = fr.ministry;
 const u = fr.timber;
 
-const FLAGS: TimberFlag[] = ["sans_reference", "sans_scan", "a_preserver"];
+const FLAGS: TimberFlag[] = ["annonce", "sans_annonce", "sans_reference", "a_preserver"];
 /** Longest list of choices on the phone; beyond, the search finds the company or the AAC. */
 const CHOICES = 8;
 const TYPING_MS = 300;
+const EVERY_MS = 30_000;
+/** Beyond, the record waited for the network. */
+const LATE_MS = 5 * 60_000;
+
+const moment = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(",", " ·");
 
 type Filters = Required<Omit<TimberFilters, "q">>;
-const NONE: Filters = { stage: null, provinces: [], org_id: null, aac_id: null, flag: null };
+const NONE: Filters = { stage: null, provinces: [], org_id: null, aac_id: null, flag: null, today: false };
 
 interface Choice {
   id: number;
@@ -49,6 +54,8 @@ export default function TimberRegister() {
   const [opened, setOpened] = useState<TimberTree | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+  const [at, setAt] = useState<Date | null>(null);
+  const [stale, setStale] = useState(false);
   const asked = useRef(0);
 
   useEffect(() => {
@@ -68,6 +75,8 @@ export default function TimberRegister() {
       (v) => {
         if (mine !== asked.current) return;
         setData(v);
+        setAt(new Date());
+        setStale(false);
         setLoading(false);
       },
       () => {
@@ -78,10 +87,27 @@ export default function TimberRegister() {
     );
   }, [filters, q, reload]);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const mine = asked.current;
+      getTimberRegister({ ...filters, q }).then(
+        (v) => {
+          if (mine !== asked.current) return;
+          setData(v);
+          setAt(new Date());
+          setStale(false);
+        },
+        () => mine === asked.current && setStale(true),
+      );
+    }, EVERY_MS);
+    return () => clearInterval(timer);
+  }, [filters, q]);
+
   const groups = data?.groups ?? [];
   const items = data?.items ?? [];
   const matches = (g: TimberGroup, f: Filters) =>
     (!f.stage || g.status === f.stage) &&
+    (!f.today || g.today) &&
     (!f.provinces.length || (g.province_code != null && f.provinces.includes(g.province_code))) &&
     (f.org_id == null || g.org_id === f.org_id) &&
     (f.aac_id == null || g.aac_id === f.aac_id);
@@ -92,8 +118,9 @@ export default function TimberRegister() {
   };
   const total = count({});
   const everything = groups.reduce((sum, g) => sum + g.trees, 0);
+  const moved = count({ ...NONE, today: true });
   const ready = data != null;
-  const filtered = q !== "" || Object.values(filters).some((v) => (Array.isArray(v) ? v.length : v != null));
+  const filtered = q !== "" || Object.values(filters).some((v) => (Array.isArray(v) ? v.length : v));
 
   /** Applies one filter with those already in use: a choice never takes another one away. */
   const pick = (next: Partial<Filters>) => () => {
@@ -147,6 +174,15 @@ export default function TimberRegister() {
       children: desktop && filters.org_id === c.id ? aacOptions.filter((o) => o.key !== "all") : undefined,
     })),
   ];
+  const todayOption: Option = {
+    key: "today",
+    testID: "timber-today",
+    label: u.today,
+    count: count({ today: true }),
+    on: filters.today,
+    onPress: pick({ today: !filters.today }),
+    live: true,
+  };
   const flagOptions: Option[] = FLAGS.map((key) => ({
     key,
     testID: `timber-flag-${key}`,
@@ -154,7 +190,7 @@ export default function TimberRegister() {
     count: count({ flag: key }),
     on: filters.flag === key,
     onPress: pick({ flag: filters.flag === key ? null : key }),
-    alert: key === "sans_reference",
+    alert: key === "sans_reference" || key === "sans_annonce",
   }));
   /** Every province of the country, those without a tree included, so the row never changes with the data. */
   const provinces = [
@@ -178,6 +214,7 @@ export default function TimberRegister() {
   ];
 
   const active = activeFilters(
+    ["today", filters.today && u.today, pick({ today: false })],
     ["stage", filters.stage && u.stages[filters.stage as keyof typeof u.stages], pick({ stage: null })],
     ["flag", filters.flag && u.flags[filters.flag], pick({ flag: null })],
     ["org", companies.find((c) => c.id === filters.org_id)?.label, pick({ org_id: null, aac_id: null })],
@@ -202,10 +239,13 @@ export default function TimberRegister() {
   const speciesOf = (e: TimberTree) => e.species_common ?? e.species_scientific_name ?? "—";
   const inventoryDbh = (e: TimberTree) => (e.measured_dbh_cm != null ? u.cm(dec(e.measured_dbh_cm)) : "—");
   const scanDbh = (e: TimberTree) => (e.scan_dbh_cm != null ? u.scan(dec(e.scan_dbh_cm)) : u.noScan);
-  const stageNote = (e: TimberTree) => (e.kept ? u.keep : e.felled_at ? `${fr.live.felled} ${frDate(e.felled_at)}` : null);
+  const isLate = (e: TimberTree) => e.last_at != null && e.last_received_at != null && Date.parse(e.last_received_at) - Date.parse(e.last_at) > LATE_MS;
+  /** The latest movement: when, by whom, and when it arrived if the phone had no network. */
+  const movement = (e: TimberTree) =>
+    e.last_at ? [moment(e.last_at), e.last_actor, isLate(e) ? u.late(moment(e.last_received_at as string)) : null].filter(Boolean) : e.kept ? [u.keep] : [];
   const stage = (e: TimberTree) => (
     <>
-      <Txt variant="small">{u.stageOne[e.status] ?? e.status}</Txt>
+      <Txt variant="small">{e.announced ? u.announced : (u.stageOne[e.status] ?? e.status)}</Txt>
       <StageProgress status={e.status} />
     </>
   );
@@ -213,9 +253,9 @@ export default function TimberRegister() {
   return (
     <RegisterPage<TimberTree, string>
       testID="timber"
-      total={everything.toLocaleString("fr-FR")}
-      heading={u.followed(ready ? everything : 2)}
-      note={u.intro}
+      total={(filters.today ? moved : everything).toLocaleString("fr-FR")}
+      heading={filters.today ? u.inMotion(moved) : u.followed(ready ? everything : 2)}
+      note={!filters.today && moved ? u.movedToday(moved) : u.intro}
       band={(folded) => (
         <WoodPath
           folded={folded}
@@ -226,7 +266,7 @@ export default function TimberRegister() {
         />
       )}
       sides={[
-        { title: u.watch, options: flagOptions, watch: true },
+        { title: u.watch, options: [todayOption, ...flagOptions], watch: true },
         ...(companies.length > 1 || desktop ? [{ title: u.company, options: companyOptions }] : []),
         ...(aacOptions.length && !desktop ? [{ title: u.aac, options: aacOptions }] : []),
       ]}
@@ -257,11 +297,18 @@ export default function TimberRegister() {
         ) : null
       }
       footnote={
-        items.length && total > items.length ? (
-          <Txt variant="caption" tone="muted" testID="timber-capped">
-            {u.capped(items.length, total)}
-          </Txt>
-        ) : null
+        <>
+          {items.length && total > items.length ? (
+            <Txt variant="caption" tone="muted" testID="timber-capped">
+              {u.capped(items.length, total)}
+            </Txt>
+          ) : null}
+          {stale || at ? (
+            <Txt variant="caption" tone={stale ? "risk" : "muted"} testID="timber-updated">
+              {stale ? u.refreshError : u.updatedAt((at as Date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}
+            </Txt>
+          ) : null}
+        </>
       }
       rows={items}
       rowKey={(e) => e.tree_code}
@@ -278,14 +325,19 @@ export default function TimberRegister() {
         {
           key: "stage",
           title: u.cols.stage,
-          width: 126,
-          sortValue: (e) => STAGES.indexOf(e.status),
+          width: 228,
+          sortValue: (e) => e.last_at,
           render: (e) => (
             <>
               {stage(e)}
-              {stageNote(e) ? (
+              {movement(e).length ? (
                 <Txt variant="caption" tone="muted" style={{ marginTop: 3 }}>
-                  {stageNote(e)}
+                  {movement(e).join(" · ")}
+                </Txt>
+              ) : null}
+              {e.unannounced ? (
+                <Txt variant="caption" tone="warn">
+                  {u.unannounced}
                 </Txt>
               ) : null}
             </>
@@ -324,6 +376,16 @@ export default function TimberRegister() {
             {`${inventoryDbh(e)} · ${scanDbh(e)}`}
           </Txt>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>{stage(e)}</View>
+          {e.last_at ? (
+            <Txt variant="caption" tone="muted">
+              {movement(e).join(" · ")}
+            </Txt>
+          ) : null}
+          {e.unannounced ? (
+            <Txt variant="caption" tone="warn">
+              {u.unannounced}
+            </Txt>
+          ) : null}
           {e.needs_ref || e.sntbg_ref || e.kept ? (
             <Txt variant="caption" tone={e.needs_ref ? "warn" : "muted"}>
               {e.kept ? u.keep : `${u.cols.ref} : ${e.sntbg_ref ?? u.toComplete}`}

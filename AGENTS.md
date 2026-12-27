@@ -150,7 +150,7 @@ doc update — as separate logical commits. The full history lives in
   `services/felling_rules.py`), « Je coupe cet arbre » (event `avant_coupe`) then « Arbre coupé » (`abattu`). Works offline:
   `storage/fellings.ts` keeps the inventoried trees with their `felling_refusal`, and queues events with a one-time `client_key` and `happened_at`.
   A tree **already cut** below the DME, reserved or outside its AAC is recorded and raises a hard anomaly; a kept tree or an AAC without
-  authorization is refused. The Ministry follows it in « Traçabilité du bois → En direct » (`GET /api/felling/live`, `LiveFellings`).
+  authorization is refused. The Ministry follows it in « Traçabilité du bois », filter « Aujourd'hui » (the live view and `/api/felling/live` are gone).
 - **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
   later by `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `aac_felling_log`, record = AAC) is refused
   before a tree is felled. Company side: `CompanyFelling` (one card per AAC).
@@ -160,11 +160,12 @@ doc update — as separate logical commits. The full history lives in
   the painted number** before the cut. A scan of an unknown number sends `tree_number` and enters the tree. Show `treeLabel()` (« n° 12 »),
   never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
   Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
-- **Register of the wood (27 Dec 2026)**: « Traçabilité du bois » is `ministry/TimberScreen` (tabs Registre, En direct, États). The register reads
+- **Register of the wood (27 Dec 2026)**: « Traçabilité du bois » is `ministry/TimberScreen` (two tabs: Arbres, Volumes). One list only: each tree shows its latest movement (time, agent, late arrival), latest first, refreshed every 30 s;
+  « Aujourd'hui » (`today=true`) adds to the other filters; flags `annonce`, `sans_annonce`, `sans_reference`, `a_preserver`. The register reads
   `services/timber_register.py` (`GET /api/admin/timber`, `/pdf`, `/{code}`): path inventorié → transformé, inventory diameter beside the scan's,
   SNTBG reference or « À compléter ». The server filters (200 rows) and sends `groups`, from which the screen counts each choice. No threshold on
   the gap between the two diameters: no text sets one. `AdminTraceability` is gone.
-- **Traçabilité du bois, presentation (27 Dec 2026)**: the three tabs share the forest band. The register is a `RegisterPage` whose `band` is `WoodPath` (five steps in
+- **Traçabilité du bois, presentation (27 Dec 2026)**: the two tabs share the forest band. The register is a `RegisterPage` whose `band` is `WoodPath` (five steps in
   their order, each one a filter); `StageProgress` draws the step on each row; provinces on a row above the table (`strip`), the other filters in the side column
   (`FilterPanel`: whole under the band, its choices scroll inside the card when longer than the window; phone: behind « Filtrer »).
   Every register uses `FilterPanel` (one card, sections that fold, search beyond ten choices, dependent choices under their parent) and shows the filters
@@ -193,7 +194,7 @@ doc update — as separate logical commits. The full history lives in
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 584** · **`tests_e2e` 251** · **`jest` 326 / 75 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 584** · **`tests_e2e` 252** · **`jest` 327 / 75 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -529,7 +530,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   queries on real Postgres.
 - `mobile/__tests__/ScreenAudit.test.tsx` replays recorded pilot responses
   (`__tests__/fixtures/screen-audit.json`). After changing a screen or the pilot story, re-record against the
-  live stack (pilot built): `AUDIT_RECORD=1 npx jest __tests__/ScreenAudit.test.tsx`. Never run two jest
+  live stack (pilot built): `AUDIT_RECORD=1 npx jest __tests__/ScreenAudit.test.tsx` (on the VPS: `sudo trees-dev mobile env AUDIT_RECORD=1 AUDIT_API=http://localhost:18000 npx jest --ci ScreenAudit`; port 8000 is not the dev API). Never run two jest
   processes at once — they share the transform cache and produce false crashes.
 - `tree_registry.inventory_destination` = `preserver` (Slice 31 import, « a_abattre : non »; `avenir | reserve | semencier`
   from the first model are treated alike) marks a tree to **preserve**: felling it is refused. NULL (scan inventory) stays fellable. Imported stems always get

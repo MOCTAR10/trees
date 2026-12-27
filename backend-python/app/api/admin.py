@@ -246,7 +246,9 @@ class TimberFilters(BaseModel):
     )
     org_id: int | None = None
     aac_id: int | None = None
-    flag: Literal["sans_reference", "sans_scan", "a_preserver"] | None = None
+    flag: Literal["annonce", "sans_annonce", "sans_reference", "a_preserver"] | None = None
+    #: Trees whose last movement is of today, in Libreville.
+    today: bool = False
 
     @property
     def province_codes(self) -> list[str]:
@@ -261,14 +263,16 @@ async def timber(
 ):
     """National register of the trees followed, from the inventory to the mill."""
     return await timber_register.register(
-        f.q, f.stage, f.province_codes, f.org_id, f.aac_id, f.flag, limit
+        f.q, f.stage, f.province_codes, f.org_id, f.aac_id, f.flag, f.today, limit
     )
 
 
 @router.get("/timber/pdf")
 async def timber_pdf(f: TimberFilters = Depends(), _admin: dict = Depends(require_roles("admin"))):
     """The trees selected in the register, as a PDF."""
-    content = await timber_register.pdf(f.q, f.stage, f.province_codes, f.org_id, f.aac_id, f.flag)
+    content = await timber_register.pdf(
+        f.q, f.stage, f.province_codes, f.org_id, f.aac_id, f.flag, f.today
+    )
     return Response(
         content=content,
         media_type="application/pdf",

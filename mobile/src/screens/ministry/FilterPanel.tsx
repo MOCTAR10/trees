@@ -50,7 +50,7 @@ function Row({ option, total, watch, nested }: { option: Option; total: number; 
       style={(state) => [s.row, nested && s.rowNested, motion("background-color", 160), (state as { hovered?: boolean }).hovered && s.hover, filtering && s.on]}
     >
       {filtering ? <View style={s.edge} /> : null}
-      {watch ? <View style={[s.dot, { backgroundColor: !count ? theme.c.line : option.alert ? theme.c.gold : theme.c.olive }]} /> : null}
+      {watch ? <View style={[s.dot, { backgroundColor: !count ? theme.c.line : option.live ? theme.c.ok : option.alert ? theme.c.gold : theme.c.olive }]} /> : null}
       <View style={s.words}>
         <View style={s.line}>
           <Txt variant="small" bold={on} tone={quiet ? "muted" : "ink"} style={s.flex}>

@@ -549,6 +549,8 @@ export interface CustodyHistoryEntry {
   actor: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** From the inventoried position. */
+  distance_m?: number | null;
 }
 
 export interface TreeCustody {
@@ -3616,38 +3618,7 @@ export interface SntbgRecord {
 export const getSntbgFollowUp = () => getLabeled<SntbgFollowUp>("/api/sntbg", "SNTBG");
 export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/api/sntbg/modules/${module}`, "SNTBG");
 
-export interface LiveFelling {
-  id: number;
-  tree_code: string;
-  painted_number: string | null;
-  status: RegistryStatus;
-  kept: boolean;
-  species_common: string | null;
-  event: "avant_coupe" | "abattu";
-  happened_at: string;
-  received_at: string;
-  /** Scanned before the cut. */
-  announced: boolean;
-  sntbg_ref: string | null;
-  species_scientific_name: string | null;
-  measured_dbh_cm: number | null;
-  aac_label: string | null;
-  org_name: string | null;
-  province_name: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  /** Metres between the phone and the inventoried position of the tree. */
-  distance_m: number | null;
-  actor: string | null;
-}
-export interface LiveFellings {
-  today: { announced: number; felled: number; unannounced: number; without_ref: number };
-  items: LiveFelling[];
-}
-
-export const getLiveFellings = () => getLabeled<LiveFellings>("/api/felling/live", "Live");
-
-export type TimberFlag = "sans_reference" | "sans_scan" | "a_preserver";
+export type TimberFlag = "annonce" | "sans_annonce" | "sans_reference" | "a_preserver";
 export interface TimberFilters {
   q?: string;
   stage?: RegistryStatus | null;
@@ -3655,6 +3626,8 @@ export interface TimberFilters {
   org_id?: number | null;
   aac_id?: number | null;
   flag?: TimberFlag | null;
+  /** Last movement of today. */
+  today?: boolean;
 }
 export interface TimberGroup extends Record<TimberFlag, number> {
   status: RegistryStatus;
@@ -3664,6 +3637,7 @@ export interface TimberGroup extends Record<TimberFlag, number> {
   org_name: string | null;
   aac_id: number | null;
   aac_label: string | null;
+  today: boolean;
   trees: number;
 }
 export interface TimberTree {
@@ -3681,6 +3655,15 @@ export interface TimberTree {
   kept: boolean;
   felled_at: string | null;
   updated_at: string;
+  last_event: CustodyEventKind | null;
+  last_at: string | null;
+  /** Later than `last_at` when the phone had no network. */
+  last_received_at: string | null;
+  last_actor: string | null;
+  /** Scanned before the cut, not cut yet. */
+  announced: boolean;
+  /** Cut without the scan before the cut. */
+  unannounced: boolean;
   aac_id: number | null;
   aac_label: string | null;
   title_id: number | null;
@@ -3742,7 +3725,7 @@ export interface TimberSheet extends TimberTree {
 export function timberQuery(filters: TimberFilters): string {
   const qs = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {
-    if (value != null && String(value) !== "") qs.set(key, String(value));
+    if (value != null && value !== false && String(value) !== "") qs.set(key, String(value));
   });
   return qs.toString();
 }

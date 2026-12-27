@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 
-import LiveFellings from "./LiveFellings";
 import { makeStyles } from "../../design/ThemeProvider";
 import { SlimTabs } from "../../design/ui";
 import { fr } from "../../i18n/fr";
@@ -9,14 +8,13 @@ import { useDesktopTopTabs } from "../../web/DesktopFrame";
 import TimberRegister from "./TimberRegister";
 import TimberStatements from "./TimberStatements";
 
-type Tab = "register" | "live" | "statements";
-const TABS: { key: Tab; label: string; live?: boolean }[] = [
-  { key: "register", label: fr.timber.register },
-  { key: "live", label: fr.live.tab, live: true },
-  { key: "statements", label: fr.traceability.statements },
+type Tab = "register" | "statements";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "register", label: fr.timber.tabs.trees },
+  { key: "statements", label: fr.timber.tabs.volumes },
 ];
 
-/** The wood followed by the Ministry: the register of the trees, the fellings as they happen, the periodic statements. */
+/** The wood followed by the Ministry: the trees with their latest movement, then the volumes by period. */
 export default function TimberScreen() {
   const s = useStyles();
   const [tab, setTab] = useState<Tab>("register");
@@ -28,7 +26,7 @@ export default function TimberScreen() {
           <SlimTabs testID="timber-tab" options={TABS} value={tab} onChange={setTab} />
         </View>
       )}
-      {tab === "register" ? <TimberRegister /> : tab === "live" ? <LiveFellings /> : <TimberStatements />}
+      {tab === "register" ? <TimberRegister /> : <TimberStatements />}
     </View>
   );
 }

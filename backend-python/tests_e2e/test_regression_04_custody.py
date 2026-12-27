@@ -60,17 +60,21 @@ def test_scan_avant_la_coupe_vu_en_direct(world):
     assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["next_event"] == "abattu"
 
     def seen():
-        live = world.p.get("admin", "/api/felling/live?limit=500")
-        return live["today"], [i for i in live["items"] if i["tree_code"] == code]
+        found = world.p.get("admin", "/api/admin/timber?today=true&limit=500")
+        felled = sum(g["trees"] for g in found["groups"] if g["today"] and g["status"] == "abattu")
+        return felled, [i for i in found["items"] if i["tree_code"] == code]
 
     today, (item,) = seen()
-    assert item["event"] == "avant_coupe" and item["distance_m"] is not None
+    assert item["announced"] and item["last_event"] == "avant_coupe" and item["last_actor"]
+    waiting = world.p.get("admin", "/api/admin/timber?flag=annonce&limit=500")["items"]
+    assert code in {i["tree_code"] for i in waiting}
+    history = world.p.get("admin", f"/api/admin/timber/{code}")["history"]
+    assert history[-1]["distance_m"] is not None
     fell(world, code)
     after, (item,) = seen()
-    assert item["event"] == "abattu" and item["announced"]
-    assert after["felled"] == today["felled"] + 1
+    assert item["last_event"] == "abattu" and not item["announced"] and not item["unannounced"]
+    assert after == today + 1
     fell(world, code, event="avant_coupe", expect=409)
-    world.p.call("hob.dg", "GET", "/api/felling/live", expect=403)
 
 
 def test_coupe_sans_reseau_envoyee_plus_tard_une_seule_fois(world):

@@ -136,8 +136,10 @@ async def lookup(code: str, user: dict) -> dict | None:
         SELECT e.event, COALESCE(e.happened_at, e.created_at) AS created_at, e.note, e.sntbg_ref, e.transport_document_id,
                COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
                         u.display_name, u.email) AS actor,
-               ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude
+               ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude,
+               round(ST_Distance(e.geom::geography, r.geom::geography)) AS distance_m
         FROM custody_events e
+        LEFT JOIN tree_registry r ON r.tree_code = e.tree_code
         LEFT JOIN users u ON u.id = e.actor_id
         WHERE e.tree_code = $1
         ORDER BY COALESCE(e.happened_at, e.created_at), e.id

@@ -14,7 +14,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from app.core.deps import require_roles
 from app.core.inventory_model import KEPT_DESTINATIONS
-from app.services import compliance, custody, db, felling_live
+from app.services import compliance, custody, db
 
 router = APIRouter()
 
@@ -150,13 +150,6 @@ async def record_event(
             happened_at,
         )
     return dict(event)
-
-
-@router.get("/live")
-async def live_fellings(
-    limit: int = Query(100, ge=1, le=500), user: dict = Depends(require_roles("admin"))
-):
-    return await felling_live.feed(limit)
 
 
 @router.patch("/trees/{tree_code}/sntbg")

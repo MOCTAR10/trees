@@ -17,7 +17,8 @@ KEPT = ", ".join(f"'{s}'" for s in sorted(KEPT_DESTINATIONS))
 #: What the Ministry can single out in the register, whatever the stage.
 FLAGS: dict[str, str] = {
     "sans_reference": "needs_ref",
-    "sans_scan": "scanned_at IS NULL",
+    "annonce": "announced",
+    "sans_annonce": "unannounced",
     "a_preserver": "kept",
 }
 
@@ -32,7 +33,15 @@ _TREES = f"""
            o.id AS org_id, o.name AS org_name, h.name AS holder_name,
            v.province_code, a.name AS province_name,
            f.sntbg_ref, (r.status IN ({_FELLED}) AND f.sntbg_ref IS NULL) AS needs_ref,
-           s.measured_dbh_cm AS scan_dbh_cm, s.created_at AS scanned_at
+           s.measured_dbh_cm AS scan_dbh_cm, s.created_at AS scanned_at,
+           l.event AS last_event, l.happened_at AS last_at, l.received_at AS last_received_at,
+           l.actor AS last_actor,
+           coalesce((l.happened_at AT TIME ZONE 'Africa/Libreville')::date
+                    = (now() AT TIME ZONE 'Africa/Libreville')::date, FALSE) AS today,
+           (r.status = 'inventorie' AND coalesce(l.event = 'avant_coupe', FALSE)) AS announced,
+           (r.status IN ({_FELLED}) AND NOT EXISTS (
+               SELECT 1 FROM custody_events n
+               WHERE n.tree_code = r.tree_code AND n.event = 'avant_coupe')) AS unannounced
     FROM tree_registry r
     LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
     LEFT JOIN management_units m ON m.id = b.ufa_id
@@ -51,6 +60,15 @@ _TREES = f"""
         SELECT x.measured_dbh_cm, x.created_at FROM tree_scans x
         WHERE x.tree_code = r.tree_code ORDER BY x.created_at DESC, x.id DESC LIMIT 1
     ) s ON TRUE
+    LEFT JOIN LATERAL (
+        SELECT e.event, coalesce(e.happened_at, e.created_at) AS happened_at,
+               e.created_at AS received_at,
+               coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
+                        u.display_name) AS actor
+        FROM custody_events e LEFT JOIN users u ON u.id = e.actor_id
+        WHERE e.tree_code = r.tree_code
+        ORDER BY coalesce(e.happened_at, e.created_at) DESC, e.id DESC LIMIT 1
+    ) l ON TRUE
 """
 
 #: A number is the one painted on the trunk, read whole (« 12 » is not « 112 »), or an SNTBG
@@ -68,6 +86,7 @@ _FILTERED = f"""
       AND ($6::text[] IS NULL OR province_code = ANY($6))
       AND ($7::int IS NULL OR org_id = $7)
       AND ($8::int IS NULL OR aac_id = $8)
+      AND (NOT $9::boolean OR today)
 """
 
 
@@ -98,16 +117,18 @@ async def _trees(
     org_id: int | None,
     aac_id: int | None,
     flag: str | None,
+    today: bool,
     limit: int,
 ) -> list[dict]:
     rows = await db.fetch_all(
         f"{_FILTERED} AND {FLAGS.get(flag or '', 'TRUE')}"
-        " ORDER BY updated_at DESC, tree_code LIMIT $9",
+        " ORDER BY last_at DESC NULLS LAST, updated_at DESC, tree_code LIMIT $10",
         *search_terms(query),
         stage,
         provinces or None,
         org_id,
         aac_id,
+        today,
         limit,
     )
     return [{**dict(r), "species_common": common_name(r["species_scientific_name"])} for r in rows]
@@ -120,6 +141,7 @@ async def register(
     org_id: int | None = None,
     aac_id: int | None = None,
     flag: str | None = None,
+    today: bool = False,
     limit: int = 200,
 ) -> dict:
     """The trees found, latest movement first, and how all of them are spread.
@@ -130,18 +152,19 @@ async def register(
     groups = await db.fetch_all(
         f"""
         SELECT status, province_code, province_name, org_id, org_name, aac_id, aac_label,
-               count(*) AS trees,
+               today, count(*) AS trees,
                count(*) FILTER (WHERE {FLAGS["sans_reference"]}) AS sans_reference,
-               count(*) FILTER (WHERE {FLAGS["sans_scan"]}) AS sans_scan,
+               count(*) FILTER (WHERE {FLAGS["annonce"]}) AS annonce,
+               count(*) FILTER (WHERE {FLAGS["sans_annonce"]}) AS sans_annonce,
                count(*) FILTER (WHERE {FLAGS["a_preserver"]}) AS a_preserver
         FROM ({_TREES}) x WHERE {_FOUND}
-        GROUP BY 1, 2, 3, 4, 5, 6, 7
+        GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
         """,
         *search_terms(query),
     )
     return {
         "groups": [dict(g) for g in groups],
-        "items": await _trees(query, stage, provinces, org_id, aac_id, flag, limit),
+        "items": await _trees(query, stage, provinces, org_id, aac_id, flag, today, limit),
     }
 
 
@@ -175,9 +198,10 @@ async def pdf(
     org_id: int | None = None,
     aac_id: int | None = None,
     flag: str | None = None,
+    today: bool = False,
 ) -> bytes:
     """The trees selected on the screen, as the follow-up PDF."""
-    rows = await _trees(query, stage, provinces, org_id, aac_id, flag, PDF_LIMIT)
+    rows = await _trees(query, stage, provinces, org_id, aac_id, flag, today, PDF_LIMIT)
     for row in rows:
         row["abandon_label"] = df10.abandon_code_label(row["abandon_code"])
     names = sorted({r["org_name"] for r in rows if r["org_name"]})
