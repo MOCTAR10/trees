@@ -7,9 +7,9 @@ import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
-import { BandCell, BandCells, ChipStrip, FilterRegister, Option } from "./filters";
+import { BandCell, BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
 import SectionHead from "./SectionHead";
-import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
+import StickyBand, { CONTENT_TOP, PIN_TOP, pinnedFilters, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 interface Props<T, K extends string> {
   testID: string;
@@ -20,8 +20,10 @@ interface Props<T, K extends string> {
   cells?: { title: string; items: BandCell<K>[]; selected: K | null; onSelect: (key: K) => void };
   /** Drawn on the band in place of `cells`. */
   band?: (folded: boolean) => React.ReactNode;
-  /** Choices of the side column (on the phone: chips, the first ones in sight and the others behind « Filtrer » beyond two). */
+  /** Choices of the side column (on the phone: chips, the first ones in sight and the others behind « Filtrer » when there are more than two rows). */
   sides: { title: string; options: Option[] }[];
+  /** Quick filter on one row above the table. */
+  strip?: { title: string; options: Option[] };
   title: string;
   onClear?: () => void;
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
@@ -54,7 +56,6 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
   const desktop = useDesktop();
   const { width } = useWindowDimensions();
   const { folded, onScroll } = useBandFold();
-  const pinned = usePinnedColumn();
   const page = useRef<ScrollView>(null);
   useDesktopBleed();
   const [more, setMore] = useState(false);
@@ -63,7 +64,7 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
   useEffect(() => {
     if (moved.current) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   }, [p.title]);
-  const hidden = p.sides.length > 2 ? p.sides.slice(1) : [];
+  const hidden = p.sides.length > 2 || (p.strip && p.sides.length > 1) ? p.sides.slice(1) : [];
   const inUse = hidden.reduce((n, side) => n + (side.options.some((o) => o.on && o.key !== "all") ? 1 : 0), 0);
   const shownSides = hidden.length && !more ? p.sides.slice(0, 1) : p.sides;
 
@@ -141,7 +142,7 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
           </StickyBand>
           <View style={s.body}>
             {p.sides.length ? (
-              <View style={[s.side, width >= 1240 && s.sideWide, pinned.style]} onLayout={pinned.onLayout}>
+              <View style={[s.side, pinnedFilters(width >= 1240 ? 272 : 232)]} testID={`${p.testID}-side`}>
                 {p.sides.map((side) => (
                   <FilterRegister key={side.title} title={side.title} options={side.options} />
                 ))}
@@ -155,12 +156,13 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
                   {p.action}
                 </View>
               ) : null}
+              {p.strip ? <FilterStrip title={p.strip.title} options={p.strip.options} stuck={folded} testID={`${p.testID}-strip`} /> : null}
               {p.notice}
               {status}
               {p.rows.length && !p.error ? (
                 <DataTable
                   official
-                  pinHead={{ top: PIN_TOP, stuck: folded }}
+                  pinHead={{ top: PIN_TOP + (p.strip ? STRIP_HEIGHT : 0), stuck: folded }}
                   testID={`${p.testID}-table`}
                   rows={p.rows}
                   rowKey={p.rowKey}
@@ -211,6 +213,7 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
         {shownSides.map((side) => (
           <ChipStrip key={side.title} options={side.options} />
         ))}
+        {p.strip ? <ChipStrip options={p.strip.options} /> : null}
         {p.notice}
         {status}
         {p.rows.length && !p.error ? (
@@ -308,8 +311,7 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.xl,
     paddingTop: th.space.xl,
   },
-  side: { width: 216, borderRadius: th.radius.md, gap: th.space.lg },
-  sideWide: { width: 264 },
+  side: { gap: th.space.lg },
   main: { flex: 1, minWidth: 0, gap: th.space.md },
   tools: { flexDirection: "row", alignItems: "center", gap: th.space.md },
   search: {

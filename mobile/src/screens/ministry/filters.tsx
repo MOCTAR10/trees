@@ -77,7 +77,7 @@ export function FilterRegister({ title, options }: { title: string; options: Opt
           style={(state) => [s.option, motion("background-color", 160), (state as { hovered?: boolean }).hovered && s.optionHover, on && s.optionOn]}
         >
           <Icon size={18} color={on ? theme.c.goldBright : count ? theme.c.olive : theme.c.muted} strokeWidth={1.7} />
-          <Txt variant="small" bold={on} tone={on ? "onForest" : count ? "ink" : "muted"} numberOfLines={2} style={s.flex}>
+          <Txt variant="small" bold={on} tone={on ? "onForest" : count ? "ink" : "muted"} style={s.flex}>
             {label}
           </Txt>
           <View style={[s.optionCount, on && s.optionCountOn, !count && !on && s.optionCountNone]}>
@@ -242,9 +242,10 @@ const useStyles = makeStyles((th) => ({
   option: {
     flexDirection: "row",
     alignItems: "center",
-    gap: th.space.md,
+    gap: th.space.sm + 2,
     minHeight: 40,
-    paddingLeft: th.space.md,
+    paddingVertical: 5,
+    paddingLeft: th.space.sm + 2,
     paddingRight: th.space.sm,
     borderRadius: th.radius.sm + 2,
   },

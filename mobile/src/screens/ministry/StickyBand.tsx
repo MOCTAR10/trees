@@ -35,6 +35,28 @@ export function usePinnedColumn() {
   return { onLayout, style: pinnedAt(Math.min(PIN_TOP + 24, windowHeight - TOP_BAR - height - 24)) };
 }
 
+const HALO = 24;
+/** Kept free under the page: the column ends with the table. */
+const PAGE_END = 56;
+
+/**
+ * A column of filters that stays whole under the band while the page moves:
+ * its first title never slides under it. Longer than the window, it scrolls by
+ * itself. The halo leaves room for the shadow of its cards.
+ */
+export const pinnedFilters = (width: number): ViewStyle =>
+  css({
+    position: "sticky",
+    top: PIN_TOP + 24 - HALO,
+    width: width + 2 * HALO,
+    margin: -HALO,
+    padding: HALO,
+    maxHeight: `calc(100vh - ${TOP_BAR + PIN_TOP + 24 + PAGE_END - 2 * HALO}px)`,
+    overflowY: "auto",
+    scrollbarWidth: "thin",
+    scrollbarColor: "rgba(79,95,42,0.35) transparent",
+  });
+
 /** Scroll position showing the top of the content right under the folded band. */
 export const CONTENT_TOP = FULL - SLIM;
 

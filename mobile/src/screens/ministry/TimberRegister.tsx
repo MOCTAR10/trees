@@ -1,4 +1,4 @@
-import { Axe, Building2, FileDown, Layers, MapPin, ScanLine, ShieldCheck } from "lucide-react-native";
+import { Axe, Building2, FileDown, Layers, ScanLine, ShieldCheck } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -159,7 +159,7 @@ export default function TimberRegister() {
     a[1].localeCompare(b[1], "fr"),
   );
   const provinceOptions: Option[] = [
-    { key: "all", testID: "timber-province-all", label: t.allProvinces, count: count({ province: null }), on: !filters.province, onPress: pick({ province: null }), Icon: MapPin },
+    { key: "all", testID: "timber-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: count({ province: null }), on: !filters.province, onPress: pick({ province: null }) },
     ...provinces.map(([code, name]) => ({
       key: code,
       testID: `timber-province-${code}`,
@@ -167,7 +167,6 @@ export default function TimberRegister() {
       count: count({ province: code }),
       on: filters.province === code,
       onPress: pick({ province: filters.province === code ? null : code }),
-      Icon: MapPin,
     })),
   ];
 
@@ -213,8 +212,8 @@ export default function TimberRegister() {
         { title: u.watch, options: flagOptions },
         ...(companies.length > 1 || desktop ? [{ title: u.company, options: companyOptions }] : []),
         ...(aacOptions.length ? [{ title: u.aac, options: aacOptions }] : []),
-        ...(provinces.length > 1 ? [{ title: t.cols.province, options: provinceOptions }] : []),
       ]}
+      strip={provinces.length > 1 ? { title: t.cols.province, options: provinceOptions } : undefined}
       title={
         [
           filters.stage && u.stages[filters.stage as keyof typeof u.stages],
@@ -263,14 +262,14 @@ export default function TimberRegister() {
         {
           key: "tree",
           title: u.cols.tree,
-          flex: 1.5,
+          flex: 1.9,
           sortValue: (e) => e.painted_number ?? e.tree_code,
           render: (e) => <NameCell Icon={STAGE_ICONS[e.status] ?? STAGE_ICONS.inventorie} title={treeLabel(e)} detail={speciesOf(e)} />,
         },
         {
           key: "stage",
           title: u.cols.stage,
-          width: 138,
+          width: 126,
           sortValue: (e) => STAGES.indexOf(e.status),
           render: (e) => (
             <>
@@ -293,14 +292,14 @@ export default function TimberRegister() {
         {
           key: "dbh",
           title: u.cols.dbh,
-          width: 124,
+          width: 116,
           sortValue: (e) => e.measured_dbh_cm,
           render: (e) => <TextCell numeric text={inventoryDbh(e)} note={scanDbh(e)} />,
         },
         {
           key: "ref",
           title: u.cols.ref,
-          width: 112,
+          width: 104,
           sortValue: (e) => (e.needs_ref ? "0" : e.sntbg_ref),
           render: (e) => <TextCell text={e.sntbg_ref ?? (e.needs_ref ? u.toComplete : null)} tone={e.needs_ref ? "warn" : "ink"} />,
         },
