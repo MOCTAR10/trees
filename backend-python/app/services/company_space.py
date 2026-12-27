@@ -214,8 +214,9 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
         items.append(
             _todo(
                 "certification",
-                "warn",
-                f"Certification {c['scheme']} : échéance le {fr_format.fr_date(c['valid_to'])}",
+                "info",
+                f"Certificat {c['scheme']} (facultatif) : valable jusqu'au"
+                f" {fr_format.fr_date(c['valid_to'])}",
                 "cert",
                 certification_id=c["id"],
             )

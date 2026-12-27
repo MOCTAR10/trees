@@ -765,7 +765,7 @@ export const fr = {
   fiscal: {
     tab: "Fiscalité & social",
     dues: "Échéances",
-    tabs: { dues: "Taxes", ccc: "Communautés", eudr: "Diligence EUDR" },
+    tabs: { dues: "Taxes", certs: "Certificats (facultatif)", ccc: "Communautés", eudr: "Diligence EUDR" },
     duesCount: (n: number) => (n > 1 ? "échéances fiscales" : "échéance fiscale"),
     lateAmount: (amount: string) => `${amount} en retard, double droit compris`,
     dueStatuses: { en_retard: "En retard", du: "À payer", paye: "Payées" } as Record<string, string>,
@@ -854,8 +854,8 @@ export const fr = {
   },
 
   cert: {
-    tab: "Certifications",
-    about: "Un certificat est remis par un organisme indépendant après un audit de votre exploitation. Déposez-le ici : le Ministère le vérifie.",
+    tab: "Certificats (facultatif)",
+    about: "Facultatif. Si un organisme indépendant vous a remis un certificat (FSC, PAFC, légalité), déposez-le ici : le Ministère le vérifie. Il compte pour le taux de la taxe de superficie, pas pour le droit de couper.",
     newCert: "Déposer un certificat",
     scheme: "Référentiel",
     schemes: {
@@ -892,12 +892,12 @@ export const fr = {
     next: {
       soumis: "Le Ministère vérifie votre certificat.",
       suspendu: "Le certificat ne compte plus tant que la suspension n'est pas levée.",
-      expire: "Déposez le certificat renouvelé.",
+      expire: "Si vous l'avez renouvelé, déposez le nouveau certificat.",
       rejete: "Déposez un nouveau certificat qui répond au motif.",
     } as Record<string, string>,
     replaced: "Un certificat plus récent a été déposé.",
     missingFile: "Joignez le certificat : le Ministère ne peut pas le vérifier sans document.",
-    endsSoon: (days: string) => `Fin de validité ${days} : préparez le renouvellement.`,
+    endsSoon: (days: string) => `Fin de validité ${days}. Si vous le renouvelez, déposez le nouveau certificat.`,
     renew: "Déposer le nouveau certificat",
     reference: "Numéro du certificat",
     title: "Titre forestier couvert",
@@ -1651,6 +1651,7 @@ export const fr = {
     certificates: {
       registered: (n: number) => (n > 1 ? "certificats déposés" : "certificat déposé"),
       area: (surface: string) => `${surface} certifiés en gestion durable`,
+      optional: "Facultatif : compte pour le taux de la taxe de superficie, pas pour le droit de couper.",
       state: "État",
       states: { verifier: "À vérifier", valable: "Valables", ecarte: "Non retenus", expire: "Expirés" },
       stateOne: {
@@ -1670,9 +1671,9 @@ export const fr = {
       surface: "Surface",
       sheet: "Fiche PDF",
       next: {
-        rejete: "L'organisation doit déposer un nouveau certificat.",
+        rejete: "L'organisation peut déposer un nouveau certificat.",
         suspendu: "Le certificat ne compte plus tant que la suspension n'est pas levée.",
-        expire: "L'organisation doit déposer le certificat renouvelé.",
+        expire: "L'organisation peut déposer le certificat renouvelé.",
       } as Record<string, string>,
       suspendedOn: (date: string) => `Suspension enregistrée le ${date}`,
       suspend: "Enregistrer une suspension",
@@ -1683,7 +1684,7 @@ export const fr = {
     sheetTitles: "Titres",
     sheetAccounts: "Comptes",
     sheetCompliance: "Conformité",
-    sheetCerts: "Certifications",
+    sheetCerts: "Certificats (facultatif)",
     millRegister: "Registre de transformation",
     noTitles: "Aucun titre enregistré.",
     noAccounts: "Aucun compte rattaché.",
@@ -1788,7 +1789,6 @@ export const fr = {
       autorites: "Boussole documentaire",
       titres: "Titres et conventions",
       documents: "Documents légaux",
-      certifications: "Certifications",
       tracabilite: "Traçabilité du bois",
       sntbg: "Suivi du SNTBG",
       especes: "Espèces forestières",
@@ -1801,13 +1801,12 @@ export const fr = {
       autorites: "circuits, textes, administrations",
       titres: "UFA, AAC, études, conventions",
       documents: "vérifier, valider, rejeter",
-      certifications: "FSC, PAFC, légalité",
       tracabilite: "arbres, derniers mouvements, volumes",
       sntbg: "9 modules, références, écarts",
       especes: "catalogue, IUCN, CITES",
       controles: "marquage, visa DF10, route, usine",
       anomalies: "9 familles, revue",
-      fiscal: "échéances, quittances, CCC, FDL, RDUE",
+      fiscal: "taxes, certificats, CCC, FDL, RDUE",
     } as Record<string, string>,
   },
 

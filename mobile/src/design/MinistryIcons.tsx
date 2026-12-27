@@ -80,17 +80,6 @@ export function CheckedPapersIcon(props: IconProps) {
   );
 }
 
-/** Certifications: a rosette holding a leaf. */
-export function LeafRosetteIcon(props: IconProps) {
-  return (
-    <Drawing {...props}>
-      <Circle cx={12} cy={9} r={6.5} />
-      <Path d="M8.2 14.5 7 21.5l5-2.7 5 2.7-1.2-7" />
-      <Path d="M9.6 11.5c-.5-3 1.3-4.9 4.9-4.9.2 3.3-1.5 5.3-4.9 4.9Z" />
-    </Drawing>
-  );
-}
-
 /** Traçabilité du bois: a log and the marks painted on it. */
 export function MarkedLogIcon(props: IconProps) {
   return (

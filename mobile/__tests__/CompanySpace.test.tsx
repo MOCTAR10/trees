@@ -119,7 +119,7 @@ describe("Company space and authority compass", () => {
 
   it("groups the company screens into work areas", () => {
     expect(groupOf("grumes")).toBe("exploitation");
-    expect(groupOf("cert")).toBe("conformite");
+    expect(groupOf("cert")).toBe("finances");
     const onChange = jest.fn();
     const labels = {
       accueil: "Accueil", abattage: "Abattage", grumes: "Grumes", tracabilite: "Traçabilité", documents: "Pièces",

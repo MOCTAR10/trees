@@ -126,6 +126,23 @@ describe("FiscalScreen", () => {
     );
   });
 
+  it("holds the optional certificates, and comes back to them after one was opened", async () => {
+    mocked.listCertifications.mockResolvedValue([
+      { id: 7, org_id: 10, org_name: "Bois SA", title_id: 30, title_label: "T-1", scheme: "FSC", cert_type: "gestion_durable", certificate_ref: "FSC-7", surface_ha: 1000, valid_from: null, valid_to: null, status: "actif", created_at: "2026-01-01" } as client.Certification,
+    ]);
+    const onTab = jest.fn();
+    const onOpen = jest.fn();
+    const first = render(<FiscalScreen onTab={onTab} />);
+    fireEvent.press(await first.findByText("Certificats (facultatif)"));
+    expect(onTab).toHaveBeenCalledWith("certs");
+    first.unmount();
+    const view = render(<FiscalScreen initialTab="certs" onOpenCertification={onOpen} />);
+    await waitFor(() => expect(view.getByTestId("certificate-7")).toBeTruthy());
+    expect(view.getByTestId("certificate-optional")).toHaveTextContent(/Facultatif.*pas pour le droit de couper/);
+    fireEvent.press(view.getByTestId("certificate-7"));
+    expect(onOpen).toHaveBeenCalledWith(7);
+  });
+
   it("decides a CCC/FDL agreement", async () => {
     mocked.decideCommunityAgreement.mockResolvedValue({ ...AGREEMENTS[0], status: "suspendu" });
 

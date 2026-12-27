@@ -157,6 +157,11 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
             {c.area(t.surface(area))}
           </Txt>
         ) : null}
+        {!folded ? (
+          <Txt variant="small" style={s.soft} testID="certificate-optional">
+            {c.optional}
+          </Txt>
+        ) : null}
       </View>
     </View>
   );

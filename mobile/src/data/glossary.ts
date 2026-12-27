@@ -165,7 +165,7 @@ export const GLOSSARY: GlossarySection[] = [
     entries: [
       { term: "RDUE / EUDR", definition: "Règlement (UE) 2023/1115 contre la déforestation : diligence raisonnée." },
       { term: "CITES", definition: "Convention sur le commerce international des espèces menacées." },
-      { term: "FSC · PAFC", definition: "Certifications de gestion durable des forêts." },
+      { term: "FSC · PAFC", definition: "Certificats de gestion durable, remis par un organisme indépendant. Facultatifs : ils comptent pour le taux de la taxe de superficie." },
       { term: "UICN", definition: "Union internationale pour la conservation de la nature." },
       { term: "WDPA", definition: "Base mondiale des aires protégées." },
     ],

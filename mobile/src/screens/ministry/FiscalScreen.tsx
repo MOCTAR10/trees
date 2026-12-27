@@ -28,14 +28,16 @@ import { exportDiligencePdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
 import { useDesktopTopTabs } from "../../web/DesktopFrame";
 import { Chip, FormField, FormSheet } from "./FormSheet";
+import CertificationsScreen, { CertificationFilters } from "./CertificationsScreen";
 import RecordSheet from "./RecordSheet";
 import { activeFilters } from "./FilterPanel";
 import RegisterPage, { NameCell, StateDot, TextCell } from "./RegisterPage";
 
 const u = fr.fiscal;
-type Tab = "dues" | "ccc" | "eudr";
-const TABS: { key: Tab; label: string }[] = [
+export type FiscalTab = "dues" | "certs" | "ccc" | "eudr";
+const TABS: { key: FiscalTab; label: string }[] = [
   { key: "dues", label: u.tabs.dues },
+  { key: "certs", label: u.tabs.certs },
   { key: "ccc", label: u.tabs.ccc },
   { key: "eudr", label: u.tabs.eudr },
 ];
@@ -538,10 +540,22 @@ function DiligenceSheet({ diligence: d, onClose, onSaved }: { diligence: EudrDil
   );
 }
 
-/** Tax dues, agreements with the communities and EUDR diligence, each as a register. */
-export default function FiscalScreen() {
+interface Props {
+  initialTab?: FiscalTab;
+  onTab?: (tab: FiscalTab) => void;
+  certificationFilters?: CertificationFilters;
+  onCertificationFilters?: (filters: CertificationFilters) => void;
+  onOpenCertification?: (id: number) => void;
+}
+
+/** Tax dues, optional certificates (they set the area tax rate), agreements with the communities and EUDR diligence. */
+export default function FiscalScreen({ initialTab = "dues", onTab, certificationFilters, onCertificationFilters, onOpenCertification }: Props) {
   const s = useStyles();
-  const [tab, setTab] = useState<Tab>("dues");
+  const [tab, setOwnTab] = useState<FiscalTab>(initialTab);
+  const setTab = (next: FiscalTab) => {
+    setOwnTab(next);
+    onTab?.(next);
+  };
   const inTopBar = useDesktopTopTabs(TABS.map((x) => ({ ...x, active: x.key === tab, onPress: () => setTab(x.key) })));
   return (
     <View style={s.screen}>
@@ -550,7 +564,15 @@ export default function FiscalScreen() {
           <SlimTabs options={TABS} value={tab} onChange={setTab} />
         </View>
       )}
-      {tab === "dues" ? <Dues /> : tab === "ccc" ? <Agreements /> : <Diligence />}
+      {tab === "dues" ? (
+        <Dues />
+      ) : tab === "certs" ? (
+        <CertificationsScreen initialFilters={certificationFilters} onFilters={onCertificationFilters} onOpen={(id) => onOpenCertification?.(id)} />
+      ) : tab === "ccc" ? (
+        <Agreements />
+      ) : (
+        <Diligence />
+      )}
     </View>
   );
 }

@@ -24,8 +24,8 @@ export type CompanyTab =
 export const COMPANY_GROUPS: { key: string; tabs: CompanyTab[] }[] = [
   { key: "accueil", tabs: ["accueil", "equipe"] },
   { key: "exploitation", tabs: ["abattage", "grumes", "tracabilite", "usine"] },
-  { key: "conformite", tabs: ["documents", "titres", "cert", "boussole"] },
-  { key: "finances", tabs: ["taxes", "fiscal"] },
+  { key: "conformite", tabs: ["documents", "titres", "boussole"] },
+  { key: "finances", tabs: ["taxes", "cert", "fiscal"] },
   { key: "circulaire", tabs: ["residues"] },
 ];
 

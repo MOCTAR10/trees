@@ -69,6 +69,7 @@ import DecisionScreen from './src/screens/ministry/DecisionScreen';
 import CustodyScreen from './src/screens/CustodyScreen';
 import { DocumentFilters, NO_DOCUMENT_FILTER } from './src/screens/ministry/DocumentsScreen';
 import { CertificationFilters, NO_CERTIFICATION_FILTER } from './src/screens/ministry/CertificationsScreen';
+import type { FiscalTab } from './src/screens/ministry/FiscalScreen';
 import type { DomainKey } from './src/screens/ministry/shared';
 import { applySession, clearSession, loadSession, saveSession, Session } from './src/storage/session';
 import { clearScans, deleteScan, loadScans, newScanId, saveScan, StoredScan, updateScanValorization } from './src/storage/history';
@@ -155,6 +156,7 @@ export default function App() {
   const [orgProvince, setOrgProvince] = useState<string | null>(null);
   const [domainKey, setDomainKey] = useState<DomainKey>("titres");
   const [documentFilters, setDocumentFilters] = useState<DocumentFilters>(NO_DOCUMENT_FILTER);
+  const [fiscalTab, setFiscalTab] = useState<FiscalTab>("dues");
   const [certificationFilters, setCertificationFilters] = useState<CertificationFilters>(NO_CERTIFICATION_FILTER);
   const [domainReturn, setDomainReturn] = useState<Phase>("menu");
   const [orgId, setOrgId] = useState<number | null>(null);
@@ -722,6 +724,7 @@ export default function App() {
     setDomainKey(key);
     setDocumentFilters(documents);
     setCertificationFilters(NO_CERTIFICATION_FILTER);
+    setFiscalTab("dues");
     setDomainReturn(from);
     requestPhase("domain");
   };
@@ -940,6 +943,8 @@ export default function App() {
             setDecisionReturn("domain");
             requestPhase("decision");
           }}
+          fiscalTab={fiscalTab}
+          onFiscalTab={setFiscalTab}
           certificationFilters={certificationFilters}
           onCertificationFilters={setCertificationFilters}
           onOpenCertification={(id) => {

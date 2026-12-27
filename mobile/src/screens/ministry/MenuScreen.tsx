@@ -10,7 +10,6 @@ import {
   ForestCoinsIcon,
   ForestTitleIcon,
   LeafCompassIcon,
-  LeafRosetteIcon,
   MarkedLogIcon,
   OfficerIcon,
   VeinedLeafIcon,
@@ -32,7 +31,6 @@ export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[]
     items: [
       { key: "titres", icon: ForestTitleIcon },
       { key: "documents", icon: CheckedPapersIcon },
-      { key: "certifications", icon: LeafRosetteIcon },
     ],
   },
   {

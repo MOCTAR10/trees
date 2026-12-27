@@ -16,7 +16,7 @@ AUTHORITIES: dict[str, dict] = {
         "actions": [
             "Titre en cours de validité et au nom de l'organisation",
             "Diligence RDUE : parcelle et grumes géolocalisées",
-            "Certifications tierces : référentiel, surface et validité",
+            "Certificats (facultatifs) : référentiel, surface et validité",
         ],
         "queues": ["titles", "eudr", "certifications"],
         "controls": ["route"],

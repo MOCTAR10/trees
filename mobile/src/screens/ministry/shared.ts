@@ -4,7 +4,6 @@ export type DomainKey =
   | "titres"
   | "comptes"
   | "documents"
-  | "certifications"
   | "anomalies"
   | "tracabilite"
   | "controles"
@@ -19,7 +18,7 @@ export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {
   authorizations: "titres",
   pao: "titres",
   studies: "titres",
-  certifications: "certifications",
+  certifications: "fiscal",
   eudr: "fiscal",
   titles: "titres",
   anomalies: "anomalies",

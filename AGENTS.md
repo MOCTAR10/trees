@@ -192,15 +192,16 @@ doc update — as separate logical commits. The full history lives in
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
-  Taxes, Communautés, Diligence EUDR). `AdminAnomalies` and `AdminFiscal` are gone. **A new register uses `RegisterPage`** (forest band, side
+  Taxes, Certificats, Communautés, Diligence EUDR). `AdminAnomalies` and `AdminFiscal` are gone. **A new register uses `RegisterPage`** (forest band, side
   filters, table, phone cards) and **`RecordSheet`** for one record: a row opens its file, the decisions are taken there, never in the list.
 - **Map (27 Dec 2026)**: the Ministry sees the trees of the register, coloured by stage (`GET /api/admin/timber/positions`, 3 000 latest movements,
   `counts` over all of them); a tree opens `TreeSheet`. Desktop: figure, search and layers in a fixed panel beside the map; phone: the legend sheet.
   `web/GabonFrame.web.tsx` draws the provinces and veils the neighbouring countries (`GABON_AND_SEA`; keep the geoBoundaries credit).
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
+- **Certificates are optional (27 Dec 2026)**: no text read makes FSC / PAFC / legality certification a condition to operate; the finance law ties the **area tax rate** to it (rates not confirmed: never compute them). They live in « Fiscalité » → « Certificats (facultatif) » (`FiscalScreen`, tab `certs`) and, for the company, in Finances (`cert`); no menu entry, no `DomainKey`. Never word them as required, and never as issued by the app or the Ministry.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 591** · **`tests_e2e` 255** · **`jest` 334 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 591** · **`tests_e2e` 255** · **`jest` 335 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

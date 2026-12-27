@@ -878,7 +878,7 @@ def render_diligence_pdf(doc: dict, org_name: str | None = None) -> bytes:
 #: The application issues nothing: said on every verification sheet.
 NOT_ISSUED = (
     "Fiche de suivi de la vérification de conformité. Elle ne remplace pas le document original"
-    " délivré par l'administration compétente."
+    " remis hors de l'application par l'administration ou l'organisme compétent."
 )
 
 
@@ -1003,9 +1003,10 @@ def render_certification_pdf(doc: dict, org_name: str | None = None) -> bytes:
                 Paragraph("Portée", S_H2),
                 Paragraph(
                     _safe(
-                        "La certification tierce partie atteste la conformité de la gestion "
+                        "Certificat facultatif, remis par un organisme indépendant : il compte pour "
+                        "le taux de la taxe de superficie, pas pour le droit de couper. Il atteste la conformité de la gestion "
                         "forestière (FSC / PAFC / PEFC) ou de la légalité renforcée (OLB / LS / TLV). "
-                        "Elle complète, sans le remplacer, le dispositif légal national (Code "
+                        "Il complète, sans le remplacer, le dispositif légal national (Code "
                         "forestier gabonais, Loi 016/01) et les obligations de diligence raisonnée "
                         "(RDUE)."
                     ),
@@ -1014,6 +1015,7 @@ def render_certification_pdf(doc: dict, org_name: str | None = None) -> bytes:
             ]
         ),
     ]
+    story.append(Paragraph(_safe(NOT_ISSUED), S_SMALL))
     return _build(story, "Certification")
 
 
@@ -1095,6 +1097,7 @@ def render_convention_pdf(doc: dict, org_name: str | None = None) -> bytes:
             ]
         ),
     ]
+    story.append(Paragraph(_safe(NOT_ISSUED), S_SMALL))
     return _build(story, "Convention forestière")
 
 
@@ -1170,6 +1173,7 @@ def render_environmental_study_pdf(doc: dict, org_name: str | None = None) -> by
             ]
         ),
     ]
+    story.append(Paragraph(_safe(NOT_ISSUED), S_SMALL))
     return _build(story, "Étude environnementale")
 
 

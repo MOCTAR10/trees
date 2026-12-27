@@ -3599,74 +3599,6 @@
    "matricule": "MEF-DP2-01"
   }
  },
- "admin GET /api/certifications": {
-  "status": 200,
-  "body": [
-   {
-    "id": 28,
-    "org_id": 40,
-    "title_id": null,
-    "scheme": "LS",
-    "cert_type": "legalite_plus",
-    "certificate_ref": "PILOTE-LS-12",
-    "surface_ha": null,
-    "valid_from": null,
-    "valid_to": "2028-11-26",
-    "declared_by": 99,
-    "verified_by": null,
-    "verified_at": null,
-    "decision_motif": null,
-    "created_at": "2026-12-27T02:56:04.253683+00:00",
-    "status": "soumis",
-    "org_name": "Scierie de Lambaréné",
-    "title_ref": null,
-    "title_label": null,
-    "has_file": true
-   },
-   {
-    "id": 27,
-    "org_id": 41,
-    "title_id": null,
-    "scheme": "OLB",
-    "cert_type": "legalite_plus",
-    "certificate_ref": "PILOTE-OLB-77",
-    "surface_ha": null,
-    "valid_from": null,
-    "valid_to": null,
-    "declared_by": 100,
-    "verified_by": 1,
-    "verified_at": "2026-12-27T02:56:04.249501+00:00",
-    "decision_motif": "Certificat non vérifiable auprès de l'organisme",
-    "created_at": "2026-12-27T02:56:04.237750+00:00",
-    "status": "rejete",
-    "org_name": "Gabon Timber Export",
-    "title_ref": null,
-    "title_label": null,
-    "has_file": true
-   },
-   {
-    "id": 26,
-    "org_id": 38,
-    "title_id": 50,
-    "scheme": "FSC",
-    "cert_type": "gestion_durable",
-    "certificate_ref": "PILOTE-FSC-FM-0042",
-    "surface_ha": 118500,
-    "valid_from": "2026-03-02",
-    "valid_to": "2027-02-05",
-    "declared_by": 94,
-    "verified_by": 1,
-    "verified_at": "2026-12-27T02:56:04.233977+00:00",
-    "decision_motif": null,
-    "created_at": "2026-12-27T02:56:04.219153+00:00",
-    "status": "actif",
-    "org_name": "Bois du Haut-Ogooué",
-    "title_ref": "PILOTE-CFAD-HO-01",
-    "title_label": "CFAD · PILOTE-CFAD-HO-01",
-    "has_file": true
-   }
-  ]
- },
  "admin GET /api/controls": {
   "status": 200,
   "body": [
@@ -3819,7 +3751,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-27T20:59:05.457963+00:00",
+   "generated_at": "2026-12-27T21:25:05.171937+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -52864,13 +52796,6 @@
      "count": 1
     },
     {
-     "kind": "certification",
-     "level": "warn",
-     "label": "Certification FSC : échéance le 05/02/2027",
-     "target": "cert",
-     "certification_id": 26
-    },
-    {
      "kind": "to_fell",
      "level": "info",
      "label": "8 arbre(s) à abattre dans une AAC autorisée",
@@ -52883,6 +52808,13 @@
      "label": "1 grume(s) abattue(s) sans bordereau",
      "target": "tracabilite",
      "count": 1
+    },
+    {
+     "kind": "certification",
+     "level": "info",
+     "label": "Certificat FSC (facultatif) : valable jusqu'au 05/02/2027",
+     "target": "cert",
+     "certification_id": 26
     }
    ],
    "decisions": [

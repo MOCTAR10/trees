@@ -9,10 +9,10 @@ import DocumentCompassScreen from "../DocumentCompassScreen";
 import SpeciesDetailScreen from "../SpeciesDetailScreen";
 import SpeciesScreen from "../SpeciesScreen";
 import AccountsScreen from "./AccountsScreen";
-import CertificationsScreen, { CertificationFilters } from "./CertificationsScreen";
 import AnomaliesScreen from "./AnomaliesScreen";
 import ControlsScreen from "./ControlsScreen";
-import FiscalScreen from "./FiscalScreen";
+import { CertificationFilters } from "./CertificationsScreen";
+import FiscalScreen, { FiscalTab } from "./FiscalScreen";
 import DocumentsScreen, { DocumentFilters } from "./DocumentsScreen";
 import { DomainKey } from "./shared";
 import SntbgScreen from "./SntbgScreen";
@@ -30,6 +30,9 @@ interface Props {
   /** Filters of the documents register, kept while one of them is open. */
   documentFilters?: DocumentFilters;
   onDocumentFilters?: (filters: DocumentFilters) => void;
+  /** Tab of the taxes, kept while a certificate is open. */
+  fiscalTab?: FiscalTab;
+  onFiscalTab?: (tab: FiscalTab) => void;
   onOpenCertification?: (id: number) => void;
   certificationFilters?: CertificationFilters;
   onCertificationFilters?: (filters: CertificationFilters) => void;
@@ -53,6 +56,8 @@ export default function DomainScreen({
   onOpenDocument,
   documentFilters,
   onDocumentFilters,
+  fiscalTab,
+  onFiscalTab,
   onOpenCertification,
   certificationFilters,
   onCertificationFilters,
@@ -67,20 +72,20 @@ export default function DomainScreen({
         return <AccountsScreen onOpenOrganisation={onOpenOrganisation} />;
       case "documents":
         return <DocumentsScreen initialFilters={documentFilters} onFilters={onDocumentFilters} onOpen={(id) => onOpenDocument?.(id)} />;
-      case "certifications":
-        return (
-          <CertificationsScreen
-            initialFilters={certificationFilters}
-            onFilters={onCertificationFilters}
-            onOpen={(id) => onOpenCertification?.(id)}
-          />
-        );
       case "anomalies":
         return <AnomaliesScreen />;
       case "tracabilite":
         return <TimberScreen />;
       case "fiscal":
-        return <FiscalScreen />;
+        return (
+          <FiscalScreen
+            initialTab={fiscalTab}
+            onTab={onFiscalTab}
+            certificationFilters={certificationFilters}
+            onCertificationFilters={onCertificationFilters}
+            onOpenCertification={onOpenCertification}
+          />
+        );
       case "especes":
         return <Species />;
       case "controles":
