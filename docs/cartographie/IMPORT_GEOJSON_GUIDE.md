@@ -55,4 +55,4 @@ position dans le polygone de l'AAC · diamètre supérieur au DME de l'UFA pour 
 essences réservées à inscrire « non » (art. 124) · essences CITES signalées en avertissement.
 
 Après confirmation, chaque tige entre au
-registre avec le statut *inventoriée*. Les agents terrain confirmeront chaque tige par scan avant la coupe.
+registre avec le statut *inventoriée*. Les agents terrain confirmeront chaque arbre par son numéro avant la coupe.

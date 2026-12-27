@@ -51,7 +51,7 @@ def test_bordereau_avec_grume_non_abattue_refuse(world):
 
 
 def test_scan_avant_la_coupe_vu_en_direct(world):
-    """Le scan avant la coupe annonce l'arbre au Ministère, sans changer son statut ; la coupe suit."""
+    """La vérification avant la coupe annonce l'arbre au Ministère, sans changer son statut ; la coupe suit."""
     code = authorised_trees(world, 1)[0]
     lon, lat = seed_pilot._point(world, "hob1", 0)
     assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["felling_refusal"] is None

@@ -146,7 +146,7 @@ doc update — as separate logical commits. The full history lives in
   Never add a generated reference or an official-looking PDF.
 - **No felling declaration (27 Dec 2026)** — migrations `044_felling_live.sql`, `045_no_declaration.sql`: the step, its queue, register and
   endpoints are gone (tables `felling_declarations` / `declaration_lines` stay, unused). Do not add it back without a text.
-- **Scan before the cut**: the agent picks the tree (`CustodyScreen`), the rules answer at once (`custody.felling_refusal`,
+- **Check before the cut** (by the tree number: no photo, no QR; never call it a « scan », which is the photo measurement): the agent picks the tree (`CustodyScreen`), the rules answer at once (`custody.felling_refusal`,
   `services/felling_rules.py`), « Je coupe cet arbre » (event `avant_coupe`) then « Arbre coupé » (`abattu`). Works offline:
   `storage/fellings.ts` keeps the inventoried trees with their `felling_refusal`, and queues events with a one-time `client_key` and `happened_at`.
   A tree **already cut** below the DME, reserved or outside its AAC is recorded and raises a hard anomaly; a kept tree or an AAC without

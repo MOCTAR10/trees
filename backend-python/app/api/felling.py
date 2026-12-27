@@ -1,4 +1,4 @@
-"""Felling: the right to cut, the scan before the cut, the custody ledger.
+"""Felling: the right to cut, the check before the cut, the custody ledger.
 
 An inventoried tree is cut under the authorization of its annual cut block (loi 016/01
 art. 14, 121 and 124); no text asks for a declaration. The agent scans the tree before

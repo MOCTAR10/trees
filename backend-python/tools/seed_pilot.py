@@ -845,7 +845,7 @@ def _announce(ctx: Ctx, actor: str, code: str, aac: str, i: int) -> None:
         "/api/felling/events",
         {"tree_code": code, "event": "avant_coupe", "latitude": lat, "longitude": lon},
         expect=200,
-        note="scan avant la coupe",
+        note="vérification avant la coupe",
     )
 
 
@@ -928,7 +928,7 @@ def inventory_by_scan(ctx: Ctx) -> None:
         "mas1",
         _lines(ctx, "mas1", [("Aucoumea klaineana", 88), ("Terminalia superba", 81)], 0),
     )
-    ctx.note("inventaire par scan : 22 arbres, 6 coupes refusées au scan avec leur motif")
+    ctx.note("inventaire par scan : 22 arbres, 6 coupes refusées avec leur motif")
 
 
 def cfn_after_notice(ctx: Ctx) -> None:

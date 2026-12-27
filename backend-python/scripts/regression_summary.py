@@ -14,7 +14,7 @@ DOMAINS = {
     "test_pilot_workflows": "Parcours complet par rôle",
     "test_regression_01_access": "Comptes, rôles et cloisonnement",
     "test_regression_02_titles_aac": "Titres, AAC et autorisation (art. 14)",
-    "test_regression_03_felling": "Droit d'abattre et scan avant la coupe",
+    "test_regression_03_felling": "Droit d'abattre et vérification avant la coupe",
     "test_regression_04_custody": "Chaîne de garde de la grume",
     "test_regression_05_compliance": "Pièces, fiscalité, certifications, études, RDUE",
     "test_regression_06_ministry": "Contrôles, PV, échéances, vues Ministère et entreprises",

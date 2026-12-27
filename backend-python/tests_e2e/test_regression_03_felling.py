@@ -1,4 +1,4 @@
-"""Régression · droit d'abattre et scan avant la coupe (loi 016/01 art. 14, 49, 121, 122, 124)."""
+"""Régression · droit d'abattre et vérification avant la coupe (loi 016/01 art. 14, 49, 121, 122, 124)."""
 
 from tests_e2e.helpers import (
     authorised_trees,
@@ -38,24 +38,24 @@ def test_aucune_declaration_n_est_demandee(world):
 
 
 def test_scan_sous_le_dme_de_l_ufa(world):
-    """Au scan, un arbre sous le DME fixé pour l'UFA (75 cm) est refusé avec les deux diamètres (art. 124)."""
+    """Avant la coupe, un arbre sous le DME fixé pour l'UFA (75 cm) est refusé avec les deux diamètres (art. 124)."""
     reason = _refused(world, line(world, OKOUME, 72))
     assert "72" in reason and "75" in reason
 
 
 def test_scan_d_une_essence_reservee(world):
-    """Au scan, une essence mise en réserve (moabi) est refusée (art. 124)."""
+    """Avant la coupe, une essence mise en réserve (moabi) est refusée (art. 124)."""
     assert "réserve" in _refused(world, line(world, "Baillonella toxisperma", 140))
 
 
 def test_scan_hors_de_l_aac(world):
-    """Au scan, un arbre situé hors de l'assiette de coupe est refusé."""
+    """Avant la coupe, un arbre situé hors de l'assiette de coupe est refusé."""
     far = line(world, OKOUME, 95, latitude=-0.5, longitude=13.95)
     assert "hors de l'assiette" in _refused(world, far)
 
 
 def test_scan_dans_une_aac_fermee(world):
-    """Au scan, un arbre d'une AAC fermée est refusé."""
+    """Avant la coupe, un arbre d'une AAC fermée est refusé."""
     assert "AAC fermée" in _refused(world, line(world, OKOUME, 95, aac="hob0"), aac="hob0")
 
 
@@ -65,7 +65,7 @@ def test_scan_dans_l_aac_d_une_autre_organisation(world):
 
 
 def test_un_arbre_a_preserver_ne_peut_pas_etre_abattu(world):
-    """Un arbre inventorié à préserver est refusé au scan et à l'abattage (art. 122)."""
+    """Un arbre inventorié à préserver est refusé avant la coupe et à l'abattage (art. 122)."""
     rows = inventory_rows(world, [("Lophira alata", 90, "non")], aac="hob1", start=4)
     out = inventory_upload(world, rows, step="import", aac="hob1", expect=201)
     code = out["import"]["tree_codes"][0]

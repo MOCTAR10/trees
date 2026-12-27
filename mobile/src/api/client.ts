@@ -3660,9 +3660,9 @@ export interface TimberTree {
   /** Later than `last_at` when the phone had no network. */
   last_received_at: string | null;
   last_actor: string | null;
-  /** Scanned before the cut, not cut yet. */
+  /** Checked and announced before the cut, not cut yet. */
   announced: boolean;
-  /** Cut without the scan before the cut. */
+  /** Cut without being announced. */
   unannounced: boolean;
   aac_id: number | null;
   aac_label: string | null;

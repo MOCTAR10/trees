@@ -1,4 +1,4 @@
-"""Right to fell and scan before the cut (DB service mocked in-memory)."""
+"""Right to fell and check before the cut (DB service mocked in-memory)."""
 
 import asyncio
 from datetime import date, timedelta
