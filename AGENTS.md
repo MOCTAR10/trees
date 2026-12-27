@@ -226,8 +226,10 @@ slice unprompted.
 `/var/www/trees-dev` on the new VPS, branch `dev`: own containers (`trees_dev_*`), volumes and `.env`, bound to 127.0.0.1, nothing
 public (`deploy/dev/setup.sh`, `docker-compose.dev.yml`). Work goes to `dev`; `main` stays the public version. One folder per
 app under `/var/www`. Unit tests 28 s, e2e under 90 s, jest about 1 min. GitHub does not run by itself on `dev`: `gh workflow run ci.yml --ref dev`
-(and `regression.yml`). The public version and Jenkins are not installed there yet: Jenkins needs the **old** signing keystore and
-OTA key from `/etc/trees` of the former server (79.143.177.127), otherwise installed phones cannot update.
+(and `regression.yml`). **Jenkins** is in `/var/www/jenkins` (`deploy/jenkins/setup.sh`), on 127.0.0.1:8080 only:
+`ssh -L 8080:127.0.0.1:8080 root@<vps>`, password in `/etc/trees/jenkins.env`; run the script again with `PUBLISH=1` once
+the domain points to the VPS. The former server and its keys are lost: new Android and OTA keys were created on 27 Dec 2026 in
+`/etc/trees`, **to back up off the server**. The public version is not installed yet; its jobs follow `main` and publish only a green CI.
 
 ## 3. Definition of done for a slice
 
@@ -508,7 +510,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   the full Gabon GFW layers are ~65 000 vertices (7.5 MB) unsimplified.
 - **Maps**: `react-native-maps` is never used natively (its Android build needs a Google Maps key). `metro.config.js` resolves it to
   `src/native/WebViewMaps.tsx` (Leaflet in `react-native-webview`, same API) on the phone and to `src/web/LeafletMaps.tsx` on the web.
-  A native change needs a new APK **and** a new `runtimeVersion` (now `0.2.0`; APK 0.2.0-37 is the first with the WebView map).
+  A native change needs a new APK **and** a new `runtimeVersion` (now `0.3.0`: new signing keys since the former server was lost, phones holding 0.2.0 must uninstall it first).
 - *Activités / Mes scans* is local storage (`storage/history`); with nothing stored it shows three labelled demo scans
   (`src/data/demoScans.ts`, pilot trees `GA-PILOTE-0004/0006/0016`) whose report loads the real custody trail (`TreeTrailCard`).
 - `mobile/modules/depth-sensor` is native (Swift/Kotlin) and only compiles in

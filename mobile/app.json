@@ -2,7 +2,7 @@
   "expo": {
     "name": "Foresterie",
     "slug": "foresterie-numerique",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0E1512",
@@ -17,7 +17,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "La caméra est nécessaire pour photographier l'arbre sous plusieurs angles (vue d'ensemble, écorce, feuilles, fleurs, fruits) et activer la lampe pour des photos nettes.",
         "NSPhotoLibraryUsageDescription": "L'accès à la galerie permet d'importer une photo existante pour compléter une étape de capture (la position GPS reste celle de l'appareil).",
-        "NSLocationWhenInUseUsageDescription": "La position GPS est nécessaire pour valider l'espèce dans l'écosystème local et trouver les coopératives à proximité."
+        "NSLocationWhenInUseUsageDescription": "La position GPS est nécessaire pour valider l'espèce dans l'écosystème local et proposer les arbres les plus proches."
       }
     },
     "android": {
@@ -49,7 +49,7 @@
       "name": "Foresterie Numérique",
       "shortName": "Foresterie"
     },
-    "runtimeVersion": "0.2.0",
+    "runtimeVersion": "0.3.0",
     "updates": {
       "enabled": true,
       "url": "https://greenleaves.ga/updates/manifest",

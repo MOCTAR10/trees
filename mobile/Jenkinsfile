@@ -14,6 +14,7 @@ pipeline {
   }
   environment {
     CI = 'true'
+    JAVA_HOME = '/opt/java/jdk17'
     NODE_OPTIONS = '--max-old-space-size=2048'
     // Memory-bounded build (Jenkins container: 7 GB + swap): 2 parallel tasks, Kotlin
     // compiled in the Gradle process, arm64 only (every phone of the last years).

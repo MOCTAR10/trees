@@ -1,5 +1,6 @@
 # Jenkins for the Android build of the mobile app (expo prebuild + Gradle, no EAS queue).
-FROM jenkins/jenkins:lts-jdk17
+# Jenkins itself runs on Java 21 (the 17 images no longer get releases); Gradle keeps Java 17 (JAVA_HOME in Jenkinsfile).
+FROM jenkins/jenkins:lts-jdk21
 
 USER root
 ENV ANDROID_HOME=/opt/android-sdk \
@@ -23,6 +24,8 @@ RUN mkdir -p $ANDROID_HOME/cmdline-tools \
     && yes | sdkmanager --licenses > /dev/null \
     && sdkmanager --install "platform-tools" > /dev/null \
     && chown -R jenkins:jenkins $ANDROID_HOME
+
+COPY --from=eclipse-temurin:17-jdk /opt/java/openjdk /opt/java/jdk17
 
 USER jenkins
 
