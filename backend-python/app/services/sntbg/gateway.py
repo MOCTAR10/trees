@@ -67,7 +67,7 @@ async def prepare() -> dict[str, int]:
                     status = CASE WHEN x.sntbg_ref IS NULL THEN EXCLUDED.status ELSE 'connu' END,
                     sntbg_ref = coalesce(EXCLUDED.sntbg_ref, x.sntbg_ref),
                     message = CASE WHEN EXCLUDED.sntbg_ref IS NULL AND x.sntbg_ref IS NOT NULL
-                                   THEN 'Modifié ici après son enregistrement au SNTBG' END,
+                                   THEN 'Modifié après son enregistrement au SNTBG' END,
                     simulated = FALSE, updated_at = now()
                 WHERE x.fingerprint <> EXCLUDED.fingerprint
                    OR (EXCLUDED.sntbg_ref IS NOT NULL
@@ -181,7 +181,7 @@ async def _reconcile(module: str, record: dict) -> tuple[str, str | None]:
         aac,
     )
     if not trees:
-        return "inconnu", "Arbre absent de notre registre"
+        return "inconnu", "Arbre absent du registre"
     if len(trees) > 1:
         return "ecart", f"Plusieurs arbres portent le n° {number} dans une AAC de ce nom"
     tree = trees[0]

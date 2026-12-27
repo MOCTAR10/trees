@@ -32,7 +32,7 @@ import SntbgScreen from "../src/screens/ministry/SntbgScreen";
 describe("SntbgScreen", () => {
   it("without access, sends nothing and counts a simulated record as ready", async () => {
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByText("Pas encore reliée au SNTBG")).toBeTruthy());
+    await waitFor(() => expect(v.getByText("SNTBG pas encore relié")).toBeTruthy());
     expect(v.getByTestId("sntbg-total")).toHaveTextContent("5");
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Prêts : 3 · Déjà au SNTBG : 2/);
     expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Données reçues du SNTBG seulement/);
@@ -50,7 +50,7 @@ describe("SntbgScreen", () => {
     await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("5"));
     expect(v.queryByTestId("sntbg-help-text")).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-help"));
-    expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Préparer.*Envoyer.*Comparer.*ne crée ni numéro, ni référence, ni QR/);
+    expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Préparer.*Échanger.*Contrôler.*Le Ministère voit chaque différence.*Cadre légal : Arrêté n° 001/);
   });
 
   it("keeps the modules concerned by a figure of the band", async () => {
@@ -64,7 +64,7 @@ describe("SntbgScreen", () => {
   it("sends for real once connected", async () => {
     (getSntbgGateway as jest.Mock).mockResolvedValueOnce({ ...mockState, connected: true });
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByText("Reliée au SNTBG")).toBeTruthy());
+    await waitFor(() => expect(v.getByText("SNTBG relié")).toBeTruthy());
     fireEvent.press(v.getByText("Envoyer au SNTBG"));
     await waitFor(() => expect(sendSntbg).toHaveBeenLastCalledWith(false));
   });

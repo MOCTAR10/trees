@@ -75,9 +75,11 @@ export default function SntbgBridge({ connected, legalRef, action, children }: P
               </View>
             ))}
           </View>
-          <Txt variant="caption" tone="muted">
-            {[t.official, legalRef].filter(Boolean).join(" ")}
-          </Txt>
+          {legalRef ? (
+            <Txt variant="caption" tone="muted">
+              {`${t.legal} ${legalRef}`}
+            </Txt>
+          ) : null}
         </View>
       ) : null}
     </Card>

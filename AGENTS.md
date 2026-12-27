@@ -180,7 +180,9 @@ doc update — as separate logical commits. The full history lives in
   only ours. A number without its AAC, or found twice, is an `ecart`, never guessed; a reference received is never lost when our record changes.
   `SntbgScreen` and « En direct » (`ministry/LiveFellings`) use `RegisterPage`: show « n° 12 », never `record_key`. A seed reset clears its exchanges.
 - **Gateway page**: kept simple. `SntbgBridge` says in one line whether the two sides are linked, with the pill « Données simulées » until then, and unfolds three short steps.
-  Never a « simulé » figure or column: a simulated record never left, it counts as ready. What the SNTBG would send is « attendu », to be confirmed with it. `tests_e2e` leaves exchanges behind: « Mettre à jour les données » removes them.
+  Never a « simulé » figure or column: a simulated record never left, it counts as ready. What the SNTBG would send is « attendu », to be confirmed with it.
+  **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » / « chez nous »,
+  and never justify the app in front of the SNTBG. `tests_e2e` leaves exchanges behind: « Mettre à jour les données » removes them.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
