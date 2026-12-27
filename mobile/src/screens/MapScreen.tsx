@@ -51,6 +51,7 @@ import { useDesktop, useDesktopBleed, useDialog, useSystemInsets } from "../desi
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Txt } from "../design/ui";
 import GabonFrame from "../web/GabonFrame";
+import { hasGl } from "../web/glSupport";
 import { BAND_LIGHT, BAND_RULE } from "./ministry/SectionHead";
 import { THIN_SCROLL } from "./ministry/StickyBand";
 import TreeSheet from "./ministry/TreeSheet";
@@ -89,7 +90,10 @@ const STAGE_COLORS: Record<RegistryStatus, string> = {
 };
 
 /** Read by our own map (phone and web), unknown to the react-native-maps types. */
-const gathered = (badge: number) => ({ badge });
+const gathered = (badge: number, parts?: { color: string; n: number }[]) => ({ badge, parts });
+const RAISED = { raised: true };
+const stageParts = (items: TimberPosition[]) =>
+  STAGES.map((v) => ({ color: STAGE_COLORS[v], n: items.filter((tr) => tr.status === v).length }));
 
 const mapCache = new Map<Mode, MapTree[]>();
 
@@ -103,7 +107,7 @@ interface Prefs {
 
 const DEFAULT_PREFS: Prefs = {
   enabled: ["aac", "protected_areas"],
-  mapType: "standard",
+  mapType: hasGl() ? "terrain" : "standard",
   verdicts: [...VERDICTS],
   stages: [...STAGES],
   projects: true,
@@ -567,6 +571,7 @@ export default function MapScreen({
             <View style={styles.rowWrap}>
               {(
                 [
+                  ...(hasGl() ? [["terrain", t.baseRelief]] : []),
                   ["standard", t.baseStandard],
                   ["satellite", t.baseSatellite],
                   ["hybrid", t.baseHybrid],
@@ -759,7 +764,7 @@ export default function MapScreen({
                 <Marker
                   key={`stems-${c.key}`}
                   testID="stem-cluster"
-                  {...gathered(c.items.length)}
+                  {...gathered(c.items.length, stageParts(c.items))}
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   title={t.gathered(c.items.length)}
                   zIndex={10}
@@ -780,6 +785,7 @@ export default function MapScreen({
                     <Marker
                       key={`project-${p.id}`}
                       testID={`project-pin-${p.id}`}
+                      {...RAISED}
                       coordinate={position}
                       title={p.title}
                       description={chantier ? fr.home.kindChantier : fr.home.kindOpen}
@@ -803,7 +809,7 @@ export default function MapScreen({
             ) : null}
           </MapView>
 
-          <View style={[styles.fabs, desktop && styles.tools]}>
+          <View style={[styles.fabs, desktop && styles.tools, desktop && hasGl() && styles.toolsNight]}>
             {(
               [
                 desktop ? null : { id: "legend-button", label: t.layers, Icon: Layers, press: () => setLegendOpen(true) },
@@ -821,7 +827,7 @@ export default function MapScreen({
                   accessibilityRole="button"
                   accessibilityLabel={tool.label}
                 >
-                  <tool.Icon size={20} color={desktop ? th.c.forest : th.c.onOlive} />
+                  <tool.Icon size={20} color={desktop && !hasGl() ? th.c.forest : desktop ? "#FFFFFF" : th.c.onOlive} />
                 </TouchableOpacity>
               ) : null,
             )}
@@ -1126,6 +1132,7 @@ const useStyles = makeStyles((th) => ({
   round: { borderRadius: 7 },
   mapWrapDesktop: { marginTop: 0 },
   tools: { right: 10, top: 10, gap: 0, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: th.c.line, backgroundColor: th.c.surface },
+  toolsNight: { backgroundColor: "rgba(12,34,21,0.94)", borderColor: "rgba(227,198,106,0.38)" },
   tool: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   sheetDesktop: { right: "auto", width: 400, shadowColor: th.c.shadow, shadowOpacity: 0.2, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   hintDesktop: { right: "auto", backgroundColor: "rgba(18,48,28,0.88)", paddingHorizontal: th.space.md },

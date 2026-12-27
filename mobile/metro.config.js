@@ -5,8 +5,8 @@ const config = getDefaultConfig(__dirname);
 
 config.resolver.sourceExts.push("mjs");
 
-// react-native-maps needs a Google Maps key on Android and has no web build: both use a Leaflet stand-in with the same API.
-const webMaps = path.resolve(__dirname, "src/web/LeafletMaps.tsx");
+// react-native-maps needs a Google Maps key on Android and has no web build: both use a stand-in of ours with the same API.
+const webMaps = path.resolve(__dirname, "src/web/WebMaps.tsx");
 const nativeMaps = path.resolve(__dirname, "src/native/WebViewMaps.tsx");
 const defaultResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

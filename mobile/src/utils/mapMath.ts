@@ -53,12 +53,24 @@ export function clusterPoints<T>(points: Point<T>[], region: ViewRegion, cells =
     if (bucket) bucket.push(p);
     else buckets.set(key, [p]);
   }
-  return [...buckets.entries()].map(([key, members]) => ({
-    key,
-    latitude: members.reduce((s, m) => s + m.latitude, 0) / members.length,
-    longitude: members.reduce((s, m) => s + m.longitude, 0) / members.length,
-    items: members.map((m) => m.item),
-  }));
+  const centre = (members: Point<T>[]) => ({
+    latitude: members.reduce((sum, m) => sum + m.latitude, 0) / members.length,
+    longitude: members.reduce((sum, m) => sum + m.longitude, 0) / members.length,
+  });
+  // Two neighbours can fall on either side of a grid line: bubbles that would overlap become one.
+  const groups: { key: string; members: Point<T>[]; at: { latitude: number; longitude: number } }[] = [];
+  const largestFirst = [...buckets.entries()].sort((a, b) => b[1].length - a[1].length);
+  for (const [key, members] of largestFirst) {
+    const at = centre(members);
+    const near = groups.find((g) => Math.hypot(g.at.latitude - at.latitude, g.at.longitude - at.longitude) < size * 0.7);
+    if (near) {
+      near.members.push(...members);
+      near.at = centre(near.members);
+    } else {
+      groups.push({ key, members: [...members], at });
+    }
+  }
+  return groups.map(({ key, members, at }) => ({ key, ...at, items: members.map((m) => m.item) }));
 }
 
 /** Region framing a bounding box (with a margin). */

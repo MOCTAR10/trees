@@ -1,14 +1,13 @@
 /**
- * Web stand-in for `react-native-maps` (which has no web build), on Leaflet.
- * metro.config.js resolves `react-native-maps` to this file for the web only;
- * the phone keeps the native map. Covers what the screens use: MapView
- * (initialRegion, mapType, onPress, onLongPress, onRegionChangeComplete,
- * ref.animateToRegion / fitToCoordinates), Marker, Polygon, Polyline, Circle,
- * UrlTile; Callout renders nothing.
+ * Flat map of the browser, on Leaflet: used by `WebMaps` when WebGL is missing or fails.
+ * Covers what the screens use: MapView (initialRegion, mapType, onPress, onLongPress, onRegionChangeComplete,
+ * ref.animateToRegion / fitToCoordinates), Marker, Polygon, Polyline, Circle, UrlTile.
  */
 import L from "leaflet";
 import React, { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { View } from "react-native";
+
+import type { LatLng, MapViewHandle, MapViewProps, MarkerProps, OnPress, PathProps, PressEvent, Region } from "./mapTypes";
 
 require("leaflet/dist/leaflet.css");
 
@@ -36,10 +35,6 @@ function dress() {
   tag.textContent = STYLE;
   document.head.appendChild(tag);
 }
-
-type LatLng = { latitude: number; longitude: number };
-type Region = LatLng & { latitudeDelta: number; longitudeDelta: number };
-type PressEvent = { nativeEvent: { coordinate: LatLng } };
 
 const MapContext = createContext<L.Map | null>(null);
 
@@ -84,23 +79,6 @@ function regionOf(map: L.Map): Region {
     longitudeDelta: Math.abs(b.getEast() - b.getWest()),
   };
 }
-
-type MapViewProps = {
-  style?: unknown;
-  initialRegion?: Region;
-  region?: Region;
-  mapType?: string;
-  onPress?: (e: PressEvent) => void;
-  onLongPress?: (e: PressEvent) => void;
-  onRegionChangeComplete?: (r: Region) => void;
-  testID?: string;
-  children?: React.ReactNode;
-};
-
-export type MapViewHandle = {
-  animateToRegion: (r: Region, duration?: number) => void;
-  fitToCoordinates: (coords: LatLng[], opts?: { edgePadding?: { top?: number; right?: number; bottom?: number; left?: number } }) => void;
-};
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, ref) {
   const { style, initialRegion, region, mapType = "standard", onPress, onLongPress, onRegionChangeComplete, testID, children } = props;
@@ -179,8 +157,6 @@ export function useLayer(build: (map: L.Map) => L.Layer | null, deps: unknown[])
   }, [map, ...deps]);
 }
 
-type OnPress = ((e: PressEvent) => void) | undefined;
-
 /** The latest press handler behind a stable one, so a new closure never redraws the layer. */
 function usePress(onPress: OnPress): OnPress {
   const latest = useRef(onPress);
@@ -202,18 +178,7 @@ function tooltip(...lines: (string | undefined)[]): HTMLElement {
   return box;
 }
 
-export function Marker(props: {
-  coordinate: LatLng;
-  title?: string;
-  description?: string;
-  pinColor?: string;
-  onPress?: (e: PressEvent) => void;
-  zIndex?: number;
-  /** Number of places gathered under one mark. */
-  badge?: number;
-  children?: React.ReactNode;
-  [key: string]: unknown;
-}) {
+export function Marker(props: MarkerProps) {
   const { coordinate, title, description, pinColor, zIndex, badge } = props;
   const onPress = usePress(props.onPress);
   useLayer(() => {
@@ -252,16 +217,6 @@ function pathOptions(p: { strokeColor?: string; fillColor?: string; strokeWidth?
     dashArray: p.lineDashPattern?.join(" "),
   };
 }
-
-type PathProps = {
-  strokeColor?: string;
-  fillColor?: string;
-  strokeWidth?: number;
-  lineDashPattern?: number[];
-  onPress?: (e: PressEvent) => void;
-  zIndex?: number;
-  [key: string]: unknown;
-};
 
 function clickable(layer: L.Path, onPress?: (e: PressEvent) => void) {
   if (!onPress) return layer;
@@ -321,10 +276,4 @@ export function UrlTile(props: { urlTemplate: string; maximumZ?: number; zIndex?
   return null;
 }
 
-export function Callout() {
-  return null;
-}
-
-export const PROVIDER_GOOGLE = "google";
-export const PROVIDER_DEFAULT = undefined;
 export default MapView;
