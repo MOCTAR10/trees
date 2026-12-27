@@ -53,6 +53,7 @@ services:
       - ./db/migrations/041_no_cooperative.sql:/docker-entrypoint-initdb.d/41_no_cooperative.sql:ro
       - ./db/migrations/042_felling_documents.sql:/docker-entrypoint-initdb.d/42_felling_documents.sql:ro
       - ./db/migrations/043_sntbg_gateway.sql:/docker-entrypoint-initdb.d/43_sntbg_gateway.sql:ro
+      - ./db/migrations/044_felling_live.sql:/docker-entrypoint-initdb.d/44_felling_live.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forestry} -d ${POSTGRES_DB:-forestry}"]
       interval: 5s
