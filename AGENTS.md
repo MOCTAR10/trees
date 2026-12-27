@@ -368,9 +368,10 @@ Manifests are signed with `/etc/trees/updates/private-key.pem` (server only — 
 `mobile/certs/certificate.pem`). Jenkins stage « Mise à jour (OTA) » publishes `expo export --platform android` to
 `/var/www/trees-updates/<runtimeVersion>/<build>`. A native change (new module, permission, Expo upgrade) needs a
 new APK **and a new `runtimeVersion`** in `app.json`, otherwise old installs would receive incompatible code.
-**Continuous deployment**: the `trees-autodeploy.timer` (systemd, every 5 min) runs `deploy/autodeploy.sh`, which
-deploys the newest commit of `main` **only once its « CI » workflow is green** (log `/var/log/trees-deploy.log`).
-So a push to `main` reaches production about 5 minutes after CI passes — keep CI green.
+**Continuous deployment**: the `trees-autodeploy.timer` (systemd, every minute once the unit is reinstalled as root, 5 min before) runs
+`deploy/autodeploy.sh`, which deploys the newest commit of `main` **only once its « CI » workflow is green** (log `/var/log/trees-deploy.log`).
+GitHub allows **60 anonymous API calls an hour for the whole server** (autodeploy, both Jenkins jobs, any session): never poll `api.github.com`,
+read the public Actions page instead. A read-only token in `/etc/trees/github-token` lifts the limit for the deployment.
 **Online presentation**: `https://greenleaves.ga/foresterie-app/presentation/` — static pages in `deploy/presentation/site/` (menu, search,
 overview, zoom, PDF; see `deploy/presentation/README.md`), served by nginx through `deploy/nginx/trees-presentation.snippet`,
 which `deploy.sh` installs and reloads. It is a public copy of the deck (pilot demo accounts and team phone numbers included, by decision):

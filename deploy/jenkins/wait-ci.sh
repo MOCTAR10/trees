@@ -8,7 +8,7 @@ SHA="${1:?commit requis}"
 LIMIT_MIN="${2:-60}"
 API="${REPO_API:-https://api.github.com/repos/MOCTAR10/trees}"
 
-for _ in $(seq 1 $((LIMIT_MIN * 2))); do
+for _ in $(seq 1 "$LIMIT_MIN"); do
   state=$(curl -fsS "$API/actions/runs?head_sha=$SHA&event=push" | node -e '
     let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
       const run = (JSON.parse(s).workflow_runs || []).find((r) => r.name === "CI");
@@ -18,7 +18,7 @@ for _ in $(seq 1 $((LIMIT_MIN * 2))); do
     success) echo "CI vert pour ${SHA:0:7}"; exit 0 ;;
     cancelled) echo "CI annulée (commit remplacé par un plus récent) : rien à publier"; exit 3 ;;
     failure|timed_out|action_required|startup_failure) echo "CI en échec ($state) : rien à publier"; exit 1 ;;
-    *) sleep 30 ;;
+    *) sleep 60 ;;
   esac
 done
 echo "CI toujours en cours après ${LIMIT_MIN} min : abandon"

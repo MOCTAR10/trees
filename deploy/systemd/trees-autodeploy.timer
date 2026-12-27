@@ -1,9 +1,10 @@
 [Unit]
-Description=Check every 5 minutes for a new green commit on main
+Description=Check every minute for a new green commit on main
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=5min
+OnUnitActiveSec=1min
+AccuracySec=5s
 Persistent=true
 
 [Install]
