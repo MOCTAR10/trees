@@ -42,3 +42,16 @@ def test_register_passes_every_filter(monkeypatch):
     assert calls[0][1] == ("12", "%12%", None, None)
     assert calls[1][1] == ("12", "%12%", None, None, "abattu", "GA-6", 3, 4, 50)
     assert "AND needs_ref" in calls[1][0]
+
+
+def test_positions_count_stages_beyond_the_trees_sent(monkeypatch):
+    async def fetch_all(sql, *params):
+        if "GROUP BY status" in sql:
+            return [{"status": "abattu", "trees": 7}]
+        assert params == (1,) and "latitude IS NOT NULL" in sql
+        return [{"tree_code": "A", "species_scientific_name": "Aucoumea klaineana"}]
+
+    monkeypatch.setattr(db, "fetch_all", fetch_all)
+    out = asyncio.run(timber_register.positions(1))
+    assert out["counts"] == {"abattu": 7}
+    assert out["items"][0]["species_common"] == "Okoumé"

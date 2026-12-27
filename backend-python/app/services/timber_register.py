@@ -24,6 +24,8 @@ FLAGS: dict[str, str] = {
 _TREES = f"""
     SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.measured_dbh_cm, r.status,
            r.felled_at, r.updated_at, r.aac_id, r.abandon_code, r.permit_number,
+           ST_Y(coalesce(r.stump_geom, r.geom)) AS latitude,
+           ST_X(coalesce(r.stump_geom, r.geom)) AS longitude,
            coalesce(r.inventory_destination IN ({_KEPT}), FALSE) AS kept,
            coalesce(b.label, r.aac_label) AS aac_label,
            t.id AS title_id, t.title_type, t.reference AS title_reference,
@@ -139,6 +141,29 @@ async def register(
     return {
         "groups": [dict(g) for g in groups],
         "items": await _trees(query, stage, province, org_id, aac_id, flag, limit),
+    }
+
+
+async def positions(limit: int = 3000) -> dict:
+    """Trees with a position, latest movement first, and how many stand at each stage."""
+    counts = await db.fetch_all(
+        "SELECT status, count(*) AS trees FROM tree_registry"
+        " WHERE coalesce(stump_geom, geom) IS NOT NULL GROUP BY status"
+    )
+    rows = await db.fetch_all(
+        f"""
+        SELECT tree_code, painted_number, species_scientific_name, status, kept,
+               aac_label, org_name, latitude, longitude
+        FROM ({_TREES}) x WHERE latitude IS NOT NULL
+        ORDER BY updated_at DESC, tree_code LIMIT $1
+        """,
+        limit,
+    )
+    return {
+        "counts": {c["status"]: c["trees"] for c in counts},
+        "items": [
+            {**dict(r), "species_common": common_name(r["species_scientific_name"])} for r in rows
+        ],
     }
 
 

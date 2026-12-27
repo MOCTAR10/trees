@@ -270,6 +270,15 @@ async def timber_pdf(f: TimberFilters = Depends(), _admin: dict = Depends(requir
     )
 
 
+@router.get("/timber/positions")
+async def timber_positions(
+    limit: int = Query(3000, ge=1, le=5000),
+    _admin: dict = Depends(require_roles("admin")),
+):
+    """Where the trees followed stand, for the national map."""
+    return await timber_register.positions(limit)
+
+
 @router.get("/timber/{code}")
 async def timber_sheet(code: str, admin: dict = Depends(require_roles("admin"))):
     """One tree: its path, scans, transport documents, controls and anomalies."""

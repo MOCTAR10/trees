@@ -146,8 +146,20 @@ def test_fiche_d_un_arbre_montre_le_scan_et_le_controle(world):
     assert "controle_non_conforme" in {a["type"] for a in sheet["anomalies"]}
 
 
+def test_carte_nationale_place_les_arbres_suivis(world):
+    """La carte du Ministère place chaque arbre du registre à sa position, avec son étape."""
+    code = felled_trees(world, 1)[0]
+    out = world.p.get("admin", "/api/admin/timber/positions")
+    tree = next(t for t in out["items"] if t["tree_code"] == code)
+    assert tree["status"] == "abattu" and tree["org_name"]
+    assert -4.5 < tree["latitude"] < 2.8 and 8 < tree["longitude"] < 15
+    assert out["counts"]["abattu"] >= 1
+    assert len(world.p.get("admin", "/api/admin/timber/positions?limit=1")["items"]) == 1
+
+
 def test_registre_du_bois_reserve_au_ministere(world):
     """Une entreprise ou un agent ne lit pas le registre national du bois."""
     for who in ("hob.dg", "hob.agent1"):
         world.p.call(who, "GET", "/api/admin/timber", expect=403)
+        world.p.call(who, "GET", "/api/admin/timber/positions", expect=403)
     world.p.call("admin", "GET", "/api/admin/timber/INCONNU", expect=404)
