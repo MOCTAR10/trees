@@ -170,6 +170,9 @@ doc update — as separate logical commits. The full history lives in
   gives its interface), `gateway.py` (register `sntbg_exchanges`). `/api/sntbg` (Ministry), `/api/sntbg/inbound/{module}` (header
   `X-SNTBG-Key`), screen « Passerelle SNTBG » (`SntbgScreen`). Not connected without `SNTBG_BASE_URL` (https) and `SNTBG_TOKEN`; a record
   with its SNTBG reference is never sent again. **Frozen until the meeting** (`docs/PASSERELLE_SNTBG_REUNION.md`): work from the laws only.
+- **Gateway audit (27 Dec 2026)**: every tree sent carries its **painted number and AAC** (art. 122); a received one is matched the same way, `tree_code` being
+  only ours. A number without its AAC, or found twice, is an `ecart`, never guessed; a reference received is never lost when our record changes.
+  `SntbgScreen` and « En direct » (`ministry/LiveFellings`) use `RegisterPage`: show « n° 12 », never `record_key`. A seed reset clears its exchanges.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
@@ -181,7 +184,7 @@ doc update — as separate logical commits. The full history lives in
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 582** · **`tests_e2e` 246** · **`jest` 311 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 588** · **`tests_e2e` 251** · **`jest` 319 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

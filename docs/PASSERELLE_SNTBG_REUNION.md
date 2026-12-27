@@ -66,6 +66,7 @@ Le protocole d'envoi, l'authentification et les noms de champs sont **nos hypoth
 - L'arrêté dit qu'un QR est généré à chaque enregistrement (art. 8). Il ne parle ni de plaque, ni d'impression.
 - L'option : si le SNTBG donne un QR par arbre, l'imprimer sur une plaque métallique posée sur l'arbre ou la grume.
 - La source reste le SNTBG. Foresterie Numérique ne crée aucun QR : elle lirait le leur, sans second système à payer.
+- La passerelle joint à chaque arbre son numéro peint et son AAC, et retrouve de même un arbre reçu ; notre code interne n'est qu'un repère à nous.
 - Sans plaque, rien ne change : l'arbre est reconnu par son numéro peint (loi 016/01, art. 122), confirmé par l'agent.
 - À décider avec eux : qui fabrique, qui pose, qui paie.
 

@@ -608,6 +608,7 @@ Extensions **additives** sur l'existant :
 38. **Pas de déclaration d'abattage (27/12/2026)** — aucun des trois textes lus n'en demande : l'étape est retirée (migration `045`). Le droit d'abattre vient de l'autorisation de l'AAC, les arbres viennent de l'inventaire, le contrôle se fait au **scan avant la coupe**. Un arbre **déjà coupé** sous le DME, réservé ou hors AAC est enregistré et relevé en anomalie grave ; il est refusé si l'arbre est à préserver ou si l'AAC n'est pas autorisée. À remettre seulement si un texte ou le SNTBG l'exige (question 3 de `docs/PASSERELLE_SNTBG_REUNION.md`).
 
 39. **Pas de QR créé par l'application (27/12/2026)** — les textes confient le QR au SNTBG, un par enregistrement (arrêté 001/2023, art. 8), sans parler de plaque. L'arbre est reconnu par son numéro peint (loi, art. 122). La plaque métallique portant le QR du SNTBG est une **option à lui proposer** (`docs/PASSERELLE_SNTBG_REUNION.md`). Remplace la décision 13.
+40. **L'arbre dans la passerelle SNTBG (27/12/2026)** — le SNTBG ne connaît pas nos codes : inventaire, abattage, carnet, transformation, transport et contrôle portent le **numéro peint et l'AAC** (loi 016/01, art. 122), et un enregistrement reçu est rapproché ainsi. Un numéro sans AAC, ou porté par deux arbres, est un écart à examiner : jamais deviné. Une référence du SNTBG déjà reçue n'est plus perdue si notre donnée change.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
