@@ -9,11 +9,12 @@ the official arrêté arrives.
 """
 
 import json
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from app.config import get_settings
 from app.core.deps import require_roles
@@ -26,6 +27,7 @@ from app.services import (
     db,
     declarations_register,
     dme,
+    felling_live,
     plate_print,
     proofs,
 )
@@ -34,7 +36,7 @@ router = APIRouter()
 
 MarkingType = Literal["qr", "peinture", "gps_photo"]
 PermitType = Literal["CFAD", "PFA", "PGG", "ASC", "ACBSL", "foret_communautaire"]
-CustodyEvent = Literal["abattu", "transporte", "receptionne", "transforme"]
+CustodyEvent = Literal["avant_coupe", "abattu", "transporte", "receptionne", "transforme"]
 #: Declaration permit type of each forest title type (``FC`` = forêt communautaire).
 TITLE_PERMIT_TYPES = {"CFAD": "CFAD", "PFA": "PFA", "PGG": "PGG", "FC": "foret_communautaire"}
 
@@ -75,6 +77,9 @@ class CustodyIn(BaseModel):
     note: str | None = None
     #: Reference or QR content given by the SNTBG (arrêté 001/2023 art. 8).
     sntbg_ref: str | None = Field(None, max_length=2000)
+    #: Time on the phone, and a key of its own: a record kept without network is sent later, once.
+    happened_at: AwareDatetime | None = None
+    client_key: str | None = Field(None, max_length=100)
 
 
 class SntbgRefIn(BaseModel):
@@ -465,29 +470,28 @@ async def record_event(
         raise HTTPException(status_code=404, detail="Arbre inconnu au registre")
     if not custody.holds(await custody.acting_user(user), dict(tree)):
         raise HTTPException(status_code=403, detail="Grume détenue par une autre organisation")
-    if tree.get("inventory_destination") in KEPT_DESTINATIONS:
-        raise HTTPException(
-            status_code=409,
-            detail="Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    if body.client_key:
+        sent = await db.fetch_one(
+            "SELECT id, tree_code, event, created_at FROM custody_events WHERE client_key = $1",
+            body.client_key,
         )
-    reason = custody.refusal(body.event, tree["status"])
+        if sent is not None:
+            return dict(sent)
+    if body.event in ("avant_coupe", "abattu"):
+        reason = await custody.felling_refusal(dict(tree))
+    else:
+        reason = custody.refusal(body.event, tree["status"])
     if reason is not None:
         raise HTTPException(status_code=409, detail=reason)
-    if body.event == "abattu" and tree.get("aac_id") is not None:
-        # The authorization is checked again when the tree is cut: an AAC closed,
-        # a title withdrawn or an authorization expired since the declaration
-        # was approved stops the felling (art. 14).
-        gate = await compliance.authorization_gate(tree["aac_id"], tree.get("custodian_org_id"))
-        if gate is not None:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Abattage refusé — {compliance.GATE_LABELS.get(gate, gate)}",
-            )
+    now = datetime.now(UTC)
+    happened_at = min(body.happened_at or now, now)
     event = await db.fetch_one(
         """
-        INSERT INTO custody_events (tree_code, event, actor_id, geom, photo_url, note, sntbg_ref)
+        INSERT INTO custody_events (tree_code, event, actor_id, geom, photo_url, note, sntbg_ref,
+                                    happened_at, client_key)
         VALUES ($1, $2, $3, CASE WHEN $4::float8 IS NULL OR $5::float8 IS NULL THEN NULL
-                                ELSE ST_SetSRID(ST_MakePoint($4::float8, $5::float8), 4326) END, $6, $7, $8)
+                                ELSE ST_SetSRID(ST_MakePoint($4::float8, $5::float8), 4326) END, $6, $7, $8,
+                $9, $10)
         RETURNING id, tree_code, event, created_at
         """,
         body.tree_code.strip(),
@@ -498,7 +502,11 @@ async def record_event(
         body.photo_url,
         body.note,
         (body.sntbg_ref or "").strip() or None,
+        happened_at,
+        body.client_key,
     )
+    if body.event == "avant_coupe":
+        return dict(event)
     await db.execute(
         "UPDATE tree_registry SET status=$1, updated_at=now() WHERE tree_code=$2",
         body.event,
@@ -508,15 +516,23 @@ async def record_event(
         # Felling date and stump location, the first time the stem is cut. No number is made:
         # the DF10 is the Inspection Provinciale's (art. 132), the reference the SNTBG's.
         await db.execute(
-            "UPDATE tree_registry SET felled_at = COALESCE(felled_at, now()),"
+            "UPDATE tree_registry SET felled_at = COALESCE(felled_at, $4),"
             " stump_geom = COALESCE(stump_geom, CASE WHEN $2::float8 IS NULL OR $3::float8 IS NULL"
             "   THEN NULL ELSE ST_SetSRID(ST_MakePoint($2::float8, $3::float8), 4326) END)"
             " WHERE tree_code = $1",
             body.tree_code.strip(),
             body.longitude,
             body.latitude,
+            happened_at,
         )
     return dict(event)
+
+
+@router.get("/live")
+async def live_fellings(
+    limit: int = Query(100, ge=1, le=500), user: dict = Depends(require_roles("admin"))
+):
+    return await felling_live.feed(limit)
 
 
 @router.patch("/trees/{tree_code}/sntbg")

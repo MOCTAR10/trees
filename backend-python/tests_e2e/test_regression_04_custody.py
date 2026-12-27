@@ -1,6 +1,9 @@
 """Régression · chaîne de garde de la grume (abattage → transport → réception → transformation)."""
 
+from datetime import UTC, datetime, timedelta
+
 from tests_e2e.helpers import authorised_trees, detail, felled_trees, slip
+from tools import seed_pilot
 
 
 def test_abattage_enregistre_le_carnet_df10(world):
@@ -82,6 +85,49 @@ def test_bordereau_avec_grume_non_abattue_refuse(world):
     """Un bordereau ne peut porter une grume non abattue."""
     code = authorised_trees(world)[0]
     slip(world, [code], expect=409)
+
+
+def _event(world, code, event, expect=200, **more):
+    return world.p.post(
+        "hob.agent1",
+        "/api/felling/events",
+        {"tree_code": code, "event": event, **more},
+        expect=expect,
+    )
+
+
+def test_scan_avant_la_coupe_vu_en_direct(world):
+    """Le scan avant la coupe annonce l'arbre au Ministère, sans changer son statut ; la coupe suit."""
+    code = authorised_trees(world, 1)[0]
+    lon, lat = seed_pilot._point(world, "hob1", 0)
+    assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["felling_refusal"] is None
+    _event(world, code, "avant_coupe", latitude=lat, longitude=lon)
+    assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["next_event"] == "abattu"
+
+    def seen():
+        live = world.p.get("admin", "/api/felling/live?limit=500")
+        return live["today"], [i for i in live["items"] if i["tree_code"] == code]
+
+    today, (item,) = seen()
+    assert item["event"] == "avant_coupe" and item["distance_m"] is not None
+    _event(world, code, "abattu")
+    after, (item,) = seen()
+    assert item["event"] == "abattu" and item["announced"]
+    assert after["felled"] == today["felled"] + 1
+    _event(world, code, "avant_coupe", expect=409)
+    world.p.call("hob.dg", "GET", "/api/felling/live", expect=403)
+
+
+def test_coupe_sans_reseau_envoyee_plus_tard_une_seule_fois(world):
+    """Sans réseau, la coupe garde son heure réelle et n'est comptée qu'une fois, même envoyée deux fois."""
+    code = authorised_trees(world, 1)[0]
+    when = datetime.now(UTC) - timedelta(hours=3)
+    more = {"happened_at": when.isoformat(), "client_key": f"tel-{code}"}
+    first = _event(world, code, "abattu", **more)
+    assert _event(world, code, "abattu", **more)["id"] == first["id"]
+    tree = world.p.get("hob.agent1", f"/api/felling/trees/{code}")
+    assert [h["event"] for h in tree["history"]] == ["abattu"]
+    assert datetime.fromisoformat(tree["felled_at"]) == when
 
 
 def test_aucune_reference_de_transport_fabriquee(world):

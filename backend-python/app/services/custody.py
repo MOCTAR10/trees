@@ -7,7 +7,8 @@ and ``receptionne`` only through an issued transport document (art. 135), then
 ``transforme`` by the organization that received it.
 """
 
-from app.services import db
+from app.core.inventory_model import KEPT_DESTINATIONS
+from app.services import compliance, db
 
 CHAIN = ("inventorie", "declare", "autorise", "abattu", "transporte", "receptionne", "transforme")
 
@@ -53,6 +54,21 @@ def refusal(event: str, status: str) -> str | None:
     return f"{_REFUSALS[event]} Statut actuel : {STATUS_LABELS.get(status, status)}."
 
 
+async def felling_refusal(tree: dict) -> str | None:
+    """French reason why this tree may not be cut now, or None.
+
+    The authorization is checked again at the tree: an AAC closed, a title withdrawn or an
+    authorization expired since the declaration stops the felling (art. 14).
+    """
+    if tree.get("inventory_destination") in KEPT_DESTINATIONS:
+        return "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+    reason = refusal("abattu", tree["status"])
+    if reason is not None or tree.get("aac_id") is None:
+        return reason
+    gate = await compliance.authorization_gate(tree["aac_id"], tree.get("custodian_org_id"))
+    return f"Abattage refusé — {compliance.GATE_LABELS.get(gate, gate)}" if gate else None
+
+
 def holds(user: dict, tree: dict) -> bool:
     """The caller's organization currently holds the log (legacy owner as fallback)."""
     org_id = user.get("organization_id")
@@ -85,7 +101,7 @@ async def lookup(code: str, user: dict) -> dict | None:
         """
         SELECT r.tree_code, r.status, r.species_scientific_name, r.measured_dbh_cm,
                r.marking_type, r.hammer_mark, r.felled_at,
-               r.company_id, r.custodian_org_id, r.aac_id,
+               r.company_id, r.custodian_org_id, r.aac_id, r.inventory_destination,
                COALESCE(r.aac_label, (SELECT b.label FROM annual_cut_blocks b WHERE b.id = r.aac_id)) AS aac_label,
                ST_Y(r.geom) AS latitude, ST_X(r.geom) AS longitude,
                o.name AS custodian_name
@@ -100,14 +116,14 @@ async def lookup(code: str, user: dict) -> dict | None:
     out = dict(tree)
     events = await db.fetch_all(
         """
-        SELECT e.event, e.created_at, e.note, e.sntbg_ref, e.transport_document_id,
+        SELECT e.event, COALESCE(e.happened_at, e.created_at) AS created_at, e.note, e.sntbg_ref, e.transport_document_id,
                COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
                         u.display_name, u.email) AS actor,
                ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude
         FROM custody_events e
         LEFT JOIN users u ON u.id = e.actor_id
         WHERE e.tree_code = $1
-        ORDER BY e.created_at, e.id
+        ORDER BY COALESCE(e.happened_at, e.created_at), e.id
         """,
         code,
     )
@@ -132,6 +148,9 @@ async def lookup(code: str, user: dict) -> dict | None:
     out["transport"] = dict(doc) if doc is not None else None
     out["is_holder"] = is_holder
     out["next_event"] = nxt
+    out["felling_refusal"] = (
+        await felling_refusal(out) if is_holder and out["status"] not in FELLED else None
+    )
     can_receive = (
         doc is not None
         and doc["status"] == "emis"
