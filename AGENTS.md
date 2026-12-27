@@ -147,13 +147,14 @@ doc update — as separate logical commits. The full history lives in
 - **No felling declaration (27 Dec 2026)** — migrations `044_felling_live.sql`, `045_no_declaration.sql`: the step, its queue, register and
   endpoints are gone (tables `felling_declarations` / `declaration_lines` stay, unused). Do not add it back without a text.
 - **Check before the cut** (by the tree number: no photo, no QR; never call it a « scan », which is the photo measurement): the agent picks the tree (`CustodyScreen`), the rules answer at once (`custody.felling_refusal`,
-  `services/felling_rules.py`), « Je coupe cet arbre » (event `avant_coupe`) then « Arbre coupé » (`abattu`). Works offline:
+  `services/felling_rules.py`), then « Arbre coupé » (`abattu`). **Nothing to announce first** (the AAC authorization is the right to cut): the step « Je coupe cet arbre » is gone, do not add it back.
+  **Scan advised, never required**: without a scan that measured the diameter the agent is warned and offered « Scanner l'arbre » (back to the tree afterwards); a tree cut without one is flagged « Coupé sans scan » (`unscanned`, flag `sans_scan`), not an anomaly. `tree_scans.scanned_at` (migration `047_scan_time.sql`) is the phone's time: always read `COALESCE(scanned_at, created_at)`. Works offline:
   `storage/fellings.ts` keeps the inventoried trees with their `felling_refusal`, and queues events with a one-time `client_key` and `happened_at`.
   A tree **already cut** below the DME, reserved or outside its AAC is recorded and raises a hard anomaly; a kept tree or an AAC without
   authorization is refused. The Ministry follows it in « Traçabilité du bois », filter « Aujourd'hui » (the live view and `/api/felling/live` are gone).
 - **Optional photo before the cut (27 Dec 2026)** — migration `046_tree_photo.sql`: trunk with its number, live only (`LivePhoto`, no gallery), `POST /api/felling/events/{id}/photo`
   (JPEG, by the author of the `avant_coupe` event, one per event, never replaced; the same file sent again is accepted). Stored in `proof_files` (`tree_photo`, record = event), read by `/api/proofs/content/{id}`.
-  It never blocks nor delays the record: `recordFelling` keeps the photo on the phone when it cannot be sent. The Ministry sees it in `TreeSheet`, and the flag `sans_photo` (« Vérifiés sans photo »). No text requires it.
+  It never blocks nor delays the record: `recordFelling` keeps the photo on the phone when it cannot be sent. The Ministry sees it in `TreeSheet`. The event `avant_coupe` only carries this photo (recorded as soon as it is taken). No text requires it.
 - **Scan under the DME (27 Dec 2026)**: latest scan below the minimum while the inventory is above (`felling_rules.scan_doubt`) → `felling_warning` for the agent (also offline) and the
   WARNING anomaly `scan_sous_dme` for the Ministry. It never refuses the cut (margin of error), and the scan never replaces the inventory diameter. No threshold on any other gap.
 - **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
@@ -166,7 +167,7 @@ doc update — as separate logical commits. The full history lives in
   never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
   Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
 - **Register of the wood (27 Dec 2026)**: « Traçabilité du bois » is `ministry/TimberScreen` (two tabs: Arbres, Volumes). One list only: each tree shows its latest movement (time, agent, late arrival), latest first, refreshed every 30 s;
-  « Aujourd'hui » (`today=true`) adds to the other filters; flags `sans_annonce` (« Coupés sans vérification »), `sans_reference`, `annonce` (« Vérifiés, à couper »), `sans_photo`, `a_preserver`: never write « annoncé » on screen, the Ministry finds it confusing. The register reads
+  « Aujourd'hui » (`today=true`) adds to the other filters; flags `sans_scan` (« Coupés sans scan »), `sans_reference`, `a_preserver`: never « annoncé » nor « sans vérification », the Ministry finds them confusing. The register reads
   `services/timber_register.py` (`GET /api/admin/timber`, `/pdf`, `/{code}`): path inventorié → transformé, inventory diameter beside the scan's,
   SNTBG reference or « À compléter ». The server filters (200 rows) and sends `groups`, from which the screen counts each choice. No threshold on
   the gap between the two diameters: no text sets one. `AdminTraceability` is gone.
@@ -199,7 +200,7 @@ doc update — as separate logical commits. The full history lives in
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 591** · **`tests_e2e` 254** · **`jest` 332 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 591** · **`tests_e2e` 255** · **`jest` 334 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

@@ -115,6 +115,7 @@ def test_the_warning_never_refuses_the_cut(state):
     trees = [dict(state["tree"])]
     asyncio.run(custody.add_refusals(trees))
     assert trees[0]["felling_refusal"] is None and "66 cm" in trees[0]["felling_warning"]
+    assert trees[0]["scan_dbh_cm"] == 66.0
 
 
 def test_the_dme_of_the_ufa_replaces_the_provisional_one(state):

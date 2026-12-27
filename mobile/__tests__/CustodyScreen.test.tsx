@@ -115,33 +115,65 @@ describe("CustodyScreen", () => {
     expect(view.getByText("SNTBG-9")).toBeTruthy();
   });
 
-  it("announces the cut with GPS, then records the felling in one tap", async () => {
-    const event = (kind: string) => ({ event: kind, created_at: "2026-10-14T10:00:00Z", note: null, transport_document_id: null, actor: "Nzé Obiang", latitude: -0.22, longitude: 11.5 });
+  it("records the felling in one tap, without announcing it first", async () => {
     mocked.getTreeCustody
-      .mockResolvedValueOnce(tree() as never)
-      .mockResolvedValueOnce(tree({ history: [event("avant_coupe")] }) as never)
-      .mockResolvedValueOnce(tree({ status: "abattu", status_label: "Abattu", next_event: null, history: [event("avant_coupe"), event("abattu")] }) as never);
-    const view = render(<CustodyScreen />);
+      .mockResolvedValueOnce(tree({ scan_dbh_cm: 88.4 }) as never)
+      .mockResolvedValueOnce(
+        tree({
+          status: "abattu",
+          status_label: "Abattu",
+          next_event: null,
+          history: [{ event: "abattu", created_at: "2026-10-14T10:00:00Z", note: null, transport_document_id: null, actor: "Nzé Obiang", latitude: -0.22, longitude: 11.5 }],
+        }) as never,
+      );
+    const view = render(<CustodyScreen onScan={jest.fn()} />);
     await pick(view);
     expect(view.getByTestId("custody-number")).toHaveTextContent(/L'arbre porte-t-il le n° 4/);
     expect(view.queryByText("Vous pouvez couper cet arbre")).toBeNull();
     confirmNumber(view);
     expect(view.getByText("Vous pouvez couper cet arbre")).toBeTruthy();
-    expect(view.queryByTestId("custody-record")).toBeNull();
-    fireEvent.press(view.getByTestId("custody-announce"));
-    await flush();
-    expect(mocked.recordCustodyEvent).toHaveBeenLastCalledWith(
-      expect.objectContaining({ event: "avant_coupe", latitude: -0.22, longitude: 11.5, client_key: expect.any(String), happened_at: expect.any(String) }),
-    );
+    expect(view.getByTestId("custody-scan-done")).toHaveTextContent(/88,4 cm/);
+    expect(view.queryByTestId("custody-no-scan")).toBeNull();
+    expect(view.queryByTestId("custody-scan-tree")).toBeNull();
     fireEvent.changeText(view.getByTestId("custody-sntbg-ref"), " SNTBG-77 ");
     expect(view.getByTestId("custody-record")).toHaveTextContent("Arbre coupé");
     fireEvent.press(view.getByTestId("custody-record"));
     await flush();
+    expect(mocked.recordCustodyEvent).toHaveBeenCalledTimes(1);
     expect(mocked.recordCustodyEvent).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tree_code: "GA-DEMO-004", event: "abattu", sntbg_ref: "SNTBG-77" }),
+      expect.objectContaining({ tree_code: "GA-DEMO-004", event: "abattu", sntbg_ref: "SNTBG-77", latitude: -0.22, longitude: 11.5, client_key: expect.any(String), happened_at: expect.any(String) }),
     );
     expect(view.getByTestId("custody-info")).toHaveTextContent(/Position GPS jointe/);
     expect(view.getByTestId("custody-no-action")).toHaveTextContent(/bordereau/);
+  });
+
+  it("warns when no scan measured the tree, offers the scan and never blocks", async () => {
+    mocked.getTreeCustody.mockResolvedValue(tree({ scan_dbh_cm: null }) as never);
+    const onScan = jest.fn();
+    const view = render(<CustodyScreen onScan={onScan} />);
+    await pick(view);
+    confirmNumber(view);
+    expect(view.getByTestId("custody-no-scan")).toHaveTextContent(/pas obligatoire.*le Ministère le verra/);
+    fireEvent.press(view.getByTestId("custody-scan-tree"));
+    expect(onScan).toHaveBeenCalledWith({ code: "GA-DEMO-004", label: "n° 4" });
+    fireEvent.press(view.getByTestId("custody-record"));
+    await flush();
+    expect(mocked.recordCustodyEvent).toHaveBeenCalledWith(expect.objectContaining({ event: "abattu" }));
+  });
+
+  it("comes back to the scanned tree, and counts a scan still on the phone", async () => {
+    await AsyncStorage.setItem(
+      "forestry:queue",
+      JSON.stringify([{ kind: "v1", id: "s", scan_id: "s", created_at: "2026-12-27T09:00:00Z", latitude: 0, longitude: 0, measurements: { treeCode: "GA-DEMO-004", edgeLeft: 0.3, edgeRight: 0.6 }, shots: [] }]),
+    );
+    mocked.getTreeCustody.mockResolvedValue(tree({ scan_dbh_cm: null }) as never);
+    const view = render(<CustodyScreen onScan={jest.fn()} initialCode="GA-DEMO-004" />);
+    await flush();
+    await flush();
+    expect(view.queryByTestId("custody-number")).toBeNull();
+    expect(view.getByTestId("custody-scan-waiting")).toBeTruthy();
+    expect(view.queryByTestId("custody-no-scan")).toBeNull();
+    expect(view.queryByTestId("custody-scan-tree")).toBeNull();
   });
 
   const withPhoto = async (view: ReturnType<typeof render>) => {
@@ -150,20 +182,20 @@ describe("CustodyScreen", () => {
     await flush();
     fireEvent.press(view.getByTestId("live-photo-take"));
     await flush();
-    expect(view.getByTestId("custody-photo")).toBeTruthy();
+    await flush();
   };
 
-  it("joins an optional photo to the announcement", async () => {
+  it("records an optional photo of the tree before the cut", async () => {
     mocked.getTreeCustody.mockResolvedValue(tree() as never);
     mocked.recordCustodyEvent.mockResolvedValue({ id: 41 } as never);
     const view = render(<CustodyScreen />);
     await pick(view);
     await withPhoto(view);
-    fireEvent.press(view.getByTestId("custody-announce"));
     await flush();
     expect(mocked.attachTreePhoto).toHaveBeenCalledWith(41, "file:///cache/arbre.jpg");
     expect(view.getByTestId("custody-info")).toHaveTextContent(/Photo jointe/);
-    expect(view.queryByTestId("custody-photo")).toBeNull();
+    expect(mocked.recordCustodyEvent).toHaveBeenCalledWith(expect.objectContaining({ event: "avant_coupe", latitude: -0.22, longitude: 11.5 }));
+    expect(view.getByTestId("custody-record")).toBeTruthy();
   });
 
   it("keeps the photo when only the photo could not be sent, and sends it later", async () => {
@@ -173,10 +205,9 @@ describe("CustodyScreen", () => {
     const view = render(<CustodyScreen />);
     await pick(view);
     await withPhoto(view);
-    fireEvent.press(view.getByTestId("custody-announce"));
     await flush();
     await flush();
-    expect(view.getByTestId("custody-info")).toHaveTextContent(/Vérification enregistrée.*Photo gardée sur le téléphone/);
+    expect(view.getByTestId("custody-info")).toHaveTextContent(/Enregistré.*Photo gardée sur le téléphone/);
     expect(view.getByTestId("custody-waiting")).toBeTruthy();
     const key = mocked.recordCustodyEvent.mock.calls[0][0].client_key;
     fireEvent.press(view.getByTestId("custody-send"));
@@ -187,17 +218,16 @@ describe("CustodyScreen", () => {
     await waitFor(() => expect(view.queryByTestId("custody-waiting")).toBeNull());
   });
 
-  it("tells when the photo is refused, without losing the announcement", async () => {
+  it("tells when the photo is refused, without losing the record", async () => {
     mocked.getTreeCustody.mockResolvedValue(tree() as never);
     mocked.recordCustodyEvent.mockResolvedValue({ id: 41 } as never);
     mocked.attachTreePhoto.mockRejectedValueOnce(new Error("Photo refusée : JPEG attendu"));
     const view = render(<CustodyScreen />);
     await pick(view);
     await withPhoto(view);
-    fireEvent.press(view.getByTestId("custody-announce"));
     await flush();
     await flush();
-    expect(view.getByTestId("custody-info")).toHaveTextContent("Vérification enregistrée : vous pouvez couper. Position GPS jointe.");
+    expect(view.getByTestId("custody-info")).toHaveTextContent("Enregistré. Position GPS jointe.");
     expect(view.getByTestId("custody-refused-GA-DEMO-004")).toHaveTextContent(/Photo refusée/);
   });
 
@@ -209,7 +239,7 @@ describe("CustodyScreen", () => {
     expect(view.getByText("Diamètre à vérifier avant de couper")).toBeTruthy();
     expect(view.queryByText("Vous pouvez couper cet arbre")).toBeNull();
     expect(view.getByTestId("custody-warning")).toHaveTextContent(/71,0 cm.*Mesurez le tronc au ruban/);
-    expect(view.getByTestId("custody-announce")).toBeTruthy();
+    expect(view.getByTestId("custody-record")).toBeTruthy();
   });
 
   it("tells the agent not to cut, with the reason", async () => {
@@ -218,7 +248,7 @@ describe("CustodyScreen", () => {
     await pick(view);
     confirmNumber(view);
     expect(view.getByTestId("custody-cannot-cut")).toHaveTextContent(/Ne coupez pas cet arbre.*art\. 122/);
-    expect(view.queryByTestId("custody-announce")).toBeNull();
+    expect(view.queryByTestId("custody-record")).toBeNull();
   });
 
   it("lets the destination receive the slip carrying the log", async () => {
@@ -255,7 +285,7 @@ describe("CustodyScreen", () => {
     mocked.recordCustodyEvent.mockRejectedValueOnce(new Error("Abattage refusé : art. 14"));
     await pick(view);
     confirmNumber(view);
-    fireEvent.press(view.getByTestId("custody-announce"));
+    fireEvent.press(view.getByTestId("custody-record"));
     await flush();
     expect(view.getByTestId("custody-error")).toHaveTextContent("Abattage refusé : art. 14");
   });
@@ -287,11 +317,11 @@ describe("CustodyScreen", () => {
     await pick(view, "GA-OFF-1");
     confirmNumber(view);
     expect(view.getByTestId("custody-offline")).toBeTruthy();
-    fireEvent.press(view.getByTestId("custody-announce"));
+    fireEvent.press(view.getByTestId("custody-record"));
     await flush();
     await flush();
     expect(view.getByTestId("custody-waiting")).toHaveTextContent(/1 enregistrement en attente/);
-    expect(view.getByTestId("custody-record")).toBeTruthy();
+    expect(view.getByTestId("custody-tree")).toHaveTextContent(/Abattu/);
     mocked.recordCustodyEvent.mockReset();
     mocked.recordCustodyEvent.mockRejectedValue(new Error("AAC fermée"));
     fireEvent.press(view.getByTestId("custody-send"));

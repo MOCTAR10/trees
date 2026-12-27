@@ -28,8 +28,7 @@ const tree = (over: Partial<client.TimberTree> = {}): client.TimberTree => ({
   last_at: "2026-12-21T09:00:00Z",
   last_received_at: "2026-12-21T09:00:20Z",
   last_actor: "Léa",
-  announced: false,
-  unannounced: false,
+  unscanned: false,
   aac_id: 40,
   aac_label: "AAC 2026-1",
   title_id: 30,
@@ -56,14 +55,12 @@ const group = (over: Partial<client.TimberGroup>): client.TimberGroup => ({
   today: true,
   trees: 3,
   sans_reference: 1,
-  annonce: 0,
-  sans_annonce: 1,
-  sans_photo: 0,
+  sans_scan: 1,
   a_preserver: 0,
   ...over,
 });
 const REGISTER: client.TimberRegister = {
-  groups: [group({}), group({ status: "inventorie", trees: 5, sans_reference: 0, today: false, annonce: 1, sans_annonce: 0, sans_photo: 1, a_preserver: 2 })],
+  groups: [group({}), group({ status: "inventorie", trees: 5, sans_reference: 0, today: false, sans_scan: 0, a_preserver: 2 })],
   items: [tree(), standing],
 };
 const SHEET: client.TimberSheet = {
@@ -121,7 +118,7 @@ describe("Traçabilité du bois", () => {
     await waitFor(() => expect(view.getByTestId("timber-T-12")).toHaveTextContent(/n° 12 · Okoumé.*96,0 cm · Scan : 95,2 cm.*À compléter/));
     expect(view.getByTestId("timber-total")).toHaveTextContent("8");
     expect(view.getByTestId("timber-stage-inventorie")).toHaveTextContent(/5/);
-    expect(view.getByTestId("timber-T-13")).toHaveTextContent(/Pas encore scanné.*À préserver/);
+    expect(view.getByTestId("timber-T-13")).toHaveTextContent(/Non scanné.*À préserver/);
   });
 
   it("filters by stage and by what is missing, and exports the selection", async () => {
@@ -206,19 +203,19 @@ describe("Traçabilité du bois", () => {
     mocked.getTimberRegister.mockResolvedValue({
       groups: REGISTER.groups,
       items: [
-        tree({ unannounced: true, last_received_at: "2026-12-21T11:00:00Z" }),
-        tree({ tree_code: "T-14", painted_number: "14", status: "inventorie", last_event: "avant_coupe", announced: true, felled_at: null, needs_ref: false }),
+        tree({ unscanned: true, last_received_at: "2026-12-21T11:00:00Z" }),
+        tree({ tree_code: "T-14", painted_number: "14", status: "inventorie", last_event: "avant_coupe", felled_at: null, needs_ref: false }),
       ],
     });
     const view = render(<TimberScreen />);
-    await waitFor(() => expect(view.getByTestId("timber-T-12")).toHaveTextContent(/Abattu.*21 déc.*Léa · Reçu le 21 déc.*Coupé sans vérification/));
-    expect(view.getByTestId("timber-T-14")).toHaveTextContent(/Vérifié, à couper/);
+    await waitFor(() => expect(view.getByTestId("timber-T-12")).toHaveTextContent(/Abattu.*21 déc.*Léa · Reçu le 21 déc.*Coupé sans scan/));
+    expect(view.getByTestId("timber-T-14")).toHaveTextContent(/Inventorié/);
     expect(view.queryByText("En direct")).toBeNull();
     expect(view.getByTestId("timber-today")).toHaveTextContent(/3/);
     fireEvent.press(view.getByTestId("timber-today"));
     await waitFor(() => expect(lastFilters()).toMatchObject({ today: true }));
-    fireEvent.press(view.getByTestId("timber-flag-sans_annonce"));
-    await waitFor(() => expect(lastFilters()).toMatchObject({ today: true, flag: "sans_annonce" }));
+    fireEvent.press(view.getByTestId("timber-flag-sans_scan"));
+    await waitFor(() => expect(lastFilters()).toMatchObject({ today: true, flag: "sans_scan" }));
   });
 
   it("refreshes by itself and says when it cannot", async () => {

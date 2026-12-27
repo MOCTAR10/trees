@@ -1890,10 +1890,8 @@
      "aac_label": "PILOTE-AAC 2026-1",
      "today": true,
      "trees": 2,
+     "sans_scan": 1,
      "sans_reference": 2,
-     "annonce": 0,
-     "sans_annonce": 2,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -1906,10 +1904,8 @@
      "aac_label": "PILOTE-AAC FC 2026",
      "today": true,
      "trees": 1,
+     "sans_scan": 1,
      "sans_reference": 1,
-     "annonce": 0,
-     "sans_annonce": 1,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -1922,10 +1918,8 @@
      "aac_label": "PILOTE-AAC 2026-1",
      "today": false,
      "trees": 8,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -1938,10 +1932,8 @@
      "aac_label": "PILOTE-AAC 2026-1",
      "today": true,
      "trees": 1,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 1,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -1954,10 +1946,8 @@
      "aac_label": "PILOTE-AAC 2026-2",
      "today": false,
      "trees": 6,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 3
     },
     {
@@ -1970,10 +1960,8 @@
      "aac_label": "PILOTE-AAC 2025-1",
      "today": false,
      "trees": 1,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -1986,10 +1974,8 @@
      "aac_label": "PILOTE-AAC CPAET 2026",
      "today": false,
      "trees": 2,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -2002,10 +1988,8 @@
      "aac_label": "PILOTE-AAC CPAET 2026",
      "today": true,
      "trees": 1,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 1,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -2018,10 +2002,8 @@
      "aac_label": "PILOTE-AAC FC 2026",
      "today": false,
      "trees": 1,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 0,
      "a_preserver": 0
     },
     {
@@ -2034,10 +2016,8 @@
      "aac_label": "PILOTE-AAC 2026-1",
      "today": true,
      "trees": 1,
+     "sans_scan": 0,
      "sans_reference": 0,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 1,
      "a_preserver": 0
     },
     {
@@ -2050,10 +2030,8 @@
      "aac_label": "PILOTE-AAC 2026-1",
      "today": true,
      "trees": 4,
+     "sans_scan": 2,
      "sans_reference": 2,
-     "annonce": 0,
-     "sans_annonce": 2,
-     "sans_photo": 1,
      "a_preserver": 0
     },
     {
@@ -2066,10 +2044,8 @@
      "aac_label": "PILOTE-AAC 2026-1",
      "today": true,
      "trees": 2,
+     "sans_scan": 0,
      "sans_reference": 1,
-     "annonce": 0,
-     "sans_annonce": 0,
-     "sans_photo": 1,
      "a_preserver": 0
     }
    ],
@@ -2106,9 +2082,7 @@
      "last_received_at": "2026-12-27T02:56:04.746588+00:00",
      "last_actor": "Sylvie Nziengui",
      "today": true,
-     "announced": false,
-     "unannounced": true,
-     "no_photo": false,
+     "unscanned": true,
      "species_common": "Okoumé"
     },
     {
@@ -2143,9 +2117,7 @@
      "last_received_at": "2026-12-27T02:56:04.744575+00:00",
      "last_actor": "Sylvie Nziengui",
      "today": true,
-     "announced": false,
-     "unannounced": true,
-     "no_photo": false,
+     "unscanned": true,
      "species_common": "Okoumé"
     },
     {
@@ -2180,9 +2152,7 @@
      "last_received_at": "2026-12-27T02:56:04.169022+00:00",
      "last_actor": "Gaston Ella",
      "today": true,
-     "announced": false,
-     "unannounced": true,
-     "no_photo": false,
+     "unscanned": true,
      "species_common": "Okoumé"
     },
     {
@@ -2211,15 +2181,13 @@
      "sntbg_ref": "SPECIMEN-SNTBG-GA-PILOTE-0004",
      "needs_ref": false,
      "scan_dbh_cm": 95,
-     "scanned_at": "2026-12-27T02:56:04.588047+00:00",
+     "scanned_at": "2026-12-26T02:56:04.588047+00:00",
      "last_event": "transporte",
      "last_at": "2026-12-27T02:56:04.155484+00:00",
      "last_received_at": "2026-12-27T02:56:04.155484+00:00",
      "last_actor": "Clarisse Moussavou",
      "today": true,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Iroko"
     },
     {
@@ -2248,15 +2216,13 @@
      "sntbg_ref": null,
      "needs_ref": true,
      "scan_dbh_cm": 84,
-     "scanned_at": "2026-12-27T02:56:04.588593+00:00",
+     "scanned_at": "2026-12-26T02:56:04.588593+00:00",
      "last_event": "transporte",
      "last_at": "2026-12-27T02:56:04.155484+00:00",
      "last_received_at": "2026-12-27T02:56:04.155484+00:00",
      "last_actor": "Clarisse Moussavou",
      "today": true,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": true,
+     "unscanned": false,
      "species_common": "Padouk"
     },
     {
@@ -2285,15 +2251,13 @@
      "sntbg_ref": "SPECIMEN-SNTBG-GA-PILOTE-0002",
      "needs_ref": false,
      "scan_dbh_cm": 104,
-     "scanned_at": "2026-12-27T02:56:04.586817+00:00",
+     "scanned_at": "2026-12-26T02:56:04.586817+00:00",
      "last_event": "transforme",
      "last_at": "2026-12-27T02:56:04.144160+00:00",
      "last_received_at": "2026-12-27T02:56:04.144220+00:00",
      "last_actor": "Sylvie Nziengui",
      "today": true,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2322,15 +2286,13 @@
      "sntbg_ref": "SPECIMEN-SNTBG-GA-PILOTE-0001",
      "needs_ref": false,
      "scan_dbh_cm": 92,
-     "scanned_at": "2026-12-27T02:56:04.571346+00:00",
+     "scanned_at": "2026-12-26T02:56:04.571346+00:00",
      "last_event": "transforme",
      "last_at": "2026-12-27T02:56:04.139447+00:00",
      "last_received_at": "2026-12-27T02:56:04.139545+00:00",
      "last_actor": "Sylvie Nziengui",
      "today": true,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": true,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2359,15 +2321,13 @@
      "sntbg_ref": "SPECIMEN-SNTBG-GA-PILOTE-0003",
      "needs_ref": false,
      "scan_dbh_cm": 98,
-     "scanned_at": "2026-12-27T02:56:04.587468+00:00",
+     "scanned_at": "2026-12-26T02:56:04.587468+00:00",
      "last_event": "receptionne",
      "last_at": "2026-12-27T02:56:04.130241+00:00",
      "last_received_at": "2026-12-27T02:56:04.130241+00:00",
      "last_actor": "Sylvie Nziengui",
      "today": true,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": true,
+     "unscanned": false,
      "species_common": "Azobé"
     },
     {
@@ -2402,9 +2362,7 @@
      "last_received_at": "2026-12-27T02:56:04.081222+00:00",
      "last_actor": "Jean-Baptiste Ndong",
      "today": true,
-     "announced": true,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Ozigo"
     },
     {
@@ -2439,9 +2397,7 @@
      "last_received_at": "2026-12-27T02:56:04.074134+00:00",
      "last_actor": "Jean-Baptiste Ndong",
      "today": true,
-     "announced": false,
-     "unannounced": true,
-     "no_photo": false,
+     "unscanned": true,
      "species_common": "Okoumé"
     },
     {
@@ -2470,15 +2426,13 @@
      "sntbg_ref": null,
      "needs_ref": true,
      "scan_dbh_cm": 88,
-     "scanned_at": "2026-12-27T02:56:04.589188+00:00",
+     "scanned_at": "2026-12-26T02:56:04.589188+00:00",
      "last_event": "abattu",
      "last_at": "2026-12-27T02:56:04.068044+00:00",
      "last_received_at": "2026-12-27T02:56:04.068110+00:00",
      "last_actor": "Prisca Mba",
      "today": true,
-     "announced": false,
-     "unannounced": true,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Fraké"
     },
     {
@@ -2513,9 +2467,7 @@
      "last_received_at": "2026-12-27T02:56:04.002881+00:00",
      "last_actor": "Rodrigue Mouketou",
      "today": true,
-     "announced": true,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2550,9 +2502,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2587,9 +2537,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2624,9 +2572,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Azobé"
     },
     {
@@ -2661,9 +2607,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2698,9 +2642,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Moabi"
     },
     {
@@ -2735,9 +2677,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Azobé"
     },
     {
@@ -2772,9 +2712,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Fraké"
     },
     {
@@ -2809,9 +2747,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Azobé"
     },
     {
@@ -2846,9 +2782,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2883,9 +2817,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2920,9 +2852,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Azobé"
     },
     {
@@ -2957,9 +2887,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -2994,9 +2922,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Doussie"
     },
     {
@@ -3031,9 +2957,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -3068,9 +2992,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -3105,9 +3027,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     },
     {
@@ -3142,9 +3062,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Moabi"
     },
     {
@@ -3179,9 +3097,7 @@
      "last_received_at": null,
      "last_actor": null,
      "today": false,
-     "announced": false,
-     "unannounced": false,
-     "no_photo": false,
+     "unscanned": false,
      "species_common": "Okoumé"
     }
    ]
@@ -3903,7 +3819,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-27T20:50:53.079238+00:00",
+   "generated_at": "2026-12-27T20:59:05.457963+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -3950,7 +3866,7 @@
    },
    "carbon": {
     "scans": 7,
-    "co2e_kg": 181716.10000000003,
+    "co2e_kg": 181716.1,
     "reference_scans": 7,
     "linked_scans": 6,
     "by_aac": [
@@ -51369,6 +51285,7 @@
    "next_event": "abattu",
    "felling_refusal": null,
    "felling_warning": null,
+   "scan_dbh_cm": null,
    "can_receive": false
   }
  },
@@ -51896,6 +51813,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -51915,6 +51833,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -51934,6 +51853,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -51953,6 +51873,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -51972,6 +51893,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -51991,6 +51913,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52010,6 +51933,7 @@
     "created_at": "2026-12-27T02:56:03.885447+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52029,6 +51953,7 @@
     "created_at": "2026-12-27T02:56:03.867909+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52048,6 +51973,7 @@
     "created_at": "2026-12-27T02:56:03.857324+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52067,6 +51993,7 @@
     "created_at": "2026-12-27T02:56:03.856447+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": 71,
     "felling_warning": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm."
    },
    {
@@ -52086,6 +52013,7 @@
     "created_at": "2026-12-27T02:56:03.841071+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52105,6 +52033,7 @@
     "created_at": "2026-12-27T02:56:03.787858+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "AAC fermée",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52124,6 +52053,7 @@
     "created_at": "2026-12-27T02:56:03.755955+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre hors de l'assiette annuelle de coupe",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52143,6 +52073,7 @@
     "created_at": "2026-12-27T02:56:03.721032+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Essence mise en réserve (art. 124)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -52162,6 +52093,7 @@
     "created_at": "2026-12-27T02:56:03.689523+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    }
   ]
@@ -58229,6 +58161,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58248,6 +58181,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58267,6 +58201,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58286,6 +58221,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58305,6 +58241,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58324,6 +58261,7 @@
     "created_at": "2026-12-27T02:56:04.990139+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Aucune autorisation délivrée (art. 14)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58343,6 +58281,7 @@
     "created_at": "2026-12-27T02:56:03.885447+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58362,6 +58301,7 @@
     "created_at": "2026-12-27T02:56:03.867909+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58381,6 +58321,7 @@
     "created_at": "2026-12-27T02:56:03.857324+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58400,6 +58341,7 @@
     "created_at": "2026-12-27T02:56:03.856447+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": 71,
     "felling_warning": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm."
    },
    {
@@ -58419,6 +58361,7 @@
     "created_at": "2026-12-27T02:56:03.841071+00:00",
     "custodian_org_id": 38,
     "felling_refusal": null,
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58438,6 +58381,7 @@
     "created_at": "2026-12-27T02:56:03.787858+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "AAC fermée",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58457,6 +58401,7 @@
     "created_at": "2026-12-27T02:56:03.755955+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Arbre hors de l'assiette annuelle de coupe",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58476,6 +58421,7 @@
     "created_at": "2026-12-27T02:56:03.721032+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Essence mise en réserve (art. 124)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    },
    {
@@ -58495,6 +58441,7 @@
     "created_at": "2026-12-27T02:56:03.689523+00:00",
     "custodian_org_id": 38,
     "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)",
+    "scan_dbh_cm": null,
     "felling_warning": null
    }
   ]

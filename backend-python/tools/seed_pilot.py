@@ -838,22 +838,21 @@ def _inventory(ctx: Ctx, actor: str, aac: str, lines: list[dict]) -> list[str]:
     return [ln["tree_code"] for ln in lines]
 
 
-def _announce(ctx: Ctx, actor: str, code: str, aac: str, i: int, photo: str | None = None) -> None:
+def _photo(ctx: Ctx, actor: str, code: str, aac: str, i: int, number: str) -> None:
     lon, lat = _point(ctx, aac, i)
     event = ctx.p.post(
         actor,
         "/api/felling/events",
         {"tree_code": code, "event": "avant_coupe", "latitude": lat, "longitude": lon},
         expect=200,
-        note="vérification avant la coupe",
+        note="photo avant la coupe",
     )
-    if photo:
-        ctx.p.post(
-            actor,
-            f"/api/felling/events/{event['id']}/photo",
-            files={"file": ("arbre.jpg", specimen.tree_photo(photo), "image/jpeg")},
-            note="photo avant la coupe",
-        )
+    ctx.p.post(
+        actor,
+        f"/api/felling/events/{event['id']}/photo",
+        files={"file": ("arbre.jpg", specimen.tree_photo(number), "image/jpeg")},
+        note="photo jointe",
+    )
 
 
 def _not_to_cut(ctx: Ctx, actor: str, aac: str, line: dict, why: str) -> None:
@@ -942,7 +941,6 @@ def cfn_after_notice(ctx: Ctx) -> None:
     ctx.p.post(
         "cfn.dg", f"/api/titles/authorizations/{ctx.slip['cfn_auth']}/notify-startup", expect=200
     )
-    _announce(ctx, "cfn.agent1", ctx.trees["cfn"][0], "cfn1", 1)
 
 
 # --- 6. Chain of custody -----------------------------------------------------
@@ -951,8 +949,8 @@ def custody(ctx: Ctx) -> None:
     d1 = ctx.trees["d1"]
     for i, code in enumerate(d1):
         agent = "hob.agent1" if i % 2 == 0 else "hob.agent2"
-        if i < 5:
-            _announce(ctx, agent, code, "hob1", i, photo=str(i + 1) if i % 2 == 0 else None)
+        if i in (0, 2, 4):
+            _photo(ctx, agent, code, "hob1", i, str(i + 1))
         lon, lat = _point(ctx, "hob1", i)
         p.post(
             agent,
@@ -967,7 +965,6 @@ def custody(ctx: Ctx) -> None:
             },
             expect=200,
         )
-    _announce(ctx, "hob.agent1", ctx.trees["d4"][1], "hob1", 18)
     p.attach("hob.dg", "aac_felling_log", ctx.aac["hob1"], content=_felling_log(ctx, d1))
     p.refused(
         "hob.agent1",
@@ -1430,9 +1427,9 @@ def projects(ctx: Ctx) -> None:
                 "INSERT INTO tree_scans (species_scientific_name, species_confidence, geom, measured_dbh_cm,"
                 " dbh_method, dbh_confidence, estimated_height_m, height_method, age_model_used,"
                 " aboveground_biomass_kg, carbon_stock_kg, co2e_kg, tree_code, user_id, project_id,"
-                " measurement_notes) VALUES ($1, 0.88, ST_SetSRID(ST_MakePoint($2, $3), 4326), $4,"
+                " measurement_notes, scanned_at) VALUES ($1, 0.88, ST_SetSRID(ST_MakePoint($2, $3), 4326), $4,"
                 " 'tape_circumference', 0.97, $5, 'clinometer', 'pilote', $6, $7, $8, $9, $10, $11,"
-                " '[\"reference_tape\"]'::jsonb)",
+                " '[\"reference_tape\"]'::jsonb, now() - interval '1 day')",
                 (
                     species,
                     lon,

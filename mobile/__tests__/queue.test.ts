@@ -118,6 +118,7 @@ describe("queue flush", () => {
       circumferenceCm: 196,
       measuredHeightM: 30,
       heightSource: "manual",
+      scannedAt: "t",
       latitude: 1,
       longitude: 2,
     });

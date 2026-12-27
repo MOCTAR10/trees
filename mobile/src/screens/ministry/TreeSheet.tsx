@@ -115,7 +115,7 @@ function Body({ tree }: { tree: TimberSheet }) {
       <Section title={u.history} empty={u.noHistory} testID="tree-history">
         {tree.history.map((h, i) => (
           <React.Fragment key={i}>
-            <Entry title={u.events[h.event] ?? h.event} detail={line(moment(h.created_at), h.actor)} note={line(h.note, h.distance_m != null && u.fromInventory(h.distance_m), h.event === "avant_coupe" && !h.photo_id && u.noPhoto)} />
+            <Entry title={u.events[h.event === "avant_coupe" && !h.photo_id ? "sans_photo" : h.event] ?? h.event} detail={line(moment(h.created_at), h.actor)} note={line(h.note, h.distance_m != null && u.fromInventory(h.distance_m), h.event === "abattu" && tree.unscanned && u.unscanned)} />
             {h.photo_id ? <CutPhoto id={h.photo_id} label={treeLabel(tree)} /> : null}
           </React.Fragment>
         ))}

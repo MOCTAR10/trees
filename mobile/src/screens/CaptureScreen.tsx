@@ -117,6 +117,8 @@ interface Props {
   onBack: () => void;
   /** Scan made for a chantier / project (null for a free scan). */
   project?: Pick<HomeProject, "id" | "title" | "kind"> | null;
+  /** Tree already chosen by the agent, before its cut. */
+  initialTree?: LinkedTree | null;
   /** Switch to plant recognition (free scans only). */
   onPlantMode?: () => void;
 }
@@ -139,7 +141,7 @@ function nextAfter(shots: Record<string, StepShot>, key: string): string {
   return CORE_STEPS.find((s) => !shots[s.key])?.key ?? REVIEW;
 }
 
-export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode }: Props) {
+export default function CaptureScreen({ onCaptured, onBack, project, initialTree, onPlantMode }: Props) {
   const th = useTheme();
   const s = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
@@ -163,7 +165,7 @@ export default function CaptureScreen({ onCaptured, onBack, project, onPlantMode
   const [heightEditing, setHeightEditing] = useState(false);
   const [clinoOpen, setClinoOpen] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [tree, setTree] = useState<LinkedTree | null>(null);
+  const [tree, setTree] = useState<LinkedTree | null>(initialTree ?? null);
   const [edges, setEdges] = useState<Edges>(DEFAULT_EDGES);
   const [edgesConfirmed, setEdgesConfirmed] = useState(false);
   const [dbhPhotoSize, setDbhPhotoSize] = useState<{ width: number; height: number } | null>(null);

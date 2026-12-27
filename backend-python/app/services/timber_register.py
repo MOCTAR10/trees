@@ -16,10 +16,8 @@ KEPT = ", ".join(f"'{s}'" for s in sorted(KEPT_DESTINATIONS))
 
 #: What the Ministry can single out in the register, whatever the stage.
 FLAGS: dict[str, str] = {
+    "sans_scan": "unscanned",
     "sans_reference": "needs_ref",
-    "annonce": "announced",
-    "sans_annonce": "unannounced",
-    "sans_photo": "no_photo",
     "a_preserver": "kept",
 }
 
@@ -34,21 +32,18 @@ _TREES = f"""
            o.id AS org_id, o.name AS org_name, h.name AS holder_name,
            v.province_code, a.name AS province_name,
            f.sntbg_ref, (r.status IN ({_FELLED}) AND f.sntbg_ref IS NULL) AS needs_ref,
-           s.measured_dbh_cm AS scan_dbh_cm, s.created_at AS scanned_at,
+           s.measured_dbh_cm AS scan_dbh_cm, s.scanned_at,
            l.event AS last_event, l.happened_at AS last_at, l.received_at AS last_received_at,
            l.actor AS last_actor,
            coalesce((l.happened_at AT TIME ZONE 'Africa/Libreville')::date
                     = (now() AT TIME ZONE 'Africa/Libreville')::date, FALSE) AS today,
-           (r.status = 'inventorie' AND coalesce(l.event = 'avant_coupe', FALSE)) AS announced,
            (r.status IN ({_FELLED}) AND NOT EXISTS (
-               SELECT 1 FROM custody_events n
-               WHERE n.tree_code = r.tree_code AND n.event = 'avant_coupe')) AS unannounced,
-           (EXISTS (SELECT 1 FROM custody_events n
-                     WHERE n.tree_code = r.tree_code AND n.event = 'avant_coupe')
-            AND NOT EXISTS (
-               SELECT 1 FROM custody_events n
-               JOIN proof_files p ON p.record_type = 'tree_photo' AND p.record_id = n.id
-               WHERE n.tree_code = r.tree_code)) AS no_photo
+               SELECT 1 FROM tree_scans n
+               WHERE n.tree_code = r.tree_code AND n.measured_dbh_cm IS NOT NULL
+                 AND coalesce(n.scanned_at, n.created_at) <= coalesce(
+                     (SELECT min(coalesce(e.happened_at, e.created_at)) FROM custody_events e
+                       WHERE e.tree_code = r.tree_code AND e.event = 'abattu'),
+                     r.felled_at, 'infinity'))) AS unscanned
     FROM tree_registry r
     LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
     LEFT JOIN management_units m ON m.id = b.ufa_id
@@ -64,8 +59,8 @@ _TREES = f"""
         ORDER BY e.sntbg_ref IS NULL, e.id DESC LIMIT 1
     ) f ON TRUE
     LEFT JOIN LATERAL (
-        SELECT x.measured_dbh_cm, x.created_at FROM tree_scans x
-        WHERE x.tree_code = r.tree_code ORDER BY x.created_at DESC, x.id DESC LIMIT 1
+        SELECT x.measured_dbh_cm, coalesce(x.scanned_at, x.created_at) AS scanned_at
+        FROM tree_scans x WHERE x.tree_code = r.tree_code ORDER BY 2 DESC, x.id DESC LIMIT 1
     ) s ON TRUE
     LEFT JOIN LATERAL (
         SELECT e.event, coalesce(e.happened_at, e.created_at) AS happened_at,
@@ -160,10 +155,8 @@ async def register(
         f"""
         SELECT status, province_code, province_name, org_id, org_name, aac_id, aac_label,
                today, count(*) AS trees,
+               count(*) FILTER (WHERE {FLAGS["sans_scan"]}) AS sans_scan,
                count(*) FILTER (WHERE {FLAGS["sans_reference"]}) AS sans_reference,
-               count(*) FILTER (WHERE {FLAGS["annonce"]}) AS annonce,
-               count(*) FILTER (WHERE {FLAGS["sans_annonce"]}) AS sans_annonce,
-               count(*) FILTER (WHERE {FLAGS["sans_photo"]}) AS sans_photo,
                count(*) FILTER (WHERE {FLAGS["a_preserver"]}) AS a_preserver
         FROM ({_TREES}) x WHERE {_FOUND}
         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
@@ -224,7 +217,7 @@ async def sheet(code: str, user: dict) -> dict | None:
     trail = await custody.lookup(code, user)
     scans = await db.fetch_all(
         """
-        SELECT s.id, s.created_at, s.species_scientific_name, s.species_confidence,
+        SELECT s.id, coalesce(s.scanned_at, s.created_at) AS created_at, s.species_scientific_name, s.species_confidence,
                s.measured_dbh_cm, s.dbh_method, s.dbh_uncertainty_cm, s.estimated_height_m,
                s.height_method, s.co2e_kg,
                ST_Y(s.geom) AS latitude, ST_X(s.geom) AS longitude,
@@ -234,7 +227,7 @@ async def sheet(code: str, user: dict) -> dict | None:
         FROM tree_scans s
         JOIN tree_registry r ON r.tree_code = s.tree_code
         LEFT JOIN users u ON u.id = s.user_id
-        WHERE s.tree_code = $1 ORDER BY s.created_at DESC, s.id DESC
+        WHERE s.tree_code = $1 ORDER BY 2 DESC, s.id DESC
         """,
         code,
     )

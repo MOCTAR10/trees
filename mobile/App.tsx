@@ -147,6 +147,7 @@ export default function App() {
   const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [busyProjectId, setBusyProjectId] = useState<number | null>(null);
   const [scanProject, setScanProject] = useState<Pick<HomeProject, "id" | "title" | "kind"> | null>(null);
+  const [scanTree, setScanTree] = useState<{ code: string; label: string } | null>(null);
   const [projectReturn, setProjectReturn] = useState<Phase>("home");
   const [inboxType, setInboxType] = useState<InboxQueueKey | null>(null);
   const [decisionItem, setDecisionItem] = useState<{ type: InboxQueueKey; id: number } | null>(null);
@@ -437,6 +438,7 @@ export default function App() {
 
   const goHome = useCallback(() => {
     setScanProject(null);
+    setScanTree(null);
     setReport(null);
     setValorization(null);
     setCoords(null);
@@ -446,19 +448,32 @@ export default function App() {
     startTransition(() => setPhase("home"));
   }, []);
 
+  /** After a scan asked from the tree about to be cut: back to that tree. */
+  const leaveScan = () => {
+    if (!scanTree) {
+      goHome();
+      return;
+    }
+    setReport(null);
+    setCoords(null);
+    setActiveScanId(null);
+    requestPhase("custody");
+  };
+
   const goHistory = useCallback(() => {
     refreshScans();
     startTransition(() => setPhase("history"));
   }, [refreshScans]);
 
   const handleCaptured = async (capture: CaptureResult) => {
+    const scannedAt = new Date().toISOString();
     setPhase("analyzing");
     const scanId = newScanId();
     setActiveScanId(scanId);
     setCoords({ latitude: capture.latitude, longitude: capture.longitude });
     setHistoryReturn(false);
     try {
-      const v1 = await processScanV1(capture);
+      const v1 = await processScanV1({ ...capture, scannedAt });
       setReport(v1);
       await saveScan({
         id: scanId,
@@ -484,7 +499,7 @@ export default function App() {
             kind: "v1",
             id: scanId,
             scan_id: scanId,
-            created_at: new Date().toISOString(),
+            created_at: scannedAt,
             latitude: capture.latitude,
             longitude: capture.longitude,
             ar_depth_m: capture.arDepthM,
@@ -507,7 +522,7 @@ export default function App() {
           console.error("offline enqueue failed", copyErr);
         }
         Alert.alert(fr.appTitle, fr.report.offlineQueued);
-        goHome();
+        leaveScan();
         return;
       }
       setPhase("error");
@@ -610,6 +625,7 @@ export default function App() {
   const returnTarget = () => (historyReturn ? goHistory() : goHome());
 
   const handleTabChange = useCallback((key: string) => {
+    setScanTree(null);
     if (key === "identify") {
       startTransition(() => setPhase("capture"));
       return;
@@ -890,7 +906,16 @@ export default function App() {
         />
       )}
       {phase === "menu" && <MenuScreen onOpen={(key) => openDomain(key, "menu")} onLogout={handleLogout} />}
-      {phase === "custody" && <CustodyScreen onBack={goHome} />}
+      {phase === "custody" && (
+        <CustodyScreen
+          onBack={goHome}
+          initialCode={scanTree?.code}
+          onScan={(tree) => {
+            setScanTree(tree);
+            requestPhase("capture");
+          }}
+        />
+      )}
       {phase === "decision" && decisionItem && (
         <DecisionScreen
           type={decisionItem.type}
@@ -1010,9 +1035,10 @@ export default function App() {
           <ThemeProvider force="dark">
             <CaptureScreen
               onCaptured={handleCaptured}
-              onBack={goHome}
+              onBack={leaveScan}
               project={scanProject}
-              onPlantMode={scanProject ? undefined : () => requestPhase("plant")}
+              initialTree={scanTree}
+              onPlantMode={scanProject || scanTree ? undefined : () => requestPhase("plant")}
             />
           </ThemeProvider>
         </Suspense>
@@ -1031,7 +1057,7 @@ export default function App() {
           onValorize={historyReturn ? null : handleValorize}
           onOpenPlan={historyReturn && valorization ? () => requestPhase("valorization") : undefined}
           onExportPdf={exportReport}
-          onBack={historyReturn ? goHistory : undefined}
+          onBack={historyReturn ? goHistory : scanTree ? leaveScan : undefined}
         />
       )}
       {phase === "valorization" && valorization && (

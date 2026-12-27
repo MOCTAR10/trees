@@ -141,6 +141,7 @@ export async function flushQueue(
           shots: toShots(item),
           latitude: item.latitude,
           longitude: item.longitude,
+          scannedAt: item.created_at,
         });
         await handlers.onV1Success(item, report);
       } else {
@@ -154,4 +155,14 @@ export async function flushQueue(
     }
   }
   return { synced, failed: queue.length - synced };
+}
+
+/** A scan measuring this tree is still on the phone. */
+export async function scanWaits(treeCode: string): Promise<boolean> {
+  return (await loadQueue()).some(
+    (item) =>
+      item.kind === "v1" &&
+      item.measurements?.treeCode === treeCode &&
+      !!(item.measurements.circumferenceCm || item.measurements.caliperDbhCm || item.measurements.edgeRight != null),
+  );
 }

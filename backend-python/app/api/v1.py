@@ -9,6 +9,7 @@ import re
 import statistics
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,7 +18,7 @@ import numpy as np
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from PIL import Image
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from app.config import get_settings
 from app.core.chapman_richards import estimate_age_for_species
@@ -632,8 +633,12 @@ async def process_scan(
     project_id: int | None = Form(
         None, description="Scan fait pour un chantier / projet (participant actif requis)"
     ),
+    scanned_at: AwareDatetime | None = Form(
+        None, description="Heure du scan sur le téléphone (envoi différé sans réseau)"
+    ),
     user: dict | None = Depends(get_optional_user),
 ):
+    received_at = datetime.now(UTC)
     linked_code = await _linked_tree(tree_code, user) if (tree_code or "").strip() else None
     scan_project, project_title, project_note = await projects.resolve_scan_project(
         project_id, user, latitude, longitude
@@ -780,8 +785,8 @@ async def process_scan(
                 dbh_vision_cm, dbh_uncertainty_cm, measurement_notes, height_method,
                 aboveground_biomass_kg, carbon_stock_kg, co2e_kg,
                 tree_code, depth_source, media_key, forest_checks,
-                image_urls, view_meta, project_id
-            ) VALUES ($1, $2, ST_SetSRID(ST_MakePoint($4, $3), 4326), $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26, $27, $28, $29, $30::jsonb, $31::jsonb, $32::jsonb, $33)
+                image_urls, view_meta, project_id, scanned_at
+            ) VALUES ($1, $2, ST_SetSRID(ST_MakePoint($4, $3), 4326), $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26, $27, $28, $29, $30::jsonb, $31::jsonb, $32::jsonb, $33, $34)
             RETURNING id
             """,
             species_name,
@@ -817,6 +822,7 @@ async def process_scan(
             json.dumps(image_urls),
             json.dumps(view_meta),
             scan_project,
+            min(scanned_at or received_at, received_at),
         )
     except Exception as exc:
         logger.warning("v1 persistence failed (report still returned): %s", exc)

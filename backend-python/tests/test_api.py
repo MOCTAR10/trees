@@ -382,6 +382,7 @@ def test_v1_multi_view_uses_best_five(client, monkeypatch):
         ("longitude", (None, "9.4541")),
         ("ar_depth_m", (None, "1.30")),
         ("focal_px", (None, "2200")),
+        ("scanned_at", (None, "2026-12-01T08:00:00Z")),
     ]
     resp = client.post("/api/v1/process-scan", files=files)
     assert resp.status_code == 200, resp.text
@@ -391,9 +392,11 @@ def test_v1_multi_view_uses_best_five(client, monkeypatch):
     # Multiple bark views are combined (median) for DBH.
     assert resp.json()["dbh_method"] == "multi_view_median"
     # Per-organ image refs + view metadata persisted as JSON payloads.
-    assert '"bark"' in persisted["args"][-3]
-    assert '"azimuth"' in persisted["args"][-2]
-    assert persisted["args"][-1] is None
+    assert '"bark"' in persisted["args"][-4]
+    assert '"azimuth"' in persisted["args"][-3]
+    assert persisted["args"][-2] is None
+    # A scan made without network keeps the time of the phone.
+    assert persisted["args"][-1].isoformat() == "2026-12-01T08:00:00+00:00"
 
 
 def test_v1_requires_at_least_one_image(client):

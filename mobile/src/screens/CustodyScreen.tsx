@@ -1,7 +1,7 @@
 import * as Location from "expo-location";
-import { Camera, Check, MapPin, QrCode, Truck } from "lucide-react-native";
+import { Camera, Check, MapPin, QrCode, ScanLine, Truck } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import {
   actOnTransportDocument,
@@ -16,6 +16,7 @@ import {
 import LivePhoto from "../components/LivePhoto";
 import QrScanner from "../components/QrScanner";
 import TreePicker from "../components/TreePicker";
+import { dec } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, Divider, KeyValue, Pill, ScreenHeader, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
@@ -30,7 +31,7 @@ import {
   SavedTree,
   saveFellingTrees,
 } from "../storage/fellings";
-import { isNetworkError } from "../storage/queue";
+import { isNetworkError, scanWaits } from "../storage/queue";
 import { treeLabel } from "../utils/trees";
 
 const t = fr.custody;
@@ -41,6 +42,10 @@ const findSlip = (docs: TransportDocument[], code: string) =>
 
 interface Props {
   onBack?: () => void;
+  /** Scan the diameter of this tree, then come back to it (phone of the agent). */
+  onScan?: (tree: { code: string; label: string }) => void;
+  /** Tree to open at once: the one just scanned, its number already confirmed. */
+  initialCode?: string | null;
 }
 
 function Steps({ status }: { status: string }) {
@@ -99,6 +104,7 @@ function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
     next_event: felled ? null : "abattu",
     felling_refusal: felled ? null : r.felling_refusal,
     felling_warning: felled ? null : r.felling_warning,
+    scan_dbh_cm: r.scan_dbh_cm,
     sntbg_ref: records.find((w) => w.event === "abattu")?.sntbg_ref ?? null,
   };
 }
@@ -106,7 +112,7 @@ function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
 const at = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 /** Follow a log through its chain of custody and record the step that is due. */
-export default function CustodyScreen({ onBack }: Props) {
+export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const [tree, setTree] = useState<TreeCustody | null>(null);
@@ -122,7 +128,7 @@ export default function CustodyScreen({ onBack }: Props) {
   const [offline, setOffline] = useState(false);
   const [cutDone, setCutDone] = useState(false);
   const [numberSeen, setNumberSeen] = useState(false);
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [scanWaiting, setScanWaiting] = useState(false);
   const [takingPhoto, setTakingPhoto] = useState(false);
   const [waiting, setWaiting] = useState<QueuedFelling[]>([]);
 
@@ -139,6 +145,15 @@ export default function CustodyScreen({ onBack }: Props) {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    setScanWaiting(false);
+    if (tree) void scanWaits(tree.tree_code).then((v) => alive && setScanWaiting(v));
+    return () => {
+      alive = false;
+    };
+  }, [tree]);
+
   const open = async (raw: string) => {
     const parsed = parseScannedCode(raw);
     if (!parsed.code) return;
@@ -151,7 +166,6 @@ export default function CustodyScreen({ onBack }: Props) {
     setOffline(false);
     setCutDone(false);
     setNumberSeen(false);
-    setPhoto(null);
     try {
       if (parsed.kind === "slip") {
         const docs = await listTransportDocuments().catch(() => [] as TransportDocument[]);
@@ -186,8 +200,11 @@ export default function CustodyScreen({ onBack }: Props) {
     }
   };
 
+  useEffect(() => {
+    if (initialCode) void open(initialCode).then(() => setNumberSeen(true));
+  }, [initialCode]);
+
   const close = () => {
-    setPhoto(null);
     setTree(null);
     setSlip(null);
     setError(null);
@@ -206,7 +223,7 @@ export default function CustodyScreen({ onBack }: Props) {
     }
   };
 
-  const record = async (event: "avant_coupe" | "abattu" | "transforme") => {
+  const record = async (event: "avant_coupe" | "abattu" | "transforme", photo: string | null = null) => {
     if (!tree) return;
     setBusy(true);
     setError(null);
@@ -224,7 +241,6 @@ export default function CustodyScreen({ onBack }: Props) {
       }
     }
     try {
-      const joined = event === "avant_coupe" ? photo : null;
       const { sent, photo: joinedState } = await recordFelling(
         {
           tree_code: tree.tree_code,
@@ -236,12 +252,13 @@ export default function CustodyScreen({ onBack }: Props) {
         },
         offline,
         treeLabel(tree),
-        joined,
+        photo,
       );
-      setPhoto(null);
-      setNote("");
-      setSntbgRef("");
-      const done = !sent ? t.savedOffline : event === "avant_coupe" ? t.announcedInfo : t.recorded;
+      if (event !== "avant_coupe") {
+        setNote("");
+        setSntbgRef("");
+      }
+      const done = sent ? t.recorded : t.savedOffline;
       setInfo(event === "transforme" ? done : [done, `${coords ? t.gpsAttached : t.gpsMissing}.`, joinedState === "sent" ? t.photoAttached : joinedState === "waiting" ? t.photoLater : null].filter(Boolean).join(" "));
       if (sent) await reload(tree.tree_code);
       else {
@@ -288,9 +305,9 @@ export default function CustodyScreen({ onBack }: Props) {
   };
 
   const felled = !!tree && tree.history.some((h) => h.event === "abattu");
-  const announcedAt = tree?.history.filter((h) => h.event === "avant_coupe").pop()?.created_at;
+  const photoAt = tree?.history.filter((h) => h.event === "avant_coupe" && h.photo_id !== null).pop()?.created_at;
   const toFell = tree?.next_event === "abattu";
-  const toConfirm = !!tree?.is_holder && tree.status === "inventorie" && !announcedAt && !numberSeen;
+  const toConfirm = !!tree?.is_holder && tree.status === "inventorie" && !numberSeen;
   const pending = waiting.filter((w) => !w.refused);
   const refused = waiting.filter((w) => w.refused);
   const sntbgField = (
@@ -449,74 +466,73 @@ export default function CustodyScreen({ onBack }: Props) {
               </Card>
             ) : tree.is_holder && tree.next_event ? (
               <Card testID="custody-action">
-                {toFell && !announcedAt && !cutDone ? (
+                {toFell && !cutDone ? (
                   <>
                     <Txt variant="heading" tone={tree.felling_warning ? "warn" : "ok"}>
                       {tree.felling_warning ? t.measureFirst : t.canCut}
                     </Txt>
-                    {tree.felling_warning ? (
+                    {scanWaiting ? (
+                      <Txt variant="small" testID="custody-scan-waiting">
+                        {t.scanWaiting}
+                      </Txt>
+                    ) : tree.felling_warning ? (
                       <View style={s.warning} testID="custody-warning">
                         <Txt variant="small">{tree.felling_warning}</Txt>
                         <Txt variant="small" bold>
                           {t.measureHint}
                         </Txt>
                       </View>
-                    ) : null}
-                    <Txt variant="small">{t.canCutHint}</Txt>
-                    {photo ? (
-                      <View style={s.row} testID="custody-photo">
-                        <Image source={{ uri: photo }} style={s.photo} accessibilityLabel={t.photoReady} />
-                        <View style={s.flex}>
-                          <Txt variant="small">{t.photoReady}</Txt>
-                          <View style={s.row}>
-                            <Button testID="custody-photo-again" variant="ghost" compact label={t.photoAgain} disabled={busy} onPress={() => setTakingPhoto(true)} />
-                            <Button testID="custody-photo-remove" variant="ghost" compact label={t.photoRemove} disabled={busy} onPress={() => setPhoto(null)} />
-                          </View>
-                        </View>
+                    ) : tree.scan_dbh_cm === null ? (
+                      <View style={s.warning} testID="custody-no-scan">
+                        <Txt variant="small" bold>
+                          {t.noScan}
+                        </Txt>
+                        <Txt variant="small">{t.noScanHint}</Txt>
                       </View>
-                    ) : (
+                    ) : tree.scan_dbh_cm !== undefined ? (
+                      <Txt variant="small" testID="custody-scan-done">
+                        {t.scanDone(dec(tree.scan_dbh_cm))}
+                      </Txt>
+                    ) : null}
+                    {onScan && !scanWaiting && (tree.felling_warning || tree.scan_dbh_cm === null) ? (
                       <Button
-                        testID="custody-photo-add"
-                        variant="secondary"
-                        label={t.photoAdd}
+                        testID="custody-scan-tree"
+                        label={t.scanTree}
                         disabled={busy}
-                        onPress={() => setTakingPhoto(true)}
-                        icon={<Camera size={16} color={theme.c.olive} />}
+                        onPress={() => onScan({ code: tree.tree_code, label: treeLabel(tree) })}
+                        icon={<ScanLine size={16} color={theme.c.onOlive} />}
                       />
-                    )}
+                    ) : null}
+                    {photoAt ? <Pill label={t.photoTaken(at(photoAt))} tone="info" testID="custody-photo-taken" /> : null}
                     <Button
-                      testID="custody-announce"
-                      label={t.announce}
-                      loading={busy}
+                      testID="custody-photo-add"
+                      variant="secondary"
+                      label={photoAt ? t.photoAgain : t.photoAdd}
                       disabled={busy}
-                      onPress={() => void record("avant_coupe")}
-                      icon={<MapPin size={16} color={theme.c.onOlive} />}
+                      onPress={() => setTakingPhoto(true)}
+                      icon={<Camera size={16} color={theme.c.olive} />}
                     />
-                    <Button testID="custody-already-cut" variant="ghost" label={t.alreadyCut} onPress={() => setCutDone(true)} />
+                    <Divider />
                   </>
-                ) : (
-                  <>
-                    {toFell && announcedAt ? <Pill label={t.announced(at(announcedAt))} tone="info" /> : null}
-                    <Txt variant="small">{toFell ? t.cutHint : t.recordHint[tree.next_event]}</Txt>
-                    {toFell ? sntbgField : null}
-                    <TextInput
-                      testID="custody-note"
-                      style={s.input}
-                      value={note}
-                      onChangeText={setNote}
-                      placeholder={t.notePlaceholder}
-                      placeholderTextColor={theme.c.muted}
-                    />
-                    <Button
-                      testID="custody-record"
-                      label={t.record[tree.next_event]}
-                      loading={busy}
-                      disabled={busy}
-                      onPress={() => void record(tree.next_event as "abattu" | "transforme")}
-                      icon={toFell ? <MapPin size={16} color={theme.c.onOlive} /> : undefined}
-                    />
-                  </>
-                )}
+                ) : null}
+                <Txt variant="small">{toFell ? t.cutHint : t.recordHint[tree.next_event]}</Txt>
+                {toFell ? sntbgField : null}
+                <TextInput
+                  testID="custody-note"
+                  style={s.input}
+                  value={note}
+                  onChangeText={setNote}
+                  placeholder={t.notePlaceholder}
+                  placeholderTextColor={theme.c.muted}
+                />
+                <Button
+                  testID="custody-record"
+                  label={t.record[tree.next_event]}
+                  loading={busy}
+                  disabled={busy}
+                  onPress={() => void record(tree.next_event as "abattu" | "transforme")}
+                  icon={toFell ? <MapPin size={16} color={theme.c.onOlive} /> : undefined}
+                />
               </Card>
             ) : (
               <Txt variant="caption" tone="muted" testID="custody-no-action">
@@ -553,7 +569,7 @@ export default function CustodyScreen({ onBack }: Props) {
                     {i > 0 ? <Divider /> : null}
                     <View style={s.historyRow} testID={`custody-history-${h.event}`}>
                       <Txt variant="small" bold style={s.flex}>
-                        {t.events[h.event] ?? h.event}
+                        {t.events[h.event === "avant_coupe" && h.photo_id === null ? "sans_photo" : h.event] ?? h.event}
                       </Txt>
                       <Txt variant="caption" tone="muted">
                         {[
@@ -614,8 +630,8 @@ export default function CustodyScreen({ onBack }: Props) {
           testID="custody-camera"
           hint={t.photoHint}
           onPhoto={(uri) => {
-            setPhoto(uri);
             setTakingPhoto(false);
+            void record("avant_coupe", uri);
           }}
           onClose={() => setTakingPhoto(false)}
         />
@@ -641,7 +657,6 @@ const useStyles = makeStyles((th) => ({
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
   warning: { gap: th.space.xs, paddingLeft: th.space.md, borderLeftWidth: 3, borderLeftColor: th.c.gold },
-  photo: { width: 72, height: 96, borderRadius: th.radius.md, backgroundColor: th.c.surface2 },
   italic: { fontStyle: "italic" },
   row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   codeRow: { flexDirection: "row", gap: th.space.sm, alignItems: "center" },

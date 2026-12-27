@@ -20,7 +20,7 @@ import WoodPath, { STAGE_ICONS, StageProgress, STAGES } from "./WoodPath";
 const t = fr.ministry;
 const u = fr.timber;
 
-const FLAGS: TimberFlag[] = ["sans_annonce", "sans_reference", "annonce", "sans_photo", "a_preserver"];
+const FLAGS: TimberFlag[] = ["sans_scan", "sans_reference", "a_preserver"];
 /** Longest list of choices on the phone; beyond, the search finds the company or the AAC. */
 const CHOICES = 8;
 const TYPING_MS = 300;
@@ -190,7 +190,7 @@ export default function TimberRegister() {
     count: count({ flag: key }),
     on: filters.flag === key,
     onPress: pick({ flag: filters.flag === key ? null : key }),
-    alert: key === "sans_reference" || key === "sans_annonce",
+    alert: key === "sans_reference" || key === "sans_scan",
   }));
   /** Every province of the country, those without a tree included, so the row never changes with the data. */
   const provinces = [
@@ -245,7 +245,7 @@ export default function TimberRegister() {
     e.last_at ? [moment(e.last_at), e.last_actor, isLate(e) ? u.late(moment(e.last_received_at as string)) : null].filter(Boolean) : e.kept ? [u.keep] : [];
   const stage = (e: TimberTree) => (
     <>
-      <Txt variant="small">{e.announced ? u.announced : (u.stageOne[e.status] ?? e.status)}</Txt>
+      <Txt variant="small">{u.stageOne[e.status] ?? e.status}</Txt>
       <StageProgress status={e.status} />
     </>
   );
@@ -335,9 +335,9 @@ export default function TimberRegister() {
                   {movement(e).join(" · ")}
                 </Txt>
               ) : null}
-              {e.unannounced ? (
+              {e.unscanned ? (
                 <Txt variant="caption" tone="warn">
-                  {u.unannounced}
+                  {u.unscanned}
                 </Txt>
               ) : null}
             </>
@@ -381,9 +381,9 @@ export default function TimberRegister() {
               {movement(e).join(" · ")}
             </Txt>
           ) : null}
-          {e.unannounced ? (
+          {e.unscanned ? (
             <Txt variant="caption" tone="warn">
-              {u.unannounced}
+              {u.unscanned}
             </Txt>
           ) : null}
           {e.needs_ref || e.sntbg_ref || e.kept ? (

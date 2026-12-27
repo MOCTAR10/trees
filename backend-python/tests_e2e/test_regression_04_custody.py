@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from tests_e2e.helpers import authorised_trees, detail, fell, felled_trees, slip
 from tools import seed_pilot, specimen
+from tools.pilot_client import sql
 
 
 def test_abattage_enregistre_le_carnet_df10(world):
@@ -50,31 +51,60 @@ def test_bordereau_avec_grume_non_abattue_refuse(world):
     slip(world, [code], expect=409)
 
 
-def test_scan_avant_la_coupe_vu_en_direct(world):
-    """La vérification avant la coupe montre l'arbre au Ministère, sans changer son statut ; la coupe suit."""
+def test_coupe_sans_annonce_ni_scan_acceptee_et_signalee(world):
+    """L'AAC autorisée, la coupe se fait sans rien annoncer ; faite sans scan du diamètre, elle est signalée."""
     code = authorised_trees(world, 1)[0]
     lon, lat = seed_pilot._point(world, "hob1", 0)
-    assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["felling_refusal"] is None
-    for _ in range(2):
-        fell(world, code, event="avant_coupe", latitude=lat, longitude=lon)
-    assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["next_event"] == "abattu"
+    tree = world.p.get("hob.agent1", f"/api/felling/trees/{code}")
+    assert tree["next_event"] == "abattu" and tree["felling_refusal"] is None
+    assert tree["scan_dbh_cm"] is None
 
     def seen():
         found = world.p.get("admin", "/api/admin/timber?today=true&limit=500")
         felled = sum(g["trees"] for g in found["groups"] if g["today"] and g["status"] == "abattu")
         return felled, [i for i in found["items"] if i["tree_code"] == code]
 
-    today, (item,) = seen()
-    assert item["announced"] and item["last_event"] == "avant_coupe" and item["last_actor"]
-    waiting = world.p.get("admin", "/api/admin/timber?flag=annonce&limit=500")["items"]
-    assert code in {i["tree_code"] for i in waiting}
-    history = world.p.get("admin", f"/api/admin/timber/{code}")["history"]
-    assert history[-1]["distance_m"] is not None
-    fell(world, code)
+    today, before = seen()
+    assert not before or not before[0]["unscanned"]
+    fell(world, code, latitude=lat, longitude=lon)
     after, (item,) = seen()
-    assert item["last_event"] == "abattu" and not item["announced"] and not item["unannounced"]
-    assert after == today + 1
-    fell(world, code, event="avant_coupe", expect=409)
+    assert item["last_event"] == "abattu" and item["last_actor"] and item["unscanned"]
+    assert after == today + 1 and code in _flagged(world)
+    sheet = world.p.get("admin", f"/api/admin/timber/{code}")
+    assert sheet["unscanned"] and sheet["history"][-1]["distance_m"] is not None
+
+
+def _flagged(world) -> set[str]:
+    found = world.p.get("admin", "/api/admin/timber?flag=sans_scan&limit=500")
+    return {i["tree_code"] for i in found["items"]}
+
+
+def _scan(world, code: str, scanned_at: datetime | None, dbh: float | None = 95) -> None:
+    sql(
+        [
+            (
+                "INSERT INTO tree_scans (species_scientific_name, geom, measured_dbh_cm, dbh_method,"
+                " tree_code, user_id, scanned_at) SELECT species_scientific_name, geom, $3,"
+                " 'tape_circumference', tree_code, $2, $4 FROM tree_registry WHERE tree_code = $1",
+                (code, world.user["hob.agent1"], dbh, scanned_at),
+            )
+        ]
+    )
+
+
+def test_seul_un_scan_du_diametre_fait_avant_la_coupe_compte(world):
+    """Un scan fait avant la coupe compte même reçu après, sans réseau ; fait après, ou sans diamètre, non."""
+    on_time, no_dbh, late, offline = authorised_trees(world, 4)
+    _scan(world, on_time, None)
+    assert world.p.get("hob.agent1", f"/api/felling/trees/{on_time}")["scan_dbh_cm"] == 95
+    listed = world.p.get("hob.agent1", "/api/felling/trees?status=inventorie")
+    assert next(t for t in listed if t["tree_code"] == on_time)["scan_dbh_cm"] == 95
+    _scan(world, no_dbh, None, dbh=None)
+    for code in (on_time, no_dbh, late, offline):
+        fell(world, code)
+    _scan(world, late, None)
+    _scan(world, offline, datetime.now(UTC) - timedelta(hours=1))
+    assert _flagged(world) & {on_time, no_dbh, late, offline} == {no_dbh, late}
 
 
 def test_photo_facultative_avant_la_coupe(world):
@@ -87,11 +117,6 @@ def test_photo_facultative_avant_la_coupe(world):
         files = {"file": ("arbre.jpg", content, "image/jpeg")}
         return world.p.post(actor, target, files=files, expect=expect)
 
-    def without_photo():
-        found = world.p.get("admin", "/api/admin/timber?flag=sans_photo&limit=500")["items"]
-        return code in {i["tree_code"] for i in found}
-
-    assert without_photo()
     photo = specimen.tree_photo("12")
     send("hob.agent1", b"%PDF-1.4", 415)
     send("hob.agent2", photo, 403)
@@ -99,7 +124,6 @@ def test_photo_facultative_avant_la_coupe(world):
     first = send("hob.agent1", photo, 201)
     assert send("hob.agent1", photo, 201)["id"] == first["id"]
     send("hob.agent1", specimen.tree_photo("13"), 409)
-    assert not without_photo()
     seen = world.p.get("admin", f"/api/admin/timber/{code}")["history"][-1]
     assert seen["photo_id"] == first["id"]
     assert world.p.get("admin", f"/api/proofs/content/{first['id']}") == photo

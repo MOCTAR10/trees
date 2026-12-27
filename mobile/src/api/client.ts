@@ -274,6 +274,8 @@ export interface TreeMeasurements {
   edgeRight?: number;
   /** Scan made for a chantier / project (attached server-side if allowed). */
   projectId?: number;
+  /** Time on the phone: a scan kept without network is sent later. */
+  scannedAt?: string;
 }
 
 /** Focal length shared by the scan: the DBH shot first, else any shot. */
@@ -315,6 +317,7 @@ export async function processScanV1(
     ["edge_left", params.edgeRight != null ? params.edgeLeft?.toFixed(4) : undefined],
     ["edge_right", params.edgeLeft != null ? params.edgeRight?.toFixed(4) : undefined],
     ["project_id", params.projectId],
+    ["scanned_at", params.scannedAt],
   ];
   optional.forEach(([key, value]) => {
     if (value !== undefined && value !== "" && !(typeof value === "number" && !(value > 0))) {
@@ -506,6 +509,8 @@ export interface RegistryTree {
   felling_refusal?: string | null;
   /** Never blocks: the latest scan is under the minimum diameter, the inventory above. */
   felling_warning?: string | null;
+  /** Diameter of the latest scan; null when the tree was never scanned. */
+  scan_dbh_cm?: number | null;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
@@ -579,6 +584,8 @@ export interface TreeCustody {
   /** Why this tree may not be cut now; null when it may. */
   felling_refusal?: string | null;
   felling_warning?: string | null;
+  /** Diameter of the latest scan; null when the tree was never scanned. */
+  scan_dbh_cm?: number | null;
   sntbg_ref?: string | null;
   status: RegistryStatus;
   status_label: string;
@@ -3640,7 +3647,7 @@ export interface SntbgRecord {
 export const getSntbgFollowUp = () => getLabeled<SntbgFollowUp>("/api/sntbg", "SNTBG");
 export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/api/sntbg/modules/${module}`, "SNTBG");
 
-export type TimberFlag = "annonce" | "sans_annonce" | "sans_photo" | "sans_reference" | "a_preserver";
+export type TimberFlag = "sans_scan" | "sans_reference" | "a_preserver";
 export interface TimberFilters {
   q?: string;
   stage?: RegistryStatus | null;
@@ -3682,10 +3689,8 @@ export interface TimberTree {
   /** Later than `last_at` when the phone had no network. */
   last_received_at: string | null;
   last_actor: string | null;
-  /** Checked and announced before the cut, not cut yet. */
-  announced: boolean;
-  /** Cut without being announced. */
-  unannounced: boolean;
+  /** Cut although no scan had measured its diameter. */
+  unscanned: boolean;
   aac_id: number | null;
   aac_label: string | null;
   title_id: number | null;

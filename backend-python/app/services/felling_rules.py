@@ -38,9 +38,9 @@ _SELECT = """
     LEFT JOIN organizations o ON o.id = COALESCE(t.holder_org_id, u.organization_id)
     LEFT JOIN LATERAL (
         SELECT x.measured_dbh_cm AS scan_dbh_cm, x.dbh_uncertainty_cm AS scan_uncertainty_cm,
-               x.created_at AS scanned_at
+               COALESCE(x.scanned_at, x.created_at) AS scanned_at
         FROM tree_scans x WHERE x.tree_code = r.tree_code AND x.measured_dbh_cm IS NOT NULL
-        ORDER BY x.created_at DESC, x.id DESC LIMIT 1
+        ORDER BY COALESCE(x.scanned_at, x.created_at) DESC, x.id DESC LIMIT 1
     ) s ON TRUE
 """
 
