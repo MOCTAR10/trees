@@ -121,7 +121,7 @@ doc update — as separate logical commits. The full history lives in
 - **Conventions, attestation, annual permit (25 Dec 2026)** — migration `039_verified_acts.sql`: the Ministry types none of them.
   Verifying the uploaded `cpaet` / `convention_definitive` / `attestation_conformite` (or the community forest conventions) records
   the act in `title_conventions` (`document_id`) and moves the title (`services/conventions.py`: `check` before, `apply` after).
-  A CFAD or FC never becomes `provisoire` / `actif` by a button; PFA and PGG still do (no convention in the law for them).
+  A CFAD or FC never becomes `provisoire` / `actif` by a button; a PFA or PGG becomes `actif` when its grant is verified, with its number and date.
   A PAO « conforme » creates no permit: the company files the permit it received (`aac_authorizations`), the Ministry verifies it,
   and only then can the AAC be opened.
 - **Certificate of a PPF / EIE study (25 Dec 2026)** — migration `040_study_certificates.sql` (`certificat_conformite_ppf`,
@@ -207,6 +207,15 @@ doc update — as separate logical commits. The full history lives in
   art. 125, `tree_registry.lodged`, migration `050_lodged_tree.sql`) may be cut under the DME: the agent says so, no anomaly, seen in `TreeSheet`. Say « Grave », never « Bloquante ».
 - **Compass checked against the law (27 Dec 2026)** — migration `051_document_issuers.sql`: the transport sheet is drawn up by the holder (art. 135). `authorities.compass` ends with `ENTREPRISES` (documents no administration delivers), so every
   document type appears on « Par administration ». `attestation_conformite` has no text found: keep it « à confirmer ».
+- **Audit of every Ministry page against the texts (27 Dec 2026)** — migration `052_law_audit.sql`, findings and state in `docs/AUDIT_LOIS_MENU_MINISTERE.md`, one regression test per rule in `tests_e2e/test_regression_14_lois.py`:
+  - **DME** = arrêté 117/2004 (`core/dme.py`, 70 cm for a species it does not name); a lower value for a UFA needs its source. Afo is *Poga oleosa*, Ozigo *Dacryodes buettneri*; the Essia is not reserved.
+  - **The right to cut is judged on the day of the cut** (`compliance.authorization_gate(aac, org, on)`): authorization valid that day, AAC opened less than 3 years before (art. 48), provisional convention not ended (art. 109).
+    « Notification de démarrage » is gone (no text asks for it): do not add it back.
+  - **The app creates no date**: exploration, grant of a PFA / PGG, opening and closing of an AAC are copied from the document (`fields` of the decision page, `on` for an AAC); `verified_at` is the day of the verification.
+  - `services/title_rules.py`: steps, areas and legal basis per type of title (PFA and PGG are granted at once, no convention). Three AACs open at most per UFA. Refusing a PAO needs a reason (art. 52).
+  - A felled tree may be abandoned with its reason (art. 130). `transport_documents.is_export` alone makes a CITES permit due. `services/possibility.py` compares the volume of an AAC with its possibility (estimated: « à vérifier »).
+  - Legal answer delays (PAO 2 months, plan de gestion 3 months) are shown, never applied automatically.
+  - Open questions for the Ministry: roadmap §10 points 31 to 36.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
 Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 589** · **`tests_e2e` 258** · **`jest` 338 / 76 suites** · `ruff` and `tsc` clean · `tests_e2e`, role

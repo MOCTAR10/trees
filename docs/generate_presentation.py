@@ -800,7 +800,7 @@ def build():
         ["Espèce (nom local)", "Densité (g/cm³)", "Croissance", "Statut UICN"],
         [
             ["Okoumé (Aucoumea klaineana)", "0,44", "Rapide", "Vulnérable"],
-            ["Ozigo (Dacryodes glaucescens)", "0,47", "Modérée", "Préoccupation mineure"],
+            ["Ozigo (Dacryodes buettneri)", "0,51", "Modérée", "Préoccupation mineure"],
             ["Padouk (Pterocarpus soyauxii)", "0,75", "Modérée à rapide", "Préoccupation mineure"],
             ["Moabi (Baillonella toxisperma)", "0,83", "Lente", "En danger"],
             ["Azobé (Lophira alata)", "1,06", "Très lente", "Vulnérable"],
