@@ -116,7 +116,7 @@ async def lookup(code: str, user: dict) -> dict | None:
     user = await acting_user(user)
     tree = await db.fetch_one(
         """
-        SELECT r.tree_code, r.status, r.species_scientific_name, r.measured_dbh_cm,
+        SELECT r.tree_code, r.painted_number, r.status, r.species_scientific_name, r.measured_dbh_cm,
                r.marking_type, r.hammer_mark, r.felled_at,
                r.company_id, r.custodian_org_id, r.aac_id, r.inventory_destination,
                COALESCE(r.aac_label, (SELECT b.label FROM annual_cut_blocks b WHERE b.id = r.aac_id)) AS aac_label,
@@ -176,3 +176,54 @@ async def lookup(code: str, user: dict) -> dict | None:
     )
     out["can_receive"] = bool(can_receive)
     return out
+
+
+async def nearby(
+    user: dict,
+    latitude: float | None,
+    longitude: float | None,
+    query: str | None,
+    status: str | None,
+    limit: int,
+) -> list[dict]:
+    """Trees around a point, or matching a painted number or an SNTBG reference.
+
+    The position proposes, the number painted on the trunk decides (loi 016/01 art. 122).
+    """
+    user = await acting_user(user)
+    owner = user.get("company_id")
+    if owner is None and user.get("role") == "company":
+        owner = user["id"]
+    located = latitude is not None and longitude is not None
+    point = "ST_SetSRID(ST_MakePoint($2::float8, $1::float8), 4326)"
+    wanted = (query or "").strip()
+    rows = await db.fetch_all(
+        f"""
+        SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.measured_dbh_cm,
+               r.status, COALESCE(b.label, r.aac_label) AS aac_label, r.aac_id,
+               o.name AS org_name, ST_Y(r.geom) AS latitude, ST_X(r.geom) AS longitude,
+               round(ST_Distance(r.geom::geography, {point}::geography)) AS distance_m
+        FROM tree_registry r
+        LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
+        LEFT JOIN organizations o ON o.id = r.custodian_org_id
+        WHERE ($3::text = '' OR starts_with(upper(r.painted_number), upper($3))
+               OR strpos(upper(r.tree_code), upper($3)) > 0
+               OR EXISTS (SELECT 1 FROM custody_events e
+                           WHERE e.tree_code = r.tree_code AND e.sntbg_ref = $3))
+          AND ($4::text IS NULL OR r.status = $4)
+          AND ($5::boolean OR r.custodian_org_id = $6
+               OR (r.custodian_org_id IS NULL AND r.company_id = $7))
+        ORDER BY {"upper(r.painted_number) = upper($3) DESC NULLS LAST, " if wanted else ""}
+                 {f"r.geom <-> {point}, " if located else ""}r.id DESC
+        LIMIT $8
+        """,
+        latitude,
+        longitude,
+        wanted,
+        status,
+        user.get("role") == "admin",
+        user.get("organization_id"),
+        owner,
+        limit,
+    )
+    return [dict(r) for r in rows]

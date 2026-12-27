@@ -135,7 +135,7 @@ async def register(org_id: int, year: int | None = None) -> dict:
         year,
     )
     stock = await db.fetch_all(
-        "SELECT tree_code, species_scientific_name FROM tree_registry"
+        "SELECT tree_code, painted_number, species_scientific_name FROM tree_registry"
         " WHERE custodian_org_id = $1 AND status = 'receptionne' ORDER BY tree_code",
         org_id,
     )

@@ -287,7 +287,7 @@ async def chantier_view(project_id: int, user: dict = Depends(get_current_user))
 
     trees = await db.fetch_all(
         """
-        SELECT r.id, r.tree_code, r.species_scientific_name, r.status, r.measured_dbh_cm,
+        SELECT r.id, r.tree_code, r.painted_number, r.species_scientific_name, r.status, r.measured_dbh_cm,
                ST_Y(COALESCE(r.stump_geom, r.geom)) AS latitude,
                ST_X(COALESCE(r.stump_geom, r.geom)) AS longitude,
                EXISTS (SELECT 1 FROM tree_scans ts

@@ -221,7 +221,11 @@ def reset(ns: str) -> None:
                 " (SELECT id FROM inventory_imports WHERE organization_id = ANY($1::int[]))",
                 (orgs,),
             ),
-            ("DELETE FROM tree_registry WHERE tree_code LIKE $1", (pfx,)),
+            (
+                "DELETE FROM tree_registry WHERE tree_code LIKE $1"
+                " OR custodian_org_id = ANY($2::int[])",
+                (pfx, orgs),
+            ),
             (
                 "DELETE FROM projects WHERE created_by = ANY($1::int[]) OR description LIKE $2",
                 (users, f"%[{ns}]%"),
@@ -780,7 +784,8 @@ def _lines(ctx: Ctx, aac: str, specs: list[tuple[str, float]], start: int) -> li
         out.append(
             {
                 "tree_code": ctx.code(),
-                "marking_type": "qr",
+                "marking_type": "peinture",
+                "painted_number": str(ctx.seq),
                 "species_scientific_name": species,
                 "measured_dbh_cm": dbh,
                 "latitude": lat,
@@ -809,9 +814,9 @@ def _inventory(ctx: Ctx, actor: str, aac: str, lines: list[dict]) -> list[str]:
             (
                 "INSERT INTO tree_registry (tree_code, marking_type, geom, species_scientific_name,"
                 " measured_dbh_cm, company_id, status, permit_number, aac_label, aac_id, title_id,"
-                " custodian_org_id)"
-                " SELECT $1, 'qr', ST_SetSRID(ST_MakePoint($2, $3), 4326), $4, $5, $6, 'inventorie',"
-                " t.reference, b.label, b.id, t.id, $7 FROM annual_cut_blocks b"
+                " custodian_org_id, painted_number)"
+                " SELECT $1, 'peinture', ST_SetSRID(ST_MakePoint($2, $3), 4326), $4, $5, $6, 'inventorie',"
+                " t.reference, b.label, b.id, t.id, $7, $9 FROM annual_cut_blocks b"
                 " JOIN management_units u ON u.id = b.ufa_id"
                 " JOIN forest_titles t ON t.id = u.title_id WHERE b.id = $8",
                 (
@@ -823,6 +828,7 @@ def _inventory(ctx: Ctx, actor: str, aac: str, lines: list[dict]) -> list[str]:
                     ctx.user[actor],
                     org,
                     ctx.aac[aac],
+                    ln["painted_number"],
                 ),
             )
             for ln in lines
@@ -1674,6 +1680,7 @@ def inventory_import(ctx: Ctx) -> None:
     model = p.get("hob.dg", "/api/inventory/model")
     assert {c["key"] for c in model["columns"] if c["required"]} >= {
         "reference_aac",
+        "numero_arbre",
         "essence",
         "diametre_cm",
         "a_abattre",
@@ -1707,15 +1714,9 @@ def inventory_import(ctx: Ctx) -> None:
     assert preview["can_confirm"] and preview["summary"]["kept"] == 3, preview["summary"]
     out = p.post("hob.dg", f"{path}/import", files=file, expect=201, note="inventaire importé")
     ctx.trees["inventaire"] = out["import"]["tree_codes"]
-    pdf = p.call(
-        "hob.dg", "GET", f"/api/inventory/imports/{out['import']['id']}/plates.pdf", expect=200
-    )
-    assert bytes(pdf).startswith(b"%PDF")
     sheet = p.get("admin", f"/api/organizations/{ctx.org['hob']}/sheet")
     assert any(i["id"] == out["import"]["id"] for i in sheet["inventory_imports"])
-    ctx.note(
-        "inventaire : AAC 2026-2 importée d'un tableur (3 à abattre, 3 à préserver), plaques imprimées"
-    )
+    ctx.note("inventaire : AAC 2026-2 importée d'un tableur (3 à abattre, 3 à préserver)")
 
 
 # --- 13. Verification pipeline: every document, in the order of the texts -----

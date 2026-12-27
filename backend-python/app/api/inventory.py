@@ -2,17 +2,16 @@
 
 The company downloads the template, uploads the filled file for a preview (every
 row checked, nothing written), then confirms: the stems enter the registry
-(``inventorie``) tied to the AAC, and the QR plates of the batch can be printed.
+(``inventorie``) tied to the AAC, under the number painted on each of them.
 The Ministry reads the model, the templates and every organisation's imports.
 """
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 
-from app.config import get_settings
 from app.core import inventory_model as model
 from app.core.deps import require_roles
-from app.services import compliance, db, inventory_import, plate_print
+from app.services import compliance, inventory_import
 
 router = APIRouter()
 
@@ -181,33 +180,3 @@ async def list_imports(
     if user.get("organization_id") is None:
         return []
     return await inventory_import.list_imports(user["organization_id"])
-
-
-@router.get("/imports/{import_id}/plates.pdf")
-async def import_plates(
-    import_id: int,
-    user: dict = Depends(require_roles("company", "admin")),
-):
-    """QR plates of every stem of an import (to fell and to preserve)."""
-    header = await db.fetch_one(
-        "SELECT id, organization_id FROM inventory_imports WHERE id = $1", import_id
-    )
-    if header is None:
-        raise HTTPException(status_code=404, detail="Import introuvable")
-    if user["role"] != "admin" and header["organization_id"] != user.get("organization_id"):
-        raise HTTPException(status_code=403, detail="Import d'une autre organisation")
-    rows = await db.fetch_all(
-        "SELECT tree_code FROM tree_registry WHERE inventory_import_id = $1 ORDER BY id",
-        import_id,
-    )
-    codes = [r["tree_code"] for r in rows]
-    if not codes:
-        raise HTTPException(status_code=404, detail="Aucune tige dans cet import")
-    pdf = plate_print.plates_pdf_bytes(codes, get_settings().qr_tag_size_cm)
-    return Response(
-        content=pdf,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="plaques_inventaire_{import_id}.pdf"'
-        },
-    )

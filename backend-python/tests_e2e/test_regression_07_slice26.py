@@ -5,11 +5,18 @@ from datetime import date, timedelta
 
 from PIL import Image
 
-from tests_e2e.helpers import fell, non_compliant_control, received_logs
+from tests_e2e.helpers import (
+    authorised_trees,
+    fell,
+    inventoried,
+    line,
+    non_compliant_control,
+    received_logs,
+)
 from tools import seed_pilot
 
 
-def _scan(world, actor: str, code: str, aac: str = "hob1", i: int = 7, expect: int = 200):
+def _scan(world, actor: str, number: str, aac: str = "hob1", i: int = 7):
     lon, lat = seed_pilot._point(world, aac, i)
     buf = io.BytesIO()
     Image.new("RGB", (640, 480), (70, 90, 60)).save(buf, "JPEG")
@@ -21,13 +28,13 @@ def _scan(world, actor: str, code: str, aac: str = "hob1", i: int = 7, expect: i
             "longitude": str(lon),
             "organs": "dbh",
             "circumference_cm": "260",
-            "tree_code": code,
+            "tree_number": number,
         },
         files={"images": ("dbh.jpg", buf.getvalue(), "image/jpeg")},
         headers={"Authorization": f"Bearer {world.p.tokens[actor]}"},
         timeout=180,
     )
-    assert r.status_code == expect, r.text[:300]
+    assert r.status_code == 200, r.text[:300]
     return r.json()
 
 
@@ -36,29 +43,57 @@ def _registry(world, code: str) -> dict | None:
     return next((t for t in rows if t["tree_code"] == code), None)
 
 
-def test_une_plaque_inconnue_scannee_inscrit_l_arbre_a_l_inventaire(world):
-    """Une plaque inconnue scannée par un agent inscrit l'arbre à l'inventaire de son entreprise, dans l'AAC du point."""
-    code = world.code()
-    out = _scan(world, "hob.agent1", code)
-    assert out["tree_code"] == code and "tree_inventoried" in out["measurement_notes"]
-    tree = _registry(world, code)
-    assert tree and tree["aac_id"] == world.aac["hob1"] and tree["marking_type"] == "qr"
+def test_un_numero_peint_nouveau_inscrit_l_arbre_a_l_inventaire(world):
+    """Un numéro peint absent de l'inventaire y inscrit l'arbre, dans l'AAC du point."""
+    out = _scan(world, "hob.agent1", "N12")
+    assert "tree_inventoried" in out["measurement_notes"]
+    tree = _registry(world, out["tree_code"])
+    assert tree and tree["aac_id"] == world.aac["hob1"] and tree["painted_number"] == "N12"
+
+
+def test_un_numero_peint_deja_connu_retrouve_le_meme_arbre(world):
+    """Un numéro peint déjà inscrit dans l'AAC retrouve le même arbre, sans doublon."""
+    first = _scan(world, "hob.agent1", "N13", i=8)
+    again = _scan(world, "hob.agent1", " n13 ", i=8)
+    assert again["tree_code"] == first["tree_code"]
+    assert "tree_inventoried" not in again["measurement_notes"]
 
 
 def test_une_tige_inventoriee_par_scan_peut_etre_abattue(world):
     """Une tige inventoriée par scan dans une AAC autorisée s'abat sans déclaration."""
-    code = world.code()
-    _scan(world, "hob.agent1", code, i=8)
+    code = _scan(world, "hob.agent1", "N14", i=8)["tree_code"]
     assert _registry(world, code)["felling_refusal"] is None
     fell(world, code)
     assert _registry(world, code) is None
 
 
-def test_un_arbre_d_une_autre_entreprise_n_est_jamais_inscrit(world):
-    """Un code déjà inscrit par une autre entreprise est refusé, jamais réinscrit."""
-    code = world.code()
-    _scan(world, "hob.agent1", code, i=9)
-    _scan(world, "cfn.agent1", code, aac="cfn1", expect=403)
+def test_le_meme_numero_chez_deux_entreprises_reste_deux_arbres(world):
+    """Un numéro peint vaut dans son AAC : le même numéro ailleurs est un autre arbre."""
+    one = _scan(world, "hob.agent1", "N15", i=9)["tree_code"]
+    other = _scan(world, "cfn.agent1", "N15", aac="cfn1")["tree_code"]
+    assert other != one
+
+
+def test_les_arbres_proches_sont_proposes_avec_leur_numero(world):
+    """L'agent voit les arbres de son organisation les plus proches, puis retrouve l'un d'eux par son numéro."""
+    tree = line(world, "Aucoumea klaineana", 95, i=11)
+    code = inventoried(world, [tree])[0]
+    here = f"latitude={tree['latitude']}&longitude={tree['longitude']}"
+    near = world.p.get("hob.agent1", f"/api/felling/trees/nearby?{here}&status=inventorie")
+    assert near[0]["distance_m"] == 0 and code in {t["tree_code"] for t in near}
+    assert [t["distance_m"] for t in near] == sorted(t["distance_m"] for t in near)
+    found = world.p.get("hob.agent1", f"/api/felling/trees/nearby?q={tree['painted_number']}")
+    assert found[0]["tree_code"] == code
+    assert world.p.get("cfn.agent1", f"/api/felling/trees/nearby?q={code}") == []
+    assert world.p.get("admin", f"/api/felling/trees/nearby?q={code}")[0]["org_name"]
+
+
+def test_la_reference_sntbg_retrouve_l_arbre(world):
+    """La référence SNTBG gardée à l'abattage retrouve l'arbre."""
+    code = authorised_trees(world)[0]
+    fell(world, code, sntbg_ref=f"SNTBG-{code}")
+    found = world.p.get("hob.agent1", f"/api/felling/trees/nearby?q=SNTBG-{code}")
+    assert [t["tree_code"] for t in found] == [code]
 
 
 def test_un_lot_doit_citer_des_grumes_receptionnees_par_l_usine(world):

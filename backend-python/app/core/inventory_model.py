@@ -47,11 +47,11 @@ COLUMNS: tuple[Column, ...] = (
     ),
     Column(
         "numero_arbre",
-        False,
+        True,
         "texte",
         "412",
-        "Numéro de la tige sur le terrain (peint ou plaque), unique dans l'AAC.",
-        "Art. 120 et 128 (marque et code d'identification)",
+        "Numéro de la tige sur le terrain (peint sur le tronc, art. 122), unique dans l'AAC.",
+        "Art. 122 et 128 (marquage et code d'identification)",
         aliases=("numero", "n_arbre", "numero_peint", "code_arbre"),
     ),
     Column(

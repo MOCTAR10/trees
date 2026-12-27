@@ -24,10 +24,6 @@ def test_le_ministere_voit_les_imports_sur_la_fiche_de_l_organisation(world):
     assert entry["imported_by"] == world.user["hob.dg"] and entry["rows_total"] == 1
     listed = world.p.get("mef.dp2", f"/api/inventory/imports?organization_id={world.org['hob']}")
     assert any(i["id"] == entry["id"] for i in listed)
-    pdf = world.p.call(
-        "mef.dp2", "GET", f"/api/inventory/imports/{entry['id']}/plates.pdf", expect=200
-    )
-    assert bytes(pdf).startswith(b"%PDF")
     assert world.p.call(
         "mef.dp2", "POST", f"/api/inventory/aacs/{world.aac['hob2']}/preview", expect=403
     )

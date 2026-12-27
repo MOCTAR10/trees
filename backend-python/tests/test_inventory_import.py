@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import itertools
 from contextlib import asynccontextmanager
 
 import pytest
@@ -26,6 +27,7 @@ AAC = {
     "holder_org_id": 10,
 }
 
+_numbers = itertools.count(1)
 HEAD = "reference_aac;numero_arbre;essence;latitude;longitude;diametre_cm;a_abattre"
 
 
@@ -34,8 +36,9 @@ def _csv(*lines: str, head: str = HEAD) -> bytes:
 
 
 def _line(
-    number: str = "", species: str = "Okoumé", dbh: str = "96", answer: str = "oui", **kw
+    number: str | None = None, species: str = "Okoumé", dbh: str = "96", answer: str = "oui", **kw
 ) -> str:
+    number = f"T{next(_numbers)}" if number is None else number
     lat, lon = kw.get("lat", "-0,77"), kw.get("lon", "13,64")
     return ";".join([kw.get("aac", "AAC 2026-2"), number, species, lat, lon, dbh, answer])
 
@@ -85,7 +88,7 @@ def test_model_has_only_the_critical_columns():
         "a_abattre",
         "observations",
     ]
-    assert {c.key for c in model.COLUMNS if not c.required} == {"numero_arbre", "observations"}
+    assert {c.key for c in model.COLUMNS if not c.required} == {"observations"}
 
 
 def test_numbers_accept_decimal_comma_and_spaces():
@@ -124,8 +127,8 @@ def test_aac_reference_must_name_the_chosen_aac():
 
 def test_csv_separator_and_windows_encoding_detected(fake_rules):
     body = (
-        "reference_aac,essence,latitude,longitude,diametre_cm,a_abattre\n"
-        "AAC 2026-2,Okoumé,-0.77,13.64,96,oui\n"
+        "reference_aac,numero_arbre,essence,latitude,longitude,diametre_cm,a_abattre\n"
+        "AAC 2026-2,1,Okoumé,-0.77,13.64,96,oui\n"
     )
     result = _analyse(body.encode("cp1252"))
     assert result["rows"][0]["essence"] == "Okoumé" and result["can_confirm"]
@@ -193,16 +196,16 @@ def test_row_rules(fake_rules):
     assert result["summary"]["kept"] == 2 and not result["can_confirm"]
 
 
-def test_tree_number_repeated_in_the_file(fake_rules):
-    result = _analyse(_csv(_line("1"), _line("1"), _line(""), _line("")))
-    assert _codes(result) == [[], ["duplicate_number"], [], []]
+def test_tree_number_required_and_unique_in_the_file(fake_rules):
+    result = _analyse(_csv(_line("1"), _line("1"), _line("")))
+    assert _codes(result) == [[], ["duplicate_number"], ["required"]]
 
 
 def test_warnings_do_not_block(fake_rules):
-    fake_rules["spatial"] = {"#ligne2": {"protected_area": "Parc", "outside_concession": True}}
+    fake_rules["spatial"] = {"A1": {"protected_area": "Parc", "outside_concession": True}}
     result = _analyse(
         _csv(
-            _line(),
+            _line("A1"),
             _line(species="Afzelia bipindensis", dbh="90"),
             _line(species="Afzelia bipindensis", dbh="90", answer="non"),
         )

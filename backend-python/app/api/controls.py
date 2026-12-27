@@ -49,7 +49,7 @@ class FollowupContest(BaseModel):
 async def lookup(
     code: str = Query(..., min_length=1), _admin: dict = Depends(require_roles("admin"))
 ):
-    """Scanned QR / typed code → registry or slip facts with automatic checks."""
+    """Tree or slip → facts with automatic checks."""
     return await controls.lookup(code)
 
 

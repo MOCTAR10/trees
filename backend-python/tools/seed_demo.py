@@ -676,8 +676,8 @@ async def seed() -> None:
             "INSERT INTO tree_registry"
             " (tree_code, marking_type, species_scientific_name, measured_dbh_cm, company_id,"
             "  status, permit_number, aac_label, title_id, aac_id, hammer_mark, felled_at,"
-            "  df10_entry_no)"
-            " VALUES ($1, 'qr', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            "  df10_entry_no, painted_number)"
+            " VALUES ($1, 'peinture', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
             _code(suffix),
             species,
             dbh,
@@ -690,6 +690,7 @@ async def seed() -> None:
             f"HM-{suffix}" if status != "inventorie" else None,
             datetime.now(UTC) - timedelta(days=10) if status != "inventorie" else None,
             None,
+            suffix.lstrip("0"),
         )
     await db.execute(
         "UPDATE tree_registry r SET custodian_org_id = u.organization_id"

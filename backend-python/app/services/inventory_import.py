@@ -636,7 +636,7 @@ async def _enter(
              custodian_org_id, inventory_destination, inventory_import_id, painted_number,
              inventory_notes)
         SELECT 'GA-I' || $1::int || '-' || lpad(r.ord::text, 5, '0'),
-               'qr', ST_SetSRID(ST_MakePoint(r.lon, r.lat), 4326), r.species, r.dbh,
+               'peinture', ST_SetSRID(ST_MakePoint(r.lon, r.lat), 4326), r.species, r.dbh,
                $2, 'inventorie', $3, $4, $5, $6, $7, r.dest, $1, r.number, r.notes
         FROM unnest($8::float8[], $9::float8[], $10::text[], $11::float8[], $12::text[],
                     $13::text[], $14::text[])

@@ -1,4 +1,4 @@
-"""Scanner AI (Slice 15): SAM 2.1 mask + Depth Anything distance wiring, QR link."""
+"""Scanner AI (Slice 15): SAM 2.1 mask + Depth Anything distance wiring, tree link."""
 
 import io
 import json
@@ -232,7 +232,21 @@ def test_scan_links_own_registry_tree(client, monkeypatch):
     assert "GA-OWN" in persisted["args"]
 
 
-def test_unknown_code_scanned_by_a_company_is_inventoried(client, monkeypatch):
+def _with_aac(monkeypatch, known: str | None = None):
+    before = v1.db.fetch_one
+
+    async def fake_fetch_one(sql, *args):
+        s = " ".join(sql.split()).lower()
+        if "from annual_cut_blocks a" in s:
+            return {"aac_id": 3, "label": "AAC 3", "title_id": 5}
+        if "upper(painted_number)" in s:
+            return {"tree_code": known} if known else None
+        return await before(sql, *args)
+
+    monkeypatch.setattr(v1.db, "fetch_one", fake_fetch_one)
+
+
+def test_painted_number_enters_the_tree_in_the_inventory(client, monkeypatch):
     install_v1_fakes(monkeypatch)
     calls = []
 
@@ -242,17 +256,34 @@ def test_unknown_code_scanned_by_a_company_is_inventoried(client, monkeypatch):
 
     monkeypatch.setattr(v1.db, "execute", fake_execute)
     headers = _auth(monkeypatch, _COMPANY)
-    resp = _post(client, headers=headers, circumference_cm="196", tree_code="GA-NEW-001")
+    _with_aac(monkeypatch)
+    resp = _post(client, headers=headers, circumference_cm="196", tree_number=" 12 b ")
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["tree_code"] == "GA-NEW-001"
+    assert body["tree_code"] == "GA-A3-12-B"
     assert "tree_inventoried" in body["measurement_notes"]
-    registry = [a for s, a in calls if s.startswith("insert into tree_registry")]
-    assert registry and registry[0][0] == "GA-NEW-001"
-    assert "'inventorie'" in next(s for s, _ in calls if s.startswith("insert into tree_registry"))
-    assert registry[0][5] == 7 and registry[0][9] == 10
-    scan = [a for s, a in calls if s.startswith("insert into tree_scans")]
-    assert "GA-NEW-001" in scan[0]
+    sql, args = next(c for c in calls if c[0].startswith("insert into tree_registry"))
+    assert "'inventorie'" in sql and "'peinture'" in sql
+    assert args[5] == 7 and args[6] == 3 and args[9] == 10 and args[10] == "12 B"
+    assert "GA-A3-12-B" in next(a for s, a in calls if s.startswith("insert into tree_scans"))
+
+
+def test_painted_number_already_known_links_the_tree(client, monkeypatch):
+    install_v1_fakes(monkeypatch)
+    headers = _auth(monkeypatch, _COMPANY)
+    _with_aac(monkeypatch, known="GA-I1-00012")
+    body = _post(client, headers=headers, circumference_cm="196", tree_number="12").json()
+    assert body["tree_code"] == "GA-I1-00012"
+    assert "tree_inventoried" not in body["measurement_notes"]
+
+
+def test_painted_number_outside_any_aac_keeps_the_scan(client, monkeypatch):
+    install_v1_fakes(monkeypatch)
+    headers = _auth(monkeypatch, _COMPANY)
+    body = _post(client, headers=headers, circumference_cm="196", tree_number="12").json()
+    assert body["tree_code"] is None and "tree_number_no_aac" in body["measurement_notes"]
+    body = _post(client, circumference_cm="196", tree_number="12").json()
+    assert "tree_number_refused" in body["measurement_notes"]
 
 
 def test_scan_link_rules(client, monkeypatch):
@@ -262,7 +293,7 @@ def test_scan_link_rules(client, monkeypatch):
     headers = _auth(monkeypatch, ministry)
     assert _post(client, headers=headers, tree_code="GA-NOPE").status_code == 404
     headers = _auth(monkeypatch, _COMPANY)
-    assert _post(client, headers=headers, tree_code="x").status_code == 404
+    assert _post(client, headers=headers, tree_code="GA-NEW").status_code == 404
     other = {**_COMPANY, "id": 8, "email": "other@x"}
     headers = _auth(monkeypatch, other)
     assert _post(client, headers=headers, tree_code="GA-OWN").status_code == 403

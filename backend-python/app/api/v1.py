@@ -36,7 +36,6 @@ from app.services import (
     pdf_report,
     plantnet,
     projects,
-    qr_plate,
     rag,
     soilgrids,
     species_memory,
@@ -70,7 +69,7 @@ AI_DISTANCE_CONFIDENCE = 0.6
 #: Confidence of a DBH read from operator-confirmed edges (human in the loop).
 OPERATOR_EDGES_CONFIDENCE = 0.9
 
-#: Native depth sensors whose reading beats the QR plate and the typed value.
+#: Native depth sensors whose reading beats the typed value.
 SENSOR_SOURCES = frozenset({"lidar", "arcore"})
 
 #: DBH methods that are field ground truth (tape / caliper).
@@ -413,24 +412,6 @@ async def _soil_class(latitude: float, longitude: float) -> str | None:
     return soil_data["soil_class"] if soil_data else None
 
 
-async def _read_plate(
-    views: list[dict], focal_px: float | None, focal_35mm: float | None
-) -> tuple[qr_plate.PlateReading | None, float | None]:
-    """QR plate on the measurement views: (reading, plate distance in m)."""
-    plate_cm = get_settings().qr_tag_size_cm
-    first: qr_plate.PlateReading | None = None
-    for view in _measurement_views(views):
-        reading = await asyncio.to_thread(qr_plate.detect, view["bgr"])
-        if reading is None:
-            continue
-        first = first or reading
-        focal, _source = _resolve_focal(view, focal_px, focal_35mm)
-        distance = qr_plate.distance_m(reading, focal, plate_cm)
-        if distance:
-            return reading, distance
-    return first, None
-
-
 async def _prepare_ai(views: list[dict], ar_depth_m: float | None) -> float | None:
     """SAM 2.1 trunk cut-out on the measurement views (worker thread).
 
@@ -449,7 +430,7 @@ async def _prepare_ai(views: list[dict], ar_depth_m: float | None) -> float | No
     return ai_models.trunk_distance_m(depth, first.get("ai_mask"))
 
 
-INVENTORY_CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{2,39}$")
+PAINTED_NUMBER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,39}$")
 
 
 def _tree_company(user: dict) -> int | None:
@@ -461,14 +442,8 @@ def _tree_company(user: dict) -> int | None:
     return None
 
 
-async def _linked_tree_code(tree_code: str | None, user: dict | None) -> tuple[str | None, bool]:
-    """Validate the registry tree a scan is attached to (QR / typed code).
-
-    Returns ``(code, to_inventory)``: an unknown code scanned by a field user of a
-    company enters the registry as ``inventorie`` when the scan is stored.
-    """
-    if not tree_code or not tree_code.strip():
-        return None, False
+async def _linked_tree(tree_code: str, user: dict | None) -> str:
+    """The registry tree a scan is attached to, picked by the agent."""
     code = tree_code.strip()
     if user is None:
         raise HTTPException(status_code=401, detail="Connexion requise pour lier un arbre")
@@ -476,24 +451,16 @@ async def _linked_tree_code(tree_code: str | None, user: dict | None) -> tuple[s
         "SELECT tree_code, company_id FROM tree_registry WHERE tree_code=$1", code
     )
     if tree is None:
-        if _tree_company(user) and INVENTORY_CODE.match(code):
-            return code, True
         raise HTTPException(status_code=404, detail="Arbre inconnu au registre")
     if user["role"] != "admin" and tree["company_id"] != _tree_company(user):
         raise HTTPException(status_code=403, detail="Arbre d'une autre entreprise")
-    return code, False
+    return code
 
 
-async def _inventory_tree(
-    code: str,
-    user: dict,
-    species: str | None,
-    dbh_cm: float | None,
-    latitude: float,
-    longitude: float,
-    project_id: int | None,
-) -> bool:
-    """Enter a newly marked stem in the registry (status ``inventorie``)."""
+async def _scan_aac(
+    user: dict, latitude: float, longitude: float, project_id: int | None
+) -> dict | None:
+    """The annual cut block of the scan: the one of the chantier, else the one of the point."""
     aac = None
     if project_id:
         aac = await db.fetch_one(
@@ -514,28 +481,61 @@ async def _inventory_tree(
             latitude,
             longitude,
         )
-    aac = dict(aac) if aac else {}
+    return dict(aac) if aac else None
+
+
+async def _numbered_tree(
+    number: str,
+    user: dict | None,
+    species: str | None,
+    dbh_cm: float | None,
+    latitude: float,
+    longitude: float,
+    project_id: int | None,
+) -> tuple[str | None, str | None]:
+    """The tree carrying this painted number in its AAC, entered in the inventory when new.
+
+    Returns ``(code, note)``. The number belongs to the company and is unique within the
+    AAC (loi 016/01 art. 122); the code only identifies the row in the registry.
+    """
+    number = " ".join(number.upper().split())
+    if user is None or _tree_company(user) is None or not PAINTED_NUMBER.match(number):
+        return None, "tree_number_refused"
+    aac = await _scan_aac(user, latitude, longitude, project_id)
+    if aac is None:
+        return None, "tree_number_no_aac"
+    known = await db.fetch_one(
+        "SELECT tree_code FROM tree_registry WHERE aac_id = $1 AND upper(painted_number) = $2"
+        " ORDER BY id LIMIT 1",
+        aac["aac_id"],
+        number,
+    )
+    if known is not None:
+        return known["tree_code"], None
+    code = f"GA-A{aac['aac_id']}-{re.sub('[^A-Z0-9.-]', '-', number)}"
     try:
         await db.execute(
             "INSERT INTO tree_registry (tree_code, marking_type, geom, species_scientific_name,"
-            " measured_dbh_cm, company_id, status, aac_id, aac_label, title_id, custodian_org_id)"
-            " VALUES ($1, 'qr', ST_SetSRID(ST_MakePoint($3, $2), 4326), $4, $5, $6, 'inventorie',"
-            " $7, $8, $9, $10) ON CONFLICT (tree_code) DO NOTHING",
+            " measured_dbh_cm, company_id, status, aac_id, aac_label, title_id, custodian_org_id,"
+            " painted_number)"
+            " VALUES ($1, 'peinture', ST_SetSRID(ST_MakePoint($3, $2), 4326), $4, $5, $6,"
+            " 'inventorie', $7, $8, $9, $10, $11) ON CONFLICT (tree_code) DO NOTHING",
             code,
             latitude,
             longitude,
             species,
             dbh_cm,
             _tree_company(user),
-            aac.get("aac_id"),
-            aac.get("label"),
-            aac.get("title_id"),
+            aac["aac_id"],
+            aac["label"],
+            aac["title_id"],
             user.get("organization_id"),
+            number,
         )
     except Exception as exc:
         logger.warning("inventory of %s failed: %s", code, exc)
-        return False
-    return True
+        return None, "tree_number_refused"
+    return code, "tree_inventoried"
 
 
 def _save_labelled_media(views: list[dict], dbh: "DbhResolution") -> str | None:
@@ -613,7 +613,10 @@ async def process_scan(
         None, gt=0, le=100, description="Hauteur totale mesurée (clinomètre ou saisie)"
     ),
     height_source: str | None = Form(None, description="clinometer | manual"),
-    tree_code: str | None = Form(None, description="Code registre de l'arbre (QR scanné)"),
+    tree_code: str | None = Form(None, description="Arbre du registre choisi par l'agent"),
+    tree_number: str | None = Form(
+        None, max_length=40, description="Numéro peint d'un arbre absent de la liste (art. 122)"
+    ),
     depth_source: str | None = Form(
         None, description="Origine de ar_depth_m : lidar | arcore (capteur) ou saisie"
     ),
@@ -631,7 +634,7 @@ async def process_scan(
     ),
     user: dict | None = Depends(get_optional_user),
 ):
-    linked_code, to_inventory = await _linked_tree_code(tree_code, user)
+    linked_code = await _linked_tree(tree_code, user) if (tree_code or "").strip() else None
     scan_project, project_title, project_note = await projects.resolve_scan_project(
         project_id, user, latitude, longitude
     )
@@ -646,19 +649,10 @@ async def process_scan(
     if not views:
         raise HTTPException(status_code=400, detail="Au moins une image est requise")
 
-    # --- QR plate: a measured distance and the tree's own registry code ---
-    plate, plate_distance = await _read_plate(views, focal_px, focal_35mm)
-    plate_note = None
-    if plate and plate.code and linked_code is None and user is not None:
-        try:
-            linked_code, to_inventory = await _linked_tree_code(plate.code, user)
-        except HTTPException:
-            plate_note = "qr_tree_unknown"
-
     # --- STEPS 2-4 run concurrently: species ID, AI trunk/distance, context ---
     species, ai_distance, soil, fcd_data, forest_checks = await asyncio.gather(
         _identify_species(views, latitude, longitude),
-        _prepare_ai(views, ar_depth_m or plate_distance),
+        _prepare_ai(views, ar_depth_m),
         _soil_class(latitude, longitude),
         gee.canopy_density(latitude, longitude),
         forest_watch.check_point(latitude, longitude),
@@ -673,8 +667,6 @@ async def process_scan(
             dbh_views[0]["edges"] = (edge_left, edge_right)
     if ar_depth_m and depth_source in SENSOR_SOURCES:
         distance, distance_source = ar_depth_m, depth_source
-    elif plate_distance:
-        distance, distance_source = plate_distance, "qr"
     elif ar_depth_m:
         distance, distance_source = ar_depth_m, "typed"
     elif ai_distance:
@@ -684,12 +676,6 @@ async def process_scan(
     dbh = _resolve_dbh(views, distance, focal_px, focal_35mm, circumference_cm, caliper_dbh_cm)
     if distance_source in SENSOR_SOURCES:
         dbh.notes.insert(0, "depth_sensor")
-    elif distance_source == "qr":
-        dbh.notes.insert(0, "depth_qr_plate")
-    elif plate is not None and plate_distance is None:
-        dbh.notes.append("qr_plate_unreadable")
-    if plate_note:
-        dbh.notes.append(plate_note)
     if any(v.get("edges") for v in views):
         dbh.notes.append("edges_operator")
     if distance_source == "ai":
@@ -776,13 +762,12 @@ async def process_scan(
         {"organ": v["organ"], "azimuth": v["azimuth"], "sharpness": round(v["sharpness"], 1)}
         for v in views
     ]
-    if linked_code and to_inventory and user is not None:
-        if await _inventory_tree(
-            linked_code, user, species_name, dbh_cm, latitude, longitude, scan_project
-        ):
-            dbh.notes.append("tree_inventoried")
-        else:
-            linked_code = None
+    if linked_code is None and (tree_number or "").strip():
+        linked_code, number_note = await _numbered_tree(
+            tree_number, user, species_name, dbh_cm, latitude, longitude, scan_project
+        )
+        if number_note:
+            dbh.notes.append(number_note)
     try:
         await db.execute(
             """

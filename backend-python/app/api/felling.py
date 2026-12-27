@@ -218,6 +218,19 @@ async def list_trees(
     return trees
 
 
+@router.get("/trees/nearby")
+async def nearby_trees(
+    latitude: float | None = Query(None, ge=-90, le=90),
+    longitude: float | None = Query(None, ge=-180, le=180),
+    q: str | None = Query(None, max_length=200),
+    status: str | None = Query(None),
+    limit: int = Query(20, ge=1, le=100),
+    user: dict = Depends(require_roles("company", "admin", "operator")),
+):
+    """Trees around the agent, or by painted number: the number on the trunk confirms."""
+    return await custody.nearby(user, latitude, longitude, q, status, limit)
+
+
 @router.get("/trees/{tree_code}")
 async def get_tree(
     tree_code: str,

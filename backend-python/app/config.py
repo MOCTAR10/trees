@@ -37,11 +37,6 @@ class Settings(BaseSettings):
     # models + torch + the RAG embedder would otherwise get the API OOM-killed.
     ai_min_memory_mb: int = 3000
 
-    # Printed side (cm) of the QR symbol on official tree plates (black square,
-    # quiet zone excluded): the plate becomes a ruler in the DBH photo.
-    # À valider par le métier.
-    qr_tag_size_cm: float = 8.0
-
     # Reference-labelled DBH photos (tape/caliper) kept as training data.
     scan_media_dir: str = ""
 

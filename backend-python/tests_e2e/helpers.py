@@ -11,7 +11,8 @@ def line(world, species: str, dbh: float, aac: str = "hob1", i: int = 0, **over)
     lon, lat = seed_pilot._point(world, aac, i)
     return {
         "tree_code": world.code(),
-        "marking_type": "qr",
+        "marking_type": "peinture",
+        "painted_number": str(world.seq),
         "species_scientific_name": species,
         "measured_dbh_cm": dbh,
         "latitude": lat,

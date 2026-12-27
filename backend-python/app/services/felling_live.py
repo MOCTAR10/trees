@@ -23,7 +23,7 @@ async def feed(limit: int) -> dict:
         f"""
         SELECT e.id, e.tree_code, e.event, {_WHEN} AS happened_at, e.created_at AS received_at,
                e.sntbg_ref, {_ANNOUNCED} AS announced,
-               r.species_scientific_name, r.measured_dbh_cm,
+               r.painted_number, r.species_scientific_name, r.measured_dbh_cm,
                COALESCE(b.label, r.aac_label) AS aac_label,
                o.name AS org_name, a.name AS province_name,
                ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude,

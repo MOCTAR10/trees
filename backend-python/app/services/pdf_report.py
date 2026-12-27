@@ -53,6 +53,11 @@ TREE_STATUS_LABEL = {
 }
 
 
+def _tree_no(tree: dict) -> str | None:
+    """The number painted on the tree, else its code in the registry."""
+    return f"n° {tree['painted_number']}" if tree.get("painted_number") else tree.get("tree_code")
+
+
 def _tree_status(value: Any) -> str:
     return TREE_STATUS_LABEL.get(value, value or "—")
 
@@ -277,9 +282,8 @@ MEASUREMENT_NOTE_LABELS = {
     "ai_segmentation": "Tronc découpé par IA (SAM 2.1)",
     "edges_operator": "Bords du tronc placés / confirmés par l'opérateur sur la photo",
     "depth_sensor": "Distance mesurée par le capteur de profondeur (LiDAR / ARCore)",
-    "depth_qr_plate": "Distance mesurée grâce à la plaque QR de l'arbre (règle de taille connue)",
-    "qr_plate_unreadable": "Plaque QR vue mais trop petite ou trop oblique pour mesurer",
-    "qr_tree_unknown": "Plaque QR lue, mais code absent du registre ou d'une autre entreprise",
+    "tree_number_no_aac": "Numéro peint non enregistré : aucune AAC de l'organisation à cette position",
+    "tree_number_refused": "Numéro peint non enregistré : numéro illisible ou compte sans organisation",
     "tree_inventoried": "Arbre inscrit au registre (inventorié) par ce scan",
     "species_low_confidence": "Espèce non retenue : confiance d'identification < 15 %",
     "trunk_exceeds_frame": "Tronc plus large que le cadre — reculez",
@@ -606,7 +610,7 @@ def render_df10_pdf(
     story += [Spacer(1, 4 * mm), Paragraph("Registre des arbres marqués", S_H2)]
     grid_rows = [
         [
-            r.get("tree_code"),
+            _tree_no(r),
             r.get("species_scientific_name"),
             _fr_num(r.get("measured_dbh_cm"), 1),
             r.get("aac_label") or "—",
@@ -618,7 +622,7 @@ def render_df10_pdf(
     if grid_rows:
         story.append(
             _grid_table(
-                ["Plaque", "Essence", "DBH", "AAC", "Abattu le", "Statut"],
+                ["Arbre", "Essence", "DBH", "AAC", "Abattu le", "Statut"],
                 grid_rows,
                 widths=[38 * mm, 40 * mm, 16 * mm, 30 * mm, 25 * mm, 25 * mm],
             )
@@ -676,7 +680,7 @@ def render_transport_pdf(doc: dict, trees: list[dict]) -> bytes:
 
     grid_rows = [
         [
-            t.get("tree_code"),
+            _tree_no(t),
             t.get("species_scientific_name"),
             _fr_num(t.get("measured_dbh_cm"), 1),
             t.get("hammer_mark"),
@@ -687,7 +691,7 @@ def render_transport_pdf(doc: dict, trees: list[dict]) -> bytes:
     if grid_rows:
         story.append(
             _grid_table(
-                ["Code arbre", "Espèce", "DBH", "Marteau", "Statut"],
+                ["Arbre", "Espèce", "DBH", "Marteau", "Statut"],
                 grid_rows,
                 widths=[26 * mm, None, 16 * mm, 26 * mm, 26 * mm],
             )
@@ -1346,7 +1350,7 @@ def render_dashboard_pdf(data: dict | None = None) -> bytes:
             [
                 ("Arbres mesurés", str(carbon.get("scans", 0))),
                 ("dont référence ruban / compas", str(carbon.get("reference_scans", 0))),
-                ("dont liés au registre (QR)", str(carbon.get("linked_scans", 0))),
+                ("dont liés au registre (inventaire)", str(carbon.get("linked_scans", 0))),
                 ("Stock mesuré", _fr_num(_as_tonnes(carbon.get("co2e_kg")), 2, " t CO2e")),
             ]
         ),

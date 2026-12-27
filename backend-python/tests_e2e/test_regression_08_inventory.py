@@ -104,10 +104,12 @@ def test_la_confirmation_est_refusee_tant_qu_une_ligne_est_en_erreur(world):
 
 
 def test_l_import_confirme_inscrit_chaque_tige_a_l_inventaire_de_l_aac(world):
-    """L'import confirmé inscrit chaque tige « inventorié » dans l'AAC, avec son numéro et un code attribué."""
+    """L'import confirmé inscrit chaque tige « inventorié » dans l'AAC, sous son numéro peint, obligatoire (art. 122)."""
     rows = inventory_rows(world, [(OKOUME, 96, "oui"), (OKOUME, 50, "non")], start=2)
     extra = inventory_rows(world, [("Lophira alata", 80, "non")], start=4)[0]
     rows.append({**extra, "numero_arbre": ""})
+    inventory_upload(world, rows, step="import", expect=422)
+    rows[2] = extra
     out = inventory_upload(world, rows, step="import", expect=201)
     created = out["import"]["tree_codes"]
     assert len(created) == 3 and all(c.startswith("GA-I") for c in created)

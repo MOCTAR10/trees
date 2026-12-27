@@ -63,14 +63,6 @@ def test_l_entreprise_importe_son_inventaire_et_imprime_les_plaques(world):
         and mine["kept_count"] == 1
         and mine["file_name"] == "inventaire.csv"
     )
-    pdf = world.p.call(
-        "hob.dg", "GET", f"/api/inventory/imports/{mine['id']}/plates.pdf", expect=200
-    )
-    assert bytes(pdf).startswith(b"%PDF")
-    other = world.p.call(
-        "sdl.dg", "GET", f"/api/inventory/imports/{mine['id']}/plates.pdf", expect=403
-    )
-    assert other
     assert all(
         i["organization_id"] == world.org["sdl"]
         for i in world.p.get("sdl.dg", "/api/inventory/imports")

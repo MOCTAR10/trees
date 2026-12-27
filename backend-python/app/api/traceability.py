@@ -62,7 +62,7 @@ async def _df10_rows(
         conditions.append(f"status = ${len(values)}")
     where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
     rows = await db.fetch_all(
-        "SELECT tree_code, species_scientific_name, measured_dbh_cm, marking_type, status,"
+        "SELECT tree_code, painted_number, species_scientific_name, measured_dbh_cm, marking_type, status,"
         " hammer_mark, felled_at, abandon_code, df10_notes, permit_number,"
         " COALESCE(aac_label, (SELECT b.label FROM annual_cut_blocks b WHERE b.id = tree_registry.aac_id))"
         " AS aac_label, title_id, aac_id"

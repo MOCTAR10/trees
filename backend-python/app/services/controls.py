@@ -1,7 +1,7 @@
 """Ministry field controls (guide, board 2): marking (art. 130–133), DF10
 logbook stamp (art. 49), roadside check (art. 135), transformation check.
 
-``lookup`` turns a scanned QR / typed code into the facts an agent needs on
+``lookup`` turns a tree picked by its painted number, or a slip reference, into the facts an agent needs on
 the spot, with automatic checks (ok / ko / warn); ``record`` stores the
 control and its result. A non-compliant control becomes an anomaly.
 """
@@ -33,7 +33,7 @@ def _check(level: str, label: str) -> dict:
 async def _tree(code: str) -> dict | None:
     row = await db.fetch_one(
         """
-        SELECT r.tree_code, r.status, r.species_scientific_name, r.measured_dbh_cm, r.marking_type,
+        SELECT r.tree_code, r.painted_number, r.status, r.species_scientific_name, r.measured_dbh_cm, r.marking_type,
                r.hammer_mark,
                (SELECT e.sntbg_ref FROM custody_events e WHERE e.tree_code = r.tree_code
                   AND e.event = 'abattu' ORDER BY e.id DESC LIMIT 1) AS sntbg_ref, r.aac_id, b.label AS aac_label, b.status AS aac_status,
@@ -64,7 +64,7 @@ async def _transport_for_tree(code: str) -> dict | None:
 
 
 async def lookup(code: str) -> dict:
-    """Facts and automatic checks for a scanned tree / log code or slip reference."""
+    """Facts and automatic checks for a tree of the registry or a slip reference."""
     code = (code or "").strip()
     if not code:
         raise HTTPException(status_code=422, detail="Code requis")

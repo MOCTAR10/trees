@@ -163,7 +163,7 @@ def test_a_faire_de_l_usine(world):
 
 def test_decisions_recues_avec_motif(world):
     """L'entreprise voit les décisions du Ministère avec leur motif."""
-    decisions = world.p.get("hob.dg", "/api/company/space")["decisions"]
+    decisions = world.p.get("cfn.dg", "/api/company/space")["decisions"]
     rejects = [d for d in decisions if d["outcome"] == "rejet"]
     assert rejects and all(d["motif"] for d in rejects)
 
