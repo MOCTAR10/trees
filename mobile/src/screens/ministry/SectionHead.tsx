@@ -22,16 +22,17 @@ const HEAD_FADE = {
 } as ViewStyle;
 
 /** Title of a section of the page, on a rule, with its link at the end. */
-export default function SectionHead({ title, action, onAction, testID }: { title: string; action?: string; onAction?: () => void; testID?: string }) {
+export default function SectionHead({ title, action, onAction, testID, children }: { title: string; children?: React.ReactNode; action?: string; onAction?: () => void; testID?: string }) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
   return (
     <View style={s.head}>
       <View style={s.headMark} />
-      <Txt variant="title" accessibilityRole="header" numberOfLines={1}>
+      <Txt variant="title" accessibilityRole="header" numberOfLines={1} style={children ? { flexShrink: 0 } : undefined}>
         {title}
       </Txt>
+      {children}
       <View style={[s.headRule, desktop && HEAD_FADE]} />
       {action ? (
         <Pressable testID={testID} onPress={onAction} accessibilityRole="button" accessibilityLabel={`${action} : ${title}`} hitSlop={8} style={s.link}>

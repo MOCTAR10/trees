@@ -98,6 +98,13 @@ export default function LiveFellings() {
   );
   const position = (i: LiveFelling) => (i.distance_m != null ? t.distance(i.distance_m) : i.latitude != null ? t.located : t.noPosition);
 
+  const shown = found.filter((i) => match(i, filters));
+  const active = [
+    ...(filters.move ? [{ key: "move", label: t.moves[filters.move], onRemove: pick({ move: null }) }] : []),
+    ...(filters.flag ? [{ key: "flag", label: t.flags[filters.flag], onRemove: pick({ flag: null }) }] : []),
+    ...(filters.org ? [{ key: "org", label: filters.org, onRemove: pick({ org: null }) }] : []),
+  ];
+
   return (
     <RegisterPage<LiveFelling, Move>
       testID="live"
@@ -113,6 +120,7 @@ export default function LiveFellings() {
       sides={[
         {
           title: t.watch,
+          watch: true,
           options: FLAGS.map(({ key, Icon }) => ({
             key,
             testID: `live-flag-${key}`,
@@ -121,6 +129,7 @@ export default function LiveFellings() {
             on: filters.flag === key,
             onPress: pick({ flag: filters.flag === key ? null : key }),
             Icon,
+            alert: true,
           })),
         },
         ...(orgs.length > 1
@@ -143,7 +152,8 @@ export default function LiveFellings() {
             ]
           : []),
       ]}
-      title={[filters.move && t.moves[filters.move], filters.flag && t.flags[filters.flag], filters.org].filter(Boolean).join(" · ") || t.movements}
+      title={active.length || q ? t.found(shown.length) : t.movements}
+      active={active}
       onClear={
         q || filters.move || filters.flag || filters.org
           ? () => {
@@ -158,7 +168,7 @@ export default function LiveFellings() {
           {error ? t.error : [at ? t.updated(new Date(at).toLocaleTimeString("fr-FR")) : null, t.hint].filter(Boolean).join(" · ")}
         </Txt>
       }
-      rows={found.filter((i) => match(i, filters))}
+      rows={shown}
       rowKey={(i) => String(i.id)}
       rowTestID={(i) => `live-${i.tree_code}`}
       onOpen={setOpened}

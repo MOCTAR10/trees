@@ -8,6 +8,7 @@ import { Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
 import { BandCell, BandCells, ChipStrip, FilterRegister, FilterStrip, Option, STRIP_HEIGHT } from "./filters";
+import FilterPanel, { ActiveFilter, ActiveFilters, FilterSection } from "./FilterPanel";
 import SectionHead from "./SectionHead";
 import StickyBand, { CONTENT_TOP, PIN_TOP, pinnedFilters, THIN_SCROLL, useBandFold } from "./StickyBand";
 
@@ -21,7 +22,9 @@ interface Props<T, K extends string> {
   /** Drawn on the band in place of `cells`. */
   band?: (folded: boolean) => React.ReactNode;
   /** Choices of the side column (on the phone: chips, the first ones in sight and the others behind « Filtrer » when there are more than two rows). */
-  sides: { title: string; options: Option[] }[];
+  sides: FilterSection[];
+  /** Desktop: the filters in one panel, those in use as tags beside the title. */
+  active?: ActiveFilter[];
   /** Quick filter on one row above the table. */
   strip?: { title: string; options: Option[] };
   title: string;
@@ -61,9 +64,10 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
   const [more, setMore] = useState(false);
   const moved = useRef(false);
   moved.current = desktop && folded;
+  const chosen = p.active ? p.active.map((f) => f.label).join("|") : p.title;
   useEffect(() => {
     if (moved.current) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
-  }, [p.title]);
+  }, [chosen]);
   const hidden = p.sides.length > 2 || (p.strip && p.sides.length > 1) ? p.sides.slice(1) : [];
   const inUse = hidden.reduce((n, side) => n + (side.options.some((o) => o.on && o.key !== "all") ? 1 : 0), 0);
   const shownSides = hidden.length && !more ? p.sides.slice(0, 1) : p.sides;
@@ -143,13 +147,22 @@ export default function RegisterPage<T, K extends string>(p: Props<T, K>) {
           <View style={s.body}>
             {p.sides.length ? (
               <View style={[s.side, pinnedFilters(width >= 1240 ? 272 : 232)]} testID={`${p.testID}-side`}>
-                {p.sides.map((side) => (
-                  <FilterRegister key={side.title} title={side.title} options={side.options} />
-                ))}
+                {p.active ? (
+                  <FilterPanel sections={p.sides} />
+                ) : (
+                  p.sides.map((side) => <FilterRegister key={side.title} title={side.title} options={side.options} />)
+                )}
               </View>
             ) : null}
             <View style={s.main}>
-              <SectionHead title={p.title} action={p.onClear ? fr.ministry.inbox.clear : undefined} onAction={p.onClear} testID={`${p.testID}-clear`} />
+              <SectionHead
+                title={p.title}
+                action={p.onClear ? (p.active ? fr.ministry.panel.clear : fr.ministry.inbox.clear) : undefined}
+                onAction={p.onClear}
+                testID={`${p.testID}-clear`}
+              >
+                {p.active?.length ? <ActiveFilters filters={p.active} /> : null}
+              </SectionHead>
               {search || p.action ? (
                 <View style={s.tools}>
                   {search}

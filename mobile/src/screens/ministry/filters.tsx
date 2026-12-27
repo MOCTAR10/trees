@@ -15,6 +15,10 @@ export interface Option {
   count: number;
   on: boolean;
   onPress: () => void;
+  /** Asks for action when it counts something. */
+  alert?: boolean;
+  /** Choices that depend on this one, shown under it. */
+  children?: Option[];
   Icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 }
 

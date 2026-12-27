@@ -24,7 +24,7 @@ const FLAGS: { key: TimberFlag; Icon: typeof Axe }[] = [
   { key: "sans_scan", Icon: ScanLine },
   { key: "a_preserver", Icon: ShieldCheck },
 ];
-/** Longest list of choices in the side column; beyond, the search finds the company or the AAC. */
+/** Longest list of choices on the phone; beyond, the search finds the company or the AAC. */
 const CHOICES = 8;
 const TYPING_MS = 300;
 
@@ -117,7 +117,7 @@ export default function TimberRegister() {
     });
     const all = [...seen].map(([id, label]) => ({ id, label, count: countOf(id) }));
     all.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fr", { numeric: true }));
-    return all.filter((c, i) => i < CHOICES || c.id === selected);
+    return desktop ? all : all.filter((c, i) => i < CHOICES || c.id === selected);
   };
   const companies = choices((g) => g.org_id, (g) => g.org_name ?? u.noCompany, filters.org_id, (id) => count({ org_id: id, aac_id: null }));
   const aacs =
@@ -125,18 +125,6 @@ export default function TimberRegister() {
       ? []
       : choices((g) => (g.org_id === filters.org_id ? g.aac_id : null), (g) => g.aac_label ?? u.noAac, filters.aac_id, (id) => count({ aac_id: id }));
 
-  const companyOptions: Option[] = [
-    { key: "all", testID: "timber-org-all", label: u.allCompanies, count: count({ org_id: null, aac_id: null }), on: filters.org_id == null, onPress: pick({ org_id: null, aac_id: null }), Icon: Building2 },
-    ...companies.map((c) => ({
-      key: String(c.id),
-      testID: `timber-org-${c.id}`,
-      label: c.label,
-      count: c.count,
-      on: filters.org_id === c.id,
-      onPress: pick({ org_id: filters.org_id === c.id ? null : c.id, aac_id: null }),
-      Icon: Building2,
-    })),
-  ];
   const aacOptions: Option[] = aacs.length
     ? [
         { key: "all", testID: "timber-aac-all", label: u.allAacs, count: count({ aac_id: null }), on: filters.aac_id == null, onPress: pick({ aac_id: null }), Icon: Layers },
@@ -151,6 +139,19 @@ export default function TimberRegister() {
         })),
       ]
     : [];
+  const companyOptions: Option[] = [
+    { key: "all", testID: "timber-org-all", label: u.allCompanies, count: count({ org_id: null, aac_id: null }), on: filters.org_id == null, onPress: pick({ org_id: null, aac_id: null }), Icon: Building2 },
+    ...companies.map((c) => ({
+      key: String(c.id),
+      testID: `timber-org-${c.id}`,
+      label: c.label,
+      count: c.count,
+      on: filters.org_id === c.id,
+      onPress: pick({ org_id: filters.org_id === c.id ? null : c.id, aac_id: null }),
+      Icon: Building2,
+      children: desktop && filters.org_id === c.id ? aacOptions.filter((o) => o.key !== "all") : undefined,
+    })),
+  ];
   const flagOptions: Option[] = FLAGS.map(({ key, Icon }) => ({
     key,
     testID: `timber-flag-${key}`,
@@ -159,6 +160,7 @@ export default function TimberRegister() {
     on: filters.flag === key,
     onPress: pick({ flag: filters.flag === key ? null : key }),
     Icon,
+    alert: key === "sans_reference",
   }));
   /** Every province of the country, those without a tree included, so the row never changes with the data. */
   const provinces = [
@@ -179,6 +181,15 @@ export default function TimberRegister() {
       on: filters.province === code,
       onPress: pick({ province: filters.province === code ? null : code }),
     })),
+  ];
+
+  const named = (key: string, label: string | null | undefined, next: Partial<Filters>) => (label ? [{ key, label, onRemove: pick(next) }] : []);
+  const active = [
+    ...named("stage", filters.stage && u.stages[filters.stage as keyof typeof u.stages], { stage: null }),
+    ...named("flag", filters.flag && u.flags[filters.flag], { flag: null }),
+    ...named("org", companies.find((c) => c.id === filters.org_id)?.label, { org_id: null, aac_id: null }),
+    ...named("aac", aacs.find((c) => c.id === filters.aac_id)?.label, { aac_id: null }),
+    ...named("province", provinces.find(([code]) => code === filters.province)?.[1], { province: null }),
   ];
 
   const exportPdf = async () => {
@@ -220,21 +231,13 @@ export default function TimberRegister() {
         />
       )}
       sides={[
-        { title: u.watch, options: flagOptions },
+        { title: u.watch, options: flagOptions, watch: true },
         ...(companies.length > 1 || desktop ? [{ title: u.company, options: companyOptions }] : []),
-        ...(aacOptions.length ? [{ title: u.aac, options: aacOptions }] : []),
+        ...(aacOptions.length && !desktop ? [{ title: u.aac, options: aacOptions }] : []),
       ]}
       strip={provinces.length > 1 ? { title: t.cols.province, options: provinceOptions } : undefined}
-      title={
-        [
-          filters.stage && u.stages[filters.stage as keyof typeof u.stages],
-          filters.flag && u.flags[filters.flag],
-          aacs.find((c) => c.id === filters.aac_id)?.label ?? companies.find((c) => c.id === filters.org_id)?.label,
-          provinces.find(([code]) => code === filters.province)?.[1],
-        ]
-          .filter(Boolean)
-          .join(" · ") || u.all
-      }
+      title={filtered ? u.found(total) : u.all}
+      active={active}
       onClear={filtered ? clear : undefined}
       search={{ value: query, onChange: setQuery, placeholder: u.search }}
       action={
