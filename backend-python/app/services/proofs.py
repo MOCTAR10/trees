@@ -48,10 +48,10 @@ _RECORDS = {
         "SELECT status IN ('exploration', 'provisoire', 'actif') AS verified,"
         " holder_org_id AS org_id FROM forest_titles WHERE id = $1"
     ),
-    "felling_log": (
-        "SELECT FALSE AS verified, coalesce(u.organization_id, t.holder_org_id) AS org_id"
-        " FROM felling_declarations d LEFT JOIN users u ON u.id = d.company_id"
-        " LEFT JOIN forest_titles t ON t.id = d.title_id WHERE d.id = $1"
+    "aac_felling_log": (
+        "SELECT FALSE AS verified, t.holder_org_id AS org_id FROM annual_cut_blocks b"
+        " JOIN management_units u ON u.id = b.ufa_id JOIN forest_titles t ON t.id = u.title_id"
+        " WHERE b.id = $1"
     ),
 }
 
@@ -114,12 +114,11 @@ async def require_file(record_type: str, record_id: int) -> None:
         )
 
 
-async def _has_felling(declaration_id: int) -> bool:
+async def _has_felling(aac_id: int) -> bool:
     row = await db.fetch_one(
-        "SELECT 1 AS found FROM declaration_lines l JOIN tree_registry r"
-        " ON r.tree_code = l.tree_code WHERE l.declaration_id = $1"
-        " AND r.status IN ('abattu', 'transporte', 'receptionne', 'transforme') LIMIT 1",
-        declaration_id,
+        "SELECT 1 AS found FROM tree_registry WHERE aac_id = $1"
+        " AND status IN ('abattu', 'transporte', 'receptionne', 'transforme') LIMIT 1",
+        aac_id,
     )
     return row is not None
 
@@ -148,7 +147,7 @@ async def attach(record_type: str, record_id: int, name: str, data: bytes, user:
             status_code=409,
             detail="Document déjà vérifié : déposez une nouvelle version du dossier",
         )
-    if record_type == "felling_log" and not await _has_felling(record_id):
+    if record_type == "aac_felling_log" and not await _has_felling(record_id):
         raise HTTPException(
             status_code=409,
             detail="Aucun abattage enregistré : le carnet d'abattage se joint après l'abattage (art. 49)",

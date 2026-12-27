@@ -5,14 +5,12 @@ import io
 from openpyxl import load_workbook
 
 from tests_e2e.helpers import (
-    declare,
     detail,
     imported,
     inventory_csv,
     inventory_rows,
     inventory_upload,
     issue_codes,
-    line,
 )
 from tools import seed_pilot
 
@@ -118,36 +116,6 @@ def test_l_import_confirme_inscrit_chaque_tige_a_l_inventaire_de_l_aac(world):
     assert felled["inventory_destination"] == "abattre"
     assert kept["inventory_destination"] == "preserver"
     assert felled["aac_id"] == kept["aac_id"] == world.aac["hob2"]
-
-
-def test_un_arbre_a_preserver_ne_peut_jamais_etre_declare(world):
-    """Un arbre inventorié à préserver ne peut jamais être déclaré à l'abattage (art. 122)."""
-    rows = inventory_rows(world, [(OKOUME, 95, "non")], aac="hob1", start=3)
-    out = inventory_upload(world, rows, step="import", aac="hob1", expect=201)
-    assert any(i["code"] == "aac_open" for i in out["file_issues"])
-    code = out["import"]["tree_codes"][0]
-    refused = declare(world, [{**line(world, OKOUME, 95, i=3), "tree_code": code}], expect=422)
-    assert "kept_tree" in detail(refused)
-
-
-def test_un_arbre_a_preserver_ne_peut_pas_etre_abattu(world):
-    """Un arbre à préserver est refusé à l'abattage, quel que soit son statut (art. 122)."""
-    rows = inventory_rows(world, [("Lophira alata", 90, "non")], aac="hob1", start=4)
-    out = inventory_upload(world, rows, step="import", aac="hob1", expect=201)
-    code = out["import"]["tree_codes"][0]
-    refused = world.p.post(
-        "hob.dg", "/api/felling/events", {"tree_code": code, "event": "abattu"}, expect=409
-    )
-    assert "préserver" in detail(refused)
-
-
-def test_une_tige_importee_a_abattre_est_reprise_par_la_declaration(world):
-    """Une tige importée « à abattre : oui » est reprise par la déclaration de l'entreprise sans être un doublon."""
-    rows = inventory_rows(world, [(OKOUME, 99, "oui")], aac="hob1", start=5)
-    out = inventory_upload(world, rows, step="import", aac="hob1", expect=201)
-    code = out["import"]["tree_codes"][0]
-    declared = declare(world, [{**line(world, OKOUME, 99, i=5), "tree_code": code}])
-    assert declared["lines_checked"][0]["violations"] == []
 
 
 def test_le_classeur_excel_et_la_virgule_decimale_sont_acceptes(world):

@@ -1,6 +1,6 @@
 """Régression · titres, conventions, AAC, PAO et autorisation d'exploiter (art. 14)."""
 
-from tests_e2e.helpers import declare, detail, file_act, line
+from tests_e2e.helpers import detail, fell, file_act, inventoried, line
 
 
 def _new_title(world, kind="CFAD"):
@@ -166,14 +166,8 @@ def test_rejet_d_autorisation_sans_motif_refuse(world):
     )
 
 
-def test_art14_aac_d_une_autre_organisation(world):
-    """Déclarer sur l'AAC d'une autre organisation est bloqué (art. 14)."""
-    r = declare(world, [line(world, "Aucoumea klaineana", 95)], actor="gte.dg", expect=422)
-    assert "aac" in detail(r).lower() or "art" in detail(r).lower()
-
-
 def test_art14_aac_sans_autorisation(world):
-    """Une AAC sans autorisation délivrée ne permet aucune déclaration."""
+    """Une AAC sans autorisation délivrée ne permet aucun abattage."""
     aac = world.p.post(
         "admin",
         f"/api/titles/units/{world.ufa['hob']}/aacs",
@@ -181,14 +175,9 @@ def test_art14_aac_sans_autorisation(world):
         expect=201,
     )
     world.aac["reg_noauth"] = aac["id"]
-    body = {
-        "permit_type": "CFAD",
-        "permit_number": world.ref("REG"),
-        "aac_id": aac["id"],
-        "title_id": world.title["hob"],
-        "lines": [line(world, "Aucoumea klaineana", 95)],
-    }
-    world.p.call("hob.dg", "POST", "/api/felling/declarations", json=body, expect=422)
+    code = inventoried(world, [line(world, "Aucoumea klaineana", 95)], aac="reg_noauth")[0]
+    for event in ("avant_coupe", "abattu"):
+        assert "Aucune autorisation" in detail(fell(world, code, event=event, expect=409))
 
 
 def test_options_d_aac_signalent_le_blocage(world):

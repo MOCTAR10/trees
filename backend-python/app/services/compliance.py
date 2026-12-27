@@ -1,40 +1,18 @@
-"""Compliance gate: two-tier conformance (Loi 016/01 + RDUE).
+"""Right to fell on an annual cut block, and what an organisation still has to settle.
 
-Hard blockers make submission impossible (no authorization to exploit the AAC
-— art. 14 —, AAC closed, title without exploitation rights, duplicate code, missing measurement, tree below DME, tree outside
-the AAC, tree without GPS position, reserved species). Warnings let the file through; the Ministry decides
-at instruction time (missing documents, unpaid taxes, CITES without permit).
+The authorization of the annual cut block opens the right to fell (loi 016/01 art. 14, 121
+and 124). Missing documents and unpaid taxes are warnings: they never block.
 """
 
-import json
 from datetime import date
 
 from app.services import db
 
-#: ``kept_tree``: a stem inventoried as a tree to preserve (art. 122).
-HARD_LINE_VIOLATIONS = frozenset(
-    {
-        "duplicate_code",
-        "no_measurement",
-        "below_dme",
-        "outside_aac",
-        "reserved_species",
-        "kept_tree",
-        "missing_position",
-    }
-)
-#: ``in_protected_area`` / ``outside_concession`` come from the GFW layers
-#: imported for Gabon (parks, logging concessions): warnings — the Ministry
-#: decides (frozen decision 6); whether felling inside a park must become a
-#: hard block is an open point for the métier.
-WARNING_LINE_VIOLATIONS = frozenset({"cites_listed", "in_protected_area", "outside_concession"})
-
-_AAC_OPEN_STATUSES = ("autorise", "ouvert")
 #: Title statuses that confer exploitation rights (provisional convention or
 #: final convention — frozen decision 7).
 EXPLOITABLE_TITLE_STATUSES = ("provisoire", "actif")
 
-#: Declaration-level hard blockers (art. 14: no felling before an authorization
+#: Blockers of the annual cut block (art. 14: no felling before an authorization
 #: is delivered for the AAC and the start of operations notified; none on a
 #: closed AAC or under a title that confers no exploitation right).
 AUTHORIZATION_BLOCKERS = frozenset(
@@ -81,7 +59,7 @@ GATE_LABELS = {
 
 
 async def authorization_gate(aac_id: int | None, org_id: int | None) -> str | None:
-    """Art. 14 blocker code for a felling declaration, or None when allowed."""
+    """Art. 14 blocker code of an annual cut block, or None when felling is allowed."""
     if aac_id is None:
         return "no_aac"
     holder = await db.fetch_one(
@@ -126,17 +104,6 @@ async def inventory_gate(aac_id: int | None, org_id: int | None) -> str | None:
     """Blocker code for importing an AAC's inventory, or None when allowed."""
     gate = await authorization_gate(aac_id, org_id)
     return gate if gate in INVENTORY_BLOCKERS else None
-
-
-def line_impact(violations: list[str] | str | None) -> tuple[list[str], list[str]]:
-    """Split one stem's violations into (hard blockers, warnings)."""
-    raw = violations
-    if isinstance(raw, str):
-        raw = json.loads(raw)
-    raw = raw or []
-    hard = [v for v in raw if v in HARD_LINE_VIOLATIONS]
-    warned = [v for v in raw if v in WARNING_LINE_VIOLATIONS]
-    return hard, warned
 
 
 async def assess_org_warnings(org_id: int | None) -> list[dict]:
@@ -197,29 +164,8 @@ async def assess_org_warnings(org_id: int | None) -> list[dict]:
     return warnings
 
 
-async def assess_allocation_warnings(title_id: int | None, aac_id: int | None) -> list[dict]:
-    warnings: list[dict] = []
-    if title_id is not None:
-        title = await db.fetch_one("SELECT status FROM forest_titles WHERE id = $1", title_id)
-        if title is None or title["status"] != "actif":
-            warnings.append(
-                {
-                    "kind": "title",
-                    "id": title_id,
-                    "status": None if title is None else title["status"],
-                }
-            )
-    if aac_id is not None:
-        aac = await db.fetch_one("SELECT status FROM annual_cut_blocks WHERE id = $1", aac_id)
-        if aac is None or aac["status"] not in _AAC_OPEN_STATUSES:
-            warnings.append(
-                {"kind": "aac", "id": aac_id, "status": None if aac is None else aac["status"]}
-            )
-    return warnings
-
-
 async def lines_outside_aac(aac_id: int | None, points: list[tuple[str, float, float]]) -> set[str]:
-    """Tree codes whose (lon, lat) fall outside the declared AAC polygon.
+    """Tree codes whose (lon, lat) fall outside the AAC polygon.
 
     ``points`` are ``(tree_code, longitude, latitude)`` triplets. Returns an
     empty set when the AAC id is absent, no point has coordinates, the AAC is
@@ -250,7 +196,7 @@ async def lines_outside_aac(aac_id: int | None, points: list[tuple[str, float, f
 
 
 async def lines_spatial_context(points: list[tuple[str, float, float]]) -> dict[str, dict]:
-    """Protected-area / concession context of each declared stem.
+    """Protected-area / concession context of each stem.
 
     ``points`` are ``(tree_code, longitude, latitude)``. A stem is
     ``outside_concession`` only when concession layers are loaded and the point
@@ -292,65 +238,13 @@ async def lines_spatial_context(points: list[tuple[str, float, float]]) -> dict[
     return out
 
 
-async def assess_traceability_warnings(
-    org_id: int | None, aac_id: int | None, lines: list
-) -> list[dict]:
-    """CITES stems without a valid export permit; felled stems without their SNTBG reference."""
-    warnings: list[dict] = []
-    cites = [ln["tree_code"] for ln in lines if "cites_listed" in violations(ln["violations"])]
-    if cites and org_id is not None:
-        permit = await db.fetch_one(
-            "SELECT id FROM legal_documents WHERE scope_id = $1 AND doc_type = 'permis_cites_export'"
-            " AND status = 'valide' AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)",
-            org_id,
-        )
-        if permit is None:
-            warnings.extend({"kind": "cites_without_permit", "tree_code": code} for code in cites)
-    if aac_id is not None:
-        missing = await db.fetch_one(
-            "SELECT count(*) AS n FROM tree_registry WHERE aac_id = $1"
-            " AND status IN ('abattu', 'transporte', 'receptionne', 'transforme')"
-            " AND NOT EXISTS (SELECT 1 FROM custody_events e WHERE e.event = 'abattu'"
-            "   AND e.tree_code = tree_registry.tree_code AND e.sntbg_ref IS NOT NULL)",
-            aac_id,
-        )
-        if missing and missing.get("n"):
-            warnings.append({"kind": "logbook_not_kept", "status": f"{missing['n']} tige(s)"})
-    return warnings
-
-
-def violations(raw) -> list[str]:
-    if isinstance(raw, str):
-        raw = json.loads(raw)
-    return list(raw or [])
-
-
-async def evaluate(declaration_id: int) -> dict | None:
-    """Full two-tier assessment of a felling declaration. None when missing."""
-    decl = await db.fetch_one("SELECT * FROM felling_declarations WHERE id = $1", declaration_id)
-    if decl is None:
+async def verified_permit(aac_id: int | None) -> dict | None:
+    """The authorization verified for the annual cut block, the latest to end first."""
+    if aac_id is None:
         return None
-    org_row = await db.fetch_one(
-        "SELECT organization_id FROM users WHERE id = $1", decl["company_id"]
+    return await db.fetch_one(
+        "SELECT id, authorization_type, reference, valid_to FROM aac_authorizations"
+        " WHERE aac_id = $1 AND status = 'delivre'"
+        " ORDER BY valid_to DESC NULLS FIRST, id DESC LIMIT 1",
+        aac_id,
     )
-    org_id = org_row["organization_id"] if org_row is not None else None
-
-    lines = await db.fetch_all(
-        "SELECT tree_code, violations FROM declaration_lines WHERE declaration_id = $1",
-        declaration_id,
-    )
-    blockers: list[dict] = []
-    warnings: list[dict] = []
-    for line in lines:
-        hard, warned = line_impact(line["violations"])
-        blockers.extend({"tree_code": line["tree_code"], "code": code} for code in hard)
-        warnings.extend({"tree_code": line["tree_code"], "code": code} for code in warned)
-    warnings.extend(await assess_org_warnings(org_id))
-    warnings.extend(await assess_allocation_warnings(decl.get("title_id"), decl.get("aac_id")))
-    warnings.extend(await assess_traceability_warnings(org_id, decl.get("aac_id"), lines))
-    return {
-        "declaration_id": declaration_id,
-        "blockers": blockers,
-        "warnings": warnings,
-        "compliant": not blockers,
-    }

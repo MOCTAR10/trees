@@ -89,7 +89,7 @@ def test_tableau_de_bord_pdf(world):
 
 def test_files_par_type_et_par_province(world):
     """« À traiter » se filtre par type de dossier et par province."""
-    decl = world.p.get("admin", "/api/admin/inbox/items?type=declarations")
-    assert decl and all(i["type"] == "declarations" for i in decl)
+    decl = world.p.get("admin", "/api/admin/inbox/items?type=documents")
+    assert decl and all(i["type"] == "documents" for i in decl)
     ga2 = world.p.get("admin", "/api/admin/inbox/items?province=GA-2")
     assert ga2 and all(i.get("province_code") == "GA-2" for i in ga2)

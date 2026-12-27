@@ -46,8 +46,6 @@ SEAL = Path(__file__).resolve().parent.parent / "assets" / "seal.jpg"
 
 TREE_STATUS_LABEL = {
     "inventorie": "Inventorié",
-    "declare": "Déclaré",
-    "autorise": "Vérifié",
     "abattu": "Abattu",
     "transporte": "En transport",
     "receptionne": "Réceptionné",

@@ -95,10 +95,10 @@ def fake(monkeypatch):
         if "union all" in s:
             return [
                 {
-                    "kind": "declarations",
+                    "kind": "authorizations",
                     "id": 41,
-                    "label": "Déclaration n° 41",
-                    "status": "rejetee",
+                    "label": "CAE · AAC 41",
+                    "status": "rejete",
                     "motif": "Tiges sous le DME",
                     "decided_at": None,
                 },
@@ -152,7 +152,7 @@ def test_company_space_orders_actions_and_reports_decisions(client, fake):
     assert d["todo"][0]["label"] == "Agrément professionnel : manquant"
     rejected = d["decisions"][0]
     assert rejected["outcome"] == "rejet" and rejected["motif"] == "Tiges sous le DME"
-    assert rejected["competent_codes"] == ["DP"]
+    assert rejected["competent_codes"] == ["DGF", "DP"]
     assert d["decisions"][1]["outcome"] == "accord"
     assert len(d["anomalies"]) == 1 and d["controls"][0]["org_id"] == 10
 

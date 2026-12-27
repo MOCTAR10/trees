@@ -3,7 +3,7 @@
 Six organisations across five provinces (integrated logger, logger under a
 provisional convention, sawmill, exporter, forest community), their
 managers and field agents, two Ministry inspectors, and the full chain:
-titles → units/AAC → PAO → art. 14 authorisations → documents → declarations
+titles → units/AAC → PAO → art. 14 authorisations → documents → inventory by scan
 (compliant, blocked, rejected, pending) → felling → bordereaux → reception →
 processing → taxes → certifications → PPF/EIE → EUDR → CCC → field controls →
 anomaly reviews → chantier and participatory project → field scans.
@@ -53,11 +53,9 @@ class Ctx:
     ufa: dict[str, int] = field(default_factory=dict)
     aac: dict[str, int] = field(default_factory=dict)
     aac_geom: dict[str, tuple[float, float]] = field(default_factory=dict)
-    decl: dict[str, int] = field(default_factory=dict)
     trees: dict[str, list[str]] = field(default_factory=dict)
     slip: dict[str, int] = field(default_factory=dict)
     project: dict[str, int] = field(default_factory=dict)
-    pending_lines: list[dict] = field(default_factory=list)
     seq: int = 0
     log: list[str] = field(default_factory=list)
 
@@ -195,7 +193,12 @@ def reset(ns: str) -> None:
                 " OR controlled_by = ANY($2::int[]) OR tree_code LIKE $3",
                 (orgs, users, pfx),
             ),
-            ("DELETE FROM custody_events WHERE tree_code LIKE $1", (pfx,)),
+            (
+                "DELETE FROM custody_events WHERE tree_code LIKE $1 OR actor_id = ANY($2::int[])"
+                " OR tree_code IN (SELECT tree_code FROM tree_registry"
+                " WHERE custodian_org_id = ANY($3::int[]))",
+                (pfx, users, orgs),
+            ),
             (
                 "DELETE FROM anomaly_reviews WHERE org_id = ANY($1::int[]) OR subject_key LIKE $2",
                 (orgs, f"%{ns}%"),
@@ -769,7 +772,7 @@ def documents(ctx: Ctx) -> None:
     )
 
 
-# --- 5. Declarations ---------------------------------------------------------
+# --- 5. Inventory by scan ---------------------------------------------------
 def _lines(ctx: Ctx, aac: str, specs: list[tuple[str, float]], start: int) -> list[dict]:
     out = []
     for i, (species, dbh) in enumerate(specs):
@@ -789,7 +792,7 @@ def _lines(ctx: Ctx, aac: str, specs: list[tuple[str, float]], start: int) -> li
 
 def _felling_log(ctx: Ctx, codes: list[str]) -> bytes:
     return specimen.render(
-        specimen.RECORD_LABELS["felling_log"],
+        specimen.RECORD_LABELS["aac_felling_log"],
         [
             ("Titre", ctx.ref("CFAD-HO-01")),
             ("Base légale", "Loi 016/01 art. 49 ; arrêté 001/2023 art. 6"),
@@ -798,159 +801,134 @@ def _felling_log(ctx: Ctx, codes: list[str]) -> bytes:
     )
 
 
-def _declare(ctx: Ctx, actor: str, aac: str, title: str, lines: list[dict], **kw):
-    return ctx.p.post(
-        actor,
-        "/api/felling/declarations",
-        {
-            "permit_type": "foret_communautaire" if title == "mas" else "CFAD",
-            "permit_number": ctx.ref(f"PERMIS-{title}"),
-            "aac_id": ctx.aac[aac],
-            "title_id": ctx.title[title],
-            "campaign_year": 2026,
-            "lines": lines,
-        },
-        **kw,
-    )
-
-
-def declarations(ctx: Ctx) -> None:
-    p = ctx.p
-    good = _lines(
-        ctx,
-        "hob1",
+def _inventory(ctx: Ctx, actor: str, aac: str, lines: list[dict]) -> list[str]:
+    """Trees as a field scan enters them in the registry (photos are out of reach here)."""
+    org = ctx.org[actor.split(".")[0]]
+    sql(
         [
-            ("Aucoumea klaineana", 92),
-            ("Aucoumea klaineana", 104),
-            ("Lophira alata", 98),
-            ("Milicia excelsa", 95),
-            ("Pterocarpus soyauxii", 84),
-            ("Terminalia superba", 88),
-            ("Aucoumea klaineana", 110),
-        ],
-        0,
+            (
+                "INSERT INTO tree_registry (tree_code, marking_type, geom, species_scientific_name,"
+                " measured_dbh_cm, company_id, status, permit_number, aac_label, aac_id, title_id,"
+                " custodian_org_id)"
+                " SELECT $1, 'qr', ST_SetSRID(ST_MakePoint($2, $3), 4326), $4, $5, $6, 'inventorie',"
+                " t.reference, b.label, b.id, t.id, $7 FROM annual_cut_blocks b"
+                " JOIN management_units u ON u.id = b.ufa_id"
+                " JOIN forest_titles t ON t.id = u.title_id WHERE b.id = $8",
+                (
+                    ln["tree_code"],
+                    ln["longitude"],
+                    ln["latitude"],
+                    ln["species_scientific_name"],
+                    float(ln["measured_dbh_cm"]),
+                    ctx.user[actor],
+                    org,
+                    ctx.aac[aac],
+                ),
+            )
+            for ln in lines
+        ]
     )
-    d1 = _declare(ctx, "hob.dg", "hob1", "hob", good, expect=200, note="déclaration conforme")
-    ctx.decl["d1"] = d1["id"]
-    ctx.trees["d1"] = [ln["tree_code"] for ln in good]
+    return [ln["tree_code"] for ln in lines]
 
-    below = _lines(ctx, "hob1", [("Aucoumea klaineana", 62)], 10)
-    _declare(ctx, "hob.dg", "hob1", "hob", below, expect=422, note="sous le DME de l'UFA (75 cm)")
-    reserved = _lines(ctx, "hob1", [("Baillonella toxisperma", 130)], 11)
-    _declare(ctx, "hob.dg", "hob1", "hob", reserved, expect=422, note="essence réservée (moabi)")
-    outside = [
-        {
-            **_lines(ctx, "hob1", [("Aucoumea klaineana", 95)], 12)[0],
-            "latitude": -0.5,
-            "longitude": 13.9,
-        }
-    ]
-    _declare(ctx, "hob.dg", "hob1", "hob", outside, expect=422, note="arbre hors de l'AAC")
-    _declare(
-        ctx,
-        "hob.dg",
-        "hob0",
-        "hob",
-        _lines(ctx, "hob0", [("Aucoumea klaineana", 95)], 0),
-        expect=422,
-        note="AAC fermée",
-    )
-    _declare(
-        ctx,
-        "gte.dg",
-        "hob1",
-        "hob",
-        _lines(ctx, "hob1", [("Aucoumea klaineana", 95)], 13),
-        expect=422,
-        note="AAC d'une autre organisation (art. 14)",
-    )
 
-    d3_lines = _lines(
-        ctx,
-        "hob1",
-        [("Afzelia bipindensis", 96), ("Aucoumea klaineana", 90), ("Lophira alata", 99)],
-        14,
-    )
-    ctx.decl["d3"] = _declare(
-        ctx,
-        "hob.dg",
-        "hob1",
-        "hob",
-        d3_lines,
+def _announce(ctx: Ctx, actor: str, code: str, aac: str, i: int) -> None:
+    lon, lat = _point(ctx, aac, i)
+    ctx.p.post(
+        actor,
+        "/api/felling/events",
+        {"tree_code": code, "event": "avant_coupe", "latitude": lat, "longitude": lon},
         expect=200,
-        note="déclaration avec essence CITES (avertissement)",
-    )["id"]
-    d4_lines = _lines(ctx, "hob1", [("Aucoumea klaineana", 97), ("Dacryodes glaucescens", 85)], 17)
-    ctx.decl["d4"] = _declare(ctx, "hob.dg", "hob1", "hob", d4_lines, expect=200)["id"]
-    ctx.trees["d4"] = [ln["tree_code"] for ln in d4_lines]
-
-    _declare(
-        ctx,
-        "cfn.dg",
-        "cfn1",
-        "cfn",
-        _lines(ctx, "cfn1", [("Aucoumea klaineana", 95)], 0),
-        expect=422,
-        note="démarrage non notifié (art. 14)",
+        note="scan avant la coupe",
     )
+
+
+def _not_to_cut(ctx: Ctx, actor: str, aac: str, line: dict, why: str) -> None:
+    code = _inventory(ctx, actor, aac, [line])[0]
+    ctx.p.refused(
+        actor,
+        "POST",
+        "/api/felling/events",
+        {"tree_code": code, "event": "avant_coupe"},
+        409,
+        why,
+    )
+
+
+def inventory_by_scan(ctx: Ctx) -> None:
+    p = ctx.p
+    ctx.trees["d1"] = _inventory(
+        ctx,
+        "hob.dg",
+        "hob1",
+        _lines(
+            ctx,
+            "hob1",
+            [
+                ("Aucoumea klaineana", 92),
+                ("Aucoumea klaineana", 104),
+                ("Lophira alata", 98),
+                ("Milicia excelsa", 95),
+                ("Pterocarpus soyauxii", 84),
+                ("Terminalia superba", 88),
+                ("Aucoumea klaineana", 110),
+            ],
+            0,
+        ),
+    )
+    below = _lines(ctx, "hob1", [("Aucoumea klaineana", 62)], 10)[0]
+    _not_to_cut(ctx, "hob.dg", "hob1", below, "sous le DME de l'UFA (75 cm)")
+    reserved = _lines(ctx, "hob1", [("Baillonella toxisperma", 130)], 11)[0]
+    _not_to_cut(ctx, "hob.dg", "hob1", reserved, "essence réservée (moabi)")
+    outside = _lines(ctx, "hob1", [("Aucoumea klaineana", 95)], 12)[0]
+    outside |= {"latitude": -0.5, "longitude": 13.9}
+    _not_to_cut(ctx, "hob.dg", "hob1", outside, "arbre hors de l'AAC")
+    closed = _lines(ctx, "hob0", [("Aucoumea klaineana", 95)], 0)[0]
+    _not_to_cut(ctx, "hob.dg", "hob0", closed, "AAC fermée")
+    other = _lines(ctx, "hob1", [("Aucoumea klaineana", 95)], 13)[0]
+    _not_to_cut(ctx, "gte.dg", "hob1", other, "AAC d'une autre organisation (art. 14)")
+
+    ctx.trees["d3"] = _inventory(
+        ctx,
+        "hob.dg",
+        "hob1",
+        _lines(
+            ctx,
+            "hob1",
+            [("Afzelia bipindensis", 96), ("Aucoumea klaineana", 90), ("Lophira alata", 99)],
+            14,
+        ),
+    )
+    ctx.trees["d4"] = _inventory(
+        ctx,
+        "hob.dg",
+        "hob1",
+        _lines(ctx, "hob1", [("Aucoumea klaineana", 97), ("Dacryodes glaucescens", 85)], 17),
+    )
+    early = _lines(ctx, "cfn1", [("Aucoumea klaineana", 95)], 0)[0]
+    _not_to_cut(ctx, "cfn.dg", "cfn1", early, "démarrage non notifié (art. 14)")
     for a in p.get("cfn.dg", f"/api/titles/aacs/{ctx.aac['cfn1']}/authorizations"):
         if a["status"] == "delivre" and not a.get("startup_notified_at"):
             ctx.slip["cfn_auth"] = a["id"]
-    cfn_lines = _lines(ctx, "cfn1", [("Aucoumea klaineana", 95), ("Lophira alata", 101)], 1)
-
-    mas_lines = _lines(ctx, "mas1", [("Aucoumea klaineana", 88), ("Terminalia superba", 81)], 0)
-    ctx.decl["mas"] = _declare(ctx, "mas.chef", "mas1", "mas", mas_lines, expect=200)["id"]
-    ctx.trees["mas"] = [ln["tree_code"] for ln in mas_lines]
-
-    p.refused(
-        "admin",
-        "POST",
-        f"/api/admin/inbox/declarations/{ctx.decl['d3']}/decision",
-        {"approve": False},
-        400,
-        "rejet sans motif",
-    )
-    detail = p.get("admin", f"/api/admin/inbox/declarations/{ctx.decl['d1']}")
-    assert detail["competence_note"].startswith("Autorité compétente"), detail
-    p.post(
-        "mef.dp2",
-        f"/api/admin/inbox/declarations/{ctx.decl['d1']}/decision",
-        {"approve": True},
-        expect=200,
-        note="approbation par l'inspecteur provincial",
-    )
-    p.post(
-        "mef.dp2",
-        f"/api/admin/inbox/declarations/{ctx.decl['d3']}/decision",
-        {"approve": False, "motif": "Permis CITES d'exportation à joindre avant approbation"},
-        expect=200,
-    )
-    p.post(
-        "admin",
-        f"/api/admin/inbox/declarations/{ctx.decl['mas']}/decision",
-        {"approve": True},
-        expect=200,
-    )
-    ctx.pending_lines = cfn_lines
-    ctx.note(
-        "déclarations : 2 approuvées, 1 rejetée motivée, 1 en attente ; 6 soumissions bloquées"
-    )
-
-
-def cfn_after_notice(ctx: Ctx) -> None:
-    p = ctx.p
-    p.post(
-        "cfn.dg", f"/api/titles/authorizations/{ctx.slip['cfn_auth']}/notify-startup", expect=200
-    )
-    ctx.decl["cfn"] = _declare(
+    ctx.trees["cfn"] = _inventory(
         ctx,
         "cfn.dg",
         "cfn1",
-        "cfn",
-        ctx.pending_lines,
-        expect=200,
-        note="déclaration acceptée après notification",
-    )["id"]
+        _lines(ctx, "cfn1", [("Aucoumea klaineana", 95), ("Lophira alata", 101)], 1),
+    )
+    ctx.trees["mas"] = _inventory(
+        ctx,
+        "mas.chef",
+        "mas1",
+        _lines(ctx, "mas1", [("Aucoumea klaineana", 88), ("Terminalia superba", 81)], 0),
+    )
+    ctx.note("inventaire par scan : 22 arbres, 6 coupes refusées au scan avec leur motif")
+
+
+def cfn_after_notice(ctx: Ctx) -> None:
+    ctx.p.post(
+        "cfn.dg", f"/api/titles/authorizations/{ctx.slip['cfn_auth']}/notify-startup", expect=200
+    )
+    _announce(ctx, "cfn.agent1", ctx.trees["cfn"][0], "cfn1", 1)
 
 
 # --- 6. Chain of custody -----------------------------------------------------
@@ -959,6 +937,8 @@ def custody(ctx: Ctx) -> None:
     d1 = ctx.trees["d1"]
     for i, code in enumerate(d1):
         agent = "hob.agent1" if i % 2 == 0 else "hob.agent2"
+        if i < 5:
+            _announce(ctx, agent, code, "hob1", i)
         lon, lat = _point(ctx, "hob1", i)
         p.post(
             agent,
@@ -973,7 +953,8 @@ def custody(ctx: Ctx) -> None:
             },
             expect=200,
         )
-    p.attach("hob.dg", "felling_log", ctx.decl["d1"], content=_felling_log(ctx, d1))
+    _announce(ctx, "hob.agent1", ctx.trees["d4"][1], "hob1", 18)
+    p.attach("hob.dg", "aac_felling_log", ctx.aac["hob1"], content=_felling_log(ctx, d1))
     p.refused(
         "hob.agent1",
         "POST",
@@ -1553,9 +1534,7 @@ def team_mill_followups(ctx: Ctx) -> None:
     )
 
     lines = _lines(ctx, "hob1", [("Aucoumea klaineana", 96), ("Aucoumea klaineana", 101)], 40)
-    decl = _declare(ctx, "hob.dg", "hob1", "hob", lines, expect=200)
-    p.post("admin", f"/api/admin/inbox/declarations/{decl['id']}/decision", {"approve": True})
-    lot_logs = [ln["tree_code"] for ln in lines]
+    lot_logs = _inventory(ctx, "hob.dg", "hob1", lines)
     for i, code in enumerate(lot_logs):
         lon, lat = _point(ctx, "hob1", 40 + i)
         p.post(
@@ -1851,7 +1830,7 @@ STAGES = [
     titles,
     aacs,
     documents,
-    declarations,
+    inventory_by_scan,
     cfn_after_notice,
     custody,
     finances_and_compliance,

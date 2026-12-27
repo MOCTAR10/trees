@@ -13,8 +13,6 @@ from tools import seed_demo
 # tree_registry.status CHECK (db/migrations/027_slice22.sql).
 TREE_STATUSES = {
     "inventorie",
-    "declare",
-    "autorise",
     "abattu",
     "transporte",
     "receptionne",

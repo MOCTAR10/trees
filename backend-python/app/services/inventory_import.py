@@ -6,7 +6,7 @@ the registry rules — AAC reference, DME of the UFA, reserved species, CITES,
 outside the AAC, missing position, duplicate tree number — before anything is
 written; the import is confirmed only when no row is in error, and enters every
 stem in the registry (``inventorie``) with its destination: trees to preserve
-(« à abattre : non », art. 122) are kept there and can never be declared nor
+(« à abattre : non », art. 122) are kept there and can never be
 felled. Each confirmed import is recorded (who, when, which file, counts) for
 the Ministry.
 """

@@ -1,29 +1,26 @@
 """Chain of custody of a log: who holds it, what may happen next, its history.
 
-Status chain (Loi 016/01): ``declare → autorise`` once the Ministry verified the declaration,
-``abattu`` recorded at the stump of a declared tree (art. 14: the AAC must be authorized;
-a declaration not verified yet raises an anomaly, it does not stop the record), ``transporte``
-and ``receptionne`` only through an issued transport document (art. 135), then
-``transforme`` by the organization that received it.
+Status chain (loi 016/01): an inventoried tree is cut under the authorization of its annual
+cut block (``abattu``, art. 14, 121 and 124), moves only with an official transport document
+(``transporte`` then ``receptionne``, art. 135), then ``transforme`` by the organization that
+received it.
 """
 
 from app.core.inventory_model import KEPT_DESTINATIONS
-from app.services import compliance, db
+from app.services import compliance, db, felling_rules
 
-CHAIN = ("inventorie", "declare", "autorise", "abattu", "transporte", "receptionne", "transforme")
+CHAIN = ("inventorie", "abattu", "transporte", "receptionne", "transforme")
 
 #: Statuses of a log already cut.
 FELLED = frozenset(CHAIN[CHAIN.index("abattu") :])
 
 EVENT_REQUIRES: dict[str, tuple[str, ...]] = {
-    "abattu": ("declare", "autorise"),
+    "abattu": ("inventorie",),
     "transforme": ("receptionne",),
 }
 
 STATUS_LABELS: dict[str, str] = {
     "inventorie": "Inventorié",
-    "declare": "Déclaré",
-    "autorise": "Vérifié",
     "abattu": "Abattu",
     "transporte": "En transport",
     "receptionne": "Réceptionné",
@@ -31,8 +28,7 @@ STATUS_LABELS: dict[str, str] = {
 }
 
 _REFUSALS: dict[str, str] = {
-    "abattu": "Abattage refusé : l'arbre doit d'abord figurer dans une déclaration,"
-    " sur une AAC autorisée (art. 14).",
+    "abattu": "Arbre déjà abattu.",
     "transforme": "Transformation refusée : la grume doit d'abord être réceptionnée"
     " à l'usine avec son bordereau.",
 }
@@ -54,19 +50,40 @@ def refusal(event: str, status: str) -> str | None:
     return f"{_REFUSALS[event]} Statut actuel : {STATUS_LABELS.get(status, status)}."
 
 
-async def felling_refusal(tree: dict) -> str | None:
+async def felling_refusal(tree: dict, before_cut: bool = True) -> str | None:
     """French reason why this tree may not be cut now, or None.
 
-    The authorization is checked again at the tree: an AAC closed, a title withdrawn or an
-    authorization expired since the declaration stops the felling (art. 14).
+    ``before_cut`` also reads the tree itself (diameter, species, position). Once the tree
+    is on the ground its felling is recorded all the same, and the Ministry sees the anomaly.
     """
     if tree.get("inventory_destination") in KEPT_DESTINATIONS:
-        return "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)"
+        return felling_rules.KEPT
     reason = refusal("abattu", tree["status"])
-    if reason is not None or tree.get("aac_id") is None:
+    if reason is not None:
         return reason
-    gate = await compliance.authorization_gate(tree["aac_id"], tree.get("custodian_org_id"))
-    return f"Abattage refusé — {compliance.GATE_LABELS.get(gate, gate)}" if gate else None
+    gate = await compliance.authorization_gate(tree.get("aac_id"), tree.get("custodian_org_id"))
+    if gate is not None:
+        return compliance.GATE_LABELS.get(gate, gate)
+    if not before_cut:
+        return None
+    stem = (await felling_rules.stems([tree["tree_code"]])).get(tree["tree_code"])
+    return felling_rules.reason(stem) if stem else None
+
+
+async def add_refusals(trees: list[dict]) -> None:
+    """The same answer for a whole list: agents keep it on the phone for the forest."""
+    stems = await felling_rules.stems([t["tree_code"] for t in trees])
+    gates: dict[tuple, str | None] = {}
+    for tree in trees:
+        key = (tree.get("aac_id"), tree.get("custodian_org_id"))
+        if key not in gates:
+            gate = await compliance.authorization_gate(*key)
+            gates[key] = gate and compliance.GATE_LABELS.get(gate, gate)
+        stem = stems.get(tree["tree_code"])
+        kept = tree.get("inventory_destination") in KEPT_DESTINATIONS
+        tree["felling_refusal"] = (
+            felling_rules.KEPT if kept else gates[key] or (stem and felling_rules.reason(stem))
+        )
 
 
 def holds(user: dict, tree: dict) -> bool:

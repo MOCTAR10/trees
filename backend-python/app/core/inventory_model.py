@@ -18,7 +18,7 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 YES_NO = ("oui", "non")
 #: Registry value of each answer to « à abattre ».
 DESTINATION_OF = {"oui": "abattre", "non": "preserver"}
-#: Trees to preserve (art. 122): never declarable nor fellable. ``avenir`` /
+#: Trees to preserve (art. 122): never fellable. ``avenir`` /
 #: ``reserve`` / ``semencier`` come from the first version of the model.
 KEPT_DESTINATIONS = frozenset({"preserver", "avenir", "reserve", "semencier"})
 
@@ -95,7 +95,7 @@ COLUMNS: tuple[Column, ...] = (
         True,
         "oui / non",
         "oui",
-        "« non » : arbre à préserver, il ne pourra jamais être déclaré à l'abattage.",
+        "« non » : arbre à préserver, il ne pourra jamais être abattu.",
         "Art. 122 (arbres à exploiter et à préserver)",
         values=YES_NO,
         aliases=("abattre", "abattage", "a_exploiter"),

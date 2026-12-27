@@ -16,9 +16,7 @@ from app.services import (
     certifications_register,
     compliance,
     conventions,
-    custody,
     db,
-    declarations_register,
     documents_register,
     links,
     ministry,
@@ -28,24 +26,8 @@ from app.services import (
 
 #: Readable labels for compliance codes (Loi 016/01 · RDUE).
 CODE_LABELS = {
-    "below_dme": "Sous le DME (art. 124)",
-    "reserved_species": "Essence mise en réserve",
-    "duplicate_code": "Code arbre en doublon",
-    "outside_aac": "Arbre hors de l'AAC",
-    "no_measurement": "Diamètre non mesuré",
-    "kept_tree": "Arbre à préserver (art. 122)",
-    "cites_listed": "Espèce CITES",
-    "cites_without_permit": "Espèce CITES sans permis d'exportation",
-    "in_protected_area": "Dans une aire protégée",
-    "outside_concession": "Hors concession forestière",
-    "missing_position": "Pied sans position GPS (bloqué : arbre intraçable)",
-    "aac_closed": "AAC fermée",
-    "title_not_exploitable": "Titre sans droit d'exploiter",
-    "logbook_not_kept": "Abattages sans référence SNTBG",
     "document": "Pièce non valide",
     "tax": "Taxe impayée (art. 283)",
-    "title": "Titre non actif",
-    "aac": "AAC non ouverte",
 }
 
 
@@ -105,98 +87,6 @@ async def _base(kind: str, item_id: int) -> dict:
         if row["id"] == item_id:
             return row
     raise HTTPException(status_code=404, detail="Dossier introuvable ou déjà traité")
-
-
-async def _declaration(item_id: int) -> tuple[list, list, list]:
-    head = await db.fetch_one("SELECT * FROM felling_declarations WHERE id = $1", item_id)
-    trees = await declarations_register.trees(item_id)
-    permit = await declarations_register.permit(head.get("aac_id"))
-    felled = sum(t["tree_status"] in custody.FELLED for t in trees)
-    facts = _facts(
-        ("Titre", declarations_register.title_name(head)),
-        ("UFA", head.get("ufa_label")),
-        ("AAC", head.get("aac_label")),
-        ("Campagne", head.get("campaign_year")),
-        (
-            "Autorisation de l'AAC",
-            permit
-            and " · ".join(
-                p
-                for p in (
-                    fr_format.authorization_label(permit.get("authorization_type")),
-                    permit.get("reference"),
-                )
-                if p
-            ),
-        ),
-        ("Fin de l'autorisation", permit and permit.get("valid_to")),
-        ("Pieds déclarés", len(trees)),
-        ("Pieds abattus", f"{felled} sur {len(trees)}" if felled else None),
-    )
-    checks = []
-    if head["status"] == "soumise":
-        checks = await _declaration_checks(item_id, head, trees)
-    items = [
-        {
-            "label": t["tree_code"],
-            "detail": " · ".join(
-                p
-                for p in (
-                    t["species_scientific_name"],
-                    f"{fr_format.fr_num(t['measured_dbh_cm'], 1)} cm"
-                    if t["measured_dbh_cm"] is not None
-                    else None,
-                    f"DME {fr_format.fr_num(t['dme_cm'], 1)} cm"
-                    if t["dme_cm"] is not None
-                    else None,
-                    custody.STATUS_LABELS[t["tree_status"]]
-                    if t["tree_status"] in custody.FELLED
-                    else None,
-                )
-                if p
-            ),
-            "flags": compliance.violations(t["violations"]),
-        }
-        for t in trees
-    ]
-    return facts, checks, items
-
-
-async def _declaration_checks(item_id: int, head: dict, trees: list[dict]) -> list[dict]:
-    assessment = await compliance.evaluate(item_id) or {"blockers": [], "warnings": []}
-    gate = await compliance.authorization_gate(head.get("aac_id"), None)
-    checks = [
-        _check("ko", compliance.GATE_LABELS.get(gate, gate))
-        if gate
-        else _check("ok", "Autorisation d'exploiter de l'AAC en cours (art. 14 et 121)")
-    ]
-    checks += [
-        _check(
-            "ko",
-            f"{_label(b['code'])} · {b['tree_code']}" if b.get("tree_code") else _label(b["code"]),
-        )
-        for b in assessment["blockers"]
-    ]
-    if not assessment["blockers"]:
-        checks.append(_check("ok", "Diamètres, position et essences conformes (art. 124)"))
-    felled = sum(t["tree_status"] in custody.FELLED for t in trees)
-    if felled:
-        checks.append(_check("warn", f"Pieds abattus avant la vérification : {felled}"))
-    absent = sum(not t["inventoried"] for t in trees)
-    checks.append(
-        _check("warn", f"Pieds absents de l'inventaire d'exploitation : {absent} (art. 62)")
-        if absent
-        else _check("ok", "Pieds repris de l'inventaire d'exploitation (art. 62)")
-    )
-    provisional = sum((t["dme_source"] or "").startswith("provisional") for t in trees)
-    if provisional:
-        checks.append(_check("warn", f"Pieds contrôlés sur un DME provisoire : {provisional}"))
-    docs = await _doc_labels()
-    for w in assessment["warnings"]:
-        label = _label(w.get("code") or w.get("kind"))
-        detail = _warning_detail(w, docs)
-        checks.append(_check("warn", f"{label} · {detail}" if detail else label))
-    return checks
 
 
 async def _document(item_id: int) -> tuple[list, list, list]:
@@ -417,7 +307,6 @@ async def _followup(item_id: int) -> tuple[list, list, list]:
 
 
 _DETAIL = {
-    "declarations": _declaration,
     "documents": _document,
     "authorizations": _authorization,
     "pao": _pao,
@@ -430,7 +319,6 @@ _DETAIL = {
 
 #: Text the Ministry verifies each queue against (documents carry their own).
 LEGAL_BASIS = {
-    "declarations": "Loi 016/01 art. 14, 62, 121 et 124 ; décret 689/2004 art. 58",
     "authorizations": "Loi 016/01 art. 14 et 121",
     "pao": "Loi 016/01 art. 45 et 121",
     "studies": "Loi 016/01 · Loi 007/2014",
@@ -445,18 +333,9 @@ APPROVE_LABEL = dict.fromkeys(_DETAIL, "Conforme") | {"followups": "Accepter la 
 
 #: Queues whose files keep their page once verified, with the result they received.
 _VERIFIED = {
-    "declarations": declarations_register.verified,
     "documents": documents_register.verified,
     "certifications": certifications_register.verified,
 }
-
-
-async def _permit_record(declaration_id: int) -> tuple[str | None, int]:
-    row = await db.fetch_one(
-        "SELECT aac_id FROM felling_declarations WHERE id = $1", declaration_id
-    )
-    permit = await declarations_register.permit(row["aac_id"] if row else None)
-    return ("authorization", permit["id"]) if permit else (None, declaration_id)
 
 
 async def detail(kind: str, item_id: int) -> dict:
@@ -468,12 +347,7 @@ async def detail(kind: str, item_id: int) -> dict:
         base = await _base(kind, item_id)
     facts, checks, items = await _DETAIL[kind](item_id)
     proof = None
-    felling_log = None
     record_type, record_id = proofs.QUEUE_RECORD.get(kind), item_id
-    if kind == "declarations":
-        # The document proving the right to fell is the authorization of the AAC.
-        record_type, record_id = await _permit_record(item_id)
-        felling_log = await proofs.list_files("felling_log", item_id)
     if record_type:
         files = await proofs.list_files(record_type, record_id)
         attached = any(f["superseded_at"] is None for f in files)
@@ -505,7 +379,6 @@ async def detail(kind: str, item_id: int) -> dict:
     return {
         **base,
         "proof": proof,
-        "felling_log": felling_log,
         "links": linked,
         "facts": facts,
         "checks": checks,
@@ -520,7 +393,7 @@ async def decide(
     kind: str, item_id: int, approve: bool, motif: str | None, admin: dict, complement: bool = False
 ) -> dict:
     """Apply the decision through the domain endpoint (its rules, its checks)."""
-    from app.api import certifications, controls, documents, eudr, felling, titles
+    from app.api import certifications, controls, documents, eudr, titles
 
     motif = (motif or "").strip() or None
     if complement and kind != "documents":
@@ -528,9 +401,6 @@ async def decide(
     if not approve and not motif:
         raise HTTPException(status_code=400, detail="Motif obligatoire pour rejeter")
     await _base(kind, item_id)
-    if kind == "declarations":
-        body = felling.DecisionIn(decision="autorisee" if approve else "rejetee", motif=motif)
-        return await felling.decide(item_id, body, user=admin)
     if kind == "documents":
         status = "complement" if complement else "valide" if approve else "rejete"
         body = documents.VerificationIn(status=status, notes=motif)

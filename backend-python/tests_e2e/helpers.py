@@ -44,44 +44,25 @@ def project_scan(world, actor: str, project_id: int | None, aac: str = "hob1", i
     return r.json()
 
 
-def declare(
-    world,
-    lines: list[dict],
-    actor: str = "hob.dg",
-    aac: str = "hob1",
-    title: str = "hob",
-    expect=200,
-    note: str = "",
-):
-    return world.p.post(
-        actor,
-        "/api/felling/declarations",
-        {
-            "permit_type": "foret_communautaire" if title == "mas" else "CFAD",
-            "permit_number": world.ref(f"REG-{title}"),
-            "aac_id": world.aac[aac],
-            "title_id": world.title[title],
-            "campaign_year": 2026,
-            "lines": lines,
-        },
-        expect=expect,
-        note=note,
-    )
+def inventoried(world, lines: list[dict], actor: str = "hob.dg", aac: str = "hob1") -> list[str]:
+    """Trees entered in the registry as a field scan does."""
+    return seed_pilot._inventory(world, actor, aac, lines)
 
 
 def authorised_trees(
     world, n: int = 1, species: str = "Aucoumea klaineana", dbh: float = 95
 ) -> list[str]:
-    """Declare and approve ``n`` compliant stems on the open HOB AAC."""
-    lines = [line(world, species, dbh, i=k) for k in range(n)]
-    out = declare(world, lines)
-    world.p.post(
-        "admin",
-        f"/api/admin/inbox/declarations/{out['id']}/decision",
-        {"approve": True},
-        expect=200,
+    """``n`` inventoried stems that may be cut: the HOB AAC is authorised and open."""
+    return inventoried(world, [line(world, species, dbh, i=k) for k in range(n)])
+
+
+def fell(world, code: str, actor: str = "hob.agent1", event="abattu", expect=200, **more):
+    return world.p.post(
+        actor,
+        "/api/felling/events",
+        {"tree_code": code, "event": event, **more},
+        expect=expect,
     )
-    return [ln["tree_code"] for ln in lines]
 
 
 def felled_trees(world, n: int = 1, agent: str = "hob.agent1") -> list[str]:

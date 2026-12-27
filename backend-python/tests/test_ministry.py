@@ -83,7 +83,7 @@ class Fake:
     async def fetch_one(self, sql, *args):
         s = " ".join(sql.split()).lower()
         if s.startswith("select count(*) as n, min(q.created_at) as oldest"):
-            if "from felling_declarations d" in s:
+            if "b.status = 'soumis'" in s:
                 return {"n": 1, "oldest": "2026-10-08"}
             if "from environmental_studies s" in s:
                 return {"n": 1, "oldest": "2026-10-12"}
@@ -209,12 +209,12 @@ def fake(monkeypatch):
     monkeypatch.setattr(db, "execute", f.execute)
 
     async def queue_rows(key):
-        if key == "declarations":
+        if key == "pao":
             return [
                 {
                     "id": 41,
                     "type": key,
-                    "label": "Déclaration n° 41",
+                    "label": "PAO · AAC 41",
                     "org_name": "SFD",
                     "created_at": "2026-10-08",
                     "authority": "Direction Provinciale",
@@ -266,10 +266,10 @@ def client():
 def test_inbox_counts_queues_anomalies_orphans_and_alerts(client, fake):
     body = client.get("/api/admin/inbox", headers=_auth(ADMIN)).json()
     counts = {q["key"]: q["count"] for q in body["queues"]}
-    assert counts["declarations"] == 1 and counts["studies"] == 1
+    assert counts["pao"] == 1 and counts["studies"] == 1
     assert counts["anomalies"] == 2 and counts["orphans"] == 3
     assert body["total"] == 7
-    decl = next(q for q in body["queues"] if q["key"] == "declarations")
+    decl = next(q for q in body["queues"] if q["key"] == "pao")
     assert decl["authority"] == "Direction Provinciale" and decl["oldest_at"] == "2026-10-08"
     kinds = {a["kind"]: a for a in body["alerts"]}
     assert kinds["anomalies_hard"]["count"] == 1

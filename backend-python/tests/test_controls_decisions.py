@@ -191,19 +191,6 @@ def test_controls_are_ministry_only(client, fake):
     assert client.get("/api/controls/lookup?code=GA-1", headers=_auth(COMPANY)).status_code == 403
 
 
-def test_traceability_warnings_cites_permit_and_df10(fake):
-    lines = [
-        {"tree_code": "GA-5", "violations": '["cites_listed"]'},
-        {"tree_code": "GA-6", "violations": []},
-    ]
-    warnings = asyncio.run(compliance.assess_traceability_warnings(10, 29, lines))
-    assert {"kind": "cites_without_permit", "tree_code": "GA-5"} in warnings
-    fake.permit = {"id": 3}
-    fake.missing_df10 = 2
-    warnings = asyncio.run(compliance.assess_traceability_warnings(10, 29, lines))
-    assert [w["kind"] for w in warnings] == ["logbook_not_kept"]
-
-
 def test_decision_detail_and_reason_required(client, fake, monkeypatch):
     async def inbox_items(kind=None, province=None):
         return [
@@ -251,19 +238,19 @@ def test_decide_dispatches_to_the_domain_rules(monkeypatch):
     async def inbox_items(kind=None, province=None):
         return [{"id": 41, "type": kind}]
 
-    from app.api import felling
+    from app.api import eudr
 
-    async def fake_decide(declaration_id, body, user):
-        calls.append((declaration_id, body.decision, body.motif, user["id"]))
-        return {"id": declaration_id, "status": body.decision}
+    async def fake_decide(item_id, body, admin):
+        calls.append((item_id, body.status, body.motif, admin["id"]))
+        return {"id": item_id, "status": body.status}
 
     monkeypatch.setattr(ministry, "inbox_items", inbox_items)
-    monkeypatch.setattr(felling, "decide", fake_decide)
-    out = asyncio.run(decisions.decide("declarations", 41, False, " Hors AAC ", ADMIN))
-    assert out == {"id": 41, "status": "rejetee"}
-    assert calls == [(41, "rejetee", "Hors AAC", 1)]
+    monkeypatch.setattr(eudr, "decide_diligence", fake_decide)
+    out = asyncio.run(decisions.decide("eudr", 41, False, " Hors AAC ", ADMIN))
+    assert out == {"id": 41, "status": "rejete"}
+    assert calls == [(41, "rejete", "Hors AAC", 1)]
     with pytest.raises(HTTPException):
-        asyncio.run(decisions.decide("declarations", 41, False, "  ", ADMIN))
+        asyncio.run(decisions.decide("eudr", 41, False, "  ", ADMIN))
 
 
 def test_controle_non_conforme_is_a_hard_anomaly():

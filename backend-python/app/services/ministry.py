@@ -11,20 +11,6 @@ from app.services import anomalies, authorities, db, deadlines, links
 #: queue key -> (label, competent authority, SQL returning id, label, org,
 #: created_at, title_id). Statuses are the real "submitted" ones of each table.
 QUEUES: dict[str, dict] = {
-    "declarations": {
-        "label": "Déclarations d'abattage",
-        "authority": "Direction Provinciale",
-        "sql": """
-            SELECT d.id, 'Déclaration n° ' || d.id || ' · '
-                   || replace(d.permit_type, 'foret_communautaire', 'Forêt communautaire')
-                   || ' ' || d.permit_number AS label,
-                   o.name AS org_name, d.created_at, d.title_id
-            FROM felling_declarations d
-            LEFT JOIN users u ON u.id = d.company_id
-            LEFT JOIN organizations o ON o.id = u.organization_id
-            WHERE d.status = 'soumise'
-        """,
-    },
     "documents": {
         "label": "Pièces légales",
         "authority": "Selon la pièce",

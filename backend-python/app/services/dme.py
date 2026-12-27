@@ -66,7 +66,7 @@ def floor_for(name: str | None, ufa_dme: dict[str, dict] | None) -> tuple[float 
 
 
 async def map_for_ufa(ufa_id: int | None) -> dict[str, dict]:
-    """Overrides for the declaration gate: ``{scientific_name: {dme_cm, source}}``."""
+    """Overrides of a UFA: ``{scientific_name: {dme_cm, source}}``."""
     return await overrides(ufa_id)
 
 

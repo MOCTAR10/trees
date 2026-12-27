@@ -4,22 +4,15 @@ import pytest
 from starlette.testclient import TestClient
 
 from app.config import get_settings
-from tests_e2e.helpers import declare, line
+from tests_e2e.helpers import authorised_trees, fell
 
 
 @pytest.fixture
 def felled(world):
     """Deux arbres abattus : le premier déjà enregistré au SNTBG, le second non."""
-    trees = [line(world, "Aucoumea klaineana", 95, i=i) for i in range(2)]
-    declare(world, trees)
-    codes = [t["tree_code"] for t in trees]
+    codes = authorised_trees(world, 2)
     for code, ref in zip(codes, ("SNTBG-A", None), strict=True):
-        world.p.post(
-            "hob.agent1",
-            "/api/felling/events",
-            {"tree_code": code, "event": "abattu", "sntbg_ref": ref},
-            expect=200,
-        )
+        fell(world, code, sntbg_ref=ref)
     return codes
 
 

@@ -1,6 +1,4 @@
-"""Régression Ministère · déclarations, pièces, fiscalité, social, certifications, RDUE."""
-
-from tests_e2e.helpers import declare, line
+"""Régression Ministère · pièces, fiscalité, social, certifications, RDUE."""
 
 
 def _pdf(world, path):
@@ -12,35 +10,10 @@ def _rows(payload):
     return payload.get("items", payload) if isinstance(payload, dict) else payload
 
 
-def test_liste_et_detail_des_declarations(world):
-    """Le Ministère liste les déclarations et en consulte une avec ses lignes."""
-    rows = _rows(world.p.get("admin", "/api/felling/declarations"))
-    assert any(d["id"] == world.decl["d1"] for d in rows)
-    d1 = world.p.get("admin", f"/api/felling/declarations/{world.decl['d1']}")
-    body = d1.get("declaration", d1)
-    assert body["status"] == "autorisee"
-
-
-def test_evaluation_de_conformite_d_une_declaration(world):
-    """L'évaluation de conformité d'une déclaration distingue blocages et avertissements."""
-    ev = world.p.get("admin", f"/api/compliance/felling/{world.decl['d3']}")
-    assert "warnings" in ev or "blockers" in ev or "hard" in ev
-
-
-def test_plaques_qr_d_une_declaration(world):
-    """Les plaques QR d'une déclaration s'impriment en PDF."""
-    _pdf(world, f"/api/felling/declarations/{world.decl['d1']}/plates.pdf")
-
-
 def test_registre_des_arbres_vu_par_le_ministere(world):
     """Le Ministère voit le registre de tous les arbres, avec leur statut."""
     codes = {t["tree_code"] for t in world.p.get("admin", "/api/felling/trees")}
     assert set(world.trees["d1"]) <= codes
-
-
-def test_anomalies_d_abattage(world):
-    """Le contrôle des anomalies d'abattage répond pour le Ministère."""
-    assert world.p.get("admin", "/api/felling/anomalies") is not None
 
 
 def test_pieces_en_instruction_et_types(world):
@@ -147,20 +120,6 @@ def test_diligences_rdue_liste_et_pdf(world):
     _pdf(world, f"/api/eudr/diligence/{world.slip['eudr']}/pdf")
 
 
-def test_declaration_rejetee_lisible_par_l_entreprise(world):
-    """Le motif d'un rejet de déclaration est lisible par l'entreprise."""
-    out = declare(world, [line(world, "Aucoumea klaineana", 95)])
-    world.p.post(
-        "admin",
-        f"/api/admin/inbox/declarations/{out['id']}/decision",
-        {"approve": False, "motif": "Coordonnées à reprendre"},
-        expect=200,
-    )
-    mine = _rows(world.p.get("hob.dg", "/api/felling/declarations"))
-    got = next(d for d in mine if d["id"] == out["id"])
-    assert got["status"] == "rejetee" and got["decision_motif"] == "Coordonnées à reprendre"
-
-
 def test_registre_des_documents(world):
     """Registre des documents déposés : à vérifier d'abord ; un document vérifié montre son résultat."""
     rows = world.p.get("admin", "/api/admin/documents")
@@ -195,26 +154,3 @@ def test_certificat_verifie_garde_sa_page(world):
         json={"approve": False, "motif": "Déjà vérifié"},
         expect=404,
     )
-
-
-def test_declaration_verifiee_reste_lisible(world):
-    """Une déclaration vérifiée garde sa page : résultat, pieds et points relevés ; rien n'y est « autorisé »."""
-    page = world.p.get("admin", f"/api/admin/inbox/declarations/{world.decl['d1']}")
-    assert page["result"]["status"] == "autorisee" and page["result"]["verified_at"]
-    assert page["approve_label"] == "Conforme"
-    assert any("cites_listed" in i["flags"] for i in page["items"])
-    row = next(
-        r for r in world.p.get("admin", "/api/felling/declarations") if r["id"] == world.decl["d1"]
-    )
-    assert row["org_name"] and row["line_count"] == len(page["items"])
-    assert row["flagged_count"] >= 1 and row["felled_count"] >= 1
-
-
-def test_declaration_controle_autorisation_et_inventaire(world):
-    """Avant de conclure, le Ministère voit l'autorisation de l'AAC (art. 14) et l'inventaire (art. 62)."""
-    pending = next(i for i in world.p.get("admin", "/api/admin/inbox/items?type=declarations"))
-    page = world.p.get("admin", f"/api/admin/inbox/declarations/{pending['id']}")
-    labels = [c["label"] for c in page["checks"]]
-    assert page.get("result") is None
-    assert any("art. 14 et 121" in label for label in labels)
-    assert any("art. 62" in label for label in labels)

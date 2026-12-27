@@ -4,7 +4,7 @@ The figures are facts read from the records (time, position, distance to the inv
 position); no threshold is applied. The legal record of a felling stays the SNTBG's.
 """
 
-from app.services import db, declarations_register
+from app.services import db
 
 _WHEN = "COALESCE(e.happened_at, e.created_at)"
 _TODAY = f"({_WHEN} AT TIME ZONE 'Africa/Libreville')::date = (now() AT TIME ZONE 'Africa/Libreville')::date"
@@ -26,7 +26,6 @@ async def feed(limit: int) -> dict:
                r.species_scientific_name, r.measured_dbh_cm,
                COALESCE(b.label, r.aac_label) AS aac_label,
                o.name AS org_name, a.name AS province_name,
-               {declarations_register.last_status_sql("e.tree_code")} AS declaration_status,
                ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude,
                round(ST_Distance(e.geom::geography, r.geom::geography)) AS distance_m,
                COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''),

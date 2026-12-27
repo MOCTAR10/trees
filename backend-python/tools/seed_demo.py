@@ -21,13 +21,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 from datetime import UTC, date, datetime, timedelta
 
 from app.core import security
-from app.core.dme import dme_for
 from app.core.log_volume import merchantable_volume_m3
-from app.services import compliance, db
+from app.services import db
 from app.services.biomass_engine import living_carbon
 
 # --------------------------------------------------------------------------
@@ -157,7 +155,6 @@ SEEDED_ANOMALY_TYPES = frozenset(
     {
         "below_dme",
         "felled_without_authorization",
-        "felled_before_verification",
         "abattage_hors_aac",
         "espece_reservee",
         "aac_fermee",
@@ -184,13 +181,13 @@ STEMS: tuple[tuple[str, str, float, str], ...] = (
     ("003", "Pterocarpus soyauxii", 90.0, "abattu"),  # outside AAC
     ("004", "Afzelia bipindensis", 95.0, "abattu"),  # CITES II (doussié), no permit
     ("005", "Aucoumea klaineana", 110.0, "abattu"),  # compliant
-    ("006", "Terminalia superba", 100.0, "abattu"),  # declared on a closed AAC
+    ("006", "Terminalia superba", 100.0, "abattu"),  # felled after the AAC closed
     ("007", "Entandrophragma utile", 85.0, "transforme"),  # no bordereau
     ("008", "Milicia excelsa", 90.0, "transforme"),  # no bordereau
     ("009", "Lophira alata", 80.0, "transporte"),  # no bordereau
     ("010", "Dacryodes glaucescens", 75.0, "transporte"),  # covered by bordereau
-    ("011", "Aucoumea klaineana", 85.0, "autorise"),  # verified, ready to fell
-    ("012", "Aucoumea klaineana", 92.0, "abattu"),  # declaration still to verify
+    ("011", "Aucoumea klaineana", 85.0, "inventorie"),  # ready to fell
+    ("012", "Aucoumea klaineana", 92.0, "abattu"),
 )
 
 
@@ -496,58 +493,6 @@ async def _insert_doc(
     )
 
 
-async def _insert_declaration(
-    company_id: int,
-    title_id: int,
-    aac_id: int,
-    reference: str,
-    lines: list[tuple[str, str, float, list[str]]],
-    admin_id: int,
-    status: str = "autorisee",
-) -> None:
-    verified = status != "soumise"
-    decl = await _one(
-        "INSERT INTO felling_declarations"
-        " (company_id, permit_type, permit_number, ufa_label, aac_label, campaign_year,"
-        "  status, title_id, aac_id, decided_by, decided_at)"
-        " VALUES ($1, 'CFAD', $2, $3, $4, $5, $9, $6, $7, $8, CASE WHEN $10 THEN now() END)"
-        " RETURNING id",
-        company_id,
-        reference,
-        UFA_LABEL,
-        reference,
-        TODAY.year,
-        title_id,
-        aac_id,
-        admin_id if verified else None,
-        status,
-        verified,
-    )
-    # The spatial violation is computed by the production check against the
-    # AAC polygon, never hard-coded, so the demo proves the PostGIS gate.
-    positions = {suffix: (lon, lat) for suffix, lon, lat in SEEDED_GEOLOCATION}
-    outside = await compliance.lines_outside_aac(
-        aac_id,
-        [(_code(raw), *positions[raw]) for raw, *_ in lines if raw in positions],
-    )
-    for raw, species, dbh, static_violations in lines:
-        code = _code(raw)
-        violations = static_violations + (["outside_aac"] if code in outside else [])
-        dme = dme_for(species)[0]
-        await db.execute(
-            "INSERT INTO declaration_lines"
-            " (declaration_id, tree_code, species_scientific_name, measured_dbh_cm, dme_cm,"
-            "  violations)"
-            " VALUES ($1, $2, $3, $4, $5, $6::jsonb)",
-            decl["id"],
-            code,
-            species,
-            dbh,
-            dme,
-            json.dumps(violations),
-        )
-
-
 async def seed() -> None:
     admin = await _one("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")
     if admin is None:
@@ -725,39 +670,6 @@ async def seed() -> None:
         submitted_days_ago=45,  # unverified for more than 30 days -> anomaly
     )
 
-    # --- Harvest declarations (drive the hard anomalies) --------------------
-    await _insert_declaration(
-        company_id,
-        title_id,
-        aac_open,
-        "DEMO-DECL-001",
-        [
-            ("001", "Aucoumea klaineana", 55.0, ["below_dme"]),
-            ("002", "Baillonella toxisperma", 110.0, ["reserved_species"]),
-            ("003", "Pterocarpus soyauxii", 90.0, []),  # outside_aac via PostGIS
-            ("004", "Afzelia bipindensis", 95.0, ["cites_listed"]),
-            ("005", "Aucoumea klaineana", 110.0, []),
-        ],
-        admin_id,
-    )
-    await _insert_declaration(
-        company_id,
-        title_id,
-        aac_closed,
-        "DEMO-DECL-002",
-        [("006", "Terminalia superba", 100.0, [])],
-        admin_id,
-    )
-    await _insert_declaration(
-        company_id,
-        title_id,
-        aac_open,
-        "DEMO-DECL-003",
-        [("012", "Aucoumea klaineana", 92.0, [])],
-        admin_id,
-        status="soumise",
-    )
-
     # --- Tree registry (dashboard harvest rollup) ---------------------------
     for suffix, species, dbh, status in STEMS:
         await db.execute(
@@ -775,8 +687,8 @@ async def seed() -> None:
             AAC_OPEN_LABEL if suffix != "006" else AAC_CLOSED_LABEL,
             title_id,
             aac_closed if suffix == "006" else aac_open,
-            f"HM-{suffix}" if status != "autorise" else None,
-            datetime.now(UTC) - timedelta(days=10) if status != "autorise" else None,
+            f"HM-{suffix}" if status != "inventorie" else None,
+            datetime.now(UTC) - timedelta(days=10) if status != "inventorie" else None,
             None,
         )
     await db.execute(
@@ -841,7 +753,7 @@ async def seed() -> None:
             company_id,
         )
 
-    # --- Custody ledger (incl. one felling without any declaration) ---------
+    # --- Custody ledger ---------
     for suffix in ("001", "002", "003", "004", "005", "006", "012", "099"):
         await db.execute(
             "INSERT INTO custody_events (tree_code, event, actor_id, note, created_at)"

@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from PIL import Image
 
-from tests_e2e.helpers import declare, line, non_compliant_control, received_logs
+from tests_e2e.helpers import fell, non_compliant_control, received_logs
 from tools import seed_pilot
 
 
@@ -45,14 +45,13 @@ def test_une_plaque_inconnue_scannee_inscrit_l_arbre_a_l_inventaire(world):
     assert tree and tree["aac_id"] == world.aac["hob1"] and tree["marking_type"] == "qr"
 
 
-def test_la_declaration_reprend_une_tige_inventoriee(world):
-    """Une tige inventoriée par scan passe « déclarée » quand l'entreprise la déclare."""
+def test_une_tige_inventoriee_par_scan_peut_etre_abattue(world):
+    """Une tige inventoriée par scan dans une AAC autorisée s'abat sans déclaration."""
     code = world.code()
     _scan(world, "hob.agent1", code, i=8)
-    declare(world, [line(world, "Aucoumea klaineana", 95, i=8, tree_code=code)])
+    assert _registry(world, code)["felling_refusal"] is None
+    fell(world, code)
     assert _registry(world, code) is None
-    tree = world.p.get("hob.dg", f"/api/felling/trees/{code}")
-    assert tree["status"] == "declare"
 
 
 def test_un_arbre_d_une_autre_entreprise_n_est_jamais_inscrit(world):

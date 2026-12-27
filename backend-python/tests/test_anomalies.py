@@ -1,7 +1,5 @@
 """Slice 8 — extended anomaly register (Ministry sweep + review decisions)."""
 
-import json
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -23,6 +21,25 @@ def _token(user_row: dict) -> str:
         get_settings().jwt_secret,
         3600,
     )
+
+
+def _felled(code: str, **over) -> dict:
+    return {
+        "tree_code": code,
+        "species_scientific_name": "Aucoumea klaineana",
+        "measured_dbh_cm": 90,
+        "located": True,
+        "authorised": True,
+        "aac_id": 7,
+        "aac_status": "ouvert",
+        "aac_label": "AAC-2026",
+        "title_id": 3,
+        "title_ref": "CFAD-1",
+        "org_id": 10,
+        "org_name": "Bois SA",
+        "felled_at": None,
+        **over,
+    }
 
 
 def _setup(monkeypatch):
@@ -52,53 +69,12 @@ def _setup(monkeypatch):
     }
 
     state = {
-        "lines": {
-            "below_dme": [
-                {
-                    "tree_code": "GA-DME-1",
-                    "species_scientific_name": "Aucoumea klaineana",
-                    "measured_dbh_cm": 40,
-                    "dme_cm": 60,
-                    "declaration_id": 5,
-                    "title_id": 3,
-                    "aac_id": 7,
-                    "org_id": 10,
-                    "created_at": "2026-01-02T10:00:00+00:00",
-                    "title_ref": "CFAD-1",
-                    "aac_label": "AAC-2026",
-                }
-            ],
-            "outside_aac": [
-                {
-                    "tree_code": "GA-OUT-1",
-                    "species_scientific_name": None,
-                    "measured_dbh_cm": 80,
-                    "dme_cm": 60,
-                    "declaration_id": 5,
-                    "title_id": 3,
-                    "aac_id": 7,
-                    "org_id": 10,
-                    "created_at": "2026-01-02T10:00:00+00:00",
-                    "title_ref": "CFAD-1",
-                    "aac_label": "AAC-2026",
-                }
-            ],
-            "reserved_species": [],
-        },
-        "unauth": [
-            {"tree_code": "GA-WILD", "created_at": "2026-02-01T08:00:00+00:00", "actor_id": 4}
-        ],
-        "closed_aac_decls": [
-            {
-                "declaration_id": 9,
-                "permit_number": "PGG-9",
-                "title_id": 3,
-                "aac_id": 7,
-                "aac_label": "AAC-2026",
-                "aac_status": "ferme",
-                "title_ref": "CFAD-1",
-                "created_at": "2026-03-01T08:00:00+00:00",
-            }
+        "felled": [
+            _felled("GA-DME-1", measured_dbh_cm=40),
+            _felled("GA-OUT-1", outside_aac=True),
+            _felled("GA-WILD", authorised=False),
+            _felled("GA-CLOSED", aac_status="soumis"),
+            _felled("GA-CITES-1", species_scientific_name="Pericopsis elata"),
         ],
         "documents": [
             {
@@ -138,15 +114,6 @@ def _setup(monkeypatch):
                 "org_name": "Bois SA",
             }
         ],
-        "cites": [
-            {
-                "tree_code": "GA-CITES-1",
-                "species_scientific_name": "Pericopsis elata",
-                "declaration_id": 12,
-                "org_id": 10,
-                "created_at": "2026-04-01T08:00:00+00:00",
-            }
-        ],
         "transport": [
             {
                 "tree_code": "GA-MOVE-1",
@@ -176,15 +143,8 @@ def _setup(monkeypatch):
 
     async def fetch_all(sql, *args):
         s = " ".join(sql.split()).lower()
-        if "from custody_events c" in s:
-            return state["unauth"]
-        if "from declaration_lines l" in s and "cites_listed" in s:
-            return state["cites"]
-        if "from declaration_lines l" in s:
-            code = json.loads(args[0])[0]
-            return state["lines"].get(code, [])
-        if "from felling_declarations d" in s and "annual_cut_blocks a" in s:
-            return state["closed_aac_decls"]
+        if "as outside_aac" in s:
+            return [dict(t) for t in state["felled"]]
         if "from legal_documents ld" in s and "ld.status = 'soumis'" in s:
             return state["unverified"]
         if "from legal_documents ld" in s:

@@ -22,18 +22,11 @@ def test_integrated_company_space(world, p):
     assert "document" not in kinds
     decisions = {(d["kind"], d["outcome"]) for d in space["decisions"]}
     assert {
-        ("declarations", "accord"),
-        ("declarations", "rejet"),
         ("studies", "accord"),
         ("eudr", "accord"),
         ("certifications", "accord"),
     } <= decisions
-    rejected = next(
-        d
-        for d in space["decisions"]
-        if d["kind"] == "declarations" and d["outcome"] == "rejet" and "CITES" in (d["motif"] or "")
-    )
-    assert rejected["acting_authority"] == "Ministère des Eaux et Forêts"
+    assert space["decisions"][0]["acting_authority"] == "Ministère des Eaux et Forêts"
     assert any(c["result"] == "non_conforme" for c in space["controls"])
 
 
@@ -50,6 +43,7 @@ def test_sawmill_space_and_custody(world, p):
     log = p.get("sdl.dg", f"/api/felling/trees/{world.trees['d1'][0]}")
     assert log["status"] == "transforme"
     assert [h["event"] for h in log["history"]] == [
+        "avant_coupe",
         "abattu",
         "transporte",
         "receptionne",
@@ -75,7 +69,7 @@ def test_field_agent_sees_felled_log_and_no_further_action(world, p):
     assert log["status"] == "abattu" and log["is_holder"]
     assert log["next_event"] is None
     authorised = p.get("hob.agent1", f"/api/felling/trees/{world.trees['d4'][0]}")
-    assert authorised["status"] == "declare"
+    assert authorised["status"] == "inventorie" and authorised["next_event"] == "abattu"
 
 
 def test_roles_are_isolated(world, p):
@@ -94,7 +88,6 @@ def test_ministry_inbox_shows_pending_files_with_competence(world, p):
     for i in items:
         by_type.setdefault(i["type"], []).append(i)
     for queue in (
-        "declarations",
         "documents",
         "authorizations",
         "pao",
@@ -108,8 +101,7 @@ def test_ministry_inbox_shows_pending_files_with_competence(world, p):
         detail = p.get("admin", f"/api/admin/inbox/{queue}/{rows[0]['id']}")
         assert detail["competence_note"].startswith("Autorité compétente")
         assert detail["checks"], queue
-    decl = by_type["declarations"][0]
-    assert decl["province_name"] in ("Haut-Ogooué", "Nyanga")
+    assert {i["province_name"] for i in items} & {"Haut-Ogooué", "Nyanga"}
 
 
 def test_authority_compass_counts_pending_files(world, p):

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import custody, db
+from app.services import compliance, custody, db
 
 BASE = {
     "is_active": True,
@@ -58,7 +58,7 @@ def state(monkeypatch):
         "trees": {
             "GA-1": {
                 "tree_code": "GA-1",
-                "status": "autorise",
+                "status": "inventorie",
                 "company_id": 2,
                 "custodian_org_id": 10,
             },
@@ -104,6 +104,11 @@ def state(monkeypatch):
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     monkeypatch.setattr(db, "fetch_all", fetch_all)
     monkeypatch.setattr(db, "execute", execute)
+
+    async def gate(aac_id, org_id):
+        return None
+
+    monkeypatch.setattr(compliance, "authorization_gate", gate)
     return st
 
 
@@ -113,10 +118,8 @@ def client():
 
 
 def test_refusal_messages_cite_the_right_rule():
-    assert "art. 14" in custody.refusal("abattu", "inventorie")
-    assert "Inventorié" in custody.refusal("abattu", "inventorie")
-    assert custody.refusal("abattu", "declare") is None
-    assert custody.refusal("abattu", "autorise") is None
+    assert custody.refusal("abattu", "inventorie") is None
+    assert "déjà abattu" in custody.refusal("abattu", "transporte")
     assert "bordereau" in custody.refusal("transporte", "abattu")
     assert "destinataire" in custody.refusal("receptionne", "transporte")
     assert "réceptionnée" in custody.refusal("transforme", "transporte")
@@ -169,7 +172,7 @@ def test_only_the_receiving_mill_processes_the_log(client, state):
 def test_lookup_gives_next_action_to_the_holder_only(client, state):
     mine = client.get("/api/felling/trees/GA-1", headers=_auth(4)).json()
     assert mine["is_holder"] and mine["next_event"] == "abattu"
-    assert mine["status_label"] == "Vérifié"
+    assert mine["status_label"] == "Inventorié"
     assert client.get("/api/felling/trees/GA-1", headers=_auth(6)).status_code == 403
     assert client.get("/api/felling/trees/NOPE", headers=_auth(4)).status_code == 404
     mill = client.get("/api/felling/trees/GA-2", headers=_auth(6)).json()

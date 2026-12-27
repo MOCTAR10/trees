@@ -104,7 +104,7 @@ def _setup(monkeypatch):
         "GA-SOFT": {
             "tree_code": "GA-SOFT",
             "company_id": 2,
-            "status": "declare",
+            "status": "inventorie",
             "species_scientific_name": "Aucoumea klaineana",
             "measured_dbh_cm": 75.0,
         },

@@ -100,7 +100,7 @@ def test_render_df10_pdf():
             "measured_dbh_cm": 95.0,
             "abandon_code": "creux",
             "abandon_label": "Creux / cœur pourri",
-            "status": "autorise",
+            "status": "inventorie",
         },
     ]
     _assert_pdf(pdf_report.render_df10_pdf(rows, org_name="Bois SA", title_id=30, aac_id=40))

@@ -1,5 +1,6 @@
 """Governance slice tests: organizations wizard, documents, taxes, compliance gate."""
 
+import asyncio
 from datetime import date, timedelta
 
 import pytest
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import db, decisions
+from app.services import compliance, db, decisions
 
 
 def _pw(password: str) -> str:
@@ -676,7 +677,7 @@ def test_decision_complement_for_documents_only(client, monkeypatch):
     assert state["legal_documents"][doc_id]["status"] == "complement"
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(decisions.decide("declarations", 1, False, "x", admin_user, complement=True))
+        asyncio.run(decisions.decide("pao", 1, False, "x", admin_user, complement=True))
     assert exc.value.status_code == 400
 
 
@@ -689,23 +690,6 @@ def test_company_cannot_upload_for_other_org(client, monkeypatch):
         headers={"Authorization": f"Bearer {co}"},
     )
     assert resp.status_code == 403
-
-
-def test_compliance_warns_cites_and_flags_hard_blockers(client, monkeypatch):
-    users, _, _ = _setup(monkeypatch)
-    co = _token(users[2])
-    warn_resp = client.get("/api/compliance/felling/50", headers={"Authorization": f"Bearer {co}"})
-    assert warn_resp.status_code == 200
-    warnings = warn_resp.json()["warnings"]
-    codes = {w["code"] if "code" in w else w["kind"] for w in warnings}
-    assert "cites_listed" in codes
-    assert "document" in codes
-    assert warn_resp.json()["compliant"] is True
-
-    hard = client.get("/api/compliance/felling/51", headers={"Authorization": f"Bearer {co}"})
-    assert hard.status_code == 200
-    assert any(b["code"] == "below_dme" for b in hard.json()["blockers"])
-    assert hard.json()["compliant"] is False
 
 
 def test_compliance_respects_verified_documents(client, monkeypatch):
@@ -722,10 +706,8 @@ def test_compliance_respects_verified_documents(client, monkeypatch):
         json={"status": "valide"},
         headers={"Authorization": f"Bearer {admin}"},
     )
-    body = client.get(
-        "/api/compliance/felling/50", headers={"Authorization": f"Bearer {co}"}
-    ).json()
-    doc_warnings = [w for w in body["warnings"] if w.get("kind") == "document"]
+    warnings = asyncio.run(compliance.assess_org_warnings(10))
+    doc_warnings = [w for w in warnings if w.get("kind") == "document"]
     assert [w["doc_type"] for w in doc_warnings] == [
         "quittance_taxe_superficie",
         "quittance_redevance_surveillance",
@@ -747,14 +729,12 @@ def test_unpaid_tax_adds_compliance_warning(client, monkeypatch):
     assert resp.status_code == 201
     assert resp.json()["status"] == "du"
 
-    body = client.get(
-        "/api/compliance/felling/50", headers={"Authorization": f"Bearer {co}"}
-    ).json()
-    assert any(w.get("kind") == "tax" for w in body["warnings"])
+    warnings = asyncio.run(compliance.assess_org_warnings(10))
+    assert any(w.get("kind") == "tax" for w in warnings)
 
 
 def test_overdue_tax_due_adds_compliance_warning(client, monkeypatch):
-    users, state, _ = _setup(monkeypatch)
+    _, state, _ = _setup(monkeypatch)
     today = date.today()
     state["tax_dues"] = {
         1: {
@@ -785,15 +765,11 @@ def test_overdue_tax_due_adds_compliance_warning(client, monkeypatch):
             "receipt_id": 99,
         },
     }
-    co = _token(users[2])
-    body = client.get(
-        "/api/compliance/felling/50", headers={"Authorization": f"Bearer {co}"}
-    ).json()
-    tax_warnings = [w for w in body["warnings"] if w.get("kind") == "tax"]
+    warnings = asyncio.run(compliance.assess_org_warnings(10))
+    tax_warnings = [w for w in warnings if w.get("kind") == "tax"]
     assert [(w["tax_type"], w["status"], w["due_id"]) for w in tax_warnings] == [
         ("abattage", "en_retard", 1)
     ]
-    assert body["compliant"] is True
 
 
 def test_company_requests_title_and_admin_advances(client, monkeypatch):

@@ -12,7 +12,6 @@ from app.api import (
     certifications,
     community,
     company,
-    compliance,
     controls,
     dashboard,
     diagnostics,
@@ -128,7 +127,6 @@ app.include_router(documents.router, prefix="/api/documents", tags=["documents"]
 app.include_router(proofs.router, prefix="/api/proofs", tags=["documents"])
 app.include_router(titles.router, prefix="/api/titles", tags=["titles"])
 app.include_router(taxes.router, prefix="/api/taxes", tags=["taxes"])
-app.include_router(compliance.router, prefix="/api/compliance", tags=["compliance"])
 app.include_router(transport.router, prefix="/api/transport", tags=["transport"])
 app.include_router(traceability.router, prefix="/api/traceability", tags=["traceability"])
 app.include_router(community.router, prefix="/api/community", tags=["community"])

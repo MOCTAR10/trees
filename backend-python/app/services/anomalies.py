@@ -11,11 +11,10 @@ persisted in ``anomaly_reviews`` keyed by the ``(type, subject_key)`` pair.
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, date, datetime
 
 from app.core import fr_format
-from app.services import controls, db, deadlines, links, mill
+from app.services import controls, db, deadlines, felling_rules, links, mill
 
 HARD = "hard"
 WARNING = "warning"
@@ -25,7 +24,6 @@ WARNING = "warning"
 TYPES: dict[str, str] = {
     "below_dme": HARD,
     "felled_without_authorization": HARD,
-    "felled_before_verification": WARNING,
     "abattage_hors_aac": HARD,
     "espece_reservee": HARD,
     "aac_fermee": HARD,
@@ -43,8 +41,7 @@ TYPES: dict[str, str] = {
 
 LABELS: dict[str, str] = {
     "below_dme": "Arbre abattu sous le diamètre minimum (DME)",
-    "felled_without_authorization": "Abattage sans déclaration conforme",
-    "felled_before_verification": "Abattage avant la vérification de la déclaration",
+    "felled_without_authorization": "Abattage sans autorisation d'exploiter (art. 14)",
     "abattage_hors_aac": "Abattage hors assiette annuelle (AAC)",
     "espece_reservee": "Essence protégée abattue",
     "aac_fermee": "Exploitation dans une AAC fermée / non ouverte",
@@ -61,22 +58,6 @@ LABELS: dict[str, str] = {
 }
 
 REVIEW_STATUSES = ("ouverte", "traitee", "ecartee")
-
-_LINES_WITH = """
-SELECT l.tree_code, l.species_scientific_name, l.measured_dbh_cm, l.dme_cm,
-       l.dme_source,
-       d.id AS declaration_id, d.permit_number, d.title_id, d.aac_id,
-       o.id AS org_id, o.name AS org_name, d.created_at,
-       ft.reference AS title_ref, a.label AS aac_label
-FROM declaration_lines l
-JOIN felling_declarations d ON d.id = l.declaration_id
-LEFT JOIN forest_titles ft ON ft.id = d.title_id
-LEFT JOIN annual_cut_blocks a ON a.id = d.aac_id
-LEFT JOIN users u ON u.id = d.company_id
-LEFT JOIN organizations o ON o.id = COALESCE(u.organization_id, ft.holder_org_id)
-WHERE d.status = 'autorisee' AND l.violations @> $1::jsonb
-ORDER BY l.id LIMIT 200
-"""
 
 
 def _iso(value) -> str | None:
@@ -123,123 +104,79 @@ def _item(
 HARD_TYPES = frozenset(t for t, sev in TYPES.items() if sev == HARD)
 
 
-async def _violation_lines(code: str, anomaly_type: str) -> list[dict]:
-    rows = await db.fetch_all(_LINES_WITH, json.dumps([code]))
+async def _cites_permit_holders() -> set[int]:
+    rows = await db.fetch_all(
+        "SELECT DISTINCT scope_id FROM legal_documents WHERE doc_type = 'permis_cites_export'"
+        " AND status = 'valide' AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)"
+    )
+    return {r["scope_id"] for r in rows}
+
+
+def _closed(tree: dict) -> bool:
+    if tree.get("aac_status") in ("prepare", "soumis"):
+        return True
+    closed, felled = tree.get("aac_closed_at"), tree.get("felled_at")
+    return bool(tree.get("aac_status") == "ferme" and closed and felled and felled > closed)
+
+
+def _dme_detail(tree: dict) -> str:
+    detail = (
+        f"DBH {fr_format.fr_num(tree['measured_dbh_cm'], 1)} cm"
+        f" < DME {fr_format.fr_num(tree['dme_cm'], 1)} cm"
+    )
+    return f"{detail} ({tree['dme_source']})" if tree.get("dme_source") else detail
+
+
+async def _felled_trees() -> list[dict]:
+    """Trees cut against the rules shown to the agent before the cut."""
+    trees = await felling_rules.felled()
+    permits = await _cites_permit_holders()
     items: list[dict] = []
-    for r in rows:
-        if anomaly_type == "below_dme":
-            detail = (
-                f"DBH {fr_format.fr_num(r['measured_dbh_cm'], 1)} cm"
-                f" < DME {fr_format.fr_num(r['dme_cm'], 1)} cm"
+    for t in trees:
+        found = []
+        if "below_dme" in t["findings"]:
+            found.append(("below_dme", _dme_detail(t)))
+        if not t.get("authorised"):
+            found.append(
+                (
+                    "felled_without_authorization",
+                    "Aucune autorisation d'exploiter vérifiée pour l'AAC"
+                    if t.get("aac_id")
+                    else "Arbre abattu sans AAC enregistrée",
+                )
             )
-            if r.get("dme_source"):
-                detail += f" ({r['dme_source']})"
-        else:
-            detail = "Position déclarée hors de l'assiette de coupe"
-        items.append(
+        if "outside_aac" in t["findings"]:
+            found.append(("abattage_hors_aac", "Position hors de l'assiette de coupe"))
+        if "reserved_species" in t["findings"]:
+            found.append(("espece_reservee", t["species_scientific_name"]))
+        if _closed(t):
+            found.append(("aac_fermee", f"Statut de l'AAC : {t.get('aac_status')}"))
+        if felling_rules.is_cites(t.get("species_scientific_name")) and (
+            t.get("org_id") not in permits
+        ):
+            found.append(
+                (
+                    "cites_sans_permis",
+                    f"{t['species_scientific_name']} CITES sans permis d'exportation valide",
+                )
+            )
+        items.extend(
             _item(
-                anomaly_type,
-                r["tree_code"],
-                r["tree_code"],
+                kind,
+                t["tree_code"],
+                t["tree_code"],
                 detail,
-                org_id=r.get("org_id"),
-                org_name=r.get("org_name"),
-                title_id=r.get("title_id"),
-                title_ref=r.get("title_ref"),
-                aac_id=r.get("aac_id"),
-                aac_label=r.get("aac_label"),
-                detected_at=r.get("created_at"),
+                org_id=t.get("org_id"),
+                org_name=t.get("org_name"),
+                title_id=t.get("title_id"),
+                title_ref=t.get("title_ref"),
+                aac_id=t.get("aac_id"),
+                aac_label=t.get("aac_label"),
+                detected_at=t.get("felled_at"),
             )
+            for kind, detail in found
         )
     return items
-
-
-async def _below_dme() -> list[dict]:
-    return await _violation_lines("below_dme", "below_dme")
-
-
-async def _abattage_hors_aac() -> list[dict]:
-    return await _violation_lines("outside_aac", "abattage_hors_aac")
-
-
-async def _espece_reservee() -> list[dict]:
-    return await _violation_lines("reserved_species", "espece_reservee")
-
-
-_FELLED_DETAIL = {
-    "soumise": "Abattage enregistré alors que la déclaration reste à vérifier",
-    "rejetee": "Abattage enregistré malgré une déclaration non conforme",
-}
-
-
-async def _felled_without_authorization() -> list[dict]:
-    rows = await db.fetch_all(
-        """
-        SELECT c.tree_code, c.created_at, c.actor_id,
-               (SELECT d.status FROM declaration_lines l
-                  JOIN felling_declarations d ON d.id = l.declaration_id
-                 WHERE l.tree_code = c.tree_code ORDER BY d.id DESC LIMIT 1) AS declared,
-               o.id AS org_id, o.name AS org_name
-        FROM custody_events c
-        LEFT JOIN tree_registry tr ON tr.tree_code = c.tree_code
-        LEFT JOIN users u ON u.id = tr.company_id
-        LEFT JOIN organizations o ON o.id = u.organization_id
-        WHERE c.event = 'abattu'
-          AND NOT EXISTS (
-              SELECT 1 FROM declaration_lines l
-              JOIN felling_declarations d ON d.id = l.declaration_id
-              WHERE l.tree_code = c.tree_code AND d.status = 'autorisee'
-          )
-        ORDER BY c.created_at DESC LIMIT 200
-        """
-    )
-    return [
-        _item(
-            "felled_before_verification"
-            if r.get("declared") == "soumise"
-            else "felled_without_authorization",
-            r["tree_code"],
-            r["tree_code"],
-            _FELLED_DETAIL.get(r.get("declared"), "Abattage enregistré sans déclaration"),
-            org_id=r.get("org_id"),
-            org_name=r.get("org_name"),
-            detected_at=r.get("created_at"),
-        )
-        for r in rows
-    ]
-
-
-async def _aac_fermee() -> list[dict]:
-    rows = await db.fetch_all(
-        """
-        SELECT d.id AS declaration_id, d.permit_number, d.title_id, d.aac_id,
-               d.created_at, ft.reference AS title_ref, a.label AS aac_label,
-               a.status AS aac_status, o.id AS org_id, o.name AS org_name
-        FROM felling_declarations d
-        JOIN annual_cut_blocks a ON a.id = d.aac_id
-        LEFT JOIN forest_titles ft ON ft.id = d.title_id
-        LEFT JOIN users u ON u.id = d.company_id
-        LEFT JOIN organizations o ON o.id = COALESCE(u.organization_id, ft.holder_org_id)
-        WHERE d.status = 'autorisee' AND a.status NOT IN ('autorise', 'ouvert')
-        ORDER BY d.created_at DESC LIMIT 200
-        """
-    )
-    return [
-        _item(
-            "aac_fermee",
-            f"declaration:{r['declaration_id']}",
-            r.get("aac_label") or f"AAC #{r.get('aac_id')}",
-            f"Statut de l'AAC : {r.get('aac_status')}",
-            org_id=r.get("org_id"),
-            org_name=r.get("org_name"),
-            title_id=r.get("title_id"),
-            title_ref=r.get("title_ref"),
-            aac_id=r.get("aac_id"),
-            aac_label=r.get("aac_label"),
-            detected_at=r.get("created_at"),
-        )
-        for r in rows
-    ]
 
 
 async def _documents_expires() -> list[dict]:
@@ -349,41 +286,6 @@ async def _taxes_impayees() -> list[dict]:
             org_id=r.get("org_id"),
             org_name=r.get("org_name"),
             detected_at=r.get("due_at"),
-        )
-        for r in rows
-    ]
-
-
-async def _cites_sans_permis() -> list[dict]:
-    rows = await db.fetch_all(
-        """
-        SELECT l.tree_code, l.species_scientific_name, d.id AS declaration_id,
-               d.created_at, u.organization_id AS org_id, o.name AS org_name
-        FROM declaration_lines l
-        JOIN felling_declarations d ON d.id = l.declaration_id
-        LEFT JOIN users u ON u.id = d.company_id
-        LEFT JOIN organizations o ON o.id = u.organization_id
-        WHERE d.status = 'autorisee' AND l.violations @> '["cites_listed"]'::jsonb
-          AND NOT EXISTS (
-              SELECT 1 FROM legal_documents ld
-              WHERE ld.scope_id = u.organization_id
-                AND ld.doc_type = 'permis_cites_export'
-                AND ld.status = 'valide'
-                AND (ld.expires_at IS NULL OR ld.expires_at >= CURRENT_DATE)
-          )
-        ORDER BY d.created_at DESC LIMIT 200
-        """
-    )
-    return [
-        _item(
-            "cites_sans_permis",
-            r["tree_code"],
-            r["tree_code"],
-            f"{r.get('species_scientific_name') or 'Essence'} CITES "
-            "sans permis d'exportation valide",
-            org_id=r.get("org_id"),
-            org_name=r.get("org_name"),
-            detected_at=r.get("created_at"),
         )
         for r in rows
     ]
@@ -522,15 +424,10 @@ async def _suite_controle_en_retard() -> list[dict]:
 
 
 _DETECTORS = (
-    _below_dme,
-    _felled_without_authorization,
-    _abattage_hors_aac,
-    _espece_reservee,
-    _aac_fermee,
+    _felled_trees,
     _documents_expires,
     _pieces_non_verifiees,
     _taxes_impayees,
-    _cites_sans_permis,
     _transport_sans_bordereau,
     _controle_non_conforme,
     _aac_ouverture_depassee,

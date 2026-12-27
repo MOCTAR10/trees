@@ -1,4 +1,4 @@
-"""Régression Entreprise · déclarations, registre, DF10, états, transport, RDUE, social, fiscalité, certifications."""
+"""Régression Entreprise · registre, DF10, états, transport, RDUE, social, fiscalité, certifications."""
 
 from tests_e2e.helpers import felled_trees, slip
 
@@ -10,23 +10,6 @@ def _pdf(world, actor, path):
 
 def _rows(payload):
     return payload.get("items", payload) if isinstance(payload, dict) else payload
-
-
-def test_detail_conformite_et_plaques_de_sa_declaration(world):
-    """L'entreprise consulte sa déclaration, son évaluation de conformité et imprime ses plaques QR."""
-    d = world.p.get("hob.dg", f"/api/felling/declarations/{world.decl['d3']}")
-    assert (d.get("declaration") or d)["status"] == "rejetee"
-    ev = world.p.get("hob.dg", f"/api/compliance/felling/{world.decl['d3']}")
-    assert ev
-    _pdf(world, "hob.dg", f"/api/felling/declarations/{world.decl['d1']}/plates.pdf")
-
-
-def test_declaration_d_une_autre_entreprise_inaccessible(world):
-    """Une entreprise ne lit ni la déclaration ni la conformité d'une autre entreprise."""
-    world.p.call(
-        "cfn.dg", "GET", f"/api/felling/declarations/{world.decl['d1']}", expect=(403, 404)
-    )
-    world.p.call("cfn.dg", "GET", f"/api/compliance/felling/{world.decl['d1']}", expect=(403, 404))
 
 
 def test_registre_des_arbres_de_l_entreprise(world):

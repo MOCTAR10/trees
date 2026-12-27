@@ -11,7 +11,7 @@ from app.services import proofs
 router = APIRouter()
 
 RecordType = Literal[
-    "document", "authorization", "pao", "study", "certification", "title", "felling_log"
+    "document", "authorization", "pao", "study", "certification", "title", "aac_felling_log"
 ]
 
 

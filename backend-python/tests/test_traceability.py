@@ -108,7 +108,7 @@ def _setup(monkeypatch):
         "GA-3": {
             "tree_code": "GA-3",
             "company_id": 2,
-            "status": "declare",
+            "status": "inventorie",
             "species_scientific_name": "Aucoumea klaineana",
             "measured_dbh_cm": 72.0,
             "marking_type": "gps_photo",
@@ -121,7 +121,7 @@ def _setup(monkeypatch):
         "GA-4": {
             "tree_code": "GA-4",
             "company_id": 2,
-            "status": "autorise",
+            "status": "inventorie",
             "species_scientific_name": "Entandrophragma cylindricum",
             "measured_dbh_cm": 95.0,
             "marking_type": "peinture",

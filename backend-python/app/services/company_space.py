@@ -77,15 +77,16 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
 
     unproved = await db.fetch_all(
         """
-        SELECT d.id FROM felling_declarations d JOIN users u ON u.id = d.company_id
-        WHERE u.organization_id = $1 AND NOT EXISTS (
-            SELECT 1 FROM proof_files f WHERE f.record_type = 'felling_log'
-               AND f.record_id = d.id AND f.superseded_at IS NULL)
+        SELECT b.id, b.label FROM annual_cut_blocks b
+        JOIN management_units u ON u.id = b.ufa_id
+        JOIN forest_titles t ON t.id = u.title_id
+        WHERE t.holder_org_id = $1 AND NOT EXISTS (
+            SELECT 1 FROM proof_files f WHERE f.record_type = 'aac_felling_log'
+               AND f.record_id = b.id AND f.superseded_at IS NULL)
           AND EXISTS (
-            SELECT 1 FROM declaration_lines l JOIN tree_registry r ON r.tree_code = l.tree_code
-             WHERE l.declaration_id = d.id
+            SELECT 1 FROM tree_registry r WHERE r.aac_id = b.id
                AND r.status IN ('abattu', 'transporte', 'receptionne', 'transforme'))
-        ORDER BY d.id
+        ORDER BY b.id
         """,
         org_id,
     )
@@ -94,9 +95,9 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
             _todo(
                 "felling_log",
                 "warn",
-                f"Joindre le carnet d'abattage · Déclaration n° {r['id']} (art. 49)",
+                f"Joindre le carnet d'abattage · {r['label']} (art. 49)",
                 "abattage",
-                declaration_id=r["id"],
+                aac_id=r["id"],
             )
         )
 
@@ -124,7 +125,12 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
 
     logs = await db.fetch_one(
         """
-        SELECT count(*) FILTER (WHERE r.status = 'autorise') AS to_fell,
+        SELECT count(*) FILTER (WHERE r.status = 'inventorie'
+                   AND COALESCE(r.inventory_destination, 'abattre') = 'abattre' AND EXISTS (
+                   SELECT 1 FROM aac_authorizations a JOIN annual_cut_blocks b ON b.id = a.aac_id
+                   WHERE a.aac_id = r.aac_id AND a.status = 'delivre' AND b.status <> 'ferme'
+                     AND a.startup_notified_at IS NOT NULL
+                     AND (a.valid_to IS NULL OR a.valid_to >= CURRENT_DATE))) AS to_fell,
                count(*) FILTER (WHERE r.status = 'abattu' AND NOT EXISTS (
                    SELECT 1 FROM transport_documents d
                    WHERE d.tree_codes ? r.tree_code AND d.status IN ('brouillon', 'emis'))
@@ -142,7 +148,7 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
             _todo(
                 "to_fell",
                 "info",
-                f"{logs['to_fell']} arbre(s) vérifié(s) à abattre",
+                f"{logs['to_fell']} arbre(s) à abattre dans une AAC autorisée",
                 "grumes",
                 count=logs["to_fell"],
             )
@@ -293,13 +299,8 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
 
 _DECISIONS_SQL = """
 SELECT * FROM (
-    SELECT 'declarations' AS kind, d.id, 'Déclaration n° ' || d.id || ' · ' || d.permit_number AS label,
-           d.status, d.decision_motif AS motif, d.decided_at
-    FROM felling_declarations d
-    LEFT JOIN users u ON u.id = d.company_id
-    WHERE u.organization_id = $1 AND d.status IN ('autorisee', 'rejetee')
-  UNION ALL
-    SELECT 'documents', ld.id, COALESCE(dt.label, ld.doc_type), ld.status, ld.notes, ld.verified_at
+    SELECT 'documents' AS kind, ld.id, COALESCE(dt.label, ld.doc_type) AS label, ld.status,
+           ld.notes AS motif, ld.verified_at AS decided_at
     FROM legal_documents ld
     LEFT JOIN document_types dt ON dt.code = ld.doc_type
     JOIN v_document_owner x ON x.document_id = ld.id
@@ -341,7 +342,6 @@ LIMIT 60
 
 _REJECTED = {"rejetee", "rejete", "suspendu", "retire"}
 _QUEUE_AUTHORITY = {
-    "declarations": "Direction Provinciale",
     "documents": None,
     "authorizations": "Direction Provinciale / DGF",
     "studies": "DGFAP / DGE",

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from tests_e2e.helpers import authorised_trees, detail, felled_trees, slip
+from tests_e2e.helpers import authorised_trees, detail, fell, felled_trees, slip
 from tools import seed_pilot
 
 
@@ -17,43 +17,6 @@ def test_abattage_enregistre_le_carnet_df10(world):
     )
     tree = world.p.get("hob.agent2", f"/api/felling/trees/{code}")
     assert tree["status"] == "abattu" and "df10_entry_no" not in tree
-
-
-def _anomalies(world, code):
-    return [
-        (a["type"], a["severity"])
-        for a in world.p.get("admin", "/api/anomalies")
-        if a["subject_key"] == code
-    ]
-
-
-def test_abattage_avant_verification_signale(world):
-    """Abattre une tige déclarée mais pas encore vérifiée est enregistré et signalé au Ministère."""
-    from tests_e2e.helpers import declare, line
-
-    ln = line(world, "Aucoumea klaineana", 95)
-    out = declare(world, [ln])
-    code = ln["tree_code"]
-    world.p.post(
-        "hob.agent1", "/api/felling/events", {"tree_code": code, "event": "abattu"}, expect=200
-    )
-    assert _anomalies(world, code) == [("felled_before_verification", "warning")]
-    page = world.p.get("admin", f"/api/admin/inbox/declarations/{out['id']}")
-    assert any("avant la vérification" in c["label"] for c in page["checks"])
-    world.p.post(
-        "admin",
-        f"/api/admin/inbox/declarations/{out['id']}/decision",
-        {"approve": False, "motif": "Pied hors inventaire"},
-        expect=200,
-    )
-    assert _anomalies(world, code) == [("felled_without_authorization", "hard")]
-
-
-def test_abattage_d_une_tige_non_declaree_refuse(world):
-    """Abattre une tige inventoriée mais jamais déclarée est refusé en citant l'art. 14."""
-    from app.services import custody
-
-    assert "art. 14" in custody.refusal("abattu", "inventorie")
 
 
 def test_double_abattage_refuse(world):
@@ -87,21 +50,12 @@ def test_bordereau_avec_grume_non_abattue_refuse(world):
     slip(world, [code], expect=409)
 
 
-def _event(world, code, event, expect=200, **more):
-    return world.p.post(
-        "hob.agent1",
-        "/api/felling/events",
-        {"tree_code": code, "event": event, **more},
-        expect=expect,
-    )
-
-
 def test_scan_avant_la_coupe_vu_en_direct(world):
     """Le scan avant la coupe annonce l'arbre au Ministère, sans changer son statut ; la coupe suit."""
     code = authorised_trees(world, 1)[0]
     lon, lat = seed_pilot._point(world, "hob1", 0)
     assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["felling_refusal"] is None
-    _event(world, code, "avant_coupe", latitude=lat, longitude=lon)
+    fell(world, code, event="avant_coupe", latitude=lat, longitude=lon)
     assert world.p.get("hob.agent1", f"/api/felling/trees/{code}")["next_event"] == "abattu"
 
     def seen():
@@ -110,11 +64,11 @@ def test_scan_avant_la_coupe_vu_en_direct(world):
 
     today, (item,) = seen()
     assert item["event"] == "avant_coupe" and item["distance_m"] is not None
-    _event(world, code, "abattu")
+    fell(world, code)
     after, (item,) = seen()
     assert item["event"] == "abattu" and item["announced"]
     assert after["felled"] == today["felled"] + 1
-    _event(world, code, "avant_coupe", expect=409)
+    fell(world, code, event="avant_coupe", expect=409)
     world.p.call("hob.dg", "GET", "/api/felling/live", expect=403)
 
 
@@ -123,8 +77,8 @@ def test_coupe_sans_reseau_envoyee_plus_tard_une_seule_fois(world):
     code = authorised_trees(world, 1)[0]
     when = datetime.now(UTC) - timedelta(hours=3)
     more = {"happened_at": when.isoformat(), "client_key": f"tel-{code}"}
-    first = _event(world, code, "abattu", **more)
-    assert _event(world, code, "abattu", **more)["id"] == first["id"]
+    first = fell(world, code, **more)
+    assert fell(world, code, **more)["id"] == first["id"]
     tree = world.p.get("hob.agent1", f"/api/felling/trees/{code}")
     assert [h["event"] for h in tree["history"]] == ["abattu"]
     assert datetime.fromisoformat(tree["felled_at"]) == when

@@ -26,10 +26,10 @@ AUTHORITIES: dict[str, dict] = {
         "mission": "AAC, PAO, autorisations d'exploiter, marquage et carnet DF10.",
         "actions": [
             "PAO et autorisation d'exploiter de l'AAC (art. 14)",
-            "Déclarations d'abattage : DME, AAC, position des pieds",
+            "Abattages : DME, AAC, position des arbres",
             "Marquage et carnet DF10 tenus à jour",
         ],
-        "queues": ["declarations", "pao", "authorizations"],
+        "queues": ["pao", "authorizations"],
         "controls": ["marquage", "visa_df10"],
     },
     "DGFAP": {
