@@ -57,6 +57,18 @@ Le protocole d'envoi, l'authentification et les noms de champs sont **nos hypoth
 **Terrain**
 12. L'application SNTBG fonctionne-t-elle hors réseau ? L'agent peut-il ouvrir la nôtre depuis la leur, et l'inverse ?
 
+**QR (art. 8)**
+13. Un enregistrement « Inventaire » donne-t-il un QR par arbre, ou un seul pour toute la liste ?
+14. Notre application peut-elle lire ce QR, et le relire hors réseau ?
+
+## Option à proposer au SNTBG : le QR sur une plaque métallique
+
+- L'arrêté dit qu'un QR est généré à chaque enregistrement (art. 8). Il ne parle ni de plaque, ni d'impression.
+- L'option : si le SNTBG donne un QR par arbre, l'imprimer sur une plaque métallique posée sur l'arbre ou la grume.
+- La source reste le SNTBG. Foresterie Numérique ne crée aucun QR : elle lirait le leur, sans second système à payer.
+- Sans plaque, rien ne change : l'arbre est reconnu par son numéro peint (loi 016/01, art. 122), confirmé par l'agent.
+- À décider avec eux : qui fabrique, qui pose, qui paie.
+
 ## Après la réunion
 
 1. Adapter `connector.py`, puis les noms de champs dans `modules.py`.

@@ -32,7 +32,7 @@ Un fichier `.geojson` contenant une **FeatureCollection** : **un point par arbre
 |---|---|
 | `latitude` / `longitude` | `geometry.coordinates` — **attention : l'ordre GeoJSON est [longitude, latitude]** |
 | `reference_aac` | `properties.reference_aac` (référence de l'AAC au plan d'aménagement) |
-| `numero_arbre` | `properties.numero_arbre` (n° peint ou plaque, **unique dans l'AAC**) |
+| `numero_arbre` | `properties.numero_arbre` (n° peint, **obligatoire et unique dans l'AAC**) |
 | `essence` | `properties.essence` (nom commercial ou scientifique) |
 | `diametre_cm` | `properties.diametre_cm` (diamètre à 1,30 m, en cm — nombre, virgule ou point décimal acceptés) |
 | `a_abattre` | `properties.a_abattre` : `"oui"` / `"non"` (les booléens `true`/`false` sont aussi acceptés) — `"non"` = arbre à préserver, jamais abattable |
@@ -54,5 +54,5 @@ Référence d'AAC connue et appartenant à l'UFA du fichier · numéro d'arbre u
 position dans le polygone de l'AAC · diamètre supérieur au DME de l'UFA pour les tiges à abattre ·
 essences réservées à inscrire « non » (art. 124) · essences CITES signalées en avertissement.
 
-Après confirmation, chaque tige reçoit sa plaque QR (PDF par lot d'AAC à imprimer) et entre au
+Après confirmation, chaque tige entre au
 registre avec le statut *inventoriée*. Les agents terrain confirmeront chaque tige par scan avant la coupe.

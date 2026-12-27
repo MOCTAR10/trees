@@ -70,8 +70,8 @@ Health checks: `GET http://localhost:3000/health` (gateway + upstream) and
 - Import the 9 provinces (geoBoundaries ADM1, CC BY-SA 3.0, bundled in
   `backend-python/data/` — no network needed) once:
   `docker exec forestry_fastapi python -m tools.import_provinces`.
-- QR plates (traceability + measuring ruler): print/engrave in-house with
-  `docker exec forestry_fastapi python -m tools.print_qr_plates --registry-prefix GA- --out /media/scans/plaques`
+- Trees are known by the number painted on the trunk (art. 122): the app proposes the nearest ones
+  by GPS, the agent confirms the number. It prints and creates no QR code.
   (A4 PDF at 100 % + 1:1 SVG for laser engravers).
 - Training data: scans measured with a tape/caliper keep their DBH photo and
   trunk mask (`SCAN_MEDIA_DIR`); export them with
@@ -149,7 +149,7 @@ If the phone cannot reach Metro, the Windows Firewall is likely blocking port
 The scanner can read the bark distance from the phone's depth sensor (iPhone /
 iPad Pro LiDAR, ARCore Depth on supported Android phones). This native module
 (`mobile/modules/depth-sensor`) does not exist in Expo Go, where the app falls
-back to the QR plate, the typed distance or the server AI. To try it:
+back to the typed distance or the server AI. To try it:
 
 ```powershell
 cd mobile

@@ -46,8 +46,8 @@ per-role containers (`CompanyScreen`, `AdminScreen`, …) that expose tabs.
 
 ## 2. Where we are (as of 25 Dec 2026)
 
-> **Local only for now**: since 25 Dec 2026 the app is **no longer deployed**. Work and verify on the local Docker
-> stack; do not check production. The deployment notes in §4 (server, Jenkins, OTA, autodeploy) are kept for when it
+> **Not public for now**: since 25 Dec 2026 the app is **no longer deployed**. Work on branch `dev`, verify on the
+> development server (end of §2); do not check production. The deployment notes in §4 (server, Jenkins, OTA, autodeploy) are kept for when it
 > is deployed again. **Ask before pushing**: if the server comes back with `trees-autodeploy.timer` still active, it
 > deploys whatever is on `main`.
 
@@ -147,7 +147,7 @@ doc update — as separate logical commits. The full history lives in
   Never add a generated reference or an official-looking PDF.
 - **No felling declaration (27 Dec 2026)** — migrations `044_felling_live.sql`, `045_no_declaration.sql`: the step, its queue, register and
   endpoints are gone (tables `felling_declarations` / `declaration_lines` stay, unused). Do not add it back without a text.
-- **Scan before the cut**: the agent scans the plate (`CustodyScreen`), the rules answer at once (`custody.felling_refusal`,
+- **Scan before the cut**: the agent picks the tree (`CustodyScreen`), the rules answer at once (`custody.felling_refusal`,
   `services/felling_rules.py`), « Je coupe cet arbre » (event `avant_coupe`) then « Arbre coupé » (`abattu`). Works offline:
   `storage/fellings.ts` keeps the inventoried trees with their `felling_refusal`, and queues events with a one-time `client_key` and `happened_at`.
   A tree **already cut** below the DME, reserved or outside its AAC is recorded and raises a hard anomaly; a kept tree or an AAC without
@@ -155,7 +155,13 @@ doc update — as separate logical commits. The full history lives in
 - **Felling records**: the official one is made in the SNTBG (arrêté 001/2023 art. 6); its reference is kept here (`custody_events.sntbg_ref`, now or
   later by `PATCH /api/felling/trees/{code}/sntbg`). The carnet d'abattage (art. 49, proof type `aac_felling_log`, record = AAC) is refused
   before a tree is felled. Company side: `CompanyFelling` (one card per AAC).
-- **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked or read by QR, one
+- **No QR plates (27 Dec 2026)**: a tree is known by the **number painted on its trunk** (`tree_registry.painted_number`, unique within its
+  AAC, art. 122; `numero_arbre` mandatory at import). `GET /api/felling/trees/nearby` proposes the nearest trees or finds a number or an
+  SNTBG reference; `TreePicker` shows them (scan, custody, controls; offline from `storage/fellings.ts`), and the agent **always confirms
+  the painted number** before the cut. A scan of an unknown number sends `tree_number` and enters the tree. Show `treeLabel()` (« n° 12 »),
+  never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
+  Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
+- **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked by number, one
   button attaches and confirms the departure.
 - **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG
   gives its interface), `gateway.py` (register `sntbg_exchanges`). `/api/sntbg` (Ministry), `/api/sntbg/inbound/{module}` (header
@@ -165,8 +171,7 @@ doc update — as separate logical commits. The full history lives in
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (27 Dec 2026, local): **`pytest tests` 599** (one needs 3 GB of memory, one needs the migrations folder) · **`tests_e2e` 262** · role coverage 100 %
-(admin 111, company 115, operator 37) · **`jest` 316 / 79 suites** (four time out when the machine is loaded, pass alone) · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 575** · **`tests_e2e` 246** · **`jest` 311 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -215,6 +220,14 @@ slice unprompted.
   (`--only-reset` removes it). Admin from `.env`: `admin@forestry.local` / `Admin12345`.
 - A provisional step that ended normally (`document_links.expired_ok`) and was followed by the next document is **not** an expired
   piece: `links.FINISHED_STEP_SQL`, used by the anomalies, the dashboard and the alerts.
+
+### Development server (since 27 Dec 2026)
+
+`/var/www/trees-dev` on the new VPS, branch `dev`: own containers (`trees_dev_*`), volumes and `.env`, bound to 127.0.0.1, nothing
+public (`deploy/dev/setup.sh`, `docker-compose.dev.yml`). Work goes to `dev`; `main` stays the public version. One folder per
+app under `/var/www`. Unit tests 28 s, e2e under 90 s, jest about 1 min. GitHub does not run by itself on `dev`: `gh workflow run ci.yml --ref dev`
+(and `regression.yml`). The public version and Jenkins are not installed there yet: Jenkins needs the **old** signing keystore and
+OTA key from `/etc/trees` of the former server (79.143.177.127), otherwise installed phones cannot update.
 
 ## 3. Definition of done for a slice
 
@@ -411,10 +424,8 @@ when a Ministry screen changes (view only on production, no personal data in the
   (`/api/controls`); a `non_conforme` control raises the HARD anomaly `controle_non_conforme`.
 - **Scanner** (`CaptureScreen` + `utils/scanFlow.ts`): one guided flow, no
   full/quick modes — Arbre → Écorce → Feuilles → Diamètre → Vérifier, auto-advance
-  after each photo, optional extra views (flower, fruit…) from the review. The QR
-  scanner is always on: a plate links the tree, and a plate seen at the DBH shot
-  lets the **server** measure the distance (the phone's preview estimate is a
-  guide only and is never sent). Distance otherwise comes from the depth sensor
+  after each photo, optional extra views (flower, fruit…) from the review. The tree
+  is picked with `TreePicker`. Distance comes from the depth sensor
   (auto at the DBH shot) or a one-tap preset; tape/caliper is a secondary option.
   Edges are sent only after the operator taps « Valider le diamètre ».
   The DBH step explains 1,30 m (« Pourquoi 1,30 m ? »); zoom only on leaf /
@@ -489,7 +500,7 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
 - `tree_registry.inventory_destination` = `preserver` (Slice 31 import, « a_abattre : non »; `avenir | reserve | semencier`
   from the first model are treated alike) marks a tree to **preserve**: felling it is refused. NULL (scan inventory) stays fellable. Imported stems always get
   a generated code `GA-I<import>-<n>`; the file's `numero_arbre` goes to `painted_number` (unique within the AAC).
-- An unknown plate scanned by a field user **creates** a registry row (`inventorie`).
+- A painted number unknown in the AAC, sent with a scan by a field user, **creates** a registry row (`inventorie`).
 - `mobile/__tests__/CaptureScreen.test.tsx`, `OrgDocuments.test.tsx` and `ScreenAudit.test.tsx` can
   fail under full parallel `jest` on a loaded machine; they pass on re-run
   / in isolation. Unrelated to feature work.
@@ -527,8 +538,6 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
 - GFW: create the key with `python -m tools.gfw_api_key` in **your own
   terminal** (masked password; it writes `.env`), never through a chat.
   Public GFW raster tiles need no key; queries and vector downloads do.
-- QR plates complement — never replace — the legal marking (hammer, paint,
-  DF10 number). The printed QR square must match `QR_TAG_SIZE_CM` (8 cm).
 - Never let an upstream error message reach the logs verbatim when the request
   URL carries a key (Pl@ntNet passes `api-key` as a query parameter).
 - IUCN enrichment is blocked until `IUCN_API_TOKEN` is provided.
