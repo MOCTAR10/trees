@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { DiligenceStem, listDiligenceStems } from "../api/client";
 import { fr } from "../i18n/fr";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { treeLabel } from "../utils/trees";
 import Badge, { Tone } from "./Badge";
 
 function stemTone(inside: boolean | null): Tone {
@@ -77,7 +78,7 @@ export default function EudrStems({ diligenceId }: { diligenceId: number }) {
         ? stems.map((s) => (
             <View key={s.tree_code} style={styles.row} testID={`eudr-stem-${s.tree_code}`}>
               <View style={styles.main}>
-                <Text style={styles.code}>{s.tree_code}</Text>
+                <Text style={styles.code}>{treeLabel(s)}</Text>
                 {s.species_scientific_name ? (
                   <Text style={styles.meta}>{s.species_scientific_name}</Text>
                 ) : null}

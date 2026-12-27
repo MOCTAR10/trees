@@ -101,6 +101,12 @@ def _item(
     }
 
 
+def _tree(row: dict) -> str:
+    """The number painted on the trunk; the registry code only when there is none."""
+    number = row.get("painted_number")
+    return f"Arbre n° {number}" if number else row["tree_code"]
+
+
 HARD_TYPES = frozenset(t for t, sev in TYPES.items() if sev == HARD)
 
 
@@ -164,7 +170,7 @@ async def _felled_trees() -> list[dict]:
             _item(
                 kind,
                 t["tree_code"],
-                t["tree_code"],
+                _tree(t),
                 detail,
                 org_id=t.get("org_id"),
                 org_name=t.get("org_name"),
@@ -294,7 +300,7 @@ async def _taxes_impayees() -> list[dict]:
 async def _transport_sans_bordereau() -> list[dict]:
     rows = await db.fetch_all(
         """
-        SELECT tr.tree_code, tr.status, tr.felled_at, o.id AS org_id, o.name AS org_name
+        SELECT tr.tree_code, tr.painted_number, tr.status, tr.felled_at, o.id AS org_id, o.name AS org_name
         FROM tree_registry tr
         LEFT JOIN users u ON u.id = tr.company_id
         LEFT JOIN organizations o ON o.id = u.organization_id
@@ -310,7 +316,7 @@ async def _transport_sans_bordereau() -> list[dict]:
         _item(
             "transport_sans_bordereau",
             r["tree_code"],
-            r["tree_code"],
+            _tree(r),
             f"Statut « {r.get('status')} » sans document de transport associé",
             org_id=r.get("org_id"),
             org_name=r.get("org_name"),
@@ -323,9 +329,10 @@ async def _transport_sans_bordereau() -> list[dict]:
 async def _controle_non_conforme() -> list[dict]:
     rows = await db.fetch_all(
         """
-        SELECT c.id, c.control_type, c.tree_code, c.notes, c.controlled_at, c.org_id, o.name AS org_name,
-               c.aac_id, b.label AS aac_label
+        SELECT c.id, c.control_type, c.tree_code, tr.painted_number, c.notes, c.controlled_at,
+               c.org_id, o.name AS org_name, c.aac_id, b.label AS aac_label
         FROM field_controls c
+        LEFT JOIN tree_registry tr ON tr.tree_code = c.tree_code
         LEFT JOIN organizations o ON o.id = c.org_id
         LEFT JOIN annual_cut_blocks b ON b.id = c.aac_id
         WHERE c.result = 'non_conforme'
@@ -336,8 +343,10 @@ async def _controle_non_conforme() -> list[dict]:
         _item(
             "controle_non_conforme",
             f"control-{r['id']}",
-            r.get("tree_code") or r.get("aac_label") or f"Contrôle {r['id']}",
-            f"{r['control_type']} — {r.get('notes') or 'non conforme'}",
+            (_tree(r) if r.get("tree_code") else None)
+            or r.get("aac_label")
+            or f"Contrôle {r['id']}",
+            f"{fr_format.CONTROL_TYPE_LABEL.get(r['control_type'], r['control_type'])} — {r.get('notes') or 'non conforme'}",
             org_id=r.get("org_id"),
             org_name=r.get("org_name"),
             aac_id=r.get("aac_id"),

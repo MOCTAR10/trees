@@ -217,11 +217,12 @@ async def list_controls(
 ) -> list[dict]:
     rows = await db.fetch_all(
         """
-        SELECT c.id, c.control_type, c.result, c.tree_code, c.transport_document_id, c.aac_id,
-               b.label AS aac_label, c.org_id, o.name AS org_name, c.notes, c.pv_reference,
+        SELECT c.id, c.control_type, c.result, c.tree_code, tr.painted_number,
+               c.transport_document_id, c.aac_id, b.label AS aac_label, c.org_id, o.name AS org_name, c.notes, c.pv_reference,
                c.findings, c.controlled_at, u.display_name AS controlled_by_name,
                ST_Y(c.geom) AS latitude, ST_X(c.geom) AS longitude
         FROM field_controls c
+        LEFT JOIN tree_registry tr ON tr.tree_code = c.tree_code
         LEFT JOIN annual_cut_blocks b ON b.id = c.aac_id
         LEFT JOIN organizations o ON o.id = c.org_id
         LEFT JOIN users u ON u.id = c.controlled_by

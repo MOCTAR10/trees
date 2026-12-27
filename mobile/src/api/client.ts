@@ -2514,6 +2514,7 @@ export interface EudrDiligence {
 /** One harvested stem geolocated against a diligence's declared parcel. */
 export interface DiligenceStem {
   tree_code: string;
+  painted_number?: string | null;
   species_scientific_name: string | null;
   status: string;
   latitude: number | null;
@@ -3233,6 +3234,7 @@ export interface FieldControl extends Partial<Competence> {
   control_type: ControlType;
   result: ControlResult;
   tree_code: string | null;
+  painted_number?: string | null;
   transport_document_id: number | null;
   aac_id: number | null;
   aac_label: string | null;

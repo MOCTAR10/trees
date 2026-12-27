@@ -22,7 +22,7 @@ _LABELS = {
 }
 
 _SELECT = """
-    SELECT r.tree_code, r.species_scientific_name, r.measured_dbh_cm, r.inventory_destination,
+    SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.measured_dbh_cm, r.inventory_destination,
            r.felled_at, r.aac_id, r.geom IS NOT NULL AS located,
            COALESCE(NOT ST_Covers(b.geom, COALESCE(r.stump_geom, r.geom)), FALSE) AS outside_aac,
            b.ufa_id, b.label AS aac_label, b.status AS aac_status, b.closed_at AS aac_closed_at,

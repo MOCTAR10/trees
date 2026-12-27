@@ -1374,12 +1374,6 @@ def render_dashboard_pdf(data: dict | None = None) -> bytes:
     return _build(story, "Tableau de bord")
 
 
-CONTROL_TYPE_LABEL = {
-    "marquage": "Contrôle du marquage",
-    "visa_df10": "Visa du carnet de chantier (DF10)",
-    "route": "Contrôle en route",
-    "transformation": "Contrôle de transformation",
-}
 CONTROL_RESULT_LABEL = {
     "conforme": "Conforme",
     "reserve": "Conforme avec réserves",
@@ -1443,7 +1437,7 @@ def render_control_pdf(control: dict) -> bytes:
     signatures.setStyle(TableStyle([("BOTTOMPADDING", (0, 1), (-1, 1), 28 * mm)]))
     story: list = [
         Paragraph("Procès-verbal de contrôle", S_TITLE),
-        Paragraph(_safe(CONTROL_TYPE_LABEL.get(kind, kind or "Contrôle")), S_SUB),
+        Paragraph(_safe(fr_format.CONTROL_TYPE_LABEL.get(kind, kind or "Contrôle")), S_SUB),
         Spacer(1, 5 * mm),
         _kv_table(
             [

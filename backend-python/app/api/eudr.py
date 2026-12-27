@@ -173,7 +173,7 @@ async def list_diligence_stems(
     limit = max(1, min(limit, 1000))
     rows = await db.fetch_all(
         f"""
-        SELECT r.tree_code, r.species_scientific_name, r.status,
+        SELECT r.tree_code, r.painted_number, r.species_scientific_name, r.status,
                ST_Y(COALESCE(r.stump_geom, r.geom)) AS latitude,
                ST_X(COALESCE(r.stump_geom, r.geom)) AS longitude,
                CASE WHEN d.parcel_geom IS NOT NULL AND COALESCE(r.stump_geom, r.geom) IS NOT NULL

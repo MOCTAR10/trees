@@ -44,7 +44,7 @@ void main() {
   float away = abs(level - rank) / max(fwidth(level), 0.0001);
   float main = 1.0 - step(0.5, mod(rank, 5.0));
   float ink = 1.0 - smoothstep(0.25 * ratio, (0.9 + 0.2 * main) * ratio, away);
-  gl_FragColor = vec4(mix(line, gold, main), 1.0) * ink * mix(0.115, 0.26, main) * strength;
+  gl_FragColor = vec4(mix(line, gold, main), 1.0) * ink * mix(0.06, 0.13, main) * strength;
 }`;
 
 function channels(hex: string): [number, number, number] {

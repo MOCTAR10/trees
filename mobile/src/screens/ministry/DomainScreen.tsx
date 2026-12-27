@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 
-import AdminAnomalies from "../../components/AdminAnomalies";
-import AdminFiscal from "../../components/AdminFiscal";
 import { useDesktop } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { ScreenHeader } from "../../design/ui";
@@ -12,7 +10,9 @@ import SpeciesDetailScreen from "../SpeciesDetailScreen";
 import SpeciesScreen from "../SpeciesScreen";
 import AccountsScreen from "./AccountsScreen";
 import CertificationsScreen, { CertificationFilters } from "./CertificationsScreen";
+import AnomaliesScreen from "./AnomaliesScreen";
 import ControlsScreen from "./ControlsScreen";
+import FiscalScreen from "./FiscalScreen";
 import DocumentsScreen, { DocumentFilters } from "./DocumentsScreen";
 import { DomainKey } from "./shared";
 import SntbgScreen from "./SntbgScreen";
@@ -76,11 +76,11 @@ export default function DomainScreen({
           />
         );
       case "anomalies":
-        return <AdminAnomalies />;
+        return <AnomaliesScreen />;
       case "tracabilite":
         return <TimberScreen />;
       case "fiscal":
-        return <AdminFiscal />;
+        return <FiscalScreen />;
       case "especes":
         return <Species />;
       case "controles":

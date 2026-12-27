@@ -547,6 +547,9 @@ Extensions **additives** sur l'existant :
     l'usine : numéro peint, essence, diamètre d'inventaire et diamètre du scan, AAC, société, étape, référence SNTBG (« À compléter » si elle
     manque). Recherche, filtres, PDF de la sélection, fiche de l'arbre (parcours, scans, transport, contrôles, anomalies). Les états s'ouvrent sur
     l'année en cours. Seules les données enregistrées sont lues (`services/timber_register.py`, `/api/admin/timber`).
+39. ✅ **Anomalies, contrôles et fiscalité en registres (27 déc. 2026)** — aucune migration, aucune règle changée. Les trois pages suivent la même
+    présentation que les autres registres : chiffres en tête, filtres, tableau, fiche d'un dossier où se prend la décision. Les arbres y sont
+    désignés par leur numéro peint. Page de connexion agrandie sur ordinateur.
 
 ---
 

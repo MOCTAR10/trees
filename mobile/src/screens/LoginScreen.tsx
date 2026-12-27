@@ -13,6 +13,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import Constants from "expo-constants";
 import { Eye, EyeOff, Fingerprint, LockKeyhole, LogIn } from "lucide-react-native";
 
 import { checkEmail, EmailCheckResponse, getMe, login, setAuthToken } from "../api/client";
@@ -80,7 +81,7 @@ export default function LoginScreen({ onLogin }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cardWidth = Math.min(width - th.space.xl * 2, 360);
+  const cardWidth = Math.min(width - th.space.xl * 2, split ? 460 : 360);
 
   const verifyEmail = async () => {
     const value = email.trim();
@@ -146,7 +147,7 @@ export default function LoginScreen({ onLogin }: Props) {
               source={FOREST}
               style={[
                 styles.forest,
-                !split && styles.forestPhone,
+                split ? styles.forestSplit : styles.forestPhone,
                 band.width > 0 ? { width: band.width, height: band.height } : null,
               ]}
               resizeMode="cover"
@@ -154,6 +155,7 @@ export default function LoginScreen({ onLogin }: Props) {
               importantForAccessibility="no"
               testID="login-forest"
             />
+            {split ? <View style={styles.forestShade} /> : null}
           </View>
           <View style={[styles.emblem, compact && styles.emblemCompact]}>
             <Image
@@ -202,9 +204,10 @@ export default function LoginScreen({ onLogin }: Props) {
         {split ? null : header}
 
         <View style={styles.middle} onLayout={(e) => (formY.current = e.nativeEvent.layout.y)}>
-        <View style={[styles.card, compact && styles.cardCompact, { width: cardWidth }]}>
-          <Text style={[styles.title, compact && styles.titleCompact]}>{fr.appTitle}</Text>
-          <Text style={[styles.subtitle, compact && styles.subtitleCompact]}>{fr.auth.subtitle}</Text>
+        <View style={[styles.card, compact && styles.cardCompact, split && styles.cardSplit, { width: cardWidth }]}>
+          {split ? <View style={styles.cardRule} /> : null}
+          <Text style={[styles.title, compact && styles.titleCompact, split && styles.titleSplit]}>{fr.appTitle}</Text>
+          <Text style={[styles.subtitle, compact && styles.subtitleCompact, split && styles.subtitleSplit]}>{fr.auth.subtitle}</Text>
 
           <View style={styles.form}>
             <View style={styles.verifyRow}>
@@ -323,11 +326,11 @@ export default function LoginScreen({ onLogin }: Props) {
         </View>
 
           <View style={styles.footer} testID="login-footer">
-              <View style={[styles.notice, compact && styles.noticeCompact]}>
+              <View style={[styles.notice, compact && styles.noticeCompact, split && styles.noticeSplit]}>
                 <LockKeyhole size={tight ? 14 : 16} color={th.c.muted} strokeWidth={2} />
                 <Text style={[styles.noticeText, tight && styles.noticeTextTight]}>{fr.auth.footer}</Text>
               </View>
-              <Text style={styles.version}>{`${fr.auth.version} · ${fr.auth.copyright}`}</Text>
+              <Text style={styles.version}>{`${fr.auth.version(Constants.expoConfig?.version ?? "—")} · ${fr.auth.copyright}`}</Text>
             </View>
         </View>
 
@@ -351,10 +354,23 @@ const useStyles = makeStyles((th) => ({
   forestClip: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" },
   forest: { width: "100%", height: "100%", opacity: 0.22 },
   forestPhone: { opacity: 0.28 },
+  forestSplit: { opacity: 1 },
+  forestShade: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(9,33,20,0.72)" },
+  cardSplit: {
+    padding: 40,
+    borderRadius: th.radius.xl,
+    overflow: "hidden",
+    shadowOpacity: th.scheme === "dark" ? 0.5 : 0.12,
+    shadowRadius: 40,
+    shadowOffset: { width: 0, height: 18 },
+  },
+  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: th.c.gold },
+  titleSplit: { fontSize: 36, lineHeight: 42, textAlign: "left" },
+  subtitleSplit: { fontSize: 17, lineHeight: 24, textAlign: "left", marginBottom: th.space.xl },
+  noticeSplit: { maxWidth: 460, borderWidth: 0, backgroundColor: "transparent", marginHorizontal: 0 },
   officialSplit: {
     alignSelf: "stretch",
-    width: "42%",
-    maxWidth: 560,
+    width: "50%",
     justifyContent: "center",
     marginBottom: 0,
     paddingHorizontal: th.space.xxl,
@@ -362,9 +378,9 @@ const useStyles = makeStyles((th) => ({
     borderRightColor: th.c.gold,
     overflow: "hidden",
   },
-  emblemSealSplit: { width: 220, height: 148 },
+  emblemSealSplit: { width: 250, height: 168 },
   republicSplit: { fontSize: 16, marginTop: th.space.md },
-  ministrySplit: { fontSize: 38, lineHeight: 44 },
+  ministrySplit: { fontSize: 46, lineHeight: 52 },
   tricolorSplit: { width: 180, height: 6, marginTop: th.space.xl },
   officialCompact: { paddingTop: th.space.lg, paddingBottom: th.space.lg, marginBottom: th.space.lg },
   emblemCompact: { marginBottom: th.space.sm },
@@ -450,7 +466,7 @@ const useStyles = makeStyles((th) => ({
     color: th.c.ink,
     fontSize: 12,
     fontFamily: th.fonts.bodyBold,
-    marginBottom: 2,
+    marginBottom: 6,
   },
   passwordLabel: { marginTop: th.space.lg },
   verifyRow: { flexDirection: "row", alignItems: "stretch" },
@@ -487,9 +503,9 @@ const useStyles = makeStyles((th) => ({
   checkMark: { color: "#FFFFFF", fontSize: 13, fontFamily: th.fonts.bodyBold, lineHeight: 15 },
   identityRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    marginTop: 4,
-    gap: 4,
+    alignItems: "center",
+    marginTop: th.space.sm,
+    gap: th.space.sm,
   },
   identityTexts: { flex: 1 },
   identityText: { color: th.c.ok, fontSize: 12, fontFamily: th.fonts.bodyBold },

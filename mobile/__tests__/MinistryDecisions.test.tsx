@@ -183,6 +183,7 @@ describe("Ministry decisions and field controls", () => {
     fireEvent.press(view.getByTestId("control-result-non_conforme"));
     expect(view.queryByTestId("control-2")).toBeNull();
     expect(view.getByTestId("control-1")).toBeTruthy();
+    fireEvent.press(view.getByTestId("control-1"));
     fireEvent.press(view.getByTestId("control-pdf-1"));
     await flush();
     expect(pdf.exportControlPdf).toHaveBeenCalledWith(1, "PV-DEMO-002");

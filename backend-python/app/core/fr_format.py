@@ -85,3 +85,11 @@ def pv_label(reference: str | None) -> str:
     if not ref:
         return ""
     return ref if ref.upper().startswith("PV") else f"PV {ref}"
+
+
+CONTROL_TYPE_LABEL = {
+    "marquage": "Contrôle du marquage",
+    "visa_df10": "Visa du carnet de chantier (DF10)",
+    "route": "Contrôle en route",
+    "transformation": "Contrôle de transformation",
+}

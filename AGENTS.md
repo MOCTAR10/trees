@@ -172,9 +172,12 @@ doc update — as separate logical commits. The full history lives in
   with its SNTBG reference is never sent again. **Frozen until the meeting** (`docs/PASSERELLE_SNTBG_REUNION.md`): work from the laws only.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
+- **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
+  Taxes, Communautés, Diligence EUDR). `AdminAnomalies` and `AdminFiscal` are gone. **A new register uses `RegisterPage`** (forest band, side
+  filters, table, phone cards) and **`RecordSheet`** for one record: a row opens its file, the decisions are taken there, never in the list.
 - **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 575** · **`tests_e2e` 246** · **`jest` 311 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 582** · **`tests_e2e` 246** · **`jest` 311 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

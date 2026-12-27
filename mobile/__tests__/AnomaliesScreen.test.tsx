@@ -6,7 +6,7 @@ import * as client from "../src/api/client";
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
 
-import AdminAnomalies from "../src/components/AdminAnomalies";
+import AnomaliesScreen from "../src/screens/ministry/AnomaliesScreen";
 
 const mocked = client as jest.Mocked<typeof client>;
 
@@ -44,7 +44,7 @@ const summary = {
   ],
 };
 
-describe("AdminAnomalies", () => {
+describe("AnomaliesScreen", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("acknowledges a detected anomaly", async () => {
@@ -57,12 +57,11 @@ describe("AdminAnomalies", () => {
       decision_motif: null,
     });
 
-    const { getByText, getByTestId } = render(<AdminAnomalies />);
-    await waitFor(() =>
-      expect(getByText("GA-DME-1 — DBH 40 cm < DME 60 cm")).toBeTruthy(),
-    );
+    const { getByText, getByTestId } = render(<AnomaliesScreen />);
+    await waitFor(() => expect(getByText("GA-DME-1 — DBH 40 cm < DME 60 cm")).toBeTruthy());
 
-    fireEvent.press(getByTestId("anomaly-ack-below_dme-GA-DME-1-0"));
+    fireEvent.press(getByTestId("anomaly-below_dme-GA-DME-1"));
+    fireEvent.press(getByTestId("anomaly-ack"));
     await waitFor(() =>
       expect(mocked.reviewAnomaly).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -84,16 +83,17 @@ describe("AdminAnomalies", () => {
       decision_motif: "Erreur de mesure",
     });
 
-    const { getByText, getByTestId, getByPlaceholderText } = render(<AdminAnomalies />);
+    const { getByText, getByTestId } = render(<AnomaliesScreen />);
     await waitFor(() => expect(getByText("GA-DME-1 — DBH 40 cm < DME 60 cm")).toBeTruthy());
 
-    fireEvent.press(getByTestId("anomaly-dismiss-below_dme-GA-DME-1-0"));
+    fireEvent.press(getByTestId("anomaly-below_dme-GA-DME-1"));
+    fireEvent.press(getByTestId("anomaly-dismiss"));
     fireEvent.press(getByTestId("anomaly-motif-submit"));
     expect(mocked.reviewAnomaly).not.toHaveBeenCalled();
-    expect(getByText("Motif requis.")).toBeTruthy();
+    expect(getByText("Indiquez le motif.")).toBeTruthy();
 
     fireEvent.changeText(
-      getByPlaceholderText("Motif (requis pour écarter)"),
+      getByTestId("anomaly-motif"),
       "Erreur de mesure confirmée",
     );
     fireEvent.press(getByTestId("anomaly-motif-submit"));

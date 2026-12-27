@@ -7,7 +7,7 @@ import * as pdf from "../src/pdf";
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
 
-import AdminFiscal from "../src/components/AdminFiscal";
+import FiscalScreen from "../src/screens/ministry/FiscalScreen";
 
 const mocked = client as jest.Mocked<typeof client>;
 const mockedPdf = pdf as jest.Mocked<typeof pdf>;
@@ -91,7 +91,7 @@ const SUMMARY: client.CommunitySummary = {
   total_contribution_fcfa: 800_000,
 };
 
-describe("AdminFiscal", () => {
+describe("FiscalScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mocked.listTitles.mockResolvedValue(TITLES);
@@ -106,13 +106,13 @@ describe("AdminFiscal", () => {
   it("declares a tax due for a title", async () => {
     mocked.createTaxDue.mockResolvedValue(DUES[0]);
 
-    const { getByTestId, getByPlaceholderText } = render(<AdminFiscal />);
+    const { getByTestId, getByText } = render(<FiscalScreen />);
     await waitFor(() => expect(getByTestId("new-due")).toBeTruthy());
 
     fireEvent.press(getByTestId("new-due"));
     await waitFor(() => expect(getByTestId("title-30")).toBeTruthy());
     fireEvent.press(getByTestId("title-30"));
-    fireEvent.changeText(getByPlaceholderText("Montant (FCFA)"), "1500000");
+    fireEvent.changeText(getByTestId("due-amount"), "1500000");
     fireEvent.press(getByTestId("due-submit"));
 
     await waitFor(() =>
@@ -129,8 +129,8 @@ describe("AdminFiscal", () => {
   it("decides a CCC/FDL agreement", async () => {
     mocked.decideCommunityAgreement.mockResolvedValue({ ...AGREEMENTS[0], status: "suspendu" });
 
-    const { getByTestId } = render(<AdminFiscal />);
-    fireEvent.press(getByTestId("seg-ccc"));
+    const { getByTestId, getByText } = render(<FiscalScreen />);
+    fireEvent.press(getByText("Communautés"));
     await waitFor(() => expect(getByTestId("decide-agreement-5")).toBeTruthy());
 
     fireEvent.press(getByTestId("decide-agreement-5"));
@@ -152,13 +152,13 @@ describe("AdminFiscal", () => {
       decision_motif: "Parcelle incomplète",
     });
 
-    const { getByTestId, getByPlaceholderText } = render(<AdminFiscal />);
-    fireEvent.press(getByTestId("seg-eudr"));
+    const { getByTestId, getByText } = render(<FiscalScreen />);
+    fireEvent.press(getByText("Diligence EUDR"));
     await waitFor(() => expect(getByTestId("decide-diligence-7")).toBeTruthy());
 
     fireEvent.press(getByTestId("decide-diligence-7"));
     fireEvent.press(getByTestId("eudr-status-rejete"));
-    fireEvent.changeText(getByPlaceholderText("Motif"), "Parcelle incomplète");
+    fireEvent.changeText(getByTestId("eudr-motif"), "Parcelle incomplète");
     fireEvent.press(getByTestId("eudr-decision-submit"));
 
     await waitFor(() =>
@@ -170,9 +170,10 @@ describe("AdminFiscal", () => {
   });
 
   it("exports an EUDR diligence PDF", async () => {
-    const { getByTestId } = render(<AdminFiscal />);
-    fireEvent.press(getByTestId("seg-eudr"));
-    await waitFor(() => expect(getByTestId("diligence-pdf-7")).toBeTruthy());
+    const { getByTestId, getByText } = render(<FiscalScreen />);
+    fireEvent.press(getByText("Diligence EUDR"));
+    await waitFor(() => expect(getByTestId("decide-diligence-7")).toBeTruthy());
+    fireEvent.press(getByTestId("decide-diligence-7"));
 
     fireEvent.press(getByTestId("diligence-pdf-7"));
     await waitFor(() => expect(mockedPdf.exportDiligencePdf).toHaveBeenCalledWith(7));

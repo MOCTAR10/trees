@@ -1,7 +1,7 @@
 import * as Location from "expo-location";
-import { MapPin, Plus, QrCode } from "lucide-react-native";
+import { ClipboardCheck, FileDown, Layers, MapPin, Plus, QrCode, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, ScrollView, TextInput, View } from "react-native";
 
 import {
   ControlFollowup,
@@ -19,147 +19,223 @@ import ControlFollowups from "./ControlFollowups";
 import QrScanner from "../../components/QrScanner";
 import TreePicker from "../../components/TreePicker";
 import { exportControlPdf, sharePdf } from "../../pdf";
+import { frDate } from "../../design/format";
 import { useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, Card, EmptyState, Pill, PillTone, Txt } from "../../design/ui";
+import { Button, KeyValue, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { CheckRow } from "./DecisionScreen";
+import { Chip } from "./FormSheet";
+import RecordSheet from "./RecordSheet";
+import RegisterPage, { NameCell, StateDot, TextCell } from "./RegisterPage";
+import { haptic } from "../../utils/haptics";
 import { treeLabel } from "../../utils/trees";
 
 const t = fr.ministry;
 const TYPES: ControlType[] = ["marquage", "visa_df10", "route", "transformation"];
 const RESULTS: ControlResult[] = ["conforme", "reserve", "non_conforme"];
-const RESULT_TONE: Record<ControlResult, PillTone> = { conforme: "ok", reserve: "warn", non_conforme: "risk" };
 
-function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
-  const s = useStyles();
+const RESULT_ICON = { conforme: ShieldCheck, reserve: ShieldAlert, non_conforme: ShieldX };
+const onTree = (c: FieldControl) => (c.tree_code ? t.controlledTree(treeLabel({ tree_code: c.tree_code, painted_number: c.painted_number })) : null);
+
+/** One control: its finding, the report as PDF and the follow-ups given to it. */
+function ControlSheet({
+  control: c,
+  followups,
+  onChanged,
+  onClose,
+}: {
+  control: FieldControl;
+  followups: ControlFollowup[];
+  onChanged: () => void;
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState(false);
+  const exportPdf = async () => {
+    setExporting(true);
+    setError(false);
+    try {
+      await sharePdf(await exportControlPdf(c.id, c.pv_reference));
+    } catch {
+      setError(true);
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      style={[s.chip, on && s.chipOn]}
-      hitSlop={4}
+    <RecordSheet
+      Icon={RESULT_ICON[c.result]}
+      title={t.controlTypes[c.control_type]}
+      subtitle={`${t.results[c.result]} · ${frDate(c.controlled_at)}`}
+      onClose={onClose}
+      testID="control-sheet"
+      footer={
+        <Button
+          testID={`control-pdf-${c.id}`}
+          label={t.pvPdf}
+          variant="secondary"
+          compact
+          loading={exporting}
+          onPress={() => void exportPdf()}
+          icon={<FileDown size={16} color={theme.c.olive} />}
+        />
+      }
     >
-      <Txt variant="caption" bold={on} tone={on ? "onOlive" : "muted"}>
-        {label}
-      </Txt>
-    </Pressable>
+      <View>
+        {onTree(c) ? <KeyValue label={t.controlledItem} value={onTree(c) ?? ""} /> : null}
+        {c.aac_label ? <KeyValue label={fr.timber.aac} value={c.aac_label} /> : null}
+        {c.org_name ? <KeyValue label={t.cols.org} value={c.org_name} /> : null}
+        {c.controlled_by_name ? <KeyValue label={t.controlledBy} value={c.controlled_by_name} /> : null}
+        {c.pv_reference ? <KeyValue label={t.pvNumber} value={c.pv_reference} /> : null}
+        {c.competent_codes?.length ? <KeyValue label={t.competence} value={c.competent_codes.join(" / ")} /> : null}
+      </View>
+      {c.notes ? <Txt>{c.notes}</Txt> : null}
+      {c.result !== "conforme" && c.org_id ? <ControlFollowups controlId={c.id} followups={followups} onChanged={onChanged} /> : null}
+      {error ? <Txt tone="risk">{fr.timber.exportError}</Txt> : null}
+    </RecordSheet>
   );
 }
 
-/** Ministry field controls: list, then a new control for a tree or a slip. */
+/** Register of the field controls: what was found, where, and what follows. */
 export default function ControlsScreen() {
   const theme = useTheme();
-  const s = useStyles();
-  const [rows, setRows] = useState<FieldControl[]>([]);
+  const [data, setData] = useState<{ rows: FieldControl[]; followups: ControlFollowup[] } | null>(null);
   const [type, setType] = useState<ControlType | null>(null);
   const [result, setResult] = useState<ControlResult | null>(null);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [followups, setFollowups] = useState<ControlFollowup[]>([]);
+  const [openedId, setOpenedId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
     try {
-      const [controls, open] = await Promise.all([listFieldControls(), listOpenFollowups()]);
-      setRows(controls);
-      setFollowups(open);
+      const [rows, followups] = await Promise.all([listFieldControls(), listOpenFollowups()]);
+      setData({ rows: rows ?? [], followups: followups ?? [] });
     } catch {
       setError(true);
     } finally {
       setLoading(false);
     }
   }, []);
-
   useEffect(() => {
     void load();
   }, [load]);
 
-  const shown = rows.filter((r) => (!type || r.control_type === type) && (!result || r.result === result));
+  const rows = data?.rows ?? [];
+  const followups = data?.followups ?? [];
+  const q = query.trim().toLowerCase();
+  const found = q
+    ? rows.filter((c) => [onTree(c), c.aac_label, c.org_name, c.pv_reference, c.controlled_by_name].some((v) => v?.toLowerCase().includes(q)))
+    : rows;
+  const select = (k: ControlType | null, r: ControlResult | null) => found.filter((c) => (!k || c.control_type === k) && (!r || c.result === r));
+  const shown = select(type, result);
+  const opened = rows.find((c) => c.id === openedId) ?? null;
+  const color: Record<ControlResult, string> = { conforme: theme.c.ok, reserve: theme.c.gold, non_conforme: theme.c.risk };
+  const onBand: Record<ControlResult, string> = { conforme: theme.c.okOnForest, reserve: theme.c.goldBright, non_conforme: theme.c.riskOnForest };
+  const pick = (k: ControlType | null, r: ControlResult | null) => {
+    haptic("select");
+    setType(k);
+    setResult(r);
+  };
+  const name = (c: FieldControl) => (
+    <NameCell
+      Icon={RESULT_ICON[c.result]}
+      tone={c.result === "non_conforme" ? "risk" : "forest"}
+      title={t.controlTypes[c.control_type]}
+      detail={[onTree(c), c.aac_label].filter(Boolean).join(" · ")}
+    />
+  );
+  const state = (c: FieldControl) => <StateDot color={color[c.result]} label={t.results[c.result]} />;
+  const pending = (c: FieldControl) => followups.filter((f) => f.control_id === c.id).length;
 
   return (
-    <View style={s.screen} testID="controls-screen">
-      <ScrollView
-        contentContainerStyle={s.content}
-        refreshControl={<RefreshControl refreshing={loading && rows.length > 0} onRefresh={() => void load()} />}
-      >
-        <Button
-          testID="control-new"
-          label={t.newControl}
-          onPress={() => setCreating(true)}
-          icon={<Plus size={18} color={theme.c.onOlive} />}
+    <RegisterPage
+      testID="controls-screen"
+      total={String(rows.length)}
+      heading={t.controlsCount(data ? rows.length : 2)}
+      note={followups.length ? t.followupsOpen(followups.length) : undefined}
+      cells={{
+        title: t.resultLabel,
+        selected: result,
+        onSelect: (key) => pick(type, result === key ? null : key),
+        items: RESULTS.map((key) => ({ key, testID: `control-result-${key}`, label: t.resultsMany[key], count: select(type, key).length, color: onBand[key] })),
+      }}
+      sides={[
+        {
+          title: t.controlKind,
+          options: [
+            { key: "all", testID: "control-filter-all", label: t.allControls, count: select(null, result).length, on: !type, onPress: () => pick(null, result), Icon: Layers },
+            ...TYPES.map((key) => ({
+              key,
+              testID: `control-filter-${key}`,
+              label: t.controlTypes[key],
+              count: select(key, result).length,
+              on: type === key,
+              onPress: () => pick(type === key ? null : key, result),
+              Icon: ClipboardCheck,
+            })),
+          ],
+        },
+      ]}
+      title={[type && t.controlTypes[type], result && t.resultsMany[result]].filter(Boolean).join(" · ") || t.allControls}
+      onClear={
+        q || type || result
+          ? () => {
+              pick(null, null);
+              setQuery("");
+            }
+          : undefined
+      }
+      search={{ value: query, onChange: setQuery, placeholder: t.searchControl }}
+      action={
+        <Button testID="control-new" label={t.newControl} compact onPress={() => setCreating(true)} icon={<Plus size={16} color={theme.c.onOlive} />} style={{ minHeight: 44 }} />
+      }
+      rows={shown}
+      rowKey={(c) => String(c.id)}
+      rowTestID={(c) => `control-${c.id}`}
+      onOpen={(c) => setOpenedId(c.id)}
+      columns={[
+        { key: "control", title: t.controlKind, flex: 2.2, sortValue: (c) => t.controlTypes[c.control_type], render: name },
+        {
+          key: "org",
+          title: t.cols.org,
+          flex: 1.6,
+          sortValue: (c) => c.org_name,
+          render: (c) => <TextCell text={c.org_name} note={pending(c) ? t.followupsOpen(pending(c)) : null} />,
+        },
+        { key: "date", title: t.controlledOn, flex: 1.1, sortValue: (c) => c.controlled_at, render: (c) => <TextCell numeric text={frDate(c.controlled_at)} note={c.controlled_by_name} /> },
+        { key: "state", title: t.resultLabel, width: 136, sortValue: (c) => RESULTS.indexOf(c.result), render: state },
+      ]}
+      phoneRow={(c) => (
+        <>
+          {name(c)}
+          <Txt variant="caption" tone="muted">
+            {[c.org_name, frDate(c.controlled_at), c.controlled_by_name].filter(Boolean).join(" · ")}
+          </Txt>
+          {state(c)}
+        </>
+      )}
+      ready={data != null}
+      loading={loading}
+      error={error}
+      onReload={() => void load()}
+      empty={rows.length ? fr.fiscal.noMatch : t.noControls}
+    >
+      {opened ? (
+        <ControlSheet
+          control={opened}
+          followups={followups.filter((f) => f.control_id === opened.id)}
+          onChanged={() => void load()}
+          onClose={() => setOpenedId(null)}
         />
-        <View style={s.chips}>
-          <Chip testID="control-filter-all" label={t.allTypes} on={!type} onPress={() => setType(null)} />
-          {TYPES.map((k) => (
-            <Chip key={k} testID={`control-filter-${k}`} label={t.controlTypes[k]} on={type === k} onPress={() => setType(k)} />
-          ))}
-        </View>
-        <View style={s.chips}>
-          <Chip testID="control-result-all" label={t.allResults} on={!result} onPress={() => setResult(null)} />
-          {RESULTS.map((k) => (
-            <Chip key={k} testID={`control-result-${k}`} label={t.results[k]} on={result === k} onPress={() => setResult(k)} />
-          ))}
-        </View>
-        {loading && rows.length === 0 ? <ActivityIndicator color={theme.c.olive} /> : null}
-        {error ? (
-          <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
-        ) : !loading && shown.length === 0 ? (
-          <Txt tone="muted">{t.noControls}</Txt>
-        ) : null}
-        {shown.map((c) => (
-          <Card key={c.id} style={s.compact} testID={`control-${c.id}`}>
-            <View style={s.row}>
-              <View style={s.flex}>
-                <Txt variant="small" bold>
-                  {`${t.controlTypes[c.control_type]}${c.tree_code ? ` · ${c.tree_code}` : c.aac_label ? ` · ${c.aac_label}` : ""}`}
-                </Txt>
-                <Txt variant="caption" tone="muted">
-                  {[
-                    c.org_name,
-                    new Date(c.controlled_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
-                    c.controlled_by_name,
-                    c.pv_reference,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Txt>
-              </View>
-              <Pill tone={RESULT_TONE[c.result]} label={t.results[c.result]} />
-            </View>
-            {c.notes ? <Txt variant="small">{c.notes}</Txt> : null}
-            <Button
-              testID={`control-pdf-${c.id}`}
-              label={t.pvPdf}
-              variant="secondary"
-              compact
-              onPress={() => {
-                exportControlPdf(c.id, c.pv_reference)
-                  .then(sharePdf)
-                  .catch(() => setError(true));
-              }}
-            />
-            {c.competent_codes?.length ? (
-              <Txt variant="caption" tone="muted">
-                {t.authorityLine(c.competent_codes.join(" / "))}
-              </Txt>
-            ) : null}
-            {c.result !== "conforme" && c.org_id ? (
-              <ControlFollowups
-                controlId={c.id}
-                followups={followups.filter((f) => f.control_id === c.id)}
-                onChanged={() => void load()}
-              />
-            ) : null}
-          </Card>
-        ))}
-      </ScrollView>
+      ) : null}
       <NewControl visible={creating} onClose={() => setCreating(false)} onDone={() => void load()} />
-    </View>
+    </RegisterPage>
   );
 }
 
@@ -364,23 +440,8 @@ function NewControl({ visible, onClose, onDone }: { visible: boolean; onClose: (
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.page },
-  content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
-  compact: { padding: th.space.md, gap: th.space.xs },
-  row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
-  chip: {
-    minHeight: 32,
-    paddingHorizontal: th.space.md,
-    borderRadius: th.radius.pill,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
   sheet: {
     maxHeight: "92%",
@@ -391,7 +452,6 @@ const useStyles = makeStyles((th) => ({
     gap: th.space.md,
   },
   form: { gap: th.space.sm },
-  codeRow: { flexDirection: "row", gap: th.space.sm, alignItems: "center" },
   input: {
     minHeight: 48,
     borderRadius: th.radius.md,
@@ -404,15 +464,6 @@ const useStyles = makeStyles((th) => ({
     paddingHorizontal: th.space.md,
   },
   multiline: { minHeight: 72, textAlignVertical: "top", paddingVertical: th.space.sm },
-  squareBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: th.radius.md,
-    backgroundColor: th.c.olive,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  squareSecondary: { backgroundColor: th.c.surface, borderWidth: 1.5, borderColor: th.c.olive },
   lookup: {
     backgroundColor: th.c.surface,
     borderRadius: th.radius.md,
