@@ -14,7 +14,6 @@ import SpeciesScreen from "../SpeciesScreen";
 import AccountsScreen from "./AccountsScreen";
 import CertificationsScreen, { CertificationFilters } from "./CertificationsScreen";
 import ControlsScreen from "./ControlsScreen";
-import DeclarationsScreen, { DeclarationFilters } from "./DeclarationsScreen";
 import DocumentsScreen, { DocumentFilters } from "./DocumentsScreen";
 import { DomainKey } from "./shared";
 import SntbgScreen from "./SntbgScreen";
@@ -31,9 +30,6 @@ interface Props {
   /** Filters of the documents register, kept while one of them is open. */
   documentFilters?: DocumentFilters;
   onDocumentFilters?: (filters: DocumentFilters) => void;
-  onOpenDeclaration?: (id: number) => void;
-  declarationFilters?: DeclarationFilters;
-  onDeclarationFilters?: (filters: DeclarationFilters) => void;
   onOpenCertification?: (id: number) => void;
   certificationFilters?: CertificationFilters;
   onCertificationFilters?: (filters: CertificationFilters) => void;
@@ -57,9 +53,6 @@ export default function DomainScreen({
   onOpenDocument,
   documentFilters,
   onDocumentFilters,
-  onOpenDeclaration,
-  declarationFilters,
-  onDeclarationFilters,
   onOpenCertification,
   certificationFilters,
   onCertificationFilters,
@@ -72,14 +65,6 @@ export default function DomainScreen({
         return <TitlesScreen onOpen={(id) => onOpenTitle?.(id)} />;
       case "comptes":
         return <AccountsScreen onOpenOrganisation={onOpenOrganisation} />;
-      case "declarations":
-        return (
-          <DeclarationsScreen
-            initialFilters={declarationFilters}
-            onFilters={onDeclarationFilters}
-            onOpen={(id) => onOpenDeclaration?.(id)}
-          />
-        );
       case "documents":
         return <DocumentsScreen initialFilters={documentFilters} onFilters={onDocumentFilters} onOpen={(id) => onOpenDocument?.(id)} />;
       case "certifications":

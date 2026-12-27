@@ -20,8 +20,8 @@ jest.mock("../src/pdf", () => ({
 jest.mock("../src/api/client", () => ({
   getInboxDetail: jest.fn(async () => ({
     id: 41,
-    type: "declarations",
-    label: "Déclaration n° 41 · AAC 2026",
+    type: "pao",
+    label: "PAO · AAC 41 · AAC 2026",
     org_name: "SFD",
     province_name: "Ogooué-Ivindo",
     authority: "Direction Provinciale",
@@ -106,10 +106,10 @@ describe("Ministry decisions and field controls", () => {
 
   it("shows the file, its checks and requires a reason to reject", async () => {
     const onDecided = jest.fn();
-    const view = render(<DecisionScreen type="declarations" id={41} onBack={jest.fn()} onDecided={onDecided} now={NOW} />);
+    const view = render(<DecisionScreen type="pao" id={41} onBack={jest.fn()} onDecided={onDecided} now={NOW} />);
     await flush();
-    expect(mocked.getInboxDetail).toHaveBeenCalledWith("declarations", 41);
-    expect(view.getByText("Déclaration n° 41 · AAC 2026")).toBeTruthy();
+    expect(mocked.getInboxDetail).toHaveBeenCalledWith("pao", 41);
+    expect(view.getByText("PAO · AAC 41 · AAC 2026")).toBeTruthy();
     expect(view.getByText("Ogooué-Ivindo")).toBeTruthy();
     expect(view.getAllByTestId("check-ko")).toHaveLength(1);
     expect(view.getByText("GA-DEMO-004")).toBeTruthy();
@@ -122,7 +122,7 @@ describe("Ministry decisions and field controls", () => {
     fireEvent.changeText(view.getByTestId("decision-motif"), "Tiges sous le DME");
     fireEvent.press(view.getByTestId("decision-reject"));
     await flush();
-    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, false, "Tiges sous le DME", false);
+    expect(mocked.decideInbox).toHaveBeenCalledWith("pao", 41, false, "Tiges sous le DME", false);
     expect(onDecided).toHaveBeenCalled();
   });
 
@@ -158,12 +158,12 @@ describe("Ministry decisions and field controls", () => {
   it("approves with the domain label and surfaces server refusals", async () => {
     mocked.decideInbox.mockRejectedValueOnce(new Error("Autorisation manquante"));
     const onDecided = jest.fn();
-    const view = render(<DecisionScreen type="declarations" id={41} onBack={jest.fn()} onDecided={onDecided} now={NOW} />);
+    const view = render(<DecisionScreen type="pao" id={41} onBack={jest.fn()} onDecided={onDecided} now={NOW} />);
     await flush();
     expect(view.getByTestId("decision-approve")).toHaveTextContent("Approuver");
     fireEvent.press(view.getByTestId("decision-approve"));
     await flush();
-    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, true, null, false);
+    expect(mocked.decideInbox).toHaveBeenCalledWith("pao", 41, true, null, false);
     expect(view.getByTestId("decision-error")).toHaveTextContent("Autorisation manquante");
     expect(onDecided).not.toHaveBeenCalled();
   });

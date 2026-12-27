@@ -17,6 +17,7 @@ import {
   TitlePiece,
   TitleSheet,
 } from "../../api/client";
+import ProofFiles from "../../components/ProofFiles";
 import UfaDme from "../../components/UfaDme";
 import { frDate } from "../../design/format";
 import { useDesktop, useDesktopBleed, useDialog } from "../../design/layout";
@@ -428,6 +429,14 @@ export default function TitleScreen({ id, onBack, onOpenItem, onOpenOrganisation
         {pieces.map((p, i) => (
           <PieceRow key={`${p.record_type}-${p.record_id}`} piece={p} first={i === 0} past={b.status === "ferme"} onError={failed} />
         ))}
+        {b.status === "ouvert" || b.status === "ferme" ? (
+          <View testID={`aac-log-${b.id}`}>
+            <Txt variant="caption" tone="muted">
+              {fr.felling.logTitle}
+            </Txt>
+            <ProofFiles type="aac_felling_log" id={b.id} />
+          </View>
+        ) : null}
       </View>
     );
   };

@@ -14,7 +14,7 @@ const mockQueue = (key: string, count: number) => ({ key, label: key, authority:
 jest.mock("../src/api/client", () => ({
   getAdminInbox: jest.fn(async () => ({
     total: 27,
-    queues: ["declarations", "documents", "authorizations", "pao", "studies", "certifications", "eudr", "followups", "titles"]
+    queues: ["documents", "authorizations", "pao", "studies", "certifications", "eudr", "followups", "titles"]
       .map((key) => mockQueue(key, key === "documents" ? 3 : 0))
       .concat([mockQueue("anomalies", 24), mockQueue("orphans", 0)]),
     alerts: [{ level: "risk", kind: "anomalies_hard", count: 8 }],
@@ -31,7 +31,7 @@ it("keeps the same registers whatever the data: every queue, province and contro
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  expect(view.getAllByTestId(/^queue-/)).toHaveLength(9);
+  expect(view.getAllByTestId(/^queue-/)).toHaveLength(8);
   expect(view.getAllByTestId(/^province-GA/)).toHaveLength(9);
   expect(view.getAllByTestId(/^alert-/)).toHaveLength(5);
   expect(view.getByTestId("queue-titles")).toHaveTextContent(/À jour0$/);

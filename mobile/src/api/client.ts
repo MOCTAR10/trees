@@ -478,82 +478,14 @@ export async function companyProfile(): Promise<OrgProfile> {
   return resp.json();
 }
 
-export type PermitType = "CFAD" | "PFA" | "PGG" | "ASC" | "ACBSL" | "foret_communautaire";
 export type MarkingType = "qr" | "peinture" | "gps_photo";
-export type DeclarationStatus = "soumise" | "autorisee" | "rejetee";
 export type RegistryStatus =
   | "inventorie"
-  | "declare"
-  | "autorise"
   | "abattu"
   | "transporte"
   | "receptionne"
   | "transforme";
 export type CustodyEventKind = "avant_coupe" | "abattu" | "transporte" | "receptionne" | "transforme";
-
-export interface DeclarationLineInput {
-  tree_code: string;
-  marking_type: MarkingType;
-  species_scientific_name?: string | null;
-  measured_dbh_cm?: number | null;
-  latitude?: number | null;
-  longitude?: number | null;
-}
-
-/** Title fields are taken by the server from the AAC's title. */
-export interface DeclarationInput {
-  permit_type?: PermitType;
-  permit_number?: string;
-  ufa_label?: string | null;
-  aac_label?: string | null;
-  title_id?: number | null;
-  aac_id?: number | null;
-  campaign_year?: number | null;
-  lines: DeclarationLineInput[];
-}
-
-export interface CheckedLine {
-  tree_code: string;
-  dme_cm: number | null;
-  violations: string[];
-}
-
-export interface DeclarationCreated {
-  id: number;
-  status: DeclarationStatus;
-  lines_checked: CheckedLine[];
-}
-
-export interface DeclarationLine extends CheckedLine {
-  id: number;
-  marking_type: MarkingType;
-  species_scientific_name: string | null;
-  measured_dbh_cm: number | null;
-  latitude: number | null;
-  longitude: number | null;
-}
-
-export interface Declaration {
-  id: number;
-  company_id: number | null;
-  permit_type: PermitType;
-  permit_number: string;
-  ufa_label: string | null;
-  aac_label: string | null;
-  campaign_year: number | null;
-  status: DeclarationStatus;
-  decision_motif: string | null;
-  line_count?: number;
-  created_at: string;
-  /** Read by the Ministry only. */
-  org_name?: string | null;
-  title_label?: string | null;
-  province_name?: string | null;
-  decided_at?: string | null;
-  /** Trees carrying a point to check (CITES, protected area…). */
-  flagged_count?: number;
-  felled_count?: number;
-}
 
 export interface RegistryTree {
   id: number;
@@ -567,51 +499,11 @@ export interface RegistryTree {
   aac_id?: number | null;
   inventory_destination?: InventoryDestination | null;
   painted_number?: string | null;
-  /** Its declaration was found not compliant: it may be declared again. */
-  refused?: boolean;
+  /** Why this tree may not be cut; null when it may (inventoried trees of the caller only). */
+  felling_refusal?: string | null;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
-}
-
-export interface AnomalyLine {
-  tree_code: string;
-  species_scientific_name: string | null;
-  measured_dbh_cm: number | null;
-  dme_cm: number | null;
-  permit_number?: string | null;
-  company_id?: number | null;
-  created_at?: string;
-  actor_id?: number | null;
-}
-
-export async function createDeclaration(input: DeclarationInput): Promise<DeclarationCreated> {
-  const resp = await timedFetch(`${API_BASE}/api/felling/declarations`, {
-    method: "POST",
-    headers: headers(true),
-    body: JSON.stringify(input),
-  });
-  if (!resp.ok) throw new Error(`Declaration ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export async function listDeclarations(status?: DeclarationStatus): Promise<Declaration[]> {
-  const qs = status ? `?status=${status}` : "";
-  const resp = await timedFetch(`${API_BASE}/api/felling/declarations${qs}`, {
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Declarations ${resp.status}`);
-  return resp.json();
-}
-
-export async function getDeclaration(
-  id: number,
-): Promise<{ declaration: Declaration; lines: DeclarationLine[] }> {
-  const resp = await timedFetch(`${API_BASE}/api/felling/declarations/${id}`, {
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Declaration ${resp.status}`);
-  return resp.json();
 }
 
 export interface CustodyEventInput {
@@ -720,7 +612,7 @@ export async function listRegistryTrees(status?: RegistryStatus): Promise<Regist
 
 export type InventoryDestination = "abattre" | "preserver" | "avenir" | "reserve" | "semencier";
 
-/** Trees to preserve (art. 122): never taken into a felling declaration. */
+/** Trees to preserve (art. 122): never felled. */
 export const KEPT_DESTINATIONS: InventoryDestination[] = ["preserver", "avenir", "reserve", "semencier"];
 
 export interface InventoryColumn {
@@ -794,11 +686,6 @@ export interface InventoryImportRecord {
   kept_count: number;
   warnings_count: number;
   created_at: string;
-}
-
-/** Stems the declaration may take from the inventory: to fell (or scanned, no destination). */
-export function isFellable(tree: RegistryTree): boolean {
-  return !tree.inventory_destination || !KEPT_DESTINATIONS.includes(tree.inventory_destination);
 }
 
 export async function getInventoryModel(): Promise<InventoryModel> {
@@ -884,15 +771,6 @@ export async function listInventoryImports(organizationId?: number): Promise<Inv
   const qs = organizationId != null ? `?organization_id=${organizationId}` : "";
   const resp = await timedFetch(`${API_BASE}/api/inventory/imports${qs}`, { headers: headers() });
   if (!resp.ok) throw new Error(`Inventory imports ${resp.status}`);
-  return resp.json();
-}
-
-export async function listAnomalies(): Promise<{
-  below_dme_authorized: AnomalyLine[];
-  felled_without_authorization: AnomalyLine[];
-}> {
-  const resp = await timedFetch(`${API_BASE}/api/felling/anomalies`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Anomalies ${resp.status}`);
   return resp.json();
 }
 
@@ -1717,7 +1595,7 @@ export async function uploadDocument(input: UploadDocumentInput): Promise<LegalD
   return resp.json();
 }
 
-export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "felling_log";
+export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log";
 
 /** A file the company uploaded; `superseded_at` marks a version replaced since. */
 export interface ProofFile {
@@ -2207,34 +2085,6 @@ export async function recordTax(input: {
     body: JSON.stringify(input),
   });
   if (!resp.ok) throw new Error(`Tax ${resp.status}: ${await resp.text()}`);
-  return resp.json();
-}
-
-export interface ComplianceWarning {
-  kind?: string;
-  code?: string;
-  tree_code?: string;
-  doc_type?: string;
-  status?: string;
-  tax_type?: string;
-  period_year?: number;
-}
-
-export interface ComplianceBlock {
-  tree_code: string;
-  code: string;
-}
-
-export interface ComplianceAssessment {
-  declaration_id: number;
-  blockers: ComplianceBlock[];
-  warnings: ComplianceWarning[];
-  compliant: boolean;
-}
-
-export async function assessFellingCompliance(id: number): Promise<ComplianceAssessment> {
-  const resp = await timedFetch(`${API_BASE}/api/compliance/felling/${id}`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Compliance ${resp.status}`);
   return resp.json();
 }
 
@@ -2927,7 +2777,6 @@ export async function dashboardOverview(): Promise<DashboardOverview> {
 
 export type InboxQueueKey =
   | "followups"
-  | "declarations"
   | "documents"
   | "authorizations"
   | "pao"
@@ -3271,6 +3120,10 @@ export interface FellingAacOption {
   title_type: string;
   title_reference: string | null;
   blocker: AacBlocker | null;
+  /** Trees of its inventory: still to cut, to preserve, already cut. */
+  to_fell: number;
+  kept: number;
+  felled: number;
   /** The authorization verified for the AAC (AME, CAE…). */
   authorization?: { id: number; authorization_type: AuthorizationType; reference: string | null; valid_to: string | null } | null;
 }
@@ -3286,17 +3139,15 @@ export type CheckLevel = "ok" | "ko" | "warn";
 export interface InboxDetail extends InboxItem {
   facts: { label: string; value: string }[];
   checks: { level: CheckLevel; label: string }[];
-  items: { label: string; detail: string; flags: string[] }[];
+  items: { label: string; detail: string }[];
   approve_label: string;
   can_complement?: boolean;
   blocking: boolean;
   links?: DocumentLinks | null;
   proof?: { record_type: ProofRecordType; record_id: number; files: ProofFile[] } | null;
-  /** Felling book of a declaration, uploaded once trees are felled. */
-  felling_log?: ProofFile[] | null;
-  /** Set once a document, a certificate or a declaration was verified: the page then shows the result instead of asking for it. */
+  /** Set once a document or a certificate was verified: the page then shows the result instead of asking for it. */
   result?: {
-    status: Exclude<DocStatus | CertStatus | DeclarationStatus, "manquant" | "soumis" | "soumise">;
+    status: Exclude<DocStatus | CertStatus, "manquant" | "soumis">;
     finished: boolean;
     motif: string | null;
     verified_at: string | null;
@@ -3738,7 +3589,6 @@ export interface LiveFelling {
   aac_label: string | null;
   org_name: string | null;
   province_name: string | null;
-  declaration_status: DeclarationStatus | null;
   latitude: number | null;
   longitude: number | null;
   /** Metres between the phone and the inventoried position of the tree. */

@@ -17,8 +17,7 @@ export interface FlowStep {
 
 export const LOG_LIFECYCLE: FlowStep[] = [
   { label: "Inventorié", who: "Agent", detail: "Plaque QR posée et lue : l'arbre entre au registre." },
-  { label: "Déclaré", who: "Entreprise", detail: "Diamètre minimum, AAC et essences contrôlés aussitôt." },
-  { label: "Vérifié", who: "Ministère", detail: "Pieds conformes au titre et à l'AAC autorisée ; un refus revient avec son motif." },
+  { label: "Scanné avant la coupe", who: "Agent", detail: "AAC autorisée, diamètre minimum et essence vérifiés aussitôt ; le Ministère voit la coupe en direct." },
   { label: "Abattu", who: "Agent", detail: "Enregistré dans le SNTBG et au carnet d'abattage (art. 49), puis confirmé ici avec la référence SNTBG." },
   { label: "En transport", who: "Entreprise", detail: "Bordereau de roulage fait dans le SNTBG (art. 135), puis rattaché ici." },
   { label: "Réceptionné", who: "Usine", detail: "Le destinataire reçoit la grume et en devient détenteur." },
@@ -26,7 +25,7 @@ export const LOG_LIFECYCLE: FlowStep[] = [
 ];
 
 export const FILE_FLOW: FlowStep[] = [
-  { label: "Dépôt", who: "Entreprise", detail: "Déclaration, pièce, titre, étude, certification…" },
+  { label: "Dépôt", who: "Entreprise", detail: "Pièce, titre, étude, certification…" },
   { label: "À traiter", who: "Ministère", detail: "Le dossier arrive dans la file, avec l'autorité compétente." },
   { label: "Décision", who: "Ministère", detail: "Contrôles automatiques, puis conforme ou non conforme, avec le motif." },
   { label: "Retour", who: "Entreprise", detail: "La décision s'affiche dans « Décisions reçues »." },

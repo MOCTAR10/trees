@@ -101,18 +101,26 @@ export async function recordFelling(input: CustodyEventInput, offline: boolean):
   return false;
 }
 
-/** Keeps the trees of the organisation that may be cut, to check a plate without network. */
+export type SavedTree = Pick<
+  RegistryTree,
+  "tree_code" | "species_scientific_name" | "measured_dbh_cm" | "marking_type" | "aac_label" | "felling_refusal"
+>;
+
+/** Keeps the trees not cut yet, with the answer to give before the cut when there is no network. */
 export async function saveFellingTrees(): Promise<void> {
-  const [verified, declared, kept] = await Promise.all([
-    listRegistryTrees("autorise"),
-    listRegistryTrees("declare"),
-    listRegistryTrees("inventorie"),
-  ]);
-  await AsyncStorage.setItem(TREES, JSON.stringify({ user_id: await currentUser(), trees: [...verified, ...declared, ...kept] }));
+  const trees: SavedTree[] = (await listRegistryTrees("inventorie")).map((r) => ({
+    tree_code: r.tree_code,
+    species_scientific_name: r.species_scientific_name,
+    measured_dbh_cm: r.measured_dbh_cm,
+    marking_type: r.marking_type,
+    aac_label: r.aac_label,
+    felling_refusal: r.felling_refusal ?? null,
+  }));
+  await AsyncStorage.setItem(TREES, JSON.stringify({ user_id: await currentUser(), trees }));
 }
 
-export async function findFellingTree(code: string): Promise<RegistryTree | null> {
-  const saved = await read<{ user_id: number | null; trees: RegistryTree[] } | null>(TREES, null);
+export async function findFellingTree(code: string): Promise<SavedTree | null> {
+  const saved = await read<{ user_id: number | null; trees: SavedTree[] } | null>(TREES, null);
   if (!saved || saved.user_id !== (await currentUser())) return null;
   return saved.trees.find((t) => t.tree_code.toUpperCase() === code.toUpperCase()) ?? null;
 }

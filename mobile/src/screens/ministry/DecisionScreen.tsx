@@ -101,12 +101,11 @@ function OutcomeChoice({
   );
 }
 
-const RESULT_TONE: Record<string, PillTone> = { valide: "ok", actif: "ok", autorisee: "ok", rejetee: "risk", complement: "warn", suspendu: "warn", rejete: "risk", expire: "risk" };
+const RESULT_TONE: Record<string, PillTone> = { valide: "ok", actif: "ok", complement: "warn", suspendu: "warn", rejete: "risk", expire: "risk" };
 
-/** Words of a verified file, by queue: a declaration is a list of trees, a certificate has its own states. */
+/** Words of a verified file, by queue: a certificate has its own states. */
 const RESULT_WORDS: Partial<Record<InboxQueueKey, { stateOne: Record<string, string>; next: Record<string, string> }>> = {
   certifications: t.certificates,
-  declarations: { stateOne: fr.felling.status, next: t.declarations.next },
 };
 
 /** What the Ministry concluded on a file, and what the organisation has to do next. */
@@ -127,7 +126,7 @@ function ResultPanel({ result: r, type, id, onChanged }: { result: NonNullable<I
         {r.motif ? (
           <View style={s.motif}>
             <Txt variant="caption" tone="muted">
-              {r.status === "rejete" || r.status === "rejetee" || r.status === "complement" || suspended ? d.motif : d.observation}
+              {r.status === "rejete" || r.status === "complement" || suspended ? d.motif : d.observation}
             </Txt>
             <Txt>{r.motif}</Txt>
           </View>
@@ -344,11 +343,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
   );
   const notes = (
     <>
-      {type === "declarations" ? (
-        <Txt variant="caption" tone="muted" testID="decision-scope">
-          {`${t.declarations.role} ${t.declarations.sntbg}`}
-        </Txt>
-      ) : null}
       {data.blocking ? (
         <View style={s.blocking}>
           <CircleAlert size={16} color={theme.c.risk} />
@@ -435,12 +429,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       <ProofFiles type={data.proof.record_type} id={data.proof.record_id} files={data.proof.files} />
     </Panel>
   );
-  const logCard =
-    type === "declarations" && data.felling_log && (data.felling_log.length || data.facts.some((f) => f.label === "Pieds abattus")) ? (
-      <Panel title={fr.felling.logTitle} testID="decision-felling-log">
-        <ProofFiles type="felling_log" id={id} files={data.felling_log} />
-      </Panel>
-    ) : null;
   const factsCard = facts.length ? (
     <Panel title={t.factsTitle} padded={false}>
       {facts.map((fact, i) => (
@@ -463,7 +451,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       </Card>
     ) : null;
   const itemsCard = data.items.length ? (
-    <Panel title={type === "declarations" ? t.declarations.list(data.items.length) : t.itemsTitle(data.items.length)} padded={false}>
+    <Panel title={t.itemsTitle(data.items.length)} padded={false}>
       {data.items.map((it, i) => (
         <View key={`${it.label}-${i}`} style={[s.item, i > 0 && s.rule]}>
           <View style={s.flex}>
@@ -476,9 +464,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
               </Txt>
             ) : null}
           </View>
-          {it.flags.length ? (
-            <Pill tone="warn" label={it.flags.map((f) => fr.felling.violation[f as keyof typeof fr.felling.violation] ?? f).join(" · ")} />
-          ) : null}
         </View>
       ))}
     </Panel>
@@ -498,7 +483,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
           <View style={[s.flex, s.column]}>
             {proofCard}
             {factsCard}
-            {logCard}
             {itemsCard}
             {linksCard}
           </View>
@@ -560,7 +544,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
           </Panel>
         )}
         {factsCard}
-        {logCard}
         {linksCard}
         {itemsCard}
       </ScrollView>

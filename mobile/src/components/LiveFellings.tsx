@@ -21,7 +21,6 @@ function Row({ item }: { item: LiveFelling }) {
   const felled = item.event === "abattu";
   const late = new Date(item.received_at).getTime() - new Date(item.happened_at).getTime() > LATE_MS;
   const notes = [
-    felled && item.declaration_status !== "autorisee" ? t.notVerified : null,
     felled && !item.announced ? t.notAnnounced : null,
     felled && !item.sntbg_ref ? t.noRef : null,
   ].filter(Boolean);

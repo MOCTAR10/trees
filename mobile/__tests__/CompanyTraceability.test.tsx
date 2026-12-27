@@ -18,7 +18,7 @@ const DF10 = [
     species_scientific_name: "Aucoumea klaineana",
     measured_dbh_cm: 80,
     marking_type: "qr",
-    status: "declare",
+    status: "inventorie",
     hammer_mark: "M-1",
     felled_at: null,
     abandon_code: null,
@@ -173,7 +173,7 @@ describe("CompanyTraceability incoming slips", () => {
     mocked.listDf10.mockResolvedValue([
       { ...DF10[0], tree_code: "GA-1", aac_id: 40, aac_label: "AAC-1", status: "abattu" },
       { ...DF10[0], tree_code: "GA-2", aac_id: 41, aac_label: "AAC-2", status: "abattu" },
-      { ...DF10[0], tree_code: "GA-3", aac_id: 41, aac_label: "AAC-2", status: "declare" },
+      { ...DF10[0], tree_code: "GA-3", aac_id: 41, aac_label: "AAC-2", status: "inventorie" },
     ]);
     const view = render(<CompanyTraceability />);
     await waitFor(() => view.getByText("GA-1"));
@@ -184,12 +184,12 @@ describe("CompanyTraceability incoming slips", () => {
     expect(view.getByText("GA-2")).toBeTruthy();
     expect(view.getByTestId("df10-count")).toHaveTextContent("2 arbres sur 3");
 
-    fireEvent.press(view.getByTestId("status-declare"));
+    fireEvent.press(view.getByTestId("status-inventorie"));
     expect(view.queryByText("GA-2")).toBeNull();
     expect(view.getByText("GA-3")).toBeTruthy();
 
     fireEvent.press(view.getByTestId("export-df10"));
-    await waitFor(() => expect(mockedPdf.exportDf10Pdf).toHaveBeenCalledWith({ aac_id: 41, status: "declare" }));
+    await waitFor(() => expect(mockedPdf.exportDf10Pdf).toHaveBeenCalledWith({ aac_id: 41, status: "inventorie" }));
   });
 
   it("still offers the chantier filter for a single chantier", async () => {

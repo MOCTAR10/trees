@@ -10,7 +10,7 @@ jest.mock("../src/web/DesktopFrame", () => ({
 
 jest.mock("../src/api/client", () => ({
   getInboxItems: jest.fn(async () => [
-    { id: 41, type: "declarations", label: "Déclaration n° 41 · CFAD 07", org_name: "SFD", created_at: "2026-10-04T08:00:00Z", authority: "Direction Provinciale", province_code: "GA-6", province_name: "Ogooué-Ivindo" },
+    { id: 41, type: "pao", label: "PAO · AAC 41", org_name: "SFD", created_at: "2026-10-04T08:00:00Z", authority: "Direction Provinciale", province_code: "GA-6", province_name: "Ogooué-Ivindo" },
     { id: 3, type: "studies", label: "EIE · CFAD-12", org_name: "CBG", created_at: "2026-10-13T08:00:00Z", authority: "DGFAP / DGE", province_code: "GA-7", province_name: "Ogooué-Lolo" },
   ]),
   getProvinces: jest.fn(async () => [
@@ -23,9 +23,9 @@ jest.mock("../src/api/client", () => ({
   ]),
   listOrgProfiles: jest.fn(async () => []),
   getInboxDetail: jest.fn(async () => ({
-    type: "declarations",
+    type: "pao",
     id: 41,
-    title: "Déclaration n° 41",
+    title: "PAO · AAC 41",
     subtitle: "CFAD 07",
     org_name: "SFD",
     province_name: "Ogooué-Ivindo",
@@ -171,12 +171,12 @@ describe("Ministry screens on the desktop", () => {
     const view = render(<InboxScreen onOpenDomain={jest.fn()} onOpenItem={onOpenItem} now={NOW} />);
     await act(async () => {});
     expect(view.getByTestId("inbox-table")).toBeTruthy();
-    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-declarations-41", "inbox-item-studies-3"]);
+    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-pao-41", "inbox-item-studies-3"]);
     expect(view.getByText("10 jours")).toBeTruthy();
     fireEvent.press(view.getByTestId("inbox-wait-recent"));
     expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-studies-3"]);
-    fireEvent.press(view.getByTestId("inbox-type-declarations"));
-    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-declarations-41"]);
+    fireEvent.press(view.getByTestId("inbox-type-pao"));
+    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-pao-41"]);
     fireEvent.press(view.getByTestId("inbox-clear"));
     expect(view.getAllByTestId(/^inbox-item-/)).toHaveLength(2);
     fireEvent.press(view.getByTestId("inbox-item-studies-3"));
@@ -201,9 +201,9 @@ describe("Ministry screens on the desktop", () => {
   });
 
   it("keeps the decision panel beside the file", async () => {
-    const view = render(<DecisionScreen type="declarations" id={41} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
+    const view = render(<DecisionScreen type="pao" id={41} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
     await act(async () => {});
-    expect(mocked.getInboxDetail).toHaveBeenCalledWith("declarations", 41);
+    expect(mocked.getInboxDetail).toHaveBeenCalledWith("pao", 41);
     expect(view.getByTestId("decision-side")).toBeTruthy();
     expect(view.getByText("Résultat de la vérification")).toBeTruthy();
     expect(view.getByTestId("decision-confirm")).toBeDisabled();
@@ -214,11 +214,11 @@ describe("Ministry screens on the desktop", () => {
     fireEvent.changeText(view.getByTestId("decision-motif"), "Tiges sous le DME");
     fireEvent.press(view.getByTestId("decision-confirm"));
     await act(async () => {});
-    expect(mocked.decideInbox).toHaveBeenCalledWith("declarations", 41, false, "Tiges sous le DME", false);
+    expect(mocked.decideInbox).toHaveBeenCalledWith("pao", 41, false, "Tiges sous le DME", false);
   });
 
   it("never lets the Ministry conclude « conforme » without the document", async () => {
-    const base = await mocked.getInboxDetail("declarations", 41);
+    const base = await mocked.getInboxDetail("pao", 41);
     const file = { id: 5, file_name: "agrement.pdf", mime_type: "application/pdf", size_bytes: 9, created_at: "2026-12-01", superseded_at: null };
     const open = async (files: (typeof file)[]) => {
       mocked.getInboxDetail.mockResolvedValueOnce({ ...base, proof: { record_type: "document", record_id: 7, files } });

@@ -53,7 +53,6 @@ const LIVE = {
   aac_label: "AAC 1",
   org_name: "Société Test",
   province_name: "Ogooué-Lolo",
-  declaration_status: null,
   latitude: -0.7,
   longitude: 12.5,
   distance_m: 12,

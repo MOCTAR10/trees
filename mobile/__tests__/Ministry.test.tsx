@@ -9,7 +9,7 @@ jest.mock("../src/api/client", () => ({
   getAdminInbox: jest.fn(async () => ({
     total: 5,
     queues: [
-      { key: "declarations", label: "Déclarations d'abattage", authority: "Direction Provinciale", count: 2, oldest_at: "2026-10-04T08:00:00Z" },
+      { key: "pao", label: "PAO d'AAC", authority: "Direction Provinciale", count: 2, oldest_at: "2026-10-04T08:00:00Z" },
       { key: "studies", label: "Études PPF / EIE", authority: "DGFAP / DGE", count: 1, oldest_at: "2026-10-13T08:00:00Z" },
       { key: "anomalies", label: "Anomalies ouvertes", authority: "DGF", count: 2, oldest_at: null },
       { key: "titles", label: "Demandes de titre", authority: "DGF", count: 0, oldest_at: null },
@@ -32,7 +32,7 @@ jest.mock("../src/api/client", () => ({
     { code: "GA-1", name: "Estuaire", organisations: 0, titles: 0, surface_ha: 0 },
   ]),
   getInboxItems: jest.fn(async () => [
-    { id: 41, type: "declarations", label: "Déclaration n° 41 · CFAD 07", org_name: "SFD", created_at: "2026-10-04T08:00:00Z", authority: "Direction Provinciale", province_code: "GA-6", province_name: "Ogooué-Ivindo" },
+    { id: 41, type: "pao", label: "PAO · AAC 41", org_name: "SFD", created_at: "2026-10-04T08:00:00Z", authority: "Direction Provinciale", province_code: "GA-6", province_name: "Ogooué-Ivindo" },
     { id: 3, type: "studies", label: "EIE · CFAD-12", org_name: "CBG", created_at: "2026-10-13T08:00:00Z", authority: "DGFAP / DGE", province_code: "GA-7", province_name: "Ogooué-Lolo" },
   ]),
   getOrganisationDirectory: jest.fn(async () => [
@@ -101,11 +101,11 @@ describe("Ministry space", () => {
     expect(view.getByTestId("alert-anomalies_hard")).toHaveTextContent("1Anomalies gravessur 2 ouvertes");
     expect(view.getByTestId("alert-anomalies_hard").props.accessibilityLabel).toBe("1 Anomalies graves, sur 2 ouvertes");
     expect(view.getByTestId("ministry-summary")).toHaveTextContent(/^3dossiers à traiter/);
-    expect(view.getByTestId("queue-declarations")).toHaveTextContent(/10 jours · Direction Provinciale/);
+    expect(view.getByTestId("queue-pao")).toHaveTextContent(/10 jours · Direction Provinciale/);
     expect(view.queryByTestId("queue-titles")).toBeNull();
 
-    fireEvent.press(view.getByTestId("queue-declarations"));
-    expect(onOpenInbox).toHaveBeenCalledWith("declarations");
+    fireEvent.press(view.getByTestId("queue-pao"));
+    expect(onOpenInbox).toHaveBeenCalledWith("pao");
     expect(view.queryByTestId("queue-anomalies")).toBeNull();
     fireEvent.press(view.getByTestId("alert-anomalies_hard"));
     expect(onOpenDomain).toHaveBeenCalledWith("anomalies");
@@ -150,25 +150,25 @@ describe("Ministry space", () => {
     const view = render(<InboxScreen onOpenDomain={onOpenDomain} now={NOW} />);
     await flush();
     expect(view.getByTestId("inbox-total")).toHaveTextContent("2");
-    expect(view.getByTestId("inbox-item-declarations-41")).toHaveTextContent(/SFD · Ogooué-Ivindo · Compétence : Direction Provinciale · via le Ministère/);
-    expect(view.getByTestId("inbox-item-declarations-41")).toHaveTextContent(/il y a 10 j/);
+    expect(view.getByTestId("inbox-item-pao-41")).toHaveTextContent(/SFD · Ogooué-Ivindo · Compétence : Direction Provinciale · via le Ministère/);
+    expect(view.getByTestId("inbox-item-pao-41")).toHaveTextContent(/il y a 10 j/);
     fireEvent.press(view.getByTestId("inbox-type-studies"));
-    expect(view.queryByTestId("inbox-item-declarations-41")).toBeNull();
+    expect(view.queryByTestId("inbox-item-pao-41")).toBeNull();
     fireEvent.press(view.getByTestId("inbox-type-all"));
     fireEvent.press(view.getByTestId("inbox-province-GA-6"));
     expect(view.queryByTestId("inbox-item-studies-3")).toBeNull();
-    fireEvent.press(view.getByTestId("inbox-item-declarations-41"));
-    expect(onOpenDomain).toHaveBeenCalledWith("declarations");
+    fireEvent.press(view.getByTestId("inbox-item-pao-41"));
+    expect(onOpenDomain).toHaveBeenCalledWith("titres");
     const onOpenItem = jest.fn();
     view.rerender(<InboxScreen onOpenDomain={onOpenDomain} onOpenItem={onOpenItem} now={NOW} />);
-    fireEvent.press(view.getByTestId("inbox-item-declarations-41"));
-    expect(onOpenItem).toHaveBeenCalledWith("declarations", 41);
+    fireEvent.press(view.getByTestId("inbox-item-pao-41"));
+    expect(onOpenItem).toHaveBeenCalledWith("pao", 41);
   });
 
   it("opens À traiter already filtered on a queue", async () => {
     const view = render(<InboxScreen initialType="studies" onOpenDomain={jest.fn()} now={NOW} />);
     await flush();
-    expect(view.queryByTestId("inbox-item-declarations-41")).toBeNull();
+    expect(view.queryByTestId("inbox-item-pao-41")).toBeNull();
     expect(view.getByTestId("inbox-item-studies-3")).toBeTruthy();
   });
 
@@ -247,7 +247,7 @@ describe("Ministry space", () => {
     const keys = MENU_GROUPS.flatMap((g) => g.items.map((item) => item.key));
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual([
-      "anomalies", "autorites", "certifications", "comptes", "controles", "declarations", "documents", "especes", "fiscal", "sntbg", "titres", "tracabilite",
+      "anomalies", "autorites", "certifications", "comptes", "controles", "documents", "especes", "fiscal", "sntbg", "titres", "tracabilite",
     ]);
     for (const key of keys) {
       fireEvent.press(view.getByTestId(`menu-${key}`));

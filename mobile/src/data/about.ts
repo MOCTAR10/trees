@@ -5,7 +5,7 @@ export const ABOUT_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Pour qui",
-    body: "Le Ministère instruit, décide et contrôle ; l'entreprise déclare, transporte, transforme et paie ; l'agent de terrain mesure et suit les arbres.",
+    body: "Le Ministère instruit, décide et contrôle ; l'entreprise exploite, transporte, transforme et paie ; l'agent de terrain mesure et suit les arbres.",
   },
   {
     title: "Ce que fait l'application",
@@ -46,7 +46,8 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Quelle différence entre le mode Arbre et le mode Plante ?", a: "Le mode Arbre mesure (espèce, diamètre à 1,30 m, hauteur, carbone, contrôle RDUE) et enregistre au registre. Le mode Plante reconnaît seulement une plante : rien n'est enregistré." },
   { q: "Pourquoi mesurer le diamètre à 1,30 m ?", a: "C'est la hauteur de poitrine, la référence en foresterie : elle sert au diamètre minimum d'exploitabilité (DME) et au calcul du volume et du carbone." },
   { q: "Chantier ou projet ouvert ?", a: "Le chantier est le cadre officiel d'une AAC, sur invitation de l'entreprise. Le projet ouvert est une campagne participative que chacun peut rejoindre." },
-  { q: "Pourquoi ma déclaration est-elle refusée ?", a: "Le motif du Ministère s'affiche sur la déclaration et dans « Décisions reçues ». Corrigez le point indiqué, puis déposez à nouveau." },
+  { q: "Faut-il déclarer un abattage ?", a: "Non : ni la loi 016/01, ni le décret 689/2004, ni l'arrêté 001/2023 ne le demandent. Le droit d'abattre vient de l'autorisation d'exploiter de l'AAC (loi, art. 14, 121 et 124). L'agent scanne l'arbre avant de le couper, puis confirme ; l'enregistrement officiel se fait dans le SNTBG." },
+  { q: "Pourquoi mon document est-il non conforme ?", a: "Le motif du Ministère s'affiche sur le document et dans « Décisions reçues ». Corrigez le point indiqué, puis déposez à nouveau." },
   { q: "Comment installer une mise à jour ?", a: "Quand « Nouvelle mise à jour disponible » apparaît en haut de l'écran, touchez-le, terminez votre saisie, puis choisissez « Installer maintenant »." },
   { q: "J'ai perdu mon téléphone ou je quitte l'entreprise", a: "Prévenez votre entreprise ou le Ministère : le compte est suspendu en un geste, l'historique est conservé." },
   { q: "Les documents PDF ont-ils une valeur officielle ?", a: "Chaque document porte l'en-tête du Ministère, sa base légale et sa date de génération. La signature électronique reste à valider avec le Ministère pendant le pilote." },

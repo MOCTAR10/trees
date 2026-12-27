@@ -3,7 +3,6 @@ import { AdminInbox, InboxQueueKey } from "../../api/client";
 export type DomainKey =
   | "titres"
   | "comptes"
-  | "declarations"
   | "documents"
   | "certifications"
   | "anomalies"
@@ -16,7 +15,6 @@ export type DomainKey =
 
 /** Where a pending file of each queue is decided. */
 export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {
-  declarations: "declarations",
   documents: "documents",
   authorizations: "titres",
   pao: "titres",
@@ -31,7 +29,6 @@ export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {
 
 /** Queues whose files open on the unified decision page. */
 export const DECIDABLE: InboxQueueKey[] = [
-  "declarations",
   "documents",
   "authorizations",
   "pao",

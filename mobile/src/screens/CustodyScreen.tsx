@@ -8,7 +8,6 @@ import {
   getTreeCustody,
   listTransportDocuments,
   parseScannedCode,
-  KEPT_DESTINATIONS,
   setSntbgReference,
   TransportDocument,
   TreeCustody,
@@ -27,12 +26,13 @@ import {
   QueuedFelling,
   recordFelling,
   removeFelling,
+  SavedTree,
   saveFellingTrees,
 } from "../storage/fellings";
 import { isNetworkError } from "../storage/queue";
 
 const t = fr.custody;
-const STEP_STATUS = ["autorise", "abattu", "transporte", "receptionne", "transforme"];
+const STEP_STATUS = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
 
 const findSlip = (docs: TransportDocument[], code: string) =>
   docs.find((d) => d.reference?.trim().toUpperCase() === code.trim().toUpperCase());
@@ -65,12 +65,10 @@ function Steps({ status }: { status: string }) {
 }
 
 /** What the phone knows of a tree when the server cannot be reached. */
-function offlineTree(r: RegistryTree, waiting: QueuedFelling[]): TreeCustody {
+function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
   const records = waiting.filter((w) => w.tree_code === r.tree_code && !w.refused);
   const felled = records.some((w) => w.event === "abattu");
-  const kept = !!r.inventory_destination && KEPT_DESTINATIONS.includes(r.inventory_destination);
-  const declared = r.status === "declare" || r.status === "autorise";
-  const status = felled ? "abattu" : r.status;
+  const status = felled ? "abattu" : "inventorie";
   return {
     tree_code: r.tree_code,
     status,
@@ -95,8 +93,8 @@ function offlineTree(r: RegistryTree, waiting: QueuedFelling[]): TreeCustody {
     transport: null,
     is_holder: true,
     can_receive: false,
-    next_event: !felled && declared ? "abattu" : null,
-    felling_refusal: felled ? null : kept ? t.offlineKept : declared ? null : t.offlineUndeclared,
+    next_event: felled ? null : "abattu",
+    felling_refusal: felled ? null : r.felling_refusal,
     sntbg_ref: records.find((w) => w.event === "abattu")?.sntbg_ref ?? null,
   };
 }
@@ -448,20 +446,16 @@ export default function CustodyScreen({ onBack }: Props) {
                 {t.offline}
               </Txt>
             ) : null}
-            {tree.is_holder && tree.felling_refusal ? (
+            {tree.is_holder && tree.felling_refusal && !cutDone ? (
               <Card testID="custody-cannot-cut">
                 <Txt variant="heading" tone="risk">
                   {t.cannotCut}
                 </Txt>
                 <Txt variant="small">{tree.felling_refusal}</Txt>
+                {toFell ? <Button testID="custody-already-cut" variant="ghost" label={t.alreadyCut} onPress={() => setCutDone(true)} /> : null}
               </Card>
             ) : tree.is_holder && tree.next_event ? (
               <Card testID="custody-action">
-                {tree.status === "declare" ? (
-                  <Txt variant="small" tone="warn" testID="custody-not-verified">
-                    {t.notVerified}
-                  </Txt>
-                ) : null}
                 {toFell && !announcedAt && !cutDone ? (
                   <>
                     <Txt variant="heading" tone="ok">

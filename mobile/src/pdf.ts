@@ -145,14 +145,7 @@ export async function exportDashboardPdf(): Promise<string> {
   return getPdfToCache("/api/dashboard/pdf", `tableau_de_bord_${Date.now()}.pdf`);
 }
 
-/** QR plates of a declaration's stems (print at 100 % or engrave in-house). */
-export async function exportDeclarationPlatesPdf(declarationId: number): Promise<string> {
-  return getPdfToCache(
-    `/api/felling/declarations/${declarationId}/plates.pdf`,
-    `plaques_declaration_${declarationId}.pdf`,
-  );
-}
-
+/** QR plates of an imported inventory (print at 100 % or engrave in-house). */
 export async function exportInventoryPlatesPdf(importId: number): Promise<string> {
   return getPdfToCache(`/api/inventory/imports/${importId}/plates.pdf`, `plaques_inventaire_${importId}.pdf`);
 }

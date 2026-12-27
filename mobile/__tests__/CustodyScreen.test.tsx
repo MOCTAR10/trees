@@ -18,8 +18,8 @@ jest.mock("expo-location", () => ({
 
 const tree = (over: Record<string, unknown> = {}) => ({
   tree_code: "GA-DEMO-004",
-  status: "autorise",
-  status_label: "Autorisé",
+  status: "inventorie",
+  status_label: "Inventorié",
   species_scientific_name: "Aucoumea klaineana",
   measured_dbh_cm: 90,
   marking_type: "qr",
@@ -39,7 +39,6 @@ jest.mock("../src/api/client", () => {
   const actual = jest.requireActual("../src/api/client");
   return {
     parseScannedCode: actual.parseScannedCode,
-    KEPT_DESTINATIONS: actual.KEPT_DESTINATIONS,
     getTreeCustody: jest.fn(),
     recordCustodyEvent: jest.fn(async () => ({ id: 1 })),
     setSntbgReference: jest.fn(async () => undefined),
@@ -185,7 +184,7 @@ describe("CustodyScreen", () => {
   it("works without network: verdict from the saved list, record sent later once, refusal shown", async () => {
     const noNetwork = new TypeError("Network request failed");
     mocked.listRegistryTrees.mockImplementation(async (status) =>
-      status === "autorise" ? ([{ id: 2, tree_code: "GA-OFF-1", marking_type: "qr", species_scientific_name: null, measured_dbh_cm: 90, status: "autorise", permit_number: null, aac_label: null, latitude: null, longitude: null, created_at: "2026-10-01" }] as never) : [],
+      status === "inventorie" ? ([{ id: 2, tree_code: "GA-OFF-1", marking_type: "qr", species_scientific_name: null, measured_dbh_cm: 90, status: "inventorie", permit_number: null, aac_label: null, latitude: null, longitude: null, created_at: "2026-10-01" }] as never) : [],
     );
     mocked.getTreeCustody.mockRejectedValue(noNetwork);
     mocked.recordCustodyEvent.mockRejectedValue(noNetwork);

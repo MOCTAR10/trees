@@ -66,7 +66,6 @@ import TitleScreen from './src/screens/ministry/TitleScreen';
 import DomainScreen from './src/screens/ministry/DomainScreen';
 import DecisionScreen from './src/screens/ministry/DecisionScreen';
 import CustodyScreen from './src/screens/CustodyScreen';
-import { DeclarationFilters, NO_DECLARATION_FILTER } from './src/screens/ministry/DeclarationsScreen';
 import { DocumentFilters, NO_DOCUMENT_FILTER } from './src/screens/ministry/DocumentsScreen';
 import { CertificationFilters, NO_CERTIFICATION_FILTER } from './src/screens/ministry/CertificationsScreen';
 import type { DomainKey } from './src/screens/ministry/shared';
@@ -154,7 +153,6 @@ export default function App() {
   const [orgProvince, setOrgProvince] = useState<string | null>(null);
   const [domainKey, setDomainKey] = useState<DomainKey>("titres");
   const [documentFilters, setDocumentFilters] = useState<DocumentFilters>(NO_DOCUMENT_FILTER);
-  const [declarationFilters, setDeclarationFilters] = useState<DeclarationFilters>(NO_DECLARATION_FILTER);
   const [certificationFilters, setCertificationFilters] = useState<CertificationFilters>(NO_CERTIFICATION_FILTER);
   const [domainReturn, setDomainReturn] = useState<Phase>("menu");
   const [orgId, setOrgId] = useState<number | null>(null);
@@ -706,7 +704,6 @@ export default function App() {
     setDomainKey(key);
     setDocumentFilters(documents);
     setCertificationFilters(NO_CERTIFICATION_FILTER);
-    setDeclarationFilters(NO_DECLARATION_FILTER);
     setDomainReturn(from);
     requestPhase("domain");
   };
@@ -913,13 +910,6 @@ export default function App() {
           onDocumentFilters={setDocumentFilters}
           onOpenDocument={(id) => {
             setDecisionItem({ type: "documents", id });
-            setDecisionReturn("domain");
-            requestPhase("decision");
-          }}
-          declarationFilters={declarationFilters}
-          onDeclarationFilters={setDeclarationFilters}
-          onOpenDeclaration={(id) => {
-            setDecisionItem({ type: "declarations", id });
             setDecisionReturn("domain");
             requestPhase("decision");
           }}

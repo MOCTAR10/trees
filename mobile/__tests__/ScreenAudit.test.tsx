@@ -286,7 +286,6 @@ describe("Audit des écrans avec données réelles", () => {
     const ProjectDetail = require("../src/screens/ProjectDetailScreen").default;
     const Profile = require("../src/screens/ProfileScreen").default;
     const Custody = require("../src/screens/CustodyScreen").default;
-    const Declare = require("../src/screens/DeclareScreen").default;
     const InventoryImport = require("../src/screens/InventoryImportScreen").default;
     const CreateProject = require("../src/screens/CreateProjectScreen").default;
     const Species = require("../src/screens/SpeciesScreen").default;
@@ -322,7 +321,7 @@ describe("Audit des écrans avec données réelles", () => {
       }
     }
     await audit("Ministère · Menu", wrap(<Menu onOpen={noop} onLogout={noop} />));
-    for (const key of ["titres", "comptes", "declarations", "documents", "certifications",
+    for (const key of ["titres", "comptes", "documents", "certifications",
       "anomalies", "tracabilite", "controles", "autorites", "fiscal", "especes"]) {
       await audit(`Ministère · Domaine ${key}`, wrap(<Domain domain={key} onBack={noop} />));
     }
@@ -345,7 +344,6 @@ describe("Audit des écrans avec données réelles", () => {
         });
       }
       if (who === "company") {
-        await audit("Entreprise · Déclarer", wrap(<Declare onDone={noop} onBack={noop} />, true));
         await audit("Entreprise · Importer un inventaire", wrap(<InventoryImport onBack={noop} />, true));
         await audit("Entreprise · Projets", wrap(<Projets user={me} onOpenProject={noop} onCreateProject={noop} onBack={noop} />));
         await audit("Entreprise · Nouveau chantier", wrap(<CreateProject onDone={noop} onBack={noop} />));

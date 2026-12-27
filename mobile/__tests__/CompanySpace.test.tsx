@@ -20,9 +20,9 @@ jest.mock("../src/api/client", () => ({
     ],
     decisions: [
       {
-        kind: "declarations",
+        kind: "pao",
         id: 41,
-        label: "Déclaration n° 41 · CFAD-01",
+        label: "PAO · AAC 41 · CFAD-01",
         status: "rejetee",
         outcome: "rejet",
         motif: "Tiges sous le DME",
@@ -94,9 +94,9 @@ describe("Company space and authority compass", () => {
     expect(view.getByText("Société Forestière Démo")).toBeTruthy();
     fireEvent.press(view.getByTestId("todo-to_fell-1"));
     expect(onOpen).toHaveBeenCalledWith("grumes");
-    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Motif : Tiges sous le DME/);
-    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Vérification de conformité · DP/);
-    expect(view.getByTestId("decision-declarations-41")).toHaveTextContent(/Non conforme/);
+    expect(view.getByTestId("decision-pao-41")).toHaveTextContent(/Motif : Tiges sous le DME/);
+    expect(view.getByTestId("decision-pao-41")).toHaveTextContent(/Vérification de conformité · DP/);
+    expect(view.getByTestId("decision-pao-41")).toHaveTextContent(/Non conforme/);
     expect(view.getByTestId("decision-studies-3")).toHaveTextContent(/Conforme/);
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/À compléter/);
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/Motif : Page 2 absente/);

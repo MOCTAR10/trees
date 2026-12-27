@@ -8,7 +8,6 @@ import {
   FolderCheck,
   Link2,
   LogOut,
-  Route,
   ScrollText,
   TreeDeciduous,
   TriangleAlert,
@@ -40,8 +39,7 @@ export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[]
   {
     key: "filiere",
     items: [
-      { key: "declarations", icon: Axe },
-      { key: "tracabilite", icon: Route },
+      { key: "tracabilite", icon: Axe },
       { key: "sntbg", icon: Link2 },
     ],
   },
