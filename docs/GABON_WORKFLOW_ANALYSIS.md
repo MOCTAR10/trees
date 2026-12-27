@@ -543,6 +543,10 @@ Extensions **additives** sur l'existant :
     `TreePicker` (scan, suivi, contrôles ; sans réseau : arbres gardés), question « L'arbre porte-t-il le n° 12 ? » avant la coupe.
     `numero_arbre` devient **obligatoire** à l'import. Les points 15 à 31 décrivent les plaques telles qu'elles existaient.
     Vérifié : `pytest tests` 575, `tests_e2e` 246, `jest` 311.
+38. ✅ **Registre du bois pour le Ministère (27 déc. 2026)** — aucune migration. « Traçabilité du bois » montre chaque arbre, de l'inventaire à
+    l'usine : numéro peint, essence, diamètre d'inventaire et diamètre du scan, AAC, société, étape, référence SNTBG (« À compléter » si elle
+    manque). Recherche, filtres, PDF de la sélection, fiche de l'arbre (parcours, scans, transport, contrôles, anomalies). Les états s'ouvrent sur
+    l'année en cours. Seules les données enregistrées sont lues (`services/timber_register.py`, `/api/admin/timber`).
 
 ---
 

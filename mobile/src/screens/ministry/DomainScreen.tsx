@@ -3,7 +3,6 @@ import { View } from "react-native";
 
 import AdminAnomalies from "../../components/AdminAnomalies";
 import AdminFiscal from "../../components/AdminFiscal";
-import AdminTraceability from "../../components/AdminTraceability";
 import { useDesktop } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { ScreenHeader } from "../../design/ui";
@@ -17,6 +16,7 @@ import ControlsScreen from "./ControlsScreen";
 import DocumentsScreen, { DocumentFilters } from "./DocumentsScreen";
 import { DomainKey } from "./shared";
 import SntbgScreen from "./SntbgScreen";
+import TimberScreen from "./TimberScreen";
 import TitlesScreen from "./TitlesScreen";
 
 const t = fr.ministry;
@@ -78,7 +78,7 @@ export default function DomainScreen({
       case "anomalies":
         return <AdminAnomalies />;
       case "tracabilite":
-        return <AdminTraceability />;
+        return <TimberScreen />;
       case "fiscal":
         return <AdminFiscal />;
       case "especes":

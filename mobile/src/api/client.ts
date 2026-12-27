@@ -3638,3 +3638,96 @@ export interface LiveFellings {
 }
 
 export const getLiveFellings = () => getLabeled<LiveFellings>("/api/felling/live", "Live");
+
+export type TimberFlag = "sans_reference" | "sans_scan" | "a_preserver";
+export interface TimberFilters {
+  q?: string;
+  stage?: RegistryStatus | null;
+  province?: string | null;
+  org_id?: number | null;
+  aac_id?: number | null;
+  flag?: TimberFlag | null;
+}
+export interface TimberGroup extends Record<TimberFlag, number> {
+  status: RegistryStatus;
+  province_code: string | null;
+  province_name: string | null;
+  org_id: number | null;
+  org_name: string | null;
+  aac_id: number | null;
+  aac_label: string | null;
+  trees: number;
+}
+export interface TimberTree {
+  tree_code: string;
+  painted_number: string | null;
+  species_scientific_name: string | null;
+  species_common: string | null;
+  /** Diameter of the inventory. */
+  measured_dbh_cm: number | null;
+  /** Diameter of the agent's latest scan. */
+  scan_dbh_cm: number | null;
+  scanned_at: string | null;
+  status: RegistryStatus;
+  /** Inventoried as a tree to preserve. */
+  kept: boolean;
+  felled_at: string | null;
+  updated_at: string;
+  aac_id: number | null;
+  aac_label: string | null;
+  title_id: number | null;
+  title_type: string | null;
+  title_reference: string | null;
+  org_id: number | null;
+  org_name: string | null;
+  holder_name: string | null;
+  province_code: string | null;
+  province_name: string | null;
+  sntbg_ref: string | null;
+  /** Felled, without the reference of its felling record in the SNTBG. */
+  needs_ref: boolean;
+}
+export interface TimberRegister {
+  groups: TimberGroup[];
+  items: TimberTree[];
+}
+export interface TimberSheet extends TimberTree {
+  hammer_mark: string | null;
+  abandon_label: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  history: CustodyHistoryEntry[];
+  scans: {
+    id: number;
+    created_at: string;
+    species_scientific_name: string | null;
+    measured_dbh_cm: number | null;
+    dbh_method: string | null;
+    dbh_uncertainty_cm: number | null;
+    estimated_height_m: number | null;
+    distance_m: number | null;
+    actor: string | null;
+  }[];
+  transports: {
+    id: number;
+    reference: string | null;
+    doc_type: TransportDocType;
+    status: TransportStatus;
+    org_name: string | null;
+    destination: string | null;
+    issued_at: string | null;
+    received_at: string | null;
+  }[];
+  controls: { id: number; control_type: string; result: string; notes: string | null; pv_reference: string | null; controlled_at: string; inspector: string | null }[];
+  anomalies: { type: string; severity: string; label: string; detail: string; review_status: string }[];
+}
+
+export function timberQuery(filters: TimberFilters): string {
+  const qs = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value != null && value !== "") qs.set(key, String(value));
+  });
+  return qs.toString();
+}
+export const getTimberRegister = (filters: TimberFilters) => getLabeled<TimberRegister>(`/api/admin/timber?${timberQuery(filters)}`, "Timber");
+export const getTimberSheet = (code: string) => getLabeled<TimberSheet>(`/api/admin/timber/${encodeURIComponent(code)}`, "Tree");

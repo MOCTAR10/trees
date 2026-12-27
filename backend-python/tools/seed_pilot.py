@@ -1668,7 +1668,8 @@ def _inventory_csv(ctx: Ctx, rows: list[tuple]) -> bytes:
     lines = [head]
     for i, (species, dbh, answer, note) in enumerate(rows):
         lon, lat = _point(ctx, "hob2", 10 + i)
-        values = ["AAC 2026-2", ctx.code(), species, lat, lon, dbh, answer, note]
+        ctx.seq += 1
+        values = ["AAC 2026-2", ctx.seq, species, lat, lon, dbh, answer, note]
         lines.append(";".join(str(v).replace(".", ",") for v in values))
     return ("\n".join(lines) + "\n").encode("utf-8")
 

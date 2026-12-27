@@ -156,7 +156,8 @@ export function BandCells<K extends string>({
 }) {
   const s = useStyles();
   const desktop = useDesktop();
-  const tight = !desktop && cells.length > 3;
+  const rows = !desktop && cells.length > 4;
+  const tight = !desktop && cells.length > 3 && !rows;
   return (
     <View style={desktop ? s.cellsDesktop : null} accessibilityLabel={title}>
       <View style={[s.scale, folded && s.hidden]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -164,7 +165,7 @@ export function BandCells<K extends string>({
           count > 0 ? <View key={key} style={{ flex: count, backgroundColor: color, opacity: selected && selected !== key ? 0.3 : 1 }} /> : null,
         )}
       </View>
-      <View style={[s.cells, folded && s.cellsFolded]}>
+      <View style={[s.cells, folded && s.cellsFolded, rows && s.cellsRows]}>
         {cells.map(({ key, testID, label, count, color }, i) => (
           <Pressable
             key={key}
@@ -176,7 +177,9 @@ export function BandCells<K extends string>({
             style={(state) => [
               s.cell,
               desktop && s.cellDesktop,
+              desktop && cells.length > 4 && s.cellMany,
               tight && s.cellTight,
+              rows && s.cellRow,
               folded && s.cellFolded,
               i > 0 && s.cellRule,
               (state as { hovered?: boolean }).hovered && s.cellHover,
@@ -295,6 +298,9 @@ const useStyles = makeStyles((th) => ({
   },
   cellDesktop: { paddingHorizontal: th.space.lg },
   cellTight: { paddingHorizontal: 6 },
+  cellsRows: { flexWrap: "wrap" },
+  cellRow: { flexGrow: 1, flexShrink: 0, flexBasis: "32%" },
+  cellMany: { paddingHorizontal: th.space.sm + 2 },
   cellFolded: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingVertical: 4, paddingHorizontal: th.space.md },
   cellRule: { borderLeftWidth: 1, borderLeftColor: ON_BAND_LINE },
   cellHover: { backgroundColor: "rgba(255,255,255,0.06)" },

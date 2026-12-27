@@ -2,7 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 
-import { API_BASE, requestHeaders, timedFetch, UPLOAD_TIMEOUT_MS } from "./api/client";
+import { API_BASE, requestHeaders, timedFetch, TimberFilters, timberQuery, UPLOAD_TIMEOUT_MS } from "./api/client";
 
 const API_KEY = process.env.EXPO_PUBLIC_API_KEY;
 const authHeaders = API_KEY ? { "X-API-Key": API_KEY } : undefined;
@@ -66,6 +66,11 @@ export async function exportReportPdf(report: unknown): Promise<string> {
 export async function exportPlanPdf(plan: unknown): Promise<string> {
   const stamp = Date.now();
   return postJsonToPdfCache("/api/v2/report/pdf", plan, `plan_${stamp}.pdf`);
+}
+
+/** Trees selected in the Ministry's register. */
+export async function exportTimberPdf(filters: TimberFilters): Promise<string> {
+  return getPdfToCache(`/api/admin/timber/pdf?${timberQuery(filters)}`, `suivi_des_arbres_${Date.now()}.pdf`);
 }
 
 /** Carnet de chantier (DF10) PDF for the caller's scope. */

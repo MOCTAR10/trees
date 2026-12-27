@@ -46,10 +46,9 @@ per-role containers (`CompanyScreen`, `AdminScreen`, …) that expose tabs.
 
 ## 2. Where we are (as of 25 Dec 2026)
 
-> **Not public for now**: since 25 Dec 2026 the app is **no longer deployed**. Work on branch `dev`, verify on the
-> development server (end of §2); do not check production. The deployment notes in §4 (server, Jenkins, OTA, autodeploy) are kept for when it
-> is deployed again. **Ask before pushing**: if the server comes back with `trees-autodeploy.timer` still active, it
-> deploys whatever is on `main`.
+> **Public again since 27 Dec 2026** on the new VPS (`https://foresterie-app.greenleaves.ga`, PILOTE demo data). `main` is the public
+> version: `trees-autodeploy.timer` deploys it once its CI is green, so **ask before pushing to `main`**. All work is done **on the VPS**, in
+> `/var/www/trees-dev`, branch `dev` (end of §2); nothing is developed on a local PC.
 
 The product is built as **vertical slices**: each slice ships a DB migration, the
 backend, optionally an operational CLI under `tools/`, the mobile UI, and the
@@ -64,7 +63,7 @@ doc update — as separate logical commits. The full history lives in
 | 1 | Données gouvernance (organizations, profils, document_types, titres, UFA, AAC, autorisations, taxes, CCC, transport, certifications) | `009_gouvernance.sql` | — | — | pt 1 |
 | 2 | API gouvernance + porte de conformité 2 niveaux | — | `/api/organizations`, `/documents`, `/titles`, `/taxes`, `/compliance` | — | pt 2 |
 | 3 | Mobile Entreprise/Ministère (documents, titres, taxes) | — | — | `OrgDocuments`, `CompanyTitles`, `OrgTaxes`, `AdminDocuments`, `AdminTitles` | pt 3 |
-| 4 | Traçabilité (DF10, transport) | `010_traceability.sql` | `/api/traceability`, `/api/transport` | `CompanyTraceability`, `AdminTraceability` | pt 4 |
+| 4 | Traçabilité (DF10, transport) | `010_traceability.sql` | `/api/traceability`, `/api/transport` | `CompanyTraceability`, `ministry/TimberScreen` | pt 4 |
 | 5 | Fiscalité, social (CCC/FDL), EUDR parcelle | `011_slice5.sql` | `/api/taxes`, `/api/community`, `/api/eudr` | `CompanyFiscal`, `AdminFiscal` | pt 5 |
 | 6 | Autorisation d'exploiter (art. 14) | `012_slice6.sql` | `/api/titles/.../authorizations` | `AacAuthorizations` | pt 6 |
 | 7 | Certifications tierces (FSC/PAFC…) | `013_slice7.sql` | `/api/certifications` | `Company/AdminCertifications` | pt 7 |
@@ -161,6 +160,10 @@ doc update — as separate logical commits. The full history lives in
   the painted number** before the cut. A scan of an unknown number sends `tree_number` and enters the tree. Show `treeLabel()` (« n° 12 »),
   never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
   Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
+- **Register of the wood (27 Dec 2026)**: « Traçabilité du bois » is `ministry/TimberScreen` (tabs Registre, En direct, États). The register reads
+  `services/timber_register.py` (`GET /api/admin/timber`, `/pdf`, `/{code}`): path inventorié → transformé, inventory diameter beside the scan's,
+  SNTBG reference or « À compléter ». The server filters (200 rows) and sends `groups`, from which the screen counts each choice. No threshold on
+  the gap between the two diameters: no text sets one. `AdminTraceability` is gone.
 - **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked by number, one
   button attaches and confirms the departure.
 - **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG
@@ -229,7 +232,9 @@ app under `/var/www`. Unit tests 28 s, e2e under 90 s, jest about 1 min. GitHub 
 (and `regression.yml`). **Jenkins** is in `/var/www/jenkins` (`deploy/jenkins/setup.sh`), on 127.0.0.1:8080 only:
 `ssh -L 8080:127.0.0.1:8080 root@<vps>`, password in `/etc/trees/jenkins.env`; run the script again with `PUBLISH=1` once
 the domain points to the VPS. The former server and its keys are lost: new Android and OTA keys were created on 27 Dec 2026 in
-`/etc/trees`, **to back up off the server**. The public version is not installed yet; its jobs follow `main` and publish only a green CI.
+`/etc/trees`, **to back up off the server**. The public version (`/var/www/trees`) and Jenkins are installed; its jobs follow `main` and publish only a green CI.
+**Fast checks**: `trees_dev_test` is a permanent Node container with a warm cache — `docker exec trees_dev_test npx jest --ci <Screen>` (about 5 s) and
+`docker exec trees_dev_test npx tsc --noEmit` (8 s). While working run only the tests of what changed; GitHub runs every suite at the end of a topic.
 
 ## 3. Definition of done for a slice
 
@@ -307,7 +312,7 @@ Apply a migration to a running DB:
 Get-Content db/migrations/0NN_sliceNN.sql | docker exec -i forestry_postgres psql -U forestry -d forestry
 ```
 
-**Not deployed since 25 Dec 2026 (see §2)** — from here to the end of §4, for when it is deployed again.
+The former server (`79.143.177.127`, alias `greenleaves`) is dead: the addresses below stay valid, on the new VPS.
 
 Production (`https://greenleaves.ga`, server `79.143.177.127`, app in `/var/www/trees`):
 

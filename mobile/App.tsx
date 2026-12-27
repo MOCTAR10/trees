@@ -806,7 +806,7 @@ export default function App() {
           roleLabel={roleLabel}
           orgName={headerOrg}
           online={serverStatus !== "offline"}
-          showTopTabs={phase === 'home'}
+          showTopTabs={phase === 'home' || phase === 'domain'}
           onChange={handleTabChange}
           onLogout={handleLogout}
           onOpenProfile={() => requestPhase("profile")}

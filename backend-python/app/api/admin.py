@@ -1,7 +1,9 @@
 """Admin interface: user management + platform stats."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, Field
 
 from app.core import security
 from app.core.deps import require_roles
@@ -12,6 +14,7 @@ from app.services import (
     decisions,
     documents_register,
     ministry,
+    timber_register,
     titles_register,
 )
 
@@ -232,6 +235,47 @@ async def title_sheet(title_id: int, _admin: dict = Depends(require_roles("admin
     sheet = await titles_register.sheet(title_id)
     if sheet is None:
         raise HTTPException(status_code=404, detail="Titre introuvable")
+    return sheet
+
+
+class TimberFilters(BaseModel):
+    q: str | None = Field(None, max_length=80)
+    stage: str | None = None
+    province: str | None = None
+    org_id: int | None = None
+    aac_id: int | None = None
+    flag: Literal["sans_reference", "sans_scan", "a_preserver"] | None = None
+
+
+@router.get("/timber")
+async def timber(
+    f: TimberFilters = Depends(),
+    limit: int = Query(200, ge=1, le=500),
+    _admin: dict = Depends(require_roles("admin")),
+):
+    """National register of the trees followed, from the inventory to the mill."""
+    return await timber_register.register(
+        f.q, f.stage, f.province, f.org_id, f.aac_id, f.flag, limit
+    )
+
+
+@router.get("/timber/pdf")
+async def timber_pdf(f: TimberFilters = Depends(), _admin: dict = Depends(require_roles("admin"))):
+    """The trees selected in the register, as a PDF."""
+    content = await timber_register.pdf(f.q, f.stage, f.province, f.org_id, f.aac_id, f.flag)
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="suivi_des_arbres.pdf"'},
+    )
+
+
+@router.get("/timber/{code}")
+async def timber_sheet(code: str, admin: dict = Depends(require_roles("admin"))):
+    """One tree: its path, scans, transport documents, controls and anomalies."""
+    sheet = await timber_register.sheet(code, admin)
+    if sheet is None:
+        raise HTTPException(status_code=404, detail="Arbre inconnu au registre")
     return sheet
 
 

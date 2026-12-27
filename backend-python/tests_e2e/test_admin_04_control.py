@@ -1,5 +1,7 @@
 """Régression Ministère · traçabilité, transport, contrôles, anomalies, rapports."""
 
+from urllib.parse import urlencode
+
 from tests_e2e.helpers import felled_trees, slip
 
 
@@ -93,3 +95,59 @@ def test_files_par_type_et_par_province(world):
     assert decl and all(i["type"] == "documents" for i in decl)
     ga2 = world.p.get("admin", "/api/admin/inbox/items?province=GA-2")
     assert ga2 and all(i.get("province_code") == "GA-2" for i in ga2)
+
+
+def _timber(world, **filters):
+    return world.p.get("admin", "/api/admin/timber?" + urlencode({"limit": 500, **filters}))
+
+
+def test_registre_du_bois_filtre_et_compte(world):
+    """Le Ministère retrouve un arbre par son numéro peint et filtre par étape, société et AAC."""
+    code = felled_trees(world, 1)[0]
+    tree = world.p.get("admin", f"/api/admin/timber/{code}")
+    assert tree["status"] == "abattu" and tree["needs_ref"] and tree["province_name"]
+    number = _timber(world, q=f"n° {tree['painted_number']}", org_id=tree["org_id"])
+    assert code in {t["tree_code"] for t in number["items"]}
+    assert {t["painted_number"] for t in number["items"]} == {tree["painted_number"]}
+
+    found = _timber(world, stage="abattu", aac_id=tree["aac_id"], flag="sans_reference")
+    assert code in {t["tree_code"] for t in found["items"]}
+    assert all(t["status"] == "abattu" and not t["sntbg_ref"] for t in found["items"])
+    counted = sum(
+        g["sans_reference"]
+        for g in found["groups"]
+        if g["status"] == "abattu" and g["aac_id"] == tree["aac_id"]
+    )
+    assert counted == len(found["items"])
+    pdf = world.p.call("admin", "GET", f"/api/admin/timber/pdf?aac_id={tree['aac_id']}", expect=200)
+    assert bytes(pdf).startswith(b"%PDF")
+
+
+def test_fiche_d_un_arbre_montre_le_scan_et_le_controle(world):
+    """La fiche d'un arbre réunit l'inventaire, le scan de l'agent, les documents et les contrôles."""
+    trees = _timber(world, q=f"[{world.ns}]")["items"]
+    code = next(t["tree_code"] for t in trees if t["scan_dbh_cm"] and t["status"] != "inventorie")
+    sheet = world.p.get("admin", f"/api/admin/timber/{code}")
+    assert sheet["scans"][0]["measured_dbh_cm"] == sheet["scan_dbh_cm"]
+    assert sheet["scans"][0]["actor"] and "abattu" in {h["event"] for h in sheet["history"]}
+    world.p.post(
+        "admin",
+        "/api/controls",
+        {
+            "control_type": "marquage",
+            "result": "non_conforme",
+            "tree_code": code,
+            "notes": "Numéro illisible",
+        },
+        expect=(200, 201),
+    )
+    sheet = world.p.get("admin", f"/api/admin/timber/{code}")
+    assert sheet["controls"][0]["result"] == "non_conforme"
+    assert "controle_non_conforme" in {a["type"] for a in sheet["anomalies"]}
+
+
+def test_registre_du_bois_reserve_au_ministere(world):
+    """Une entreprise ou un agent ne lit pas le registre national du bois."""
+    for who in ("hob.dg", "hob.agent1"):
+        world.p.call(who, "GET", "/api/admin/timber", expect=403)
+    world.p.call("admin", "GET", "/api/admin/timber/INCONNU", expect=404)
