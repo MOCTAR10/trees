@@ -226,4 +226,12 @@ async def nearby(
         owner,
         limit,
     )
-    return [dict(r) for r in rows]
+    trees = [dict(r) for r in rows]
+    if located:
+        trees.sort(
+            key=lambda r: (
+                bool(wanted) and (r["painted_number"] or "").upper() != wanted.upper(),
+                float("inf") if r["distance_m"] is None else r["distance_m"],
+            )
+        )
+    return trees
