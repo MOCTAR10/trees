@@ -172,17 +172,16 @@ doc update — as separate logical commits. The full history lives in
   Own icons: `design/WoodIcons.tsx` (stages of the wood) and `design/MinistryIcons.tsx` (side menu), drawn on the Lucide grid. `FilterRegister` is gone. The transformation rate shows its basis (« 4 sur 10 abattus »). Page tabs are slim, underlined in gold: `useDesktopTopTabs`, `SlimTabs` on the phone.
 - **Transport**: `reference` is mandatory (official slip, typed or scanned). `TransportForm`: logs ready to leave are picked by number, one
   button attaches and confirms the departure.
-- **SNTBG gateway**: `services/sntbg/` — `modules.py` (our records for its nine modules), `connector.py` (sending: a **guess** until the SNTBG
-  gives its interface), `gateway.py` (register `sntbg_exchanges`). `/api/sntbg` (Ministry), `/api/sntbg/inbound/{module}` (header
-  `X-SNTBG-Key`), screen « Passerelle SNTBG » (`SntbgScreen`). Not connected without `SNTBG_BASE_URL` (https) and `SNTBG_TOKEN`; a record
-  with its SNTBG reference is never sent again. **Frozen until the meeting** (`docs/PASSERELLE_SNTBG_REUNION.md`): work from the laws only.
-- **Gateway audit (27 Dec 2026)**: every tree sent carries its **painted number and AAC** (art. 122); a received one is matched the same way, `tree_code` being
-  only ours. A number without its AAC, or found twice, is an `ecart`, never guessed; a reference received is never lost when our record changes.
-  `SntbgScreen` and « En direct » (`ministry/LiveFellings`) use `RegisterPage`: show « n° 12 », never `record_key`. A seed reset clears its exchanges.
-- **Gateway page**: kept simple. `SntbgBridge` says in one line whether the two sides are linked, with the pill « Données simulées » until then, and unfolds three short steps.
-  Never a « simulé » figure or column: a simulated record never left, it counts as ready. What the SNTBG would send is « attendu », to be confirmed with it.
-  **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » / « chez nous »,
-  and never justify the app in front of the SNTBG. `tests_e2e` leaves exchanges behind: « Mettre à jour les données » removes them.
+- **Follow-up of the SNTBG (27 Dec 2026, replaces the gateway that sent records)**: Foresterie Numérique is the Ministry's **control tower**. It **sends nothing** to the SNTBG:
+  no connector, no preparation, no simulation (do not add them back). `services/sntbg/modules.py` holds, for each of the nine modules, the rule, its article and the
+  records followed; `gateway.py` counts them live, compares what is received and exposes them. The SNTBG **may** use our API with the key `SNTBG_INBOUND_KEY` (header `X-SNTBG-Key`,
+  closed when empty): `GET /api/sntbg/records/{module}` (pages with `after` / `next`) and `POST /api/sntbg/inbound/{module}`. The Ministry reads `/api/sntbg` and `/modules/{module}`.
+  Only « Abattage » and « Transport » must carry an SNTBG reference (`referenced`). Rows `sortant` of `sntbg_exchanges` are unused.
+- **Matching**: every tree carries its **painted number and AAC** (art. 122); a received one is matched the same way, `tree_code` being only ours. A number without its AAC, or found
+  twice, is an `ecart`, never guessed; a reference received never replaces ours.
+- **Page « Suivi du SNTBG »** (`SntbgScreen`, `SntbgBridge`): kept simple. Followed, at the SNTBG, without reference, gaps; the pill « Données simulées » until the key is set; show « n° 12 »,
+  never `record_key`. **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » /
+  « chez nous », and never justify the app in front of the SNTBG.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
 - **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
@@ -192,9 +191,9 @@ doc update — as separate logical commits. The full history lives in
   `counts` over all of them); a tree opens `TreeSheet`. Desktop: figure, search and layers in a fixed panel beside the map; phone: the legend sheet.
   `web/GabonFrame.web.tsx` draws the provinces and veils the neighbouring countries (`GABON_AND_SEA`; keep the geoBoundaries credit).
   Groups pass their number as `badge` to our two maps (`LeafletMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
-- **« À propos »** explains the synergy with the SNTBG (the gateway is not connected yet).
+- **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 588** · **`tests_e2e` 251** · **`jest` 319 / 74 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (27 Dec 2026, dev server): **`pytest tests` 584** · **`tests_e2e` 251** · **`jest` 326 / 75 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

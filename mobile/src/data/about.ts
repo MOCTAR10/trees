@@ -1,7 +1,7 @@
 export const ABOUT_SECTIONS: { title: string; body: string }[] = [
   {
     title: "Foresterie Numérique",
-    body: "La plateforme de gouvernance forestière du Ministère des Eaux et Forêts : instruire, décider, contrôler et suivre, de l'arbre sur pied jusqu'à l'usine. Elle applique la loi 016/01 portant Code forestier, répond au règlement européen contre la déforestation (RDUE) et travaille en synergie avec le SNTBG.",
+    body: "La plateforme de gouvernance forestière du Ministère des Eaux et Forêts : instruire, décider, contrôler et suivre, de l'arbre sur pied jusqu'à l'usine. Elle applique la loi 016/01 portant Code forestier, répond au règlement européen contre la déforestation (RDUE) et suit ce qui se fait au SNTBG.",
   },
   {
     title: "Pour qui",
@@ -22,21 +22,20 @@ export const ABOUT_SECTIONS: { title: string; body: string }[] = [
 ];
 
 export const SNTBG_SYNERGY = {
-  title: "En synergie avec le SNTBG",
+  title: "Le suivi du SNTBG",
   intro:
-    "Le SNTBG (Système National de Traçabilité du Bois du Gabon) est le système officiel rendu obligatoire par l'arrêté n° 001/MEFPECCHF/CAB-M du 3 octobre 2023. Foresterie Numérique ne le remplace pas : elle le complète.",
+    "Foresterie Numérique est la tour de contrôle du Ministère. Elle suit ce qui se fait au SNTBG (Système National de Traçabilité du Bois du Gabon, arrêté n° 001/MEFPECCHF/CAB-M du 3 octobre 2023) et le vérifie au regard de la loi.",
   sides: [
-    { label: "Le SNTBG", body: "Référence de la traçabilité : les opérateurs y saisissent inventaire, abattage, carnet de chantier, transformation, transport, stocks, colisage, empotage et contrôle." },
-    { label: "Foresterie Numérique", body: "E-gouvernance du Ministère sur ces données : titres et autorisations, taxes, décisions motivées, contrôles et PV, anomalies, RDUE, mesure des arbres." },
+    { label: "Le SNTBG", body: "Les opérateurs y saisissent inventaire, abattage, carnet de chantier, transformation, transport, stocks, colisage, empotage et contrôle." },
+    { label: "Foresterie Numérique", body: "Le Ministère y instruit, décide et contrôle : titres et autorisations, taxes, contrôles et PV, anomalies, RDUE, mesure des arbres." },
   ],
   bridge:
-    "L'arrêté prévoit des passerelles : modules d'« E-Gouvernance » rattachés par l'Unité-SCLT (art. 9 c) et interconnexion des systèmes tiers avec transfert automatique des données (art. 9 et 10). C'est la voie retenue pour relier les deux : pas de double saisie à terme.",
+    "Chaque module du SNTBG est suivi avec la règle de loi qui s'y applique. Un abattage sans référence SNTBG ou un écart est signalé au Ministère, qui décide de la suite.",
   points: [
-    { label: "Échange par API", body: "Une interface sécurisée est prévue entre les deux systèmes : titres, abattages, bordereaux et stocks du SNTBG remonteront automatiquement ; décisions, contrôles et anomalies du Ministère pourront y repartir." },
-    { label: "Code QR", body: "Le QR est celui du SNTBG (arrêté du 3 octobre 2023, art. 8) : l'application peut en garder la référence, elle n'en crée aucun." },
-    { label: "Une seule saisie", body: "À terme, l'opérateur saisira une fois dans le SNTBG ; le Ministère vérifiera et contrôlera sur les mêmes données." },
+    { label: "API du Ministère", body: "Le SNTBG peut les utiliser s'il en a besoin, avec une clé d'accès donnée par le Ministère (arrêté, art. 9 et 10)." },
+    { label: "Code QR", body: "Le SNTBG génère un QR à chaque enregistrement (arrêté, art. 8). L'agent peut le lire pour garder la référence." },
   ],
-  pilot: "La passerelle n'est pas encore connectée : les données de démonstration sont saisies dans Foresterie Numérique.",
+  pilot: "Données simulées : les enregistrements présentés sont des données de démonstration.",
 };
 
 export const FAQ: { q: string; a: string }[] = [
@@ -51,8 +50,8 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Comment installer une mise à jour ?", a: "Quand « Nouvelle mise à jour disponible » apparaît en haut de l'écran, touchez-le, terminez votre saisie, puis choisissez « Installer maintenant »." },
   { q: "J'ai perdu mon téléphone ou je quitte l'entreprise", a: "Prévenez votre entreprise ou le Ministère : le compte est suspendu en un geste, l'historique est conservé." },
   { q: "Les documents PDF ont-ils une valeur officielle ?", a: "Chaque document porte l'en-tête du Ministère, sa base légale et sa date de génération. La signature électronique reste à valider avec le Ministère pendant le pilote." },
-  { q: "Foresterie Numérique remplace-t-elle le SNTBG ?", a: "Non. Le SNTBG reste le système national de traçabilité. Foresterie Numérique donne au Ministère les outils pour instruire, décider et contrôler sur ces données ; une passerelle prévue par l'arrêté du 3 octobre 2023 (art. 9 et 10) évitera la double saisie. Elle n'est pas encore connectée." },
-  { q: "Comment les données passeront-elles du SNTBG à Foresterie Numérique ?", a: "Par une interface (API) sécurisée entre les deux systèmes, sur demande au Comité Technique (arrêté du 3 octobre 2023, art. 10) : titres, abattages, bordereaux et stocks remonteront automatiquement, et les décisions, contrôles et anomalies du Ministère pourront repartir vers le SNTBG. Cette passerelle n'est pas encore connectée." },
+  { q: "Quel est le lien avec le SNTBG ?", a: "Les opérateurs enregistrent leur activité au SNTBG. Avec Foresterie Numérique, le Ministère suit les 9 modules, les vérifie au regard de la loi et décide. Un abattage sans référence SNTBG ou un écart lui est signalé." },
+  { q: "Foresterie Numérique envoie-t-elle des données au SNTBG ?", a: "Non. Le Ministère met des API à disposition : le SNTBG peut les utiliser s'il en a besoin, avec une clé d'accès." },
   { q: "L'application crée-t-elle des QR codes ?", a: "Non. Le SNTBG génère un QR à chaque enregistrement (arrêté du 3 octobre 2023, art. 8). Ici, on peut le lire pour en garder la référence ; c'est facultatif." },
   { q: "Où trouver la signification d'un sigle ?", a: "Dans Profil › « Glossaire & sigles », avec une recherche qui fonctionne même sans accents." },
 ];

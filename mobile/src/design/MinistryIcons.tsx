@@ -102,12 +102,13 @@ export function MarkedLogIcon(props: IconProps) {
   );
 }
 
-/** Passerelle SNTBG: a footbridge between two banks. */
-export function FootbridgeIcon(props: IconProps) {
+/** Suivi du SNTBG: the watchtower over the forest. */
+export function WatchTowerIcon(props: IconProps) {
   return (
     <Drawing {...props}>
-      <Path d="M6 4.5V20M18 4.5V20M2 15.5h20" />
-      <Path d="M2 9.5 6 5c2 5.7 10 5.7 12 0l4 4.5M12 9.3v6.2" />
+      <Path d="M4.5 6.5 12 2.5l7.5 4Z" />
+      <Path d="M6.8 6.5V12M17.2 6.5V12M5 12h14" />
+      <Path d="M8 12 5.5 21.5M16 12l2.5 9.5M7.2 15.5l9.3 3.5M16.8 15.5 7.5 19" />
     </Drawing>
   );
 }

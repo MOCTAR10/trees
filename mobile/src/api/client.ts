@@ -3577,24 +3577,24 @@ export interface SntbgModule {
   code: string;
   label: string;
   content: string;
-  /** False: the data only exists in the SNTBG. */
-  sends: boolean;
-  outgoing: { pret: number; connu: number; envoye: number; simule: number; refuse: number };
-  incoming: { recu: number; rapproche: number; ecart: number; inconnu: number };
+  /** What the texts require, and where. */
+  rule: string;
+  legal_ref: string;
+  followed: number;
+  at_sntbg: number;
+  without_ref: number;
+  /** Received from the SNTBG and different from the register, or unknown to it. */
+  gaps: number;
   last_at: string | null;
 }
-export interface SntbgGateway {
+export interface SntbgFollowUp {
   connected: boolean;
-  inbound_ready: boolean;
-  layout: string;
   legal_ref: string;
   modules: SntbgModule[];
 }
 export interface SntbgRecord {
-  id: number;
-  direction: "sortant" | "entrant";
+  source: "sntbg" | "foresterie";
   record_key: string;
-  /** Our fields for the SNTBG, or what it sent. */
   payload?: {
     painted_number?: string | null;
     species?: string | null;
@@ -3604,23 +3604,12 @@ export interface SntbgRecord {
     lot?: string | null;
     trees?: { painted_number: string | null }[] | null;
   };
-  status: string;
-  simulated: boolean;
+  status: "suivi" | "reference" | "sans_reference" | "recu" | "rapproche" | "ecart" | "inconnu";
   sntbg_ref: string | null;
   message: string | null;
-  updated_at: string;
-}
-export interface SntbgSendResult {
-  simulated: boolean;
-  sent: number;
-  refused: number;
-  remaining: number;
-  stopped: string | null;
 }
 
-export const getSntbgGateway = () => getLabeled<SntbgGateway>("/api/sntbg", "SNTBG");
-export const prepareSntbg = () => postJson<SntbgGateway>("/api/sntbg/prepare", {}, "SNTBG");
-export const sendSntbg = (simulate: boolean) => postJson<SntbgSendResult>("/api/sntbg/send", { simulate }, "SNTBG");
+export const getSntbgFollowUp = () => getLabeled<SntbgFollowUp>("/api/sntbg", "SNTBG");
 export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/api/sntbg/modules/${module}`, "SNTBG");
 
 export interface LiveFelling {

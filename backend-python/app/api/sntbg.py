@@ -1,9 +1,9 @@
-"""Gateway with the SNTBG: state for the Ministry, entry point for the SNTBG."""
+"""Follow-up of the SNTBG for the Ministry, and the API the SNTBG may use with its key."""
 
 import hmac
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
@@ -11,10 +11,6 @@ from app.core.deps import require_roles
 from app.services.sntbg import gateway
 
 router = APIRouter()
-
-
-class SendIn(BaseModel):
-    simulate: bool = False
 
 
 class InboundRecord(BaseModel):
@@ -34,7 +30,7 @@ class InboundIn(BaseModel):
 def _sntbg_caller(x_sntbg_key: str = Header("")) -> None:
     expected = get_settings().sntbg_inbound_key
     if not expected:
-        raise HTTPException(status_code=503, detail="Réception SNTBG non configurée")
+        raise HTTPException(status_code=503, detail="Accès SNTBG non configuré")
     if not hmac.compare_digest(x_sntbg_key.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Clé SNTBG invalide")
 
@@ -44,20 +40,17 @@ async def state(user: dict = Depends(require_roles("admin"))):
     return await gateway.overview()
 
 
-@router.post("/prepare")
-async def prepare(user: dict = Depends(require_roles("admin"))):
-    await gateway.prepare()
-    return await gateway.overview()
-
-
-@router.post("/send")
-async def send(body: SendIn, user: dict = Depends(require_roles("admin"))):
-    return await gateway.send(body.simulate)
-
-
 @router.get("/modules/{module}")
 async def module_records(module: str, user: dict = Depends(require_roles("admin"))):
     return await gateway.records(module)
+
+
+@router.get("/records/{module}", dependencies=[Depends(_sntbg_caller)])
+async def exposed(
+    module: str, after: str = Query("", max_length=200), limit: int = Query(100, ge=1, le=500)
+):
+    """Records of the Ministry for a module, read by the SNTBG when it needs them."""
+    return await gateway.exposed(module, after, limit)
 
 
 @router.post("/inbound/{module}", dependencies=[Depends(_sntbg_caller)])

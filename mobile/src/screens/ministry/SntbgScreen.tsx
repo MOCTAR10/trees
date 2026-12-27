@@ -1,33 +1,21 @@
-import { Boxes, Container, NotebookPen, Package, Send } from "lucide-react-native";
+import { Boxes, Container, NotebookPen, Package } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
-import {
-  getSntbgGateway,
-  getSntbgRecords,
-  prepareSntbg,
-  sendSntbg,
-  SntbgGateway,
-  SntbgModule,
-  SntbgRecord,
-} from "../../api/client";
-import { frDate } from "../../design/format";
-import { useDesktop } from "../../design/layout";
+import { getSntbgFollowUp, getSntbgRecords, SntbgFollowUp, SntbgModule, SntbgRecord } from "../../api/client";
 import { FieldCheckIcon } from "../../design/MinistryIcons";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, Pill, Txt } from "../../design/ui";
+import { Pill, Txt } from "../../design/ui";
 import { ForestTreeIcon, IconProps, LogTruckIcon, SawmillIcon, StumpIcon } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
-import RecordSheet from "./RecordSheet";
 import { activeFilters } from "./FilterPanel";
+import RecordSheet from "./RecordSheet";
 import RegisterPage, { NameCell, TextCell } from "./RegisterPage";
 import SntbgBridge from "./SntbgBridge";
 
 const t = fr.sntbg;
-const OUT = ["pret", "connu", "envoye", "refuse"] as const;
-const IN = ["rapproche", "ecart", "inconnu", "recu"] as const;
-const WARN = ["refuse", "ecart", "inconnu"];
+const WARN = ["sans_reference", "ecart", "inconnu"];
 const ICONS: Record<string, React.ComponentType<IconProps>> = {
   inventaire: ForestTreeIcon,
   abattage: StumpIcon,
@@ -40,17 +28,13 @@ const ICONS: Record<string, React.ComponentType<IconProps>> = {
   controle: FieldCheckIcon,
 };
 
-type Cell = "pret" | "connu" | "passe" | "examiner";
-/** A simulated exchange never left: the record is still ready. */
+type Cell = "reference" | "sans" | "ecart";
+const CELLS: Cell[] = ["reference", "sans", "ecart"];
 const COUNT: Record<Cell, (m: SntbgModule) => number> = {
-  pret: (m) => m.outgoing.pret + m.outgoing.simule,
-  connu: (m) => m.outgoing.connu,
-  passe: (m) => m.outgoing.envoye,
-  examiner: (m) => m.outgoing.refuse + m.incoming.ecart + m.incoming.inconnu,
+  reference: (m) => m.at_sntbg,
+  sans: (m) => m.without_ref,
+  ecart: (m) => m.gaps,
 };
-const all = (m: SntbgModule) => [...Object.values(m.outgoing), ...Object.values(m.incoming)].reduce((a, b) => a + b, 0);
-
-const moment = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** What people know the record by: the number painted on the trunk, the slip or the lot. */
 function nameOf(r: SntbgRecord): string {
@@ -73,41 +57,39 @@ function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => 
       alive = false;
     };
   }, [module.code]);
-  const states = [...OUT.map((k) => [k, k === "pret" ? COUNT.pret(module) : module.outgoing[k]] as const), ...IN.map((k) => [k, module.incoming[k]] as const)].filter(([, n]) => n);
-  const total = all(module);
   return (
     <RecordSheet Icon={ICONS[module.code] ?? Boxes} title={module.label} subtitle={module.content} onClose={onClose} testID="sntbg-sheet">
-      {states.length ? (
-        <View style={s.pills}>
-          {states.map(([k, n]) => (
-            <Pill key={k} label={`${n} ${t.state[k]}`} tone={WARN.includes(k) ? "warn" : "neutral"} />
-          ))}
-        </View>
-      ) : null}
+      <View>
+        <Txt variant="small" bold>
+          {module.rule}
+        </Txt>
+        <Txt variant="caption" tone="muted">
+          {module.legal_ref}
+        </Txt>
+      </View>
       {error ? (
         <Txt tone="risk">{t.error}</Txt>
       ) : !rows ? (
         <ActivityIndicator />
       ) : !rows.length ? (
-        <Txt tone="muted">{module.sends ? t.noRecord : t.receiveOnly}</Txt>
+        <Txt tone="muted">{t.noRecord}</Txt>
       ) : (
         <View testID={`sntbg-records-${module.code}`}>
-          {rows.length < total ? (
+          {rows.length < module.followed ? (
             <Txt variant="caption" tone="muted">
-              {t.latest(rows.length, total)}
+              {t.latest(rows.length)}
             </Txt>
           ) : null}
           {rows.map((r) => {
-            const state = r.simulated ? "pret" : r.status;
             const p = r.payload ?? {};
             return (
-              <View key={r.id} style={s.record}>
+              <View key={`${r.source}-${r.record_key}`} style={s.record}>
                 <View style={s.flex}>
                   <Txt variant="small" bold>
                     {[nameOf(r), p.species].filter(Boolean).join(" · ")}
                   </Txt>
                   <Txt variant="caption" tone="muted">
-                    {[p.aac, p.operator, p.trees?.length ? t.logs(p.trees.length) : null, t.direction[r.direction], frDate(r.updated_at)].filter(Boolean).join(" · ")}
+                    {[p.aac, p.operator, p.trees?.length ? t.logs(p.trees.length) : null, t.source[r.source]].filter(Boolean).join(" · ")}
                   </Txt>
                   {r.sntbg_ref ? <Txt variant="caption">{`${fr.timber.cols.ref} : ${r.sntbg_ref.slice(0, 60)}`}</Txt> : null}
                   {r.message ? (
@@ -116,7 +98,7 @@ function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => 
                     </Txt>
                   ) : null}
                 </View>
-                <Pill label={t.one[state]} tone={WARN.includes(state) ? "warn" : "neutral"} />
+                <Pill label={t.one[r.status]} tone={WARN.includes(r.status) ? "warn" : "neutral"} />
               </View>
             );
           })}
@@ -126,78 +108,42 @@ function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => 
   );
 }
 
-/** Our side of the gateway with the SNTBG: its nine modules, what is ready, sent and received. */
+/** The Ministry's watch over the SNTBG: its nine modules, the rule of each, and what is missing. */
 export default function SntbgScreen() {
   const theme = useTheme();
   const s = useStyles();
-  const desktop = useDesktop();
-  const [gateway, setGateway] = useState<SntbgGateway | null>(null);
+  const [data, setData] = useState<SntbgFollowUp | null>(null);
   const [opened, setOpened] = useState<SntbgModule | null>(null);
   const [cell, setCell] = useState<Cell | null>(null);
-  const [busy, setBusy] = useState<"prepare" | "send" | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
     setFailed(false);
-    getSntbgGateway()
-      .then(setGateway, () => setFailed(true))
+    getSntbgFollowUp()
+      .then(setData, () => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
   useEffect(load, [load]);
 
-  const run = async (kind: "prepare" | "send", action: () => Promise<string>) => {
-    setBusy(kind);
-    setError(null);
-    setInfo(null);
-    try {
-      setInfo(await action());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.error);
-    } finally {
-      setBusy(null);
-    }
-  };
-  const prepare = () =>
-    run("prepare", async () => {
-      setGateway(await prepareSntbg());
-      return t.prepared;
-    });
-  const send = () =>
-    run("send", async () => {
-      const r = await sendSntbg(false);
-      setGateway(await getSntbgGateway());
-      return r.stopped ?? t.result(r.sent, r.refused, r.remaining);
-    });
-
-  const connected = gateway?.connected ?? false;
-  const modules = gateway?.modules ?? [];
+  const modules = data?.modules ?? [];
   const sum = (count: (m: SntbgModule) => number) => modules.reduce((n, m) => n + count(m), 0);
-  const total = sum((m) => Object.values(m.outgoing).reduce((a, b) => a + b, 0));
-  const lastAt = modules.map((m) => m.last_at).filter((d): d is string => d != null).sort().at(-1);
-  const onBand: Record<Cell, string> = { pret: theme.c.goldBright, connu: theme.c.okOnForest, passe: theme.c.onForestMuted, examiner: theme.c.riskOnForest };
-  const cells: Cell[] = connected || sum(COUNT.passe) ? ["pret", "connu", "passe", "examiner"] : ["pret", "connu", "examiner"];
+  const total = sum((m) => m.followed);
+  const onBand: Record<Cell, string> = { reference: theme.c.okOnForest, sans: theme.c.goldBright, ecart: theme.c.riskOnForest };
   const name = (m: SntbgModule) => <NameCell Icon={ICONS[m.code] ?? Boxes} title={m.label} detail={m.content} />;
-  const figure = (key: Cell) => (m: SntbgModule) =>
-    m.sends || COUNT[key](m) ? (
-      <Txt variant="small" numeric bold={COUNT[key](m) > 0} tone={!COUNT[key](m) ? "muted" : key === "examiner" ? "risk" : "ink"} style={s.right}>
-        {String(COUNT[key](m))}
-      </Txt>
-    ) : (
-      <Txt variant="small" tone="muted" style={s.right}>
-        —
-      </Txt>
-    );
+  const figure = (count: (m: SntbgModule) => number, warn = false) => (m: SntbgModule) => (
+    <Txt variant="small" numeric bold={count(m) > 0} tone={!count(m) ? "muted" : warn ? "warn" : "ink"} style={s.right}>
+      {count(m) ? String(count(m)) : "—"}
+    </Txt>
+  );
 
   return (
     <RegisterPage<SntbgModule, Cell>
       testID="sntbg"
       total={String(total)}
       heading={t.heading(total)}
-      note={lastAt ? t.preparedAt(moment(lastAt)) : t.neverPrepared}
+      note={t.note}
       cells={{
         title: fr.ministry.cols.state,
         selected: cell,
@@ -205,77 +151,39 @@ export default function SntbgScreen() {
           haptic("select");
           setCell(cell === key ? null : key);
         },
-        items: cells.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: t.cells[key], count: sum(COUNT[key]), color: onBand[key] })),
+        items: CELLS.map((key) => ({ key, testID: `sntbg-cell-${key}`, label: t.cells[key], count: sum(COUNT[key]), color: onBand[key] })),
       }}
       sides={[]}
       title={t.modules}
       active={activeFilters(["cell", cell && t.cells[cell], () => setCell(null)])}
       onClear={cell ? () => setCell(null) : undefined}
-      notice={
-        <SntbgBridge
-          connected={connected}
-          legalRef={gateway?.legal_ref}
-          action={
-            <View style={[s.buttons, !desktop && s.column]}>
-              <Button testID="sntbg-prepare" label={t.prepare} variant="secondary" compact loading={busy === "prepare"} disabled={!!busy || !gateway} onPress={() => void prepare()} />
-              {connected ? (
-                <Button
-                  testID="sntbg-send"
-                  label={t.send}
-                  compact
-                  loading={busy === "send"}
-                  disabled={!!busy || !sum(COUNT.pret)}
-                  onPress={() => void send()}
-                  icon={<Send size={16} color={theme.c.onOlive} />}
-                />
-              ) : null}
-            </View>
-          }
-        >
-          {info ? (
-            <Txt variant="small" bold tone="olive" testID="sntbg-info">
-              {info}
-            </Txt>
-          ) : null}
-          {error ? (
-            <Txt variant="small" tone="risk">
-              {error}
-            </Txt>
-          ) : null}
-        </SntbgBridge>
-      }
+      notice={<SntbgBridge connected={data?.connected ?? false} legalRef={data?.legal_ref} />}
       rows={modules.filter((m) => !cell || COUNT[cell](m) > 0)}
       rowKey={(m) => m.code}
       rowTestID={(m) => `sntbg-module-${m.code}`}
       onOpen={setOpened}
       columns={[
-        { key: "module", title: t.cols.module, flex: 2.6, render: name },
-        { key: "way", title: t.cols.way, flex: 1.3, render: (m) => <TextCell text={t.expected[m.code] ?? "—"} tone={m.sends ? "ink" : "muted"} /> },
-        { key: "pret", title: t.cols.ready, width: 84, align: "right", render: figure("pret") },
-        { key: "connu", title: t.cols.known, width: 100, align: "right", render: figure("connu") },
-        ...(cells.includes("passe") ? [{ key: "passe", title: t.cols.passed, width: 92, align: "right" as const, render: figure("passe") }] : []),
-        { key: "examiner", title: t.cols.examine, width: 110, align: "right", render: figure("examiner") },
+        { key: "module", title: t.cols.module, flex: 1.5, render: name },
+        { key: "rule", title: t.cols.rule, flex: 1.5, render: (m) => <TextCell text={m.rule} note={m.legal_ref} /> },
+        { key: "followed", title: t.cols.followed, width: 76, align: "right", render: figure((m) => m.followed) },
+        { key: "reference", title: t.cells.reference, width: 96, align: "right", render: figure(COUNT.reference) },
+        { key: "sans", title: t.cells.sans, width: 122, align: "right", render: figure(COUNT.sans, true) },
+        { key: "ecart", title: t.cells.ecart, width: 76, align: "right", render: figure(COUNT.ecart, true) },
       ]}
       phoneRow={(m) => (
         <>
           {name(m)}
-          <Txt variant="caption" tone={COUNT.examiner(m) ? "warn" : "muted"}>
-            {cells.filter((k) => COUNT[k](m))
-              .map((k) => `${t.cells[k]} : ${COUNT[k](m)}`)
-              .join(" · ") || (m.sends ? t.nothing : t.receiveOnly)}
+          <Txt variant="caption">{`${m.rule} (${m.legal_ref})`}</Txt>
+          <Txt variant="caption" tone={m.without_ref || m.gaps ? "warn" : "muted"}>
+            {[m.followed ? `${t.cols.followed} : ${m.followed}` : null, ...CELLS.map((k) => (COUNT[k](m) ? `${t.cells[k]} : ${COUNT[k](m)}` : null))].filter(Boolean).join(" · ") || t.nothing}
           </Txt>
         </>
       )}
-      ready={gateway != null}
+      ready={data != null}
       loading={loading}
-      error={failed && !gateway}
+      error={failed && !data}
       onReload={load}
       empty={t.empty}
-      footnote={
-        <Txt variant="caption" tone="muted">
-          {t.expectedNote}
-        </Txt>
-      }
     >
       {opened ? <ModuleSheet module={opened} onClose={() => setOpened(null)} /> : null}
     </RegisterPage>
@@ -285,8 +193,5 @@ export default function SntbgScreen() {
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
   right: { textAlign: "right" },
-  column: { flexDirection: "column", alignItems: "stretch" },
-  buttons: { flexDirection: "row", gap: th.space.sm },
-  pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
   record: { flexDirection: "row", alignItems: "center", gap: th.space.md, paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
 }));

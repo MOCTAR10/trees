@@ -1,4 +1,7 @@
-"""Register of the exchanges with the SNTBG: prepare, send, receive, reconcile."""
+"""The Ministry follows the SNTBG: records received, compared, and what is missing.
+
+Nothing is ever sent: the SNTBG reads or writes through the API, with the key it was given.
+"""
 
 import hashlib
 import json
@@ -7,11 +10,8 @@ from fastapi import HTTPException
 
 from app.config import get_settings
 from app.services import db
-from app.services.sntbg import connector
 from app.services.sntbg.modules import BY_CODE, MODULES, Module
 
-LAYOUT = "foresterie-numerique/1"
-BATCH = 100
 LEGAL_REF = "Arrêté n° 001 du 3 octobre 2023, art. 6, 9 et 10"
 
 
@@ -29,122 +29,6 @@ def _module(code: str) -> Module:
 def _fingerprint(payload: dict) -> str:
     text = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(text.encode()).hexdigest()
-
-
-async def prepare() -> dict[str, int]:
-    """Line up our records for each module; an unchanged record keeps its state.
-
-    A felling or a transport already recorded in the SNTBG is ``connu``: it is never sent
-    again, so nothing is entered twice, and a reference received is never lost.
-    """
-    lined_up = {}
-    for module in MODULES:
-        if module.query is None:
-            continue
-        rows = []
-        for r in await db.fetch_all(module.query):
-            payload = _loads(r["payload"])
-            rows.append(
-                {
-                    "key": r["key"],
-                    "payload": payload,
-                    "fingerprint": _fingerprint(payload),
-                    "sntbg_ref": r["sntbg_ref"],
-                }
-            )
-        data = json.dumps(rows, ensure_ascii=False)
-        async with db.transaction() as conn:
-            await conn.execute(
-                """
-                INSERT INTO sntbg_exchanges AS x
-                    (direction, module, record_key, payload, fingerprint, status, sntbg_ref)
-                SELECT 'sortant', $1, d.key, d.payload, d.fingerprint,
-                       CASE WHEN d.sntbg_ref IS NULL THEN 'pret' ELSE 'connu' END, d.sntbg_ref
-                FROM jsonb_to_recordset($2::jsonb)
-                     AS d(key text, payload jsonb, fingerprint text, sntbg_ref text)
-                ON CONFLICT (direction, module, record_key) DO UPDATE
-                SET payload = EXCLUDED.payload, fingerprint = EXCLUDED.fingerprint,
-                    status = CASE WHEN x.sntbg_ref IS NULL THEN EXCLUDED.status ELSE 'connu' END,
-                    sntbg_ref = coalesce(EXCLUDED.sntbg_ref, x.sntbg_ref),
-                    message = CASE WHEN EXCLUDED.sntbg_ref IS NULL AND x.sntbg_ref IS NOT NULL
-                                   THEN 'Modifié après son enregistrement au SNTBG' END,
-                    simulated = FALSE, updated_at = now()
-                WHERE x.fingerprint <> EXCLUDED.fingerprint
-                   OR (EXCLUDED.sntbg_ref IS NOT NULL
-                       AND x.sntbg_ref IS DISTINCT FROM EXCLUDED.sntbg_ref)
-                """,
-                module.code,
-                data,
-            )
-            await conn.execute(
-                "DELETE FROM sntbg_exchanges WHERE direction = 'sortant' AND module = $1"
-                " AND (simulated OR status IN ('pret', 'connu', 'refuse'))"
-                " AND NOT record_key = ANY($2::text[])",
-                module.code,
-                [r["key"] for r in rows],
-            )
-        lined_up[module.code] = len(rows)
-    return lined_up
-
-
-async def send(simulate: bool) -> dict:
-    """Send what is ready, or play the exchange when no access is configured."""
-    live = connector.live()
-    if simulate and live is not None:
-        raise HTTPException(status_code=409, detail="Passerelle connectée : pas de simulation")
-    if not simulate and live is None:
-        raise HTTPException(
-            status_code=409,
-            detail="Passerelle non connectée : l'accès au SNTBG n'est pas configuré",
-        )
-    link = connector.Simulator() if simulate else live
-    rows = await db.fetch_all(
-        "SELECT id, module, record_key, payload FROM sntbg_exchanges"
-        " WHERE direction = 'sortant' AND (status = 'pret' OR (simulated AND NOT $1::boolean))"
-        " ORDER BY id LIMIT $2",
-        simulate,
-        BATCH,
-    )
-    sent = refused = 0
-    stopped = None
-    for r in rows:
-        try:
-            reference = await link.push(r["module"], r["record_key"], _loads(r["payload"]))
-        except connector.Refused as err:
-            refused += 1
-            await _mark(r["id"], "refuse", False, None, str(err))
-            continue
-        except connector.Unreachable as err:
-            stopped = f"SNTBG injoignable ({err})"
-            break
-        sent += 1
-        await _mark(r["id"], "envoye", link.simulated, reference, None)
-        if r["module"] == "abattage" and reference and not link.simulated:
-            await _set_felling_reference(r["record_key"], reference)
-    left = await db.fetch_one(
-        "SELECT count(*) AS n FROM sntbg_exchanges WHERE direction = 'sortant' AND status = 'pret'"
-    )
-    return {
-        "simulated": simulate,
-        "sent": sent,
-        "refused": refused,
-        "remaining": left["n"],
-        "stopped": stopped,
-    }
-
-
-async def _mark(
-    exchange_id: int, status: str, simulated: bool, reference: str | None, message: str | None
-) -> None:
-    await db.execute(
-        "UPDATE sntbg_exchanges SET status = $2, simulated = $3, sntbg_ref = $4, message = $5,"
-        " updated_at = now() WHERE id = $1",
-        exchange_id,
-        status,
-        simulated,
-        reference,
-        message,
-    )
 
 
 async def _set_felling_reference(tree_code: str, reference: str) -> None:
@@ -229,47 +113,94 @@ async def receive(module_code: str, records: list[dict]) -> dict[str, int]:
 
 
 async def overview() -> dict:
+    """Each module: records followed here, with or without their SNTBG reference, and gaps."""
     rows = await db.fetch_all(
-        "SELECT module, direction, status, simulated, count(*) AS n, max(updated_at) AS last_at"
-        " FROM sntbg_exchanges GROUP BY 1, 2, 3, 4"
+        "SELECT module, status, count(*) AS n, max(updated_at) AS last_at"
+        " FROM sntbg_exchanges WHERE direction = 'entrant' GROUP BY 1, 2"
     )
     modules = []
     for m in MODULES:
-        own = [r for r in rows if r["module"] == m.code]
-        out = {"pret": 0, "connu": 0, "envoye": 0, "simule": 0, "refuse": 0}
+        followed = with_ref = 0
+        if m.query is not None:
+            count = await db.fetch_one(
+                f"SELECT count(*) AS n, count(q.sntbg_ref) AS with_ref FROM ({m.query}) q"
+            )
+            followed, with_ref = count["n"], count["with_ref"]
         got = {"recu": 0, "rapproche": 0, "ecart": 0, "inconnu": 0}
+        own = [r for r in rows if r["module"] == m.code]
         for r in own:
-            if r["direction"] == "sortant":
-                out["simule" if r["simulated"] else r["status"]] += r["n"]
-            else:
-                got[r["status"]] += r["n"]
+            got[r["status"]] += r["n"]
         modules.append(
             {
                 "code": m.code,
                 "label": m.label,
                 "content": m.content,
-                "sends": m.query is not None,
-                "outgoing": out,
-                "incoming": got,
+                "rule": m.rule,
+                "legal_ref": m.legal_ref,
+                "followed": followed,
+                "at_sntbg": with_ref if m.referenced else got["recu"] + got["rapproche"],
+                "without_ref": followed - with_ref if m.referenced else 0,
+                "gaps": got["ecart"] + got["inconnu"],
                 "last_at": max((r["last_at"] for r in own), default=None),
             }
         )
     return {
-        "connected": connector.live() is not None,
-        "inbound_ready": bool(get_settings().sntbg_inbound_key),
-        "layout": LAYOUT,
+        "connected": bool(get_settings().sntbg_inbound_key),
         "legal_ref": LEGAL_REF,
         "modules": modules,
     }
 
 
 async def records(module_code: str, limit: int = 50) -> list[dict]:
+    """What the Ministry must look at first: gaps, then records without their reference."""
     module = _module(module_code)
-    rows = await db.fetch_all(
-        "SELECT id, direction, record_key, payload, status, simulated, sntbg_ref, message,"
-        " updated_at FROM sntbg_exchanges WHERE module = $1"
-        " ORDER BY status IN ('refuse', 'ecart', 'inconnu') DESC, updated_at DESC, id DESC LIMIT $2",
+    received = await db.fetch_all(
+        "SELECT record_key, payload, status, sntbg_ref, message FROM sntbg_exchanges"
+        " WHERE direction = 'entrant' AND module = $1"
+        " ORDER BY status IN ('ecart', 'inconnu') DESC, updated_at DESC, id DESC LIMIT $2",
         module.code,
         limit,
     )
-    return [dict(r) | {"payload": _loads(r["payload"])} for r in rows]
+    out = [dict(r) | {"source": "sntbg", "payload": _loads(r["payload"])} for r in received]
+    if module.query is not None:
+        followed = await db.fetch_all(
+            f"SELECT q.key, q.sntbg_ref, q.payload FROM ({module.query}) q"
+            " ORDER BY q.sntbg_ref IS NULL DESC, q.key LIMIT $1",
+            limit,
+        )
+        for r in followed:
+            status = "suivi"
+            if module.referenced:
+                status = "reference" if r["sntbg_ref"] else "sans_reference"
+            out.append(
+                {
+                    "source": "foresterie",
+                    "record_key": r["key"],
+                    "payload": _loads(r["payload"]),
+                    "status": status,
+                    "sntbg_ref": r["sntbg_ref"],
+                    "message": None,
+                }
+            )
+    return out
+
+
+async def exposed(module_code: str, after: str, limit: int) -> dict:
+    """The records of a module the SNTBG may read, page by page (``next`` goes back in ``after``)."""
+    module = _module(module_code)
+    if module.query is None:
+        return {"module": module.code, "records": [], "next": None}
+    rows = await db.fetch_all(
+        f"SELECT q.key, q.sntbg_ref, q.payload FROM ({module.query}) q"
+        " WHERE q.key > $1 ORDER BY q.key LIMIT $2",
+        after,
+        limit,
+    )
+    return {
+        "module": module.code,
+        "records": [
+            {"key": r["key"], "reference": r["sntbg_ref"], "data": _loads(r["payload"])}
+            for r in rows
+        ],
+        "next": rows[-1]["key"] if len(rows) == limit else None,
+    }

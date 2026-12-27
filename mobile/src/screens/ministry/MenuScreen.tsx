@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import {
   CheckedPapersIcon,
   FieldCheckIcon,
-  FootbridgeIcon,
+  WatchTowerIcon,
   ForestAlertIcon,
   ForestCoinsIcon,
   ForestTitleIcon,
@@ -39,7 +39,7 @@ export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[]
     key: "filiere",
     items: [
       { key: "tracabilite", icon: MarkedLogIcon },
-      { key: "sntbg", icon: FootbridgeIcon },
+      { key: "sntbg", icon: WatchTowerIcon },
     ],
   },
   {

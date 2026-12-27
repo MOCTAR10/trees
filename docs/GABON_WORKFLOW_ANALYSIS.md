@@ -609,6 +609,7 @@ Extensions **additives** sur l'existant :
 
 39. **Pas de QR créé par l'application (27/12/2026)** — les textes confient le QR au SNTBG, un par enregistrement (arrêté 001/2023, art. 8), sans parler de plaque. L'arbre est reconnu par son numéro peint (loi, art. 122). La plaque métallique portant le QR du SNTBG est une **option à lui proposer** (`docs/PASSERELLE_SNTBG_REUNION.md`). Remplace la décision 13.
 40. **L'arbre dans la passerelle SNTBG (27/12/2026)** — le SNTBG ne connaît pas nos codes : inventaire, abattage, carnet, transformation, transport et contrôle portent le **numéro peint et l'AAC** (loi 016/01, art. 122), et un enregistrement reçu est rapproché ainsi. Un numéro sans AAC, ou porté par deux arbres, est un écart à examiner : jamais deviné. Une référence du SNTBG déjà reçue n'est plus perdue si notre donnée change.
+41. **Foresterie Numérique, tour de contrôle du Ministère (27/12/2026)** — l'application **n'envoie rien** au SNTBG : connecteur, préparation, simulation et envoi sont retirés. Le Ministère **suit** les 9 modules (écran « Suivi du SNTBG ») avec la règle de loi de chacun, les enregistrements sans référence et les écarts. Le SNTBG peut utiliser les API du Ministère s'il en a besoin, avec une clé (`GET /api/sntbg/records/{module}`, `POST /api/sntbg/inbound/{module}`). Remplace la partie « envoi » des décisions 37 et 40.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.

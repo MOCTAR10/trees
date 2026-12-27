@@ -1,4 +1,4 @@
-"""Passerelle SNTBG : nos données prêtes par module, rien d'envoyé sans accès, aucune double saisie."""
+"""Suivi du SNTBG : les 9 modules au regard de la loi, rien d'envoyé, des API ouvertes par clé."""
 
 import pytest
 from starlette.testclient import TestClient
@@ -21,7 +21,7 @@ def _count(world, code):
 
 
 def test_la_passerelle_est_reservee_au_ministere(world):
-    """Seul le Ministère voit la passerelle ; elle présente les 9 modules de l'arrêté 001/2023."""
+    """Seul le Ministère voit le suivi du SNTBG ; il présente les 9 modules de l'arrêté 001/2023."""
     state = world.p.get("admin", "/api/sntbg")
     assert len(state["modules"]) == 9
     for actor in ("hob.dg", "hob.agent1"):
@@ -29,26 +29,44 @@ def test_la_passerelle_est_reservee_au_ministere(world):
     world.p.call("admin", "GET", "/api/sntbg/modules/inconnu", expect=404)
 
 
-def test_sans_acces_rien_n_est_envoye(world):
-    """Sans accès donné par le SNTBG, l'envoi réel est refusé."""
-    world.p.post("admin", "/api/sntbg/send", {"simulate": False}, expect=409)
+def test_un_abattage_sans_reference_est_a_verifier(world, felled):
+    """Le Ministère voit chaque abattage sans référence SNTBG, avec la règle de loi du module."""
+    module = _count(world, "abattage")
+    assert "art. 14" in module["legal_ref"] and module["rule"]
+    assert module["at_sntbg"] >= 1 and module["without_ref"] >= 1
+    assert module["followed"] == module["at_sntbg"] + module["without_ref"]
+    rows = world.p.get("admin", "/api/sntbg/modules/abattage")
+    assert "sans_reference" in {r["status"] for r in rows}
+    assert all(
+        r["payload"]["painted_number"] and r["payload"]["aac"]
+        for r in rows
+        if r["source"] == "foresterie"
+    )
 
 
-def test_un_abattage_deja_au_sntbg_n_est_pas_renvoye(world, felled):
-    """Un abattage déjà enregistré au SNTBG est « connu » ; la simulation n'écrit rien sur la grume."""
-    world.p.post("admin", "/api/sntbg/prepare", expect=200)
-    assert _count(world, "abattage")["outgoing"]["connu"] >= 1
-    while world.p.post("admin", "/api/sntbg/send", {"simulate": True}, expect=200)["remaining"]:
-        pass
-    tree = world.p.get("admin", f"/api/felling/trees/{felled[1]}")
-    assert tree["sntbg_ref"] is None
-    assert _count(world, "abattage")["outgoing"]["pret"] == 0
-    rows = [
-        r
-        for r in world.p.get("admin", "/api/sntbg/modules/abattage")
-        if r["direction"] == "sortant"
-    ]
-    assert rows and all(r["payload"]["painted_number"] and r["payload"]["aac"] for r in rows)
+def test_le_sntbg_lit_les_api_avec_sa_cle(world, felled, monkeypatch):
+    """Rien n'est envoyé au SNTBG : il lit nos API, page par page, avec la clé donnée par le Ministère."""
+    if not isinstance(world.p.http, TestClient):
+        pytest.skip("la clé se règle dans le processus")
+    monkeypatch.setattr(get_settings(), "sntbg_inbound_key", "cle-de-test")
+    key, seen, after = {"X-SNTBG-Key": "cle-de-test"}, set(), ""
+    while after is not None:
+        page = world.p.http.get(
+            "/api/sntbg/records/abattage", params={"limit": 2, "after": after}, headers=key
+        ).json()
+        assert not seen & {r["key"] for r in page["records"]}
+        seen |= {r["key"] for r in page["records"]}
+        after = page["next"]
+    assert set(felled) <= seen
+    for module in (
+        "inventaire",
+        "carnet_chantier",
+        "transformation",
+        "transport",
+        "stocks",
+        "controle",
+    ):
+        assert world.p.http.get(f"/api/sntbg/records/{module}", headers=key).status_code == 200
 
 
 def test_reception_par_numero_peint(world, felled, monkeypatch):

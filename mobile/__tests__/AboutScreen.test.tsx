@@ -18,15 +18,15 @@ describe("AboutScreen", () => {
 });
 
 describe("AboutScreen — SNTBG", () => {
-  it("presents Foresterie Numérique as a complement to the SNTBG, by API and QR code", () => {
+  it("presents Foresterie Numérique as the control tower of the Ministry over the SNTBG", () => {
     const { getByTestId, getByText, getAllByText } = render(<AboutScreen onBack={jest.fn()} />);
     expect(getByTestId("about-sntbg")).toBeTruthy();
-    expect(getByText("En synergie avec le SNTBG")).toBeTruthy();
-    expect(getByText("Échange par API")).toBeTruthy();
+    expect(getByText("Le suivi du SNTBG")).toBeTruthy();
+    expect(getByText("API du Ministère")).toBeTruthy();
     expect(getByText("Code QR")).toBeTruthy();
-    expect(getAllByText(/ne le remplace pas/).length).toBeGreaterThan(0);
+    expect(getAllByText(/tour de contrôle du Ministère/).length).toBeGreaterThan(0);
     fireEvent.press(getByText("Questions fréquentes"));
-    expect(getByText("Foresterie Numérique remplace-t-elle le SNTBG ?")).toBeTruthy();
+    expect(getByText("Quel est le lien avec le SNTBG ?")).toBeTruthy();
   });
 });
 
