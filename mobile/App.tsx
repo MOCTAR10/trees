@@ -72,6 +72,7 @@ import { CertificationFilters, NO_CERTIFICATION_FILTER } from './src/screens/min
 import type { DomainKey } from './src/screens/ministry/shared';
 import { applySession, clearSession, loadSession, saveSession, Session } from './src/storage/session';
 import { clearScans, deleteScan, loadScans, newScanId, saveScan, StoredScan, updateScanValorization } from './src/storage/history';
+import { flushFellings, loadFellings } from './src/storage/fellings';
 import { copyToOutbox, enqueue, flushQueue, isNetworkError, loadQueue } from './src/storage/queue';
 import { bindCatalogueLifecycle, ensureCatalogue } from './src/storage/catalogueStore';
 
@@ -373,7 +374,7 @@ export default function App() {
   }, []);
 
   const refreshQueue = useCallback(async () => {
-    setQueueCount((await loadQueue()).length);
+    setQueueCount((await loadQueue()).length + (await loadFellings()).length);
   }, []);
 
   const mountedRef = useRef(false);
@@ -394,6 +395,7 @@ export default function App() {
       if (!(await pingGateway())) {
         return;
       }
+      await flushFellings();
       const { synced } = await flushQueue({
         onV1Success: async (entry, report) => {
           await saveScan({

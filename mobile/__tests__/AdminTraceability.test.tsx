@@ -40,18 +40,45 @@ const STATEMENT = {
   transport: { documents: 2, volume_m3: 5.19 },
 };
 
+const LIVE = {
+  id: 1,
+  tree_code: "GA-LIVE-1",
+  event: "avant_coupe" as const,
+  happened_at: "2026-12-27T09:00:00Z",
+  received_at: "2026-12-27T09:00:01Z",
+  announced: true,
+  sntbg_ref: null,
+  species_scientific_name: "Aucoumea klaineana",
+  measured_dbh_cm: 90,
+  aac_label: "AAC 1",
+  org_name: "Société Test",
+  province_name: "Ogooué-Lolo",
+  declaration_status: null,
+  latitude: -0.7,
+  longitude: 12.5,
+  distance_m: 12,
+  actor: "Agent",
+};
+
 describe("AdminTraceability", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mocked.listDf10.mockResolvedValue(DF10);
+    mocked.getLiveFellings.mockResolvedValue({ today: { announced: 1, felled: 0, unannounced: 0, without_ref: 0 }, items: [LIVE] });
     mocked.getStatement.mockResolvedValue(STATEMENT);
     mockedPdf.exportDf10Pdf.mockResolvedValue("file://df10.pdf");
     mockedPdf.exportStatementPdf.mockResolvedValue("file://etat.pdf");
     mockedPdf.sharePdf.mockResolvedValue(undefined);
   });
 
+  it("opens on the fellings as they happen", async () => {
+    const { getByTestId } = render(<AdminTraceability />);
+    await waitFor(() => expect(getByTestId("live-GA-LIVE-1")).toHaveTextContent(/À 12 m de la position d'inventaire.*Coupe annoncée/));
+  });
+
   it("lists the national DF10 register and exports it", async () => {
     const { getByTestId, getByText } = render(<AdminTraceability />);
+    fireEvent.press(getByTestId("seg-df10"));
     await waitFor(() => expect(getByText("GA-1")).toBeTruthy());
 
     fireEvent.press(getByTestId("export-df10"));

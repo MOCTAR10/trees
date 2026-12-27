@@ -8,7 +8,7 @@ import {
   getTreeCustody,
   listTransportDocuments,
   parseScannedCode,
-  recordCustodyEvent,
+  KEPT_DESTINATIONS,
   setSntbgReference,
   TransportDocument,
   TreeCustody,
@@ -19,9 +19,23 @@ import QrScanner from "../components/QrScanner";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, Divider, KeyValue, Pill, ScreenHeader, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
+import {
+  findFellingTree,
+  flushFellings,
+  loadFellings,
+  onFellingsChange,
+  QueuedFelling,
+  recordFelling,
+  removeFelling,
+  saveFellingTrees,
+} from "../storage/fellings";
+import { isNetworkError } from "../storage/queue";
 
 const t = fr.custody;
 const STEP_STATUS = ["autorise", "abattu", "transporte", "receptionne", "transforme"];
+
+const findSlip = (docs: TransportDocument[], code: string) =>
+  docs.find((d) => d.reference?.trim().toUpperCase() === code.trim().toUpperCase());
 
 interface Props {
   onBack?: () => void;
@@ -50,6 +64,45 @@ function Steps({ status }: { status: string }) {
   );
 }
 
+/** What the phone knows of a tree when the server cannot be reached. */
+function offlineTree(r: RegistryTree, waiting: QueuedFelling[]): TreeCustody {
+  const records = waiting.filter((w) => w.tree_code === r.tree_code && !w.refused);
+  const felled = records.some((w) => w.event === "abattu");
+  const kept = !!r.inventory_destination && KEPT_DESTINATIONS.includes(r.inventory_destination);
+  const declared = r.status === "declare" || r.status === "autorise";
+  const status = felled ? "abattu" : r.status;
+  return {
+    tree_code: r.tree_code,
+    status,
+    status_label: fr.traceability.registryStatus[status] ?? status,
+    species_scientific_name: r.species_scientific_name,
+    measured_dbh_cm: r.measured_dbh_cm,
+    marking_type: r.marking_type,
+    hammer_mark: null,
+    felled_at: null,
+    aac_label: r.aac_label,
+    custodian_name: null,
+    history: records.map((w) => ({
+      event: w.event,
+      created_at: w.happened_at,
+      note: w.note ?? null,
+      sntbg_ref: w.sntbg_ref ?? null,
+      transport_document_id: null,
+      actor: t.waitingOne,
+      latitude: w.latitude ?? null,
+      longitude: w.longitude ?? null,
+    })),
+    transport: null,
+    is_holder: true,
+    can_receive: false,
+    next_event: !felled && declared ? "abattu" : null,
+    felling_refusal: felled ? null : kept ? t.offlineKept : declared ? null : t.offlineUndeclared,
+    sntbg_ref: records.find((w) => w.event === "abattu")?.sntbg_ref ?? null,
+  };
+}
+
+const at = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
 /** Follow a log through its chain of custody and record the step that is due. */
 export default function CustodyScreen({ onBack }: Props) {
   const theme = useTheme();
@@ -66,6 +119,22 @@ export default function CustodyScreen({ onBack }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [registry, setRegistry] = useState<RegistryTree[] | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [cutDone, setCutDone] = useState(false);
+  const [waiting, setWaiting] = useState<QueuedFelling[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => void loadFellings().then((rows) => alive && setWaiting(rows));
+    refresh();
+    const stop = onFellingsChange(refresh);
+    void flushFellings();
+    saveFellingTrees().catch(() => undefined);
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -88,28 +157,56 @@ export default function CustodyScreen({ onBack }: Props) {
     setTree(null);
     setSlip(null);
     setSntbgRef("");
+    setOffline(false);
+    setCutDone(false);
     try {
-      if (parsed.kind === "slip" || /^(BDR|FDR|SPC)-/i.test(parsed.code)) {
+      if (parsed.kind === "slip") {
         const docs = await listTransportDocuments().catch(() => [] as TransportDocument[]);
-        const found = docs.find((d) => d.reference.toUpperCase() === parsed.code.toUpperCase());
+        const found = findSlip(docs, parsed.code);
         if (found) setSlip(found);
         else setError(t.slipNotFound);
       } else {
         setTree(await getTreeCustody(parsed.code));
       }
     } catch (err) {
+      if (isNetworkError(err)) {
+        const known = await findFellingTree(parsed.code);
+        if (known) {
+          setTree(offlineTree(known, await loadFellings()));
+          setOffline(true);
+        } else setError(t.offlineUnknown);
+        return;
+      }
+      const slipFound = findSlip(await listTransportDocuments().catch(() => [] as TransportDocument[]), raw);
+      if (slipFound) {
+        setSlip(slipFound);
+        return;
+      }
       setError(err instanceof Error && err.message && !/^Tree \d+$/.test(err.message) ? err.message : t.notFound);
     } finally {
       setLoading(false);
     }
   };
 
-  const record = async () => {
-    if (!tree?.next_event) return;
+  const reload = async (code: string) => {
+    try {
+      setTree(await getTreeCustody(code));
+      setOffline(false);
+    } catch (err) {
+      if (!isNetworkError(err)) throw err;
+      const known = await findFellingTree(code);
+      if (known) setTree(offlineTree(known, await loadFellings()));
+      setOffline(true);
+    }
+  };
+
+  const record = async (event: "avant_coupe" | "abattu" | "transforme") => {
+    if (!tree) return;
     setBusy(true);
     setError(null);
+    setInfo(null);
     let coords: { latitude: number; longitude: number } | null = null;
-    if (tree.next_event === "abattu") {
+    if (event !== "transforme") {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === "granted") {
@@ -121,18 +218,27 @@ export default function CustodyScreen({ onBack }: Props) {
       }
     }
     try {
-      await recordCustodyEvent({
-        tree_code: tree.tree_code,
-        event: tree.next_event,
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
-        note: note.trim() || null,
-        sntbg_ref: tree.next_event === "abattu" ? sntbgRef.trim() || null : null,
-      });
+      const sent = await recordFelling(
+        {
+          tree_code: tree.tree_code,
+          event,
+          latitude: coords?.latitude ?? null,
+          longitude: coords?.longitude ?? null,
+          note: event === "avant_coupe" ? null : note.trim() || null,
+          sntbg_ref: event === "abattu" ? sntbgRef.trim() || null : null,
+        },
+        offline,
+      );
       setNote("");
       setSntbgRef("");
-      setInfo(`${t.recorded}${tree.next_event === "abattu" ? ` · ${coords ? t.gpsAttached : t.gpsMissing}` : ""}`);
-      setTree(await getTreeCustody(tree.tree_code));
+      const done = !sent ? t.savedOffline : event === "avant_coupe" ? t.announcedInfo : t.recorded;
+      setInfo(event === "transforme" ? done : `${done} ${coords ? t.gpsAttached : t.gpsMissing}.`);
+      if (sent) await reload(tree.tree_code);
+      else {
+        const known = await findFellingTree(tree.tree_code);
+        if (known) setTree(offlineTree(known, await loadFellings()));
+        setOffline(true);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : fr.traceability.error);
     } finally {
@@ -172,6 +278,10 @@ export default function CustodyScreen({ onBack }: Props) {
   };
 
   const felled = !!tree && tree.history.some((h) => h.event === "abattu");
+  const announcedAt = tree?.history.filter((h) => h.event === "avant_coupe").pop()?.created_at;
+  const toFell = tree?.next_event === "abattu";
+  const pending = waiting.filter((w) => !w.refused);
+  const refused = waiting.filter((w) => w.refused);
   const sntbgField = (
     <View style={s.codeRow}>
       <TextInput
@@ -244,6 +354,24 @@ export default function CustodyScreen({ onBack }: Props) {
           </Txt>
         ) : null}
 
+        {pending.length ? (
+          <Card testID="custody-waiting">
+            <Txt variant="small" bold>
+              {t.waiting(pending.length)}
+            </Txt>
+            <Button testID="custody-send" variant="secondary" label={t.sendNow} onPress={() => void flushFellings()} />
+          </Card>
+        ) : null}
+        {refused.map((w) => (
+          <Card key={w.client_key} testID={`custody-refused-${w.tree_code}`}>
+            <Txt variant="small" bold tone="risk">
+              {`${w.tree_code} · ${t.events[w.event] ?? w.event} · ${at(w.happened_at)}`}
+            </Txt>
+            <Txt variant="small">{w.refused}</Txt>
+            <Button variant="secondary" label={t.dismiss} onPress={() => void removeFelling(w.client_key)} />
+          </Card>
+        ))}
+
         {slip ? (
           <Card raised testID="custody-slip">
             <View style={s.row}>
@@ -315,41 +443,64 @@ export default function CustodyScreen({ onBack }: Props) {
               </Card>
             ) : null}
 
-            {tree.is_holder && tree.next_event ? (
-              <Card testID="custody-action">
-                {tree.next_event === "abattu" ? (
-                  <>
-                    <Txt bold>{t.sntbgStep}</Txt>
-                    <Txt variant="small">{t.sntbgStepHint}</Txt>
-                    <Divider />
-                    <Txt bold>{t.followStep}</Txt>
-                    <Txt variant="small">{t.followStepHint}</Txt>
-                    {sntbgField}
-                  </>
-                ) : null}
-                <Txt variant="caption" tone="muted">
-                  {t.recordHint[tree.next_event]}
+            {offline ? (
+              <Txt variant="small" tone="warn" testID="custody-offline">
+                {t.offline}
+              </Txt>
+            ) : null}
+            {tree.is_holder && tree.felling_refusal ? (
+              <Card testID="custody-cannot-cut">
+                <Txt variant="heading" tone="risk">
+                  {t.cannotCut}
                 </Txt>
+                <Txt variant="small">{tree.felling_refusal}</Txt>
+              </Card>
+            ) : tree.is_holder && tree.next_event ? (
+              <Card testID="custody-action">
                 {tree.status === "declare" ? (
                   <Txt variant="small" tone="warn" testID="custody-not-verified">
                     {t.notVerified}
                   </Txt>
                 ) : null}
-                <TextInput
-                  testID="custody-note"
-                  style={s.input}
-                  value={note}
-                  onChangeText={setNote}
-                  placeholder={t.notePlaceholder}
-                  placeholderTextColor={theme.c.muted}
-                />
-                <Button
-                  testID="custody-record"
-                  label={t.record[tree.next_event]}
-                  loading={busy}
-                  onPress={() => void record()}
-                  icon={tree.next_event === "abattu" ? <MapPin size={16} color={theme.c.onOlive} /> : undefined}
-                />
+                {toFell && !announcedAt && !cutDone ? (
+                  <>
+                    <Txt variant="heading" tone="ok">
+                      {t.canCut}
+                    </Txt>
+                    <Txt variant="small">{t.canCutHint}</Txt>
+                    <Button
+                      testID="custody-announce"
+                      label={t.announce}
+                      loading={busy}
+                      disabled={busy}
+                      onPress={() => void record("avant_coupe")}
+                      icon={<MapPin size={16} color={theme.c.onOlive} />}
+                    />
+                    <Button testID="custody-already-cut" variant="ghost" label={t.alreadyCut} onPress={() => setCutDone(true)} />
+                  </>
+                ) : (
+                  <>
+                    {toFell && announcedAt ? <Pill label={t.announced(at(announcedAt))} tone="info" /> : null}
+                    <Txt variant="small">{toFell ? t.cutHint : t.recordHint[tree.next_event]}</Txt>
+                    {toFell ? sntbgField : null}
+                    <TextInput
+                      testID="custody-note"
+                      style={s.input}
+                      value={note}
+                      onChangeText={setNote}
+                      placeholder={t.notePlaceholder}
+                      placeholderTextColor={theme.c.muted}
+                    />
+                    <Button
+                      testID="custody-record"
+                      label={t.record[tree.next_event]}
+                      loading={busy}
+                      disabled={busy}
+                      onPress={() => void record(tree.next_event as "abattu" | "transforme")}
+                      icon={toFell ? <MapPin size={16} color={theme.c.onOlive} /> : undefined}
+                    />
+                  </>
+                )}
               </Card>
             ) : (
               <Txt variant="caption" tone="muted" testID="custody-no-action">
@@ -357,7 +508,7 @@ export default function CustodyScreen({ onBack }: Props) {
               </Txt>
             )}
 
-            {felled && tree.is_holder && !tree.sntbg_ref ? (
+            {felled && tree.is_holder && !tree.sntbg_ref && !offline ? (
               <Card testID="custody-sntbg-missing">
                 <Txt variant="small">{t.sntbgStepHint}</Txt>
                 {sntbgField}

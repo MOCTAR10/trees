@@ -489,7 +489,7 @@ export type RegistryStatus =
   | "transporte"
   | "receptionne"
   | "transforme";
-export type CustodyEventKind = "abattu" | "transporte" | "receptionne" | "transforme";
+export type CustodyEventKind = "avant_coupe" | "abattu" | "transporte" | "receptionne" | "transforme";
 
 export interface DeclarationLineInput {
   tree_code: string;
@@ -614,7 +614,7 @@ export async function getDeclaration(
   return resp.json();
 }
 
-export async function recordCustodyEvent(input: {
+export interface CustodyEventInput {
   tree_code: string;
   event: CustodyEventKind;
   latitude?: number | null;
@@ -623,7 +623,14 @@ export async function recordCustodyEvent(input: {
   note?: string | null;
   /** Reference or QR content given by the SNTBG for this felling. */
   sntbg_ref?: string | null;
-}): Promise<{ id: number; tree_code: string; event: CustodyEventKind }> {
+  /** Time on the phone and key of the record: one kept without network is sent later, once. */
+  happened_at?: string;
+  client_key?: string;
+}
+
+export async function recordCustodyEvent(
+  input: CustodyEventInput,
+): Promise<{ id: number; tree_code: string; event: CustodyEventKind }> {
   return postJson("/api/felling/events", input, "Custody");
 }
 
@@ -651,6 +658,8 @@ export interface CustodyHistoryEntry {
 
 export interface TreeCustody {
   tree_code: string;
+  /** Why this tree may not be cut now; null when it may. */
+  felling_refusal?: string | null;
   sntbg_ref?: string | null;
   status: RegistryStatus;
   status_label: string;
@@ -3714,3 +3723,31 @@ export const getSntbgGateway = () => getLabeled<SntbgGateway>("/api/sntbg", "SNT
 export const prepareSntbg = () => postJson<SntbgGateway>("/api/sntbg/prepare", {}, "SNTBG");
 export const sendSntbg = (simulate: boolean) => postJson<SntbgSendResult>("/api/sntbg/send", { simulate }, "SNTBG");
 export const getSntbgRecords = (module: string) => getLabeled<SntbgRecord[]>(`/api/sntbg/modules/${module}`, "SNTBG");
+
+export interface LiveFelling {
+  id: number;
+  tree_code: string;
+  event: "avant_coupe" | "abattu";
+  happened_at: string;
+  received_at: string;
+  /** Scanned before the cut. */
+  announced: boolean;
+  sntbg_ref: string | null;
+  species_scientific_name: string | null;
+  measured_dbh_cm: number | null;
+  aac_label: string | null;
+  org_name: string | null;
+  province_name: string | null;
+  declaration_status: DeclarationStatus | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** Metres between the phone and the inventoried position of the tree. */
+  distance_m: number | null;
+  actor: string | null;
+}
+export interface LiveFellings {
+  today: { announced: number; felled: number; unannounced: number; without_ref: number };
+  items: LiveFelling[];
+}
+
+export const getLiveFellings = () => getLabeled<LiveFellings>("/api/felling/live", "Live");

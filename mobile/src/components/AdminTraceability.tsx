@@ -15,6 +15,7 @@ import { fr } from "../i18n/fr";
 import { CardGrid } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import Badge from "./Badge";
+import LiveFellings from "./LiveFellings";
 
 const QUARTERS: (number | null)[] = [null, 1, 2, 3, 4];
 
@@ -22,7 +23,7 @@ const QUARTERS: (number | null)[] = [null, 1, 2, 3, 4];
 export default function AdminTraceability() {
   const th = useTheme();
   const styles = useStyles();
-  const [mode, setMode] = useState<"df10" | "statements">("df10");
+  const [mode, setMode] = useState<"live" | "df10" | "statements">("live");
   const [message, setMessage] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -108,6 +109,13 @@ export default function AdminTraceability() {
     <View style={styles.container}>
       <View style={styles.segment}>
         <TouchableOpacity
+          style={[styles.segBtn, mode === "live" && styles.segOn]}
+          onPress={() => setMode("live")}
+          testID="seg-live"
+        >
+          <Text style={[styles.segText, mode === "live" && styles.segTextOn]}>{fr.live.tab}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
           style={[styles.segBtn, mode === "df10" && styles.segOn]}
           onPress={() => setMode("df10")}
           testID="seg-df10"
@@ -129,7 +137,9 @@ export default function AdminTraceability() {
 
       {message ? <Text style={styles.success}>{message}</Text> : null}
 
-      {mode === "df10" ? (
+      {mode === "live" ? (
+        <LiveFellings />
+      ) : mode === "df10" ? (
         loading ? (
           <ActivityIndicator style={styles.center} color={th.c.olive} />
         ) : error ? (
