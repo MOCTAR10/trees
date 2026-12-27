@@ -1,0 +1,19 @@
+# Development copy on the server, beside the public one: own names, own volumes, nothing public.
+# In /var/www/trees-dev: docker compose -p trees-dev -f docker-compose.yml -f deploy/dev/docker-compose.dev.yml up -d
+services:
+  db:
+    container_name: trees_dev_postgres
+    ports: !reset []
+    restart: unless-stopped
+
+  api:
+    container_name: trees_dev_api
+    ports: !override
+      - "127.0.0.1:18000:8000"
+    restart: unless-stopped
+
+  gateway:
+    container_name: trees_dev_gateway
+    ports: !override
+      - "127.0.0.1:13000:3000"
+    restart: unless-stopped
