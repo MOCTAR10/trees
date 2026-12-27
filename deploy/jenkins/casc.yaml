@@ -17,9 +17,7 @@ jenkins:
             name: "admin"
             permissions:
               - "Overall/Administer"
-  crumbIssuer:
-    standard:
-      excludeClientIPFromCrumb: true
+  crumbIssuer: "standard"
 unclassified:
   location:
     url: "https://${JENKINS_HOST}/"
