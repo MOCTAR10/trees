@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -10,7 +11,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.deps import get_current_user
-from app.services import db, forest_watch
+from app.services import custody, db, forest_watch
+from app.services.timber_register import common_name
 
 router = APIRouter()
 
@@ -53,6 +55,26 @@ TOLERANCES = ((6, 0.02), (8, 0.008), (10, 0.002), (12, 0.0007), (99, 0.0002))
 
 #: A cutting block is small: coarser, a square one is drawn as a triangle and its trees fall outside.
 AAC_TOLERANCE = 0.0005
+
+#: What the user types for a tree: « 12 », « n° 12 », « N°12B ».
+TREE_NUMBER = re.compile(r"(?:n\s*[°ºo]?\s*)?(\d+[a-z]?)", re.IGNORECASE)
+
+#: Designations of the public layer (WDPA) that are not in proper French.
+DESIGNATIONS = {
+    "Wetland of International Importance (Ramsar Site)": "Zone humide d'importance internationale (Ramsar)",
+    "World Heritage Site (natural or mixed)": "Site du patrimoine mondial (naturel ou mixte)",
+    "Site du Patrimoine Mondial (naturel ou mixte)": "Site du patrimoine mondial (naturel ou mixte)",
+    "Reserve aquatique": "Réserve aquatique",
+    "Reserve de faune": "Réserve de faune",
+    "Reserve presidentielle": "Réserve présidentielle",
+    "Domaine de Chasse": "Domaine de chasse",
+    "Ensembles historiques": "Ensemble historique",
+}
+
+
+def _designation(text: str | None) -> str | None:
+    return DESIGNATIONS.get(text or "", text)
+
 
 #: Short label shown under a feature's name, per layer.
 SUBTITLE_SQL = {
@@ -153,7 +175,11 @@ async def _gfw_features(layer: str, bbox, tol: float) -> list[dict]:
         layer,
         *params,
     )
-    return [_feature(dict(r), layer) for r in rows if r["geojson"]]
+    return [
+        _feature({**r, "subtitle": _designation(r["subtitle"])}, layer)
+        for r in map(dict, rows)
+        if r["geojson"]
+    ]
 
 
 @lru_cache
@@ -249,19 +275,77 @@ async def feature_detail(layer: str, feature_id: int, user: dict = Depends(get_c
     out = dict(row)
     if isinstance(out.get("attrs"), str):
         out["attrs"] = json.loads(out["attrs"] or "{}")
+    if isinstance(out.get("attrs"), dict) and out["attrs"].get("desig"):
+        out["attrs"] = {**out["attrs"], "desig": _designation(out["attrs"]["desig"])}
     out["layer"] = layer
     if out.get("area_ha") is not None:
         out["area_ha"] = round(float(out["area_ha"]), 1)
     return out
 
 
+async def _trees_named(q: str, user: dict) -> list[dict]:
+    """Trees by the number marked on the trunk; a company only finds its own."""
+    number = TREE_NUMBER.fullmatch(q)
+    params: list = [number.group(1) if number else _like(q)]
+    match = "lower(tr.painted_number) = lower($1)" if number else "tr.tree_code ILIKE $1"
+    scope = ""
+    if user["role"] != "admin":
+        params.append((await custody.acting_user(user)).get("organization_id"))
+        scope = (
+            " AND $2::int IN (coalesce(t.holder_org_id, c.organization_id), tr.custodian_org_id)"
+        )
+    rows = await db.fetch_all(
+        f"""
+        SELECT tr.tree_code AS code, tr.painted_number, tr.species_scientific_name AS species,
+               coalesce(b.label, tr.aac_label) AS aac,
+               ST_Y(coalesce(tr.stump_geom, tr.geom)) AS lat,
+               ST_X(coalesce(tr.stump_geom, tr.geom)) AS lon
+        FROM tree_registry tr
+        LEFT JOIN annual_cut_blocks b ON b.id = tr.aac_id
+        LEFT JOIN management_units mu ON mu.id = b.ufa_id
+        LEFT JOIN forest_titles t ON t.id = coalesce(mu.title_id, tr.title_id)
+        LEFT JOIN users c ON c.id = tr.company_id
+        WHERE {match} AND coalesce(tr.stump_geom, tr.geom) IS NOT NULL{scope}
+        ORDER BY aac, length(tr.painted_number), tr.painted_number LIMIT 8
+        """,
+        *params,
+    )
+    return [
+        {
+            "kind": "tree",
+            "layer": "tree",
+            "id": None,
+            "code": r["code"],
+            "name": f"n° {r['painted_number']}" if r["painted_number"] else "Arbre sans numéro",
+            "subtitle": " · ".join(
+                v for v in (common_name(r["species"]) or r["species"], r["aac"]) if v
+            ),
+            "lat": r["lat"],
+            "lon": r["lon"],
+            "west": None,
+            "south": None,
+            "east": None,
+            "north": None,
+        }
+        for r in rows
+    ]
+
+
+def _like(q: str) -> str:
+    return "%" + re.sub(r"([\\%_])", r"\\\1", q) + "%"
+
+
 @router.get("/search")
 async def search(
-    q: str = Query(..., min_length=2, max_length=80),
+    q: str = Query(..., min_length=1, max_length=80),
     user: dict = Depends(get_current_user),
 ):
-    """Find parks, concessions, AAC, titles and registry trees by name/code."""
-    like = f"%{q.strip()}%"
+    """Find parks, concessions, AAC and titles by name, trees by their number."""
+    q = q.strip()
+    number = TREE_NUMBER.fullmatch(q)
+    if len(q) < 2 and not number:
+        raise HTTPException(status_code=422, detail="Saisissez au moins 2 caractères")
+    trees = await _trees_named(q, user)
     rows = await db.fetch_all(
         """
         (SELECT 'gfw' AS kind, layer, id, name, coalesce(attrs->>'company', attrs->>'desig') AS subtitle,
@@ -269,7 +353,7 @@ async def search(
                 ST_XMin(geom) AS west, ST_YMin(geom) AS south, ST_XMax(geom) AS east, ST_YMax(geom) AS north
          FROM gfw_features
          WHERE name ILIKE $1 OR attrs->>'company' ILIKE $1
-         LIMIT 8)
+         ORDER BY name LIMIT 8)
         UNION ALL
         (SELECT 'aac', 'aac', a.id, a.label, ft.reference,
                 ST_Y(ST_Centroid(a.geom)), ST_X(ST_Centroid(a.geom)),
@@ -278,18 +362,12 @@ async def search(
          JOIN management_units mu ON mu.id = a.ufa_id
          JOIN forest_titles ft ON ft.id = mu.title_id
          WHERE a.geom IS NOT NULL AND (a.label ILIKE $1 OR ft.reference ILIKE $1)
-         LIMIT 5)
-        UNION ALL
-        (SELECT 'tree', 'tree', NULL, tr.tree_code, tr.species_scientific_name,
-                ST_Y(coalesce(tr.stump_geom, tr.geom)), ST_X(coalesce(tr.stump_geom, tr.geom)),
-                NULL, NULL, NULL, NULL
-         FROM tree_registry tr
-         WHERE tr.tree_code ILIKE $1 AND coalesce(tr.stump_geom, tr.geom) IS NOT NULL
-         LIMIT 5)
+         ORDER BY a.label LIMIT 5)
         """,
-        like,
+        _like(q),
     )
-    return [dict(r) for r in rows]
+    places = [{**r, "code": None, "subtitle": _designation(r["subtitle"])} for r in map(dict, rows)]
+    return trees + places if number else places + trees
 
 
 @router.get("/point-check")

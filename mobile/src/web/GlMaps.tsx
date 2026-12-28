@@ -18,7 +18,7 @@ import type { LatLng, MapViewHandle, MapViewProps, MarkerProps, OnPress, PathPro
 require("maplibre-gl/dist/maplibre-gl.css");
 
 type Engine = typeof import("maplibre-gl");
-type Shape = { rings: [number, number][][]; line?: boolean; stroke: string; fill: string; width: number; z: number; press: OnPress; title?: string; description?: string };
+type Shape = { rings: [number, number][][]; line?: boolean; stroke: string; fill: string; width: number; z: number; press: OnPress; title?: string; description?: string; size?: number };
 
 /** Provinces answer the pointer only while the country is in view. */
 const PROVINCES_UNTIL = 8.6;
@@ -128,7 +128,6 @@ type Flight = { center: [number, number]; zoom: number; pitch: number };
 /** Width taken by the card of a place. */
 const CARD = 372;
 
-
 export default function GlMapView(props: Props) {
   const { style, initialRegion, region, mapType, testID, children, handle, onFail } = props;
   const look = lookOf(mapType);
@@ -182,7 +181,7 @@ export default function GlMapView(props: Props) {
           });
         };
         const put = (id: number, shape: Shape | null) => {
-          if (shape) shapes.set(id, shape);
+          if (shape) shapes.set(id, { ...shape, size: spanOf(shape.rings[0]) });
           else shapes.delete(id);
           if (!queued && !dead) queued = requestAnimationFrame(draw);
         };
@@ -197,7 +196,8 @@ export default function GlMapView(props: Props) {
           const shape = [...held, ...drawn]
             .map((id) => ({ id, shape: shapes.get(id) }))
             .filter((s) => s.shape?.press)
-            .sort((a, b) => (b.shape?.z ?? 0) - (a.shape?.z ?? 0))[0];
+            // The smallest wins: a concession inside a park stays within reach.
+            .sort((a, b) => (b.shape?.z ?? 0) - (a.shape?.z ?? 0) || (a.shape?.size ?? 0) - (b.shape?.size ?? 0))[0];
           if (shape?.shape) return { source: "shapes", id: shape.id, press: shape.shape.press, title: shape.shape.title, description: shape.shape.description };
           const area = provinces.current;
           if (!area?.onPress || m.getZoom() > PROVINCES_UNTIL) return null;
@@ -277,7 +277,6 @@ export default function GlMapView(props: Props) {
 
   const map = gl?.map ?? null;
 
-
   useEffect(() => {
     if (map) paint(map, look);
   }, [map, look]);
@@ -347,6 +346,11 @@ export default function GlMapView(props: Props) {
     </View>
   );
 }
+
+const spanOf = (ring: [number, number][]) => {
+  const [xs, ys] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
+  return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+};
 
 function linesOf(...texts: (string | undefined)[]): HTMLElement {
   const box = document.createElement("div");

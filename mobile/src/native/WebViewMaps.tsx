@@ -11,7 +11,10 @@ type PressEvent = { nativeEvent: { coordinate: LatLng } };
 type Press = (e: PressEvent) => void;
 
 export type MapViewHandle = {
-  animateToRegion: (r: Region, duration?: number) => void;
+  animateToRegion: (r: Region, duration?: number, beside?: boolean) => void;
+  reveal: (spot: LatLng, beside?: boolean) => void;
+  camera: () => { center: [number, number]; zoom: number } | null;
+  backTo: (camera: { center: [number, number]; zoom: number }) => void;
   fitToCoordinates: (
     coords: LatLng[],
     opts?: { edgePadding?: { top?: number; right?: number; bottom?: number; left?: number } },
@@ -101,7 +104,7 @@ export interface MapItem {
 }
 
 const DATA_KEYS: Record<Kind, string[]> = {
-  marker: ["coordinate", "title", "description", "pinColor", "badge"],
+  marker: ["coordinate", "title", "description", "pinColor", "badge", "tag", "selected", "raised"],
   polygon: ["coordinates", "holes", "strokeColor", "fillColor", "strokeWidth", "lineDashPattern"],
   polyline: ["coordinates", "strokeColor", "strokeWidth", "lineDashPattern"],
   circle: ["center", "radius", "strokeColor", "fillColor", "strokeWidth"],
@@ -202,10 +205,15 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
     };
   }, [showsUserLocation, push]);
 
+  const view = useRef<{ center: [number, number]; zoom: number } | null>(null);
+
   useImperativeHandle(
     ref,
     () => ({
-      animateToRegion: (r: Region) => run(`window.__fly(${JSON.stringify(r)})`),
+      animateToRegion: (r: Region, _ms?: number, beside = false) => run(`window.__fly(${JSON.stringify(r)}, ${beside})`),
+      reveal: (spot: LatLng, beside = false) => run(`window.__reveal(${JSON.stringify({ latitude: spot.latitude, longitude: spot.longitude })}, ${beside})`),
+      camera: () => view.current,
+      backTo: (camera) => run(`window.__back(${JSON.stringify(camera)})`),
       fitToCoordinates: (coords, opts) => {
         const p = opts?.edgePadding ?? {};
         run(
@@ -223,7 +231,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
-      let msg: { t: string; id?: number; c?: LatLng; r?: Region };
+      let msg: { t: string; id?: number; c?: LatLng; r?: Region & { zoom?: number } };
       try {
         msg = JSON.parse(event.nativeEvent.data);
       } catch {
@@ -240,7 +248,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
       } else if (msg.t === "long" && msg.c) {
         handlersRef.current.onLongPress?.({ nativeEvent: { coordinate: msg.c } });
       } else if (msg.t === "region" && msg.r) {
-        handlersRef.current.onRegionChangeComplete?.(msg.r);
+        const { zoom, ...seen } = msg.r;
+        if (zoom != null) view.current = { center: [seen.longitude, seen.latitude], zoom };
+        handlersRef.current.onRegionChangeComplete?.(seen);
       }
     },
     [push],

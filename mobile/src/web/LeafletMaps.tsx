@@ -14,6 +14,10 @@ require("leaflet/dist/leaflet.css");
 /** Leaflet's own controls in the colours of the app, and a calmer street map. */
 const STYLE = `
 .leaflet-container { font-family: AtkinsonHyperlegible_400Regular, sans-serif; background: #E3E8DA; }
+.fn-site span { position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); }
+.fn-site i { position: absolute; left: 8px; top: 20px; width: 2px; height: 20px; background: #fff; }
+.fn-number span { display: flex; align-items: center; justify-content: center; height: 24px; border-radius: 12px; border: 2px solid #fff; box-sizing: border-box; color: #fff; font: 700 13px BarlowSemiCondensed_700Bold, sans-serif; }
+.fn-number-on span { border-color: #E3C66A; box-shadow: 0 0 0 5px rgba(227,198,106,0.55); }
 .fn-plan { filter: saturate(0.62) sepia(0.08) brightness(1.02); }
 .leaflet-touch .leaflet-bar, .leaflet-bar { border: 1px solid #D9DECB; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 14px rgba(18,48,28,0.16); }
 .leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: #1E4429; border-bottom-color: #D9DECB; }
@@ -122,7 +126,35 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
   useImperativeHandle(
     ref,
     () => ({
-      animateToRegion: (r: Region) => map?.flyTo(toLatLng(r), zoomIn(map, r), { duration: 0.6 }),
+      animateToRegion: (r: Region, _ms?: number, beside = false) => {
+        if (!map) return;
+        if (!beside) {
+          map.flyTo(toLatLng(r), zoomIn(map, r), { duration: 0.6 });
+          return;
+        }
+        const { x, y } = map.getSize();
+        const [lat, lon] = [r.latitudeDelta / 2, r.longitudeDelta / 2];
+        map.flyToBounds([[r.latitude - lat, r.longitude - lon], [r.latitude + lat, r.longitude + lon]], {
+          duration: 0.6,
+          paddingTopLeft: [x >= 700 ? 372 : 0, 0],
+          paddingBottomRight: [0, x >= 700 ? 0 : y * 0.55],
+        });
+      },
+      reveal: (spot: LatLng, beside = false) => {
+        if (!map) return;
+        const { x, y } = map.getSize();
+        const wide = x >= 700;
+        map.panInside(toLatLng(spot), {
+          paddingTopLeft: [beside && wide ? 420 : 50, 90],
+          paddingBottomRight: [70, beside && !wide ? y * 0.55 + 50 : 50],
+        });
+      },
+      camera: () => {
+        if (!map) return null;
+        const c = map.getCenter();
+        return { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: 0, bearing: 0, padding: { left: 0, right: 0, top: 0, bottom: 0 } };
+      },
+      backTo: (camera) => map?.flyTo([camera.center[1], camera.center[0]], camera.zoom, { duration: 0.6 }),
       fitToCoordinates: (coords: LatLng[], opts) => {
         if (!map || coords.length === 0) return;
         const p = opts?.edgePadding ?? {};
@@ -179,7 +211,7 @@ function tooltip(...lines: (string | undefined)[]): HTMLElement {
 }
 
 export function Marker(props: MarkerProps) {
-  const { coordinate, title, description, pinColor, zIndex, badge } = props;
+  const { coordinate, title, description, pinColor, zIndex, badge, tag, selected, raised } = props;
   const onPress = usePress(props.onPress);
   useLayer(() => {
     if (badge) {
@@ -190,10 +222,27 @@ export function Marker(props: MarkerProps) {
       return group;
     }
     const color = PIN[pinColor ?? ""] ?? pinColor ?? "#C0392B";
+    if (raised) {
+      const icon = L.divIcon({ className: "fn-site", html: `<span style="background:${/^#[0-9a-f]{3,8}$/i.test(pinColor ?? "") ? pinColor : "#C99A1E"}"></span><i></i>`, iconSize: [18, 40], iconAnchor: [9, 40] });
+      const site = L.marker(toLatLng(coordinate), { icon, zIndexOffset: 500 });
+      if (title || description) site.bindTooltip(tooltip(title, description));
+      site.on("click", () => onPress?.({ nativeEvent: { coordinate } }));
+      return site;
+    }
+    if (tag) {
+      const name = document.createElement("span");
+      name.textContent = tag;
+      name.style.background = color;
+      const icon = L.divIcon({ className: selected ? "fn-number fn-number-on" : "fn-number", html: name, iconSize: [30, 24] });
+      const number = L.marker(toLatLng(coordinate), { icon, zIndexOffset: selected ? 1000 : 0 });
+      if (title || description) number.bindTooltip(tooltip(title, description));
+      number.on("click", () => onPress?.({ nativeEvent: { coordinate } }));
+      return number;
+    }
     const m = L.circleMarker(toLatLng(coordinate), {
-      radius: 8,
-      color: "#ffffff",
-      weight: 2,
+      radius: selected ? 11 : 8,
+      color: selected ? "#E3C66A" : "#ffffff",
+      weight: selected ? 4 : 2,
       fillColor: color,
       fillOpacity: 1,
       pane: zIndex && zIndex > 3 ? "markerPane" : "overlayPane",
@@ -204,7 +253,7 @@ export function Marker(props: MarkerProps) {
       onPress?.({ nativeEvent: { coordinate } });
     });
     return m;
-  }, [coordinate.latitude, coordinate.longitude, title, description, pinColor, onPress, badge]);
+  }, [coordinate.latitude, coordinate.longitude, title, description, pinColor, onPress, badge, tag, selected, raised]);
   return null;
 }
 

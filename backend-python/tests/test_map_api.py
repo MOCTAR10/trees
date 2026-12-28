@@ -59,6 +59,7 @@ def client(monkeypatch):
                     "layer": "protected_areas",
                     "id": 5,
                     "name": "Parc national de la Lopé",
+                    "subtitle": "Reserve de faune",
                 }
             ]
         if "from annual_cut_blocks a" in s:
@@ -170,7 +171,15 @@ def test_feature_detail_and_search(client):
     assert client.get("/api/map/feature/nope/5", headers=_auth()).status_code == 404
     found = client.get("/api/map/search?q=lop", headers=_auth()).json()
     assert found[0]["name"] == "Parc national de la Lopé"
+    assert found[0]["subtitle"] == "Réserve de faune"
     assert client.get("/api/map/search?q=l", headers=_auth()).status_code == 422
+
+
+def test_tree_number_as_typed():
+    for typed in ("12", "n° 12", "N°12", "n 12"):
+        assert map_api.TREE_NUMBER.fullmatch(typed).group(1) == "12"
+    assert map_api.TREE_NUMBER.fullmatch("AAC 12") is None
+    assert map_api._like("50%_a") == r"%50\%\_a%"
 
 
 def test_point_check_without_key_is_503(client):

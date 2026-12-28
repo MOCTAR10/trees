@@ -17,6 +17,10 @@ export function leafletHtml(start: MapStart, mapType: string): string {
 html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #dfe6dc; }
 .leaflet-container { font-family: sans-serif; }
 .fn-cluster { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%; background: #1E4429; border: 2px solid #D9B44A; color: #fff; font: 700 14px sans-serif; }
+.fn-site span { position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); }
+.fn-site i { position: absolute; left: 8px; top: 20px; width: 2px; height: 20px; background: #fff; }
+.fn-number span { display: flex; align-items: center; justify-content: center; height: 26px; border-radius: 13px; border: 2px solid #fff; box-sizing: border-box; color: #fff; font: 700 13px sans-serif; }
+.fn-number-on span { border-color: #E3C66A; box-shadow: 0 0 0 5px rgba(227,198,106,0.6); }
 </style>
 </head>
 <body>
@@ -84,7 +88,25 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
         return group;
       }
       var color = PIN[p.pinColor || ""] || p.pinColor || "#C0392B";
-      var m = L.circleMarker(ll(p.coordinate), { radius: 8, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 });
+      if (p.raised) {
+        var flag = document.createElement("div");
+        var head = document.createElement("span");
+        head.style.background = color;
+        flag.appendChild(head);
+        flag.appendChild(document.createElement("i"));
+        var site = L.marker(ll(p.coordinate), { icon: L.divIcon({ className: "fn-site", html: flag, iconSize: [18, 40], iconAnchor: [9, 40] }), zIndexOffset: 500 });
+        site.on("click", function () { post({ t: "press", id: site.__id, c: p.coordinate }); });
+        return site;
+      }
+      if (p.tag) {
+        var name = document.createElement("span");
+        name.textContent = p.tag;
+        name.style.background = color;
+        var number = L.marker(ll(p.coordinate), { icon: L.divIcon({ className: p.selected ? "fn-number fn-number-on" : "fn-number", html: name, iconSize: [34, 26] }), zIndexOffset: p.selected ? 1000 : 0 });
+        number.on("click", function () { post({ t: "press", id: number.__id, c: p.coordinate }); });
+        return number;
+      }
+      var m = L.circleMarker(ll(p.coordinate), { radius: p.selected ? 11 : 8, color: p.selected ? "#E3C66A" : "#ffffff", weight: p.selected ? 4 : 2, fillColor: color, fillOpacity: 1 });
       if (p.title || p.description) m.bindTooltip(tip([p.title, p.description]));
       m.on("click", function (e) {
         L.DomEvent.stopPropagation(e);
@@ -135,9 +157,13 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
   function regionOf() {
     var b = map.getBounds();
     var c = map.getCenter();
-    return { latitude: c.lat, longitude: c.lng, latitudeDelta: Math.abs(b.getNorth() - b.getSouth()), longitudeDelta: Math.abs(b.getEast() - b.getWest()) };
+    return { latitude: c.lat, longitude: c.lng, latitudeDelta: Math.abs(b.getNorth() - b.getSouth()), longitudeDelta: Math.abs(b.getEast() - b.getWest()), zoom: map.getZoom() };
   }
-  function zoomFor(r) { return Math.max(1, Math.min(18, Math.round(Math.log2(360 / Math.max(r.longitudeDelta, 1e-4))))); }
+  function zoomFor(r) {
+    var lat = r.latitudeDelta / 2, lon = r.longitudeDelta / 2;
+    var z = map.getBoundsZoom(L.latLngBounds([r.latitude - lat, r.longitude - lon], [r.latitude + lat, r.longitude + lon]));
+    return isFinite(z) ? Math.max(1, Math.min(18, z)) : map.getZoom();
+  }
 
   map.on("click", function (e) { post({ t: "map", c: pt(e.latlng) }); });
   var regionTimer = null;
@@ -180,7 +206,15 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
     if (msg.hasOwnProperty("user")) { user = msg.user; }
     render();
   };
-  window.__fly = function (r) { map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 }); };
+  window.__fly = function (r, beside) {
+    if (!beside) { map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 }); return; }
+    var lat = r.latitudeDelta / 2, lon = r.longitudeDelta / 2;
+    map.flyToBounds(L.latLngBounds([r.latitude - lat, r.longitude - lon], [r.latitude + lat, r.longitude + lon]), { duration: 0.6, paddingBottomRight: [0, map.getSize().y * 0.55] });
+  };
+  window.__reveal = function (c, beside) {
+    map.panInside(ll(c), { paddingTopLeft: [50, 60], paddingBottomRight: [70, beside ? map.getSize().y * 0.55 + 40 : 50] });
+  };
+  window.__back = function (c) { map.flyTo([c.center[1], c.center[0]], c.zoom, { duration: 0.6 }); };
   window.__fit = function (coords, pad) {
     if (!coords.length) return;
     map.fitBounds(L.latLngBounds(coords.map(ll)), { paddingTopLeft: [pad.left, pad.top], paddingBottomRight: [pad.right, pad.bottom] });

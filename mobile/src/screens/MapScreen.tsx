@@ -12,6 +12,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  TextStyle,
 } from "react-native";
 import MapView, {
   LongPressEvent,
@@ -52,6 +53,7 @@ import { LookPicker, PanelSection, PickList, SwitchRow } from "../components/map
 import { AacList, Actions, Facts, PLACE_ICONS, PlaceCard, StageSummary, TreeCard, TreeList } from "../components/map/PlaceSheet";
 import StageBar from "../components/map/StageBar";
 import Trail from "../components/map/Trail";
+import { dec } from "../design/format";
 import { fr } from "../i18n/fr";
 import { useDesktop, useDesktopBleed, useDialog, useSystemInsets } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -103,6 +105,9 @@ const partsOf = (items: TimberPosition[]) => stageCounts(items);
 /** 2021: first year after the cut-off date of the EU regulation (31 December 2020). */
 const LOSS_YEARS = [2001, 2011, 2021, 2024];
 const NO_PICK = { org: null as string | null, species: null as string | null, kept: false };
+/** The box itself shows the focus: the ring of the browser would be drawn inside it. */
+const NO_RING = (Platform.OS === "web" ? { outlineStyle: "none" } : null) as TextStyle | null;
+const hectares = (ha: number) => `${Math.round(ha).toLocaleString("fr-FR")} ha`;
 type Past = { region: ViewRegion; camera: Camera | null; place: { feature?: MapFeatureDetail; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] } };
 type Block = { id: number; name: string; holder: string | null; province: string | null };
 
@@ -198,6 +203,7 @@ export default function MapScreen({
   const lastFetch = React.useRef<{ box: [number, number, number, number]; zoom: number; key: string } | null>(null);
   const [region, setRegion] = React.useState<Region>(GABON);
   const [legendOpen, setLegendOpen] = React.useState(false);
+  const [typing, setTyping] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<MapSearchResult[] | null>(null);
   const [feature, setFeature] = React.useState<MapFeatureDetail | null>(null);
@@ -208,8 +214,12 @@ export default function MapScreen({
   /** A card is about to cover part of the map: the place is centred beside it. */
   const fly = (to: ViewRegion, ms = 900, beside = true) =>
     (mapRef.current as unknown as { animateToRegion: (r: ViewRegion, ms: number, beside: boolean) => void } | null)?.animateToRegion(to, ms, beside);
+  /** Counts what was asked: an answer coming after another press is dropped. */
+  const turn = React.useRef(0);
+  const [notice, setNotice] = React.useState<string | null>(null);
   /** One place at a time: the card follows what was touched last. */
   const show = (next: { feature?: MapFeatureDetail; point?: PointState; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] }) => {
+    turn.current += 1;
     setFeature(next.feature ?? null);
     setPoint(next.point ?? null);
     setProject(next.project ?? null);
@@ -234,6 +244,7 @@ export default function MapScreen({
   const fetchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestId = React.useRef(0);
+  const searchId = React.useRef(0);
 
   // --- preferences (layers, base map, filters) survive app restarts -------
   React.useEffect(() => {
@@ -273,6 +284,21 @@ export default function MapScreen({
     }
   }, []);
 
+  const keepBlocks = React.useCallback((data: MapLayers) => {
+    const found = (data.layers.aac?.features ?? []).flatMap((f) => {
+      const ring = toPolygons(f.geometry)[0];
+      if (!ring || f.properties.id == null) return [];
+      const middle = regionAround(ring);
+      return [{
+        id: Number(f.properties.id),
+        name: String(f.properties.name ?? ""),
+        holder: f.properties.holder ? String(f.properties.holder) : null,
+        province: provinceAt(middle.latitude, middle.longitude),
+      }];
+    });
+    if (found.length) setBlocks((known) => ({ ...known, ...Object.fromEntries(found.map((b) => [b.id, b])) }));
+  }, []);
+
   const loadStems = React.useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -290,7 +316,11 @@ export default function MapScreen({
     getProvinces()
       .then(setProvinces)
       .catch(() => undefined);
-  }, [national]);
+    // The cards list the AACs even when their layer is hidden.
+    getMapLayers({ zoom: 6, layers: ["aac"] })
+      .then((data) => keepBlocks(data))
+      .catch(() => undefined);
+  }, [national, keepBlocks]);
   const reloadTrees = React.useCallback(() => (national ? loadStems() : loadTrees(mode)), [national, loadStems, loadTrees, mode]);
   React.useEffect(() => {
     void reloadTrees();
@@ -337,17 +367,7 @@ export default function MapScreen({
           if (id === requestId.current) {
             lastFetch.current = { box, zoom, key: enabledKey };
             setLayers(data);
-            const found = (data.layers.aac?.features ?? []).flatMap((f) => {
-              const spot = toPolygons(f.geometry)[0]?.[0];
-              if (!spot || f.properties.id == null) return [];
-              return [{
-                id: Number(f.properties.id),
-                name: String(f.properties.name ?? ""),
-                holder: f.properties.holder ? String(f.properties.holder) : null,
-                province: provinceAt(spot.latitude, spot.longitude),
-              }];
-            });
-            if (found.length) setBlocks((known) => ({ ...known, ...Object.fromEntries(found.map((b) => [b.id, b])) }));
+            keepBlocks(data);
           }
         })
         .catch((err) => console.error("map layers failed", err))
@@ -359,7 +379,7 @@ export default function MapScreen({
     return () => {
       if (fetchTimer.current) clearTimeout(fetchTimer.current);
     };
-  }, [region, enabledKey]);
+  }, [region, enabledKey, keepBlocks]);
 
   const shapes = React.useMemo(
     () =>
@@ -369,8 +389,8 @@ export default function MapScreen({
             key: `${layer}-${String(f.properties.id ?? i)}-${j}`,
             layer,
             id: f.properties.id != null ? Number(f.properties.id) : null,
-            title: f.properties.name ? String(f.properties.name) : (layers?.labels[layer] ?? layer),
-            description: [f.properties.name ? layers?.labels[layer] : null, f.properties.holder ?? f.properties.subtitle].filter(Boolean).join(" · "),
+            title: f.properties.name ? String(f.properties.name) : (t.layerOne[layer] ?? layer),
+            description: [f.properties.name ? t.layerOne[layer] : null, f.properties.holder ?? f.properties.subtitle].filter(Boolean).join(" · "),
             coordinates,
           })),
         ),
@@ -382,14 +402,15 @@ export default function MapScreen({
   const onQuery = (text: string) => {
     setQuery(text);
     if (searchTimer.current) clearTimeout(searchTimer.current);
-    if (text.trim().length < 2) {
+    const asked = ++searchId.current;
+    if (text.trim().length < 2 && !/^\d$/.test(text.trim())) {
       setResults(null);
       return;
     }
     searchTimer.current = setTimeout(() => {
       void searchMap(text.trim())
-        .then(setResults)
-        .catch(() => setResults([]));
+        .then((rows) => asked === searchId.current && setResults(rows))
+        .catch(() => asked === searchId.current && setResults([]));
     }, 300);
   };
 
@@ -408,38 +429,45 @@ export default function MapScreen({
     }
     if (r.id != null && r.kind !== "tree") void openFeature(r.layer, r.id, false);
     if (r.kind === "tree") {
-      const found = stems?.items.find((tr) => tr.tree_code === r.name);
+      const found = stems?.items.find((tr) => tr.tree_code === r.code);
       if (found) show({ tree: found });
     }
   };
 
   // --- interactions ------------------------------------------------------------
   const openFeature = async (layer: string, id: number, move = true) => {
+    const asked = ++turn.current;
     try {
       const found = await getMapFeature(layer, id);
+      if (asked !== turn.current) return;
       if (move) remember();
       show({ feature: found });
+      setNotice(null);
       const outline = (layers?.layers[layer]?.features ?? [])
         .filter((f) => Number(f.properties.id) === id)
         .flatMap((f) => toPolygons(f.geometry).flat());
       if (move && outline.length) fly(regionAround(outline, 1.6, CLOSEST_SPAN), 900);
       else if (move && found.lat != null && found.lon != null && found.area_ha) {
-        const side = (Math.sqrt(found.area_ha * 10000) / 111320) * 2;
+        const side = Math.max(CLOSEST_SPAN, (Math.sqrt(found.area_ha * 10000) / 111320) * 2);
         fly({ latitude: found.lat, longitude: found.lon, latitudeDelta: side, longitudeDelta: side }, 900);
       }
     } catch (err) {
       console.error("feature detail failed", err);
+      if (asked === turn.current) setNotice(t.featureError);
     }
   };
 
   const runPointCheck = async (lat: number, lon: number) => {
+    remember();
     show({ point: { status: "loading", lat, lon } });
+    const asked = turn.current;
+    const settle = (next: PointState) => asked === turn.current && setPoint(next);
     try {
       const checks = await checkMapPoint(lat, lon);
-      setPoint(checks ? { status: "done", lat, lon, checks } : { status: "off", lat, lon });
+      settle(checks ? { status: "done", lat, lon, checks } : { status: "off", lat, lon });
     } catch (err) {
       console.error("point check failed", err);
-      setPoint({ status: "error", lat, lon });
+      settle({ status: "error", lat, lon });
     }
   };
 
@@ -551,17 +579,19 @@ export default function MapScreen({
     [filtered, region],
   );
 
-  const stemClusters = React.useMemo(
-    () => clusterPoints(
-        stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, item: tr })),
-        region,
-        desktop ? (region.longitudeDelta < CLOSE_SPAN ? 30 : 16) : 8,
-      ),
-    [stage, region, desktop],
-  );
+  // The tree whose card is open always stands alone, never hidden in a group.
+  const stemClusters = React.useMemo(() => {
+    const groups = clusterPoints(
+      stage.filter((tr) => tr.tree_code !== tree?.tree_code).map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, item: tr })),
+      region,
+      desktop ? (region.longitudeDelta < CLOSE_SPAN ? 30 : 16) : 8,
+    );
+    return tree ? [...groups, { key: "chosen", latitude: tree.latitude, longitude: tree.longitude, items: [tree] }] : groups;
+  }, [stage, region, desktop, tree]);
+  /** Scans of one stand are metres apart: their groups open further than those of the register. */
   const zoomOn = (c: { items: { latitude?: number | null; longitude?: number | null }[] }) => {
     remember();
-    fly(regionAround(c.items as { latitude: number; longitude: number }[], 2, Math.max(CLOSEST_SPAN, region.longitudeDelta / 3)), 600, carded);
+    fly(regionAround(c.items as { latitude: number; longitude: number }[], 2, Math.max(0.001, Math.min(CLOSEST_SPAN, region.longitudeDelta / 3))), 600, carded);
   };
   const located = Object.values(stems?.counts ?? {}).reduce((sum, n) => sum + n, 0);
 
@@ -595,15 +625,18 @@ export default function MapScreen({
     }
   };
 
-  const labelFor = (key: string) => layers?.labels[key] ?? key;
+  const labelFor = (key: string) => t.layerNames[key] ?? layers?.labels[key] ?? key;
+  const oneOf = (key: string) => t.layerOne[key] ?? labelFor(key);
 
   const searchBox = (
     <>
-        <View style={styles.searchBox}>
+        <View style={[styles.searchBox, typing && styles.searchOn]}>
           <Search size={18} color={th.c.muted} />
           <TextInput
             testID="map-search"
-            style={styles.searchInput}
+            style={[styles.searchInput, NO_RING]}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
             value={query}
             onChangeText={onQuery}
             placeholder={desktop ? t.searchShort : t.searchPlaceholder}
@@ -814,18 +847,32 @@ export default function MapScreen({
   const organisations = new Set((stems?.items ?? []).map((tr) => tr.org_name).filter(Boolean)).size;
   const hint = Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint;
 
-  const inBlock = feature?.layer === "aac" ? (stems?.items ?? []).filter((tr) => tr.aac_id === feature.id) : [];
+  const shownNote = narrowed ? (
+              <View style={styles.shown}>
+                <Txt variant="small" bold testID="map-shown" style={styles.flex}>
+                  {t.panel.shown(stage.length, stems?.items.length ?? 0)}
+                </Txt>
+                <TouchableOpacity testID="filters-reset" onPress={resetFilters} accessibilityRole="button">
+                  <Txt variant="small" bold tone="olive">
+                    {t.panel.reset}
+                  </Txt>
+                </TouchableOpacity>
+              </View>
+            ) : null;
+  const inBlock = feature?.layer === "aac" ? stage.filter((tr) => tr.aac_id === feature.id) : [];
   const siblings = tree ? stage.filter((tr) => tr.aac_id === tree.aac_id && tr.aac_label === tree.aac_label).sort(byNumber) : [];
   const treeIndex = tree ? siblings.findIndex((tr) => tr.tree_code === tree.tree_code) : -1;
   const stepTree = (by: 1 | -1) => {
     if (siblings.length) openTree(siblings[(treeIndex + by + siblings.length) % siblings.length]);
   };
-  const treesIn = (code: string) => (stems?.items ?? []).filter((tr) => provinceAt(tr.latitude, tr.longitude) === code);
+  const treesIn = (code: string) => stage.filter((tr) => provinceAt(tr.latitude, tr.longitude) === code);
   const provinceTrees = province ? treesIn(province) : [];
   const provinceFile = provinces.find((p) => p.code === province);
   const spot = tree ?? (feature?.lat != null && feature.lon != null ? { latitude: feature.lat, longitude: feature.lon } : null);
-  const placeProvince = province ?? (spot ? provinceAt(spot.latitude as number, spot.longitude as number) : null);
-  const block = tree?.aac_id != null ? { id: tree.aac_id, name: tree.aac_label ?? "AAC" } : feature ? { id: feature.id, name: feature.name ?? labelFor(feature.layer) } : null;
+  // Without a card, the trail still says over which province the map stands.
+  const over = spot ?? (region.longitudeDelta < PROVINCE_SPAN ? region : null);
+  const placeProvince = national ? (province ?? (over ? provinceAt(over.latitude as number, over.longitude as number) : null)) : null;
+  const block = tree?.aac_id != null ? { id: tree.aac_id, name: tree.aac_label ?? "AAC" } : feature ? { id: feature.id, name: feature.name ?? oneOf(feature.layer) } : null;
   const trail = [
     { key: "country", label: t.place.country, press: home },
     ...(placeProvince ? [{ key: "province", label: PROVINCE_NAMES[placeProvince], press: () => openProvince(placeProvince) }] : []),
@@ -862,18 +909,7 @@ export default function MapScreen({
           <View style={styles.panelSearch}>
             {searchBox}
             {modeSwitch}
-            {narrowed ? (
-              <View style={styles.shown}>
-                <Txt variant="small" bold testID="map-shown" style={styles.flex}>
-                  {t.panel.shown(stage.length, stems?.items.length ?? 0)}
-                </Txt>
-                <TouchableOpacity testID="filters-reset" onPress={resetFilters} accessibilityRole="button">
-                  <Txt variant="small" bold tone="olive">
-                    {t.panel.reset}
-                  </Txt>
-                </TouchableOpacity>
-              </View>
-            ) : null}
+            {shownNote}
           </View>
           <ScrollView style={[styles.flex, THIN_SCROLL]} contentContainerStyle={styles.panelBody}>
             {layerChoices}
@@ -954,10 +990,9 @@ export default function MapScreen({
                   }
                   description={
                     [
-                      c.items[0].measured_dbh_cm != null ? `DBH ${c.items[0].measured_dbh_cm.toFixed(1)} cm` : null,
-                      c.items[0].co2e_kg != null ? `${(c.items[0].co2e_kg / 1000).toFixed(1)} t CO₂e` : null,
+                      c.items[0].measured_dbh_cm != null ? `Ø ${dec(c.items[0].measured_dbh_cm)} cm` : null,
+                      c.items[0].co2e_kg != null ? `${dec(c.items[0].co2e_kg / 1000)} t CO₂e` : null,
                       c.items[0].eudr_verdict ? t.verdicts[c.items[0].eudr_verdict] : null,
-                      c.items[0].tree_code ?? null,
                     ]
                       .filter((p): p is string => p != null)
                       .join(" · ") || undefined
@@ -971,6 +1006,7 @@ export default function MapScreen({
                   testID="cluster"
                   {...gathered(c.items.length)}
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
+                  title={t.gathered(c.items.length)}
                   zIndex={10}
                   onPress={() => zoomOn(c)}
                 >
@@ -1045,7 +1081,7 @@ export default function MapScreen({
             ) : null}
           </MapView>
 
-          {desktop && national ? <Trail steps={trail} onBack={past.length ? goBack : undefined} /> : null}
+          {desktop ? <Trail steps={trail} onBack={past.length ? goBack : undefined} /> : null}
           <View style={[styles.fabs, desktop && styles.tools, desktop && hasGl() && styles.toolsNight]}>
             {(
               [
@@ -1072,7 +1108,11 @@ export default function MapScreen({
             )}
           </View>
 
-          {loading || fetching ? (
+          {notice ? (
+            <TouchableOpacity style={styles.loadingBadge} onPress={() => setNotice(null)} testID="map-notice" accessibilityRole="alert">
+              <Text style={styles.loadingText}>{notice}</Text>
+            </TouchableOpacity>
+          ) : loading || fetching ? (
             <View style={styles.loadingBadge}>
               <ActivityIndicator color={th.c.olive} size="small" />
               <Text style={styles.loadingText}>{loading ? fr.common.openingMap : t.updating}</Text>
@@ -1082,7 +1122,7 @@ export default function MapScreen({
           {tree ? (
             <TreeCard
               tree={tree}
-              position={[treeIndex, siblings.length]}
+              position={[treeIndex, treeIndex < 0 ? 0 : siblings.length]}
               onStep={stepTree}
               onOpen={() => setOpened(tree)}
               onBlock={tree.aac_id != null ? () => void openFeature("aac", tree.aac_id as number) : undefined}
@@ -1097,7 +1137,7 @@ export default function MapScreen({
               {provinceFile ? (
                 <Facts
                   rows={[
-                    [t.place.surface, `${compactFr(provinceFile.surface_ha)} ha`],
+                    [t.place.surface, hectares(provinceFile.surface_ha)],
                     [t.place.titles, String(provinceFile.titles)],
                     [t.place.organisations, String(provinceFile.organisations)],
                   ]}
@@ -1107,7 +1147,7 @@ export default function MapScreen({
               <AacList
                 items={Object.values(blocks)
                   .filter((b) => b.province === province)
-                  .map((b) => ({ ...b, trees: (stems?.items ?? []).filter((tr) => tr.aac_id === b.id).length }))}
+                  .map((b) => ({ ...b, trees: stage.filter((tr) => tr.aac_id === b.id).length }))}
                 onPick={(id) => void openFeature("aac", id)}
               />
             </PlaceCard>
@@ -1125,7 +1165,7 @@ export default function MapScreen({
                   ["AAC", project.aac_label],
                   [t.company, project.company_name],
                   [t.titleRef, project.title_ref],
-                  [t.area, project.aac_surface_ha != null ? `${compactFr(project.aac_surface_ha)} ha` : null],
+                  [t.area, project.aac_surface_ha != null ? hectares(project.aac_surface_ha) : null],
                   [
                     t.projectsSection,
                     project.kind === "chantier" && project.registry_trees
@@ -1143,20 +1183,20 @@ export default function MapScreen({
               testID="feature-sheet"
               closeID="feature-close"
               color={LAYER_STYLE[feature.layer]?.stroke ?? th.c.olive}
-              kind={labelFor(feature.layer)}
-              title={feature.name ?? labelFor(feature.layer)}
+              kind={oneOf(feature.layer)}
+              title={feature.name ?? oneOf(feature.layer)}
               onClose={close}
             >
               <Facts
                 rows={[
-                  [t.area, feature.area_ha != null ? `${compactFr(feature.area_ha)} ha` : null],
+                  [t.area, feature.area_ha != null ? hectares(feature.area_ha) : null],
                   [t.holder, feature.holder],
                   ...Object.entries({ ...(feature.attrs ?? {}), status: feature.status, title_ref: feature.title_ref })
                     .filter(([k, v]) => t.attrLabels[k] && v != null && v !== "")
                     .slice(0, 5)
                     .map(([k, v]): [string, string] => [
                       t.attrLabels[k],
-                      k === "status" ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : String(v),
+                      k === "status" && feature.layer === "aac" ? (fr.titles.aacStatus[String(v)] ?? String(v)) : String(v),
                     ]),
                 ]}
               />
@@ -1204,7 +1244,7 @@ export default function MapScreen({
             testID="legend-sheet"
           >
             <Text style={styles.legendTitle}>{t.layers}</Text>
-
+            {shownNote}
             {layerChoices}
 
             <TouchableOpacity
@@ -1249,7 +1289,7 @@ export default function MapScreen({
                 <View key={d.driver} style={styles.kv}>
                   <Text style={styles.kvLabel}>{d.label}</Text>
                   <Text style={styles.kvValue}>
-                    {d.latest_share != null ? `${(d.latest_share * 100).toFixed(1)} %` : "—"}
+                    {d.latest_share != null ? `${dec(d.latest_share * 100)} %` : "—"}
                   </Text>
                 </View>
               ))}
@@ -1322,6 +1362,7 @@ const useStyles = makeStyles((th) => ({
     borderColor: th.c.line,
     paddingHorizontal: th.space.lg,
   },
+  searchOn: { borderColor: th.c.olive },
   searchInput: { flex: 1, color: th.c.ink, fontSize: 15, fontFamily: th.fonts.body, paddingVertical: th.space.sm },
   results: {
     backgroundColor: th.c.surface,

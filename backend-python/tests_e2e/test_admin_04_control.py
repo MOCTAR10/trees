@@ -161,6 +161,24 @@ def test_carte_nationale_place_les_arbres_suivis(world):
     assert len(world.p.get("admin", "/api/admin/timber/positions?limit=1")["items"]) == 1
 
 
+def test_recherche_de_la_carte_par_numero_et_par_entreprise(world):
+    """Sur la carte, un arbre se cherche par son numéro ; une entreprise ne trouve que les siens."""
+    code = felled_trees(world, 1)[0]
+    trees = world.p.get("admin", "/api/admin/timber/positions")["items"]
+    tree = next(t for t in trees if t["tree_code"] == code)
+
+    def found(who, text):
+        rows = world.p.get(who, f"/api/map/search?q={text}")
+        return {r["code"]: r["name"] for r in rows if r["kind"] == "tree"}
+
+    number = tree["painted_number"]
+    assert found("admin", f"n%C2%B0%20{number}")[code] == f"n° {number}"
+    assert code in found("hob.dg", number)
+    assert code in found("hob.agent1", number)
+    assert code not in found("cfn.dg", number)
+    assert not found("cfn.dg", code)
+
+
 def test_registre_du_bois_reserve_au_ministere(world):
     """Une entreprise ou un agent ne lit pas le registre national du bois."""
     for who in ("hob.dg", "hob.agent1"):

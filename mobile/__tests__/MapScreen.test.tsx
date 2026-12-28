@@ -346,6 +346,53 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("tree-card")).toBeTruthy();
   });
 
+  it("finds a tree by its number and never shows its internal code", async () => {
+    mockDesktop = true;
+    (client.searchMap as jest.Mock).mockResolvedValueOnce([
+      { kind: "tree", layer: "tree", id: null, code: "A2", name: "n° 13", subtitle: "Moabi", lat: -2.9, lon: 11, west: null, south: null, east: null, north: null },
+    ]);
+    const { getByTestId, queryByText } = render(<MapScreen role="admin" />);
+    await settle();
+    fireEvent.changeText(getByTestId("map-search"), "9");
+    await settle();
+    expect(client.searchMap).toHaveBeenCalledWith("9");
+    await act(async () => {
+      fireEvent.press(getByTestId("search-result-0"));
+    });
+    expect(getByTestId("tree-card")).toHaveTextContent(/n° 13/);
+    expect(queryByText("A2")).toBeNull();
+  });
+
+  it("drops a check answered after the card was closed, and says when a card cannot be read", async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    (client.checkMapPoint as jest.Mock).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const { getByTestId, getAllByTestId, queryByTestId, getByText } = render(<MapScreen />);
+    await settle();
+    await act(async () => {
+      mockMapProps.current.onLongPress({ nativeEvent: { coordinate: { latitude: 0, longitude: 10 } } });
+    });
+    fireEvent.press(getByTestId("point-close"));
+    await act(async () => answer({ verdict: "conforme", flags: [] }));
+    expect(queryByTestId("point-sheet")).toBeNull();
+    (client.getMapFeature as jest.Mock).mockRejectedValueOnce(new Error("503"));
+    await act(async () => {
+      getAllByTestId("polygon")[0].props.onPress();
+    });
+    expect(getByText("Fiche indisponible. Réessayez.")).toBeTruthy();
+  });
+
+  it("counts in a card the trees left by the filters", async () => {
+    mockDesktop = true;
+    const { getByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    await act(async () => {
+      getByTestId("stem-cluster").props.onPress();
+    });
+    expect(getByTestId("province-card")).toHaveTextContent(/Abattus 2/);
+    fireEvent.press(getByTestId("stage-abattu"));
+    expect(getByTestId("province-card")).toHaveTextContent(/Aucun arbre localisé/);
+  });
+
   it("offers to try again when the register cannot be read", async () => {
     (client.getTimberPositions as jest.Mock).mockRejectedValueOnce(new Error("503"));
     const { getByText, queryByTestId } = render(<MapScreen role="admin" />);

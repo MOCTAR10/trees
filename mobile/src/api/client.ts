@@ -1059,6 +1059,8 @@ export function getMapLayers(params?: {
 
 export interface MapSearchResult {
   kind: "gfw" | "aac" | "tree";
+  /** Internal code of a tree: never shown. */
+  code?: string | null;
   layer: string;
   id: number | null;
   name: string;
