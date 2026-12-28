@@ -317,7 +317,11 @@ describe("MapScreen (fluid map)", () => {
     mockDesktop = true;
     const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
     await settle();
-    expect(getByTestId("filter-source")).toHaveTextContent("SNTBG");
+    expect(getByTestId("filter-source")).toHaveTextContent("SNTBGÉtapes du bois");
+    expect(queryByTestId("filter-source-note")).toBeNull();
+    fireEvent.press(getByTestId("filter-source"));
+    expect(getByTestId("filter-source-note")).toHaveTextContent(/destinées à être alimentées par le SNTBG/);
+    fireEvent.press(getByTestId("filter-source-note"));
     fireEvent.press(getByTestId("filter-button"));
     fireEvent.changeText(getByTestId("map-search"), "azobe");
     expect(getByTestId("species-Azobé")).toBeTruthy();

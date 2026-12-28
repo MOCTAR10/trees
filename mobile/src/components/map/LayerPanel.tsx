@@ -13,16 +13,18 @@ const t = fr.map.panel;
 type Hover = { pressed: boolean; hovered?: boolean };
 
 /** Choices laid over the map: a card beside their button on a desktop, a sheet from the bottom on a phone. */
-export function MapPanel({ testID, title, side, onClose, top, foot, children }: { testID: string; title: string; side: "layers" | "filters"; onClose: () => void; top?: React.ReactNode; foot?: React.ReactNode; children: React.ReactNode }) {
+export function MapPanel({ testID, title, mark, side, onClose, top, foot, children }: { testID: string; title: string; mark?: React.ReactNode; side: "layers" | "filters"; onClose: () => void; top?: React.ReactNode; foot?: React.ReactNode; children: React.ReactNode }) {
   const s = useStyles();
   const desktop = useDesktop();
   const insets = useSystemInsets();
   const card = (
     <View style={[s.card, desktop ? s.cardDesktop : s.sheet]} testID={testID}>
       <View style={s.head}>
-        <Txt variant="heading" tone="onForest" style={s.flex} accessibilityRole="header">
+        <Txt variant="heading" tone="onForest" accessibilityRole="header">
           {title}
         </Txt>
+        {mark}
+        <View style={s.flex} />
         <Pressable testID={`${testID}-close`} onPress={onClose} accessibilityRole="button" accessibilityLabel={fr.map.close} style={s.close}>
           <X size={20} color="#FFFFFF" />
         </Pressable>
@@ -248,12 +250,12 @@ const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
   place: { position: "absolute", width: 340 },
   right: { right: 68, top: 12, bottom: 96 },
-  above: { left: 16, top: 66, bottom: 96, width: 348 },
+  above: { left: 16, top: 66, bottom: 112, width: 348 },
   card: { backgroundColor: th.c.surface, overflow: "hidden", flexShrink: 1 },
   cardDesktop: { borderRadius: 14, maxHeight: "100%", shadowColor: th.c.shadow, shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   sheet: { maxHeight: "80%", borderTopLeftRadius: 18, borderTopRightRadius: 18 },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
-  head: { flexDirection: "row", alignItems: "center", minHeight: 52, paddingLeft: th.space.lg, paddingRight: 6, backgroundColor: th.c.forestDeep, borderBottomWidth: 2, borderBottomColor: th.c.gold },
+  head: { flexDirection: "row", alignItems: "center", gap: th.space.md, minHeight: 52, paddingLeft: th.space.lg, paddingRight: 6, backgroundColor: th.c.forestDeep, borderBottomWidth: 2, borderBottomColor: th.c.gold },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   scroll: { flexGrow: 0, flexShrink: 1 },
   body: { padding: th.space.lg, gap: th.space.lg },

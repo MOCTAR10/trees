@@ -287,7 +287,7 @@ const useStyles = makeStyles((th) => ({
   white: { color: "#FFFFFF" },
   soft: { color: th.c.onForestMuted },
   place: { position: "absolute", left: th.space.md, right: th.space.md, bottom: th.space.md, height: "54%", justifyContent: "flex-end" },
-  placeDesktop: { position: "absolute", left: 16, top: 66, bottom: 96, width: 348 },
+  placeDesktop: { position: "absolute", left: 16, top: 66, bottom: 112, width: 348 },
   card: {
     maxHeight: "100%",
     borderRadius: 14,

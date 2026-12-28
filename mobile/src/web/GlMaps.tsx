@@ -129,7 +129,7 @@ type Props = MapViewProps & { handle: React.Ref<MapViewHandle>; onFail: () => vo
 type Flight = { center: [number, number]; zoom: number; pitch: number };
 /** Taken by the card of a place, and by the bars above and under the map. */
 const CARD = 372;
-const BARS = { top: 60, bottom: 96 };
+const BARS = { top: 60, bottom: 112 };
 
 export default function GlMapView(props: Props) {
   const { style, initialRegion, region, mapType, testID, children, handle, onFail } = props;

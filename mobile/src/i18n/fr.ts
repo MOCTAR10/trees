@@ -2262,7 +2262,8 @@ export const fr = {
     },
     bar: {
       source: "SNTBG",
-      sourceNote: "Étapes du bois destinées à être alimentées par le SNTBG",
+      sourceOf: "Étapes du bois",
+      sourceNote: "Ces étapes, les entreprises et les essences sont destinées à être alimentées par le SNTBG.",
       filter: "Filtrer",
       filterCount: (n: number) => `Filtrer (${n})`,
       drop: (label: string) => `Retirer le filtre ${label}`,

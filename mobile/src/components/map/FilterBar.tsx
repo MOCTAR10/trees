@@ -1,4 +1,4 @@
-import { SlidersHorizontal, X } from "lucide-react-native";
+import { Info, SlidersHorizontal, X } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -18,6 +18,19 @@ export interface Chip {
   n?: number;
 }
 
+/** The system a set of figures is meant to come from. */
+export function SourceTag({ name }: { name: string }) {
+  const s = useStyles();
+  return (
+    <View style={s.source}>
+      <View style={s.sourceMark} />
+      <Txt variant="caption" bold style={s.sourceText}>
+        {name}
+      </Txt>
+    </View>
+  );
+}
+
 /** The legend of the marks, which is also their filter: a press keeps one kind, a second press gives them all back. */
 export default function FilterBar({
   figure,
@@ -33,7 +46,7 @@ export default function FilterBar({
   unit: string;
   before?: React.ReactNode;
   /** System the kinds are meant to come from, said in full under the pointer. */
-  source?: { name: string; note: string };
+  source?: { name: string; of: string; note: string };
   chips: Chip[];
   chosen: string[];
   onToggle: (key: string) => void;
@@ -41,6 +54,7 @@ export default function FilterBar({
 }) {
   const s = useStyles();
   const desktop = useDesktop();
+  const [told, setTold] = React.useState(false);
   const total = (
     <View style={[s.total, desktop && s.totalDesktop]}>
       <Txt variant="heading" numeric tone="onForest" testID="map-total">
@@ -68,43 +82,62 @@ export default function FilterBar({
           </Txt>
         </Pressable>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.scroll} contentContainerStyle={s.line}>
-        {desktop ? total : null}
-        {before}
-        {chips.map((c) => {
-          const on = chosen.includes(c.key);
-          const off = chosen.length > 0 && !on;
-          return (
-            <Pressable
-              key={c.key}
-              testID={c.testID}
-              onPress={() => onToggle(c.key)}
-              accessibilityRole="button"
-              accessibilityLabel={c.n == null ? c.label : `${c.label} (${c.n})`}
-              accessibilityState={{ selected: on }}
-              style={({ hovered }: Hover) => [s.chip, !desktop && s.chipPhone, hovered && s.over, on && s.chipOn, (off || c.n === 0) && !on && s.faded]}
-            >
-              <View style={[s.dot, { backgroundColor: c.color }]} />
-              <Txt variant="small" tone="onForest" bold={on} numberOfLines={1}>
-                {c.label}
-              </Txt>
-              {c.n != null ? (
-                <Txt variant="small" bold numeric style={on ? s.gold : s.soft}>
-                  {c.n}
+      {desktop ? total : null}
+      {before}
+      <View style={s.kinds}>
+        {source ? (
+          <Pressable
+            testID="filter-source"
+            onPress={() => setTold((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={`${source.of}, ${source.name}. ${source.note}`}
+            accessibilityState={{ expanded: told }}
+            hitSlop={{ top: 8, bottom: 0, left: 0, right: 0 }}
+            style={s.heading}
+          >
+            <SourceTag name={source.name} />
+            <Txt variant="caption" style={s.soft}>
+              {source.of}
+            </Txt>
+            <View style={s.rule} />
+            <Info size={14} color={told ? "#E3C66A" : "#A9BC98"} />
+          </Pressable>
+        ) : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.scroll} contentContainerStyle={s.line}>
+          {chips.map((c) => {
+            const on = chosen.includes(c.key);
+            const off = chosen.length > 0 && !on;
+            return (
+              <Pressable
+                key={c.key}
+                testID={c.testID}
+                onPress={() => onToggle(c.key)}
+                accessibilityRole="button"
+                accessibilityLabel={c.n == null ? c.label : `${c.label} (${c.n})`}
+                accessibilityState={{ selected: on }}
+                style={({ hovered }: Hover) => [s.chip, !desktop && s.chipPhone, hovered && s.over, on && s.chipOn, (off || c.n === 0) && !on && s.faded]}
+              >
+                <View style={[s.dot, { backgroundColor: c.color }]} />
+                <Txt variant="small" tone="onForest" bold={on} numberOfLines={1}>
+                  {c.label}
                 </Txt>
-              ) : null}
-            </Pressable>
-          );
-        })}
-        {desktop ? null : total}
-      </ScrollView>
-      {source ? (
-        <View style={[s.source, !desktop && s.sourcePhone]} testID="filter-source" accessible accessibilityLabel={`${source.name}. ${source.note}`} {...({ title: source.note } as object)}>
-          <View style={s.sourceMark} />
-          <Txt variant="caption" bold style={s.sourceText}>
-            {source.name}
+                {c.n != null ? (
+                  <Txt variant="small" bold numeric style={on ? s.gold : s.soft}>
+                    {c.n}
+                  </Txt>
+                ) : null}
+              </Pressable>
+            );
+          })}
+          {desktop ? null : total}
+        </ScrollView>
+      </View>
+      {source && told ? (
+        <Pressable testID="filter-source-note" onPress={() => setTold(false)} accessibilityRole="button" style={[s.note, !desktop && s.notePhone]}>
+          <Txt variant="small" tone="onForest">
+            {source.note}
           </Txt>
-        </View>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -179,22 +212,26 @@ const useStyles = makeStyles((th) => ({
   soft: { color: th.c.onForestMuted },
   gold: { color: "#E3C66A" },
   dark: { color: "#12301C" },
-  source: { position: "absolute", right: 18, top: -11, flexDirection: "row", alignItems: "center", gap: 6, height: 21, paddingHorizontal: 9, borderRadius: 11, borderWidth: 1, borderColor: "rgba(227,198,106,0.6)", backgroundColor: "#12301C" },
-  sourcePhone: { right: 62 },
-  sourceMark: { width: 6, height: 6, borderRadius: 1, backgroundColor: "#E3C66A", transform: [{ rotate: "45deg" }] },
-  sourceText: { color: "#E3C66A", letterSpacing: 1 },
+  kinds: { flexShrink: 1, minWidth: 0 },
+  heading: { flexDirection: "row", alignItems: "center", gap: 8, height: 20, marginTop: 1, paddingHorizontal: 9 },
+  rule: { flex: 1, height: 1, backgroundColor: "rgba(227,198,106,0.35)" },
+  note: { ...GLASS, position: "absolute", right: 0, bottom: "100%", marginBottom: 8, maxWidth: 380, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, zIndex: 5 },
+  notePhone: { left: 0, maxWidth: undefined },
+  source: { flexDirection: "row", alignItems: "center", gap: 6, height: 18, paddingHorizontal: 8, borderRadius: 5, backgroundColor: "#E3C66A" },
+  sourceMark: { width: 6, height: 6, borderRadius: 1, backgroundColor: "#12301C", transform: [{ rotate: "45deg" }] },
+  sourceText: { color: "#12301C", letterSpacing: 1.2, lineHeight: 16 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1, borderColor: "transparent" },
   chipPhone: { height: 44 },
   chipOn: { backgroundColor: "rgba(227,198,106,0.2)", borderColor: "#E3C66A" },
   faded: { opacity: 0.55 },
   over: { backgroundColor: "rgba(255,255,255,0.12)" },
   dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: "#FFFFFF" },
-  more: { minWidth: 112, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(227,198,106,0.5)" },
+  more: { alignSelf: "stretch", minWidth: 112, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(227,198,106,0.5)" },
   moreOn: { backgroundColor: "#E3C66A", borderColor: "#E3C66A" },
   tags: { position: "absolute", flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  tagsDesktop: { left: 16, right: 72, bottom: 100 },
+  tagsDesktop: { left: 16, right: 72, bottom: 112 },
   tagsBeside: { left: 380 },
-  tagsPhone: { left: 12, right: 68, bottom: 106 },
+  tagsPhone: { left: 12, right: 68, bottom: 120 },
   tag: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34, maxWidth: 260, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "#E3C66A" },
   tagOver: { backgroundColor: "#F0D98C" },
   clear: { ...GLASS, minHeight: 34, justifyContent: "center", paddingHorizontal: 12, borderRadius: 17 },

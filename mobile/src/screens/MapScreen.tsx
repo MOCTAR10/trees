@@ -50,7 +50,7 @@ import {
   TimberPositions,
 } from "../api/client";
 import ForestChecksCard, { VERDICT_COLORS } from "../components/ForestChecksCard";
-import FilterBar, { FilterTags } from "../components/map/FilterBar";
+import FilterBar, { FilterTags, SourceTag } from "../components/map/FilterBar";
 import { Choice, LookPicker, MapPanel, matching, PanelGroup, PanelTabs, SwitchRow, ToggleList } from "../components/map/LayerPanel";
 import { AacList, Actions, Facts, PLACE_ICONS, PlaceCard, StageSummary, TreeCard, TreeList } from "../components/map/PlaceSheet";
 import Trail from "../components/map/Trail";
@@ -1019,7 +1019,7 @@ export default function MapScreen({
       figure={loading && total === 0 ? "–" : String(narrowed ? shown.length : total)}
       unit={narrowed ? t.bar.treesOf(national ? (stems?.items.length ?? 0) : trees.length) : t.bar.trees(total)}
       before={desktop ? modeSwitch : null}
-      source={national ? { name: t.bar.source, note: t.bar.sourceNote } : undefined}
+      source={national ? { name: t.bar.source, of: t.bar.sourceOf, note: t.bar.sourceNote } : undefined}
       chips={
         national
           ? choices.stages.map((c) => ({ key: c.stage, testID: `stage-${c.stage}`, color: c.color, label: fr.timber.stages[c.stage], n: stems ? c.n : undefined }))
@@ -1365,7 +1365,7 @@ export default function MapScreen({
               {layerChoices}
             </MapPanel>
           ) : panel === "filters" ? (
-            <MapPanel testID="filter-sheet" title={t.bar.filter} side="filters" onClose={() => setPanel(null)} top={desktop ? null : searchBox} foot={filterFoot}>
+            <MapPanel testID="filter-sheet" title={t.bar.filter} mark={<SourceTag name={t.bar.source} />} side="filters" onClose={() => setPanel(null)} top={desktop ? null : searchBox} foot={filterFoot}>
               {filterChoices}
             </MapPanel>
           ) : null}

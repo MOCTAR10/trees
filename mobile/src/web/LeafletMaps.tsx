@@ -140,7 +140,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
         map.flyToBounds([[r.latitude - lat, r.longitude - lon], [r.latitude + lat, r.longitude + lon]], {
           duration: 0.6,
           paddingTopLeft: [x >= 700 ? 372 : 0, x >= 700 ? 60 : 0],
-          paddingBottomRight: [0, x >= 700 ? 96 : y * 0.55],
+          paddingBottomRight: [0, x >= 700 ? 112 : y * 0.55],
         });
       },
       reveal: (spot: LatLng, beside = false) => {

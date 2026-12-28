@@ -13,7 +13,7 @@ export const DECK_STYLE = `
 .fn-deck button[aria-pressed="true"] { background: #C99A1E; color: #12301C; }
 .fn-deck .fn-dial { cursor: grab; touch-action: none; }
 .fn-deck .fn-dial:active { cursor: grabbing; }
-.fn-small .fn-deck { bottom: 98px; right: 12px; }
+.fn-small .fn-deck { bottom: 114px; right: 12px; }
 .fn-small .fn-zoom { display: none; }
 `;
 
