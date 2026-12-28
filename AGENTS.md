@@ -240,7 +240,7 @@ doc update — as separate logical commits. The full history lives in
   Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 610** · **`tests_e2e` 268** · **`jest` 361 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 612** · **`tests_e2e` 272** · **`jest` 363 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -483,13 +483,19 @@ when a Ministry screen changes (view only on production, no personal data in the
   CC BY-SA 3.0: keep the credit on screen). Keep `three` out of native files. `ProvinceMap` switches the figure
   (area, AAC, organisations — `/api/admin/provinces`; only granted titles count as area). « Pièces en
   règle » = valid and not expired over every required piece. Side menu counters: `web/useInboxBadges.ts`.
+  **Accueil redone (28 Dec 2026)**, three questions in order: where we stand (band), « À faire » (eight queues beside the six points watched), then « Filière bois »
+  (`HomeWood`: `HomePath`, `HomeActivity`) and « Conformité, recettes et territoire ». `GET /api/dashboard` returns `activity`: the last 12 months by the **real date of each act**
+  (Gabon time); the period of the band (« Ce mois · Cette année · Depuis le début ») is summed from it on the screen. `HomeActivity` is three aligned strips on one scale, in one colour:
+  green, gold and blue lines cannot be told apart by a colour-blind reader. Each alert opens **exactly the files it counts** (`DomainFilter` in `shared.ts`, `answer_soon` for the inbox): a new alert needs its filter.
+  A draft slip is not a transport, only certificates in force count, `titles.surface_ha` is the granted area only. Certificates, carbon by AAC and the social figures left the page: they are in « Fiscalité » and in the PDF report.
+  The stage `calendar` of `tools.seed_pilot` spreads the pilot acts over six months.
   National rates (`Rate` in `DashboardPanels`): one register, each column with its article, its dial and how it is worked out.
-  Recovery is measured in **amounts** (settled / due), transformation in number of logs over the whole registry, no legal target shown
+  Recovery is measured in **amounts** (settled / due), transformation (on `HomePath`) in number of logs over the whole registry, no legal target shown
   (art. 227 as amended sets none); valid pieces without a document are counted in the footnote. Never show a rate without its basis.
   Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois - SNTBG / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
-  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (eight queues, nine provinces, five
-  controls, zeros shown) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
+  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (eight queues, six points
+  watched, zeros shown; provinces without title nor organisation are folded into one line) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
   (`BarList steady`), proportions are drawn on the rule under each row, statuses as a slim band (`StatusBlock`). « À traiter » counts files to decide (`pendingFiles`), not anomalies.
 - **Ministry space** (`mobile/src/screens/ministry/`): bottom bar Tableau de bord ·
   À traiter · Carte · Organisations · Menu (`ADMIN_TABS`). Every pending file shows
