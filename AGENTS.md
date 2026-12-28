@@ -186,7 +186,8 @@ doc update — as separate logical commits. The full history lives in
   Only « Abattage » and « Transport » must carry an SNTBG reference (`referenced`). Rows `sortant` of `sntbg_exchanges` are unused.
 - **Matching**: every tree carries its **number and AAC** (Guide technique national 4.4.1); a received one is matched the same way, `tree_code` being only ours. A number without its AAC, or found
   twice, is an `ecart`, never guessed; a reference received never replaces ours.
-- **Page « Suivi du SNTBG »** (`SntbgScreen`, `SntbgBridge`): kept simple. Four columns, the last one « Situation » in words, modules to look at first; a felling without an authorization of its AAC valid that day is `unlawful` (art. 14); the pill « Données simulées » until the key is set; show « n° 12 »,
+- **Page « Suivi du SNTBG »** (`SntbgScreen`, `SntbgBridge`): kept simple. The band counts the **modules followed** (« 5 modules suivis sur 9 »), never the sum of the records: one tree is in several modules.
+  The modules the SNTBG alone holds stand under the table (`sntbg-waiting`, « Échange à convenir ») and enter it as soon as something is received. A tree of a module opens its `TreeSheet`. Say « suit », not « contrôle ». Four columns, the last one « Situation » in words, modules to look at first; a felling without an authorization of its AAC valid that day is `unlawful` (art. 14); the pill « Données simulées » with its explanation until the key is set; show « n° 12 »,
   never `record_key`. Say « référence fournie / manquante », not « au SNTBG »: a missing reference does not prove the record is absent there. **Voice**: Foresterie Numérique belongs to the Ministry, which has authority over the SNTBG. Name « Foresterie Numérique » or « le Ministère », never « nos dossiers » /
   « chez nous », and never justify the app in front of the SNTBG.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
@@ -240,7 +241,7 @@ doc update — as separate logical commits. The full history lives in
   Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 614** · **`tests_e2e` 275** · **`jest` 368 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 614** · **`tests_e2e` 275** · **`jest` 369 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
