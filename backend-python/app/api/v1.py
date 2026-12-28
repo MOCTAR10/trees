@@ -459,29 +459,26 @@ async def _linked_tree(tree_code: str, user: dict | None) -> str:
 
 
 async def _scan_aac(
-    user: dict, latitude: float, longitude: float, project_id: int | None
+    user: dict, latitude: float, longitude: float, aac_id: int | None
 ) -> dict | None:
-    """The annual cut block of the scan: the one of the chantier, else the one of the point."""
-    aac = None
-    if project_id:
-        aac = await db.fetch_one(
-            "SELECT a.id AS aac_id, a.label, m.title_id FROM projects p"
-            " JOIN annual_cut_blocks a ON a.id = p.aac_id"
-            " JOIN management_units m ON m.id = a.ufa_id WHERE p.id = $1",
-            project_id,
-        )
-    if aac is None and user.get("organization_id"):
-        aac = await db.fetch_one(
-            "SELECT a.id AS aac_id, a.label, m.title_id FROM annual_cut_blocks a"
-            " JOIN management_units m ON m.id = a.ufa_id"
-            " JOIN forest_titles t ON t.id = m.title_id"
-            " WHERE t.holder_org_id = $1 AND a.geom IS NOT NULL"
-            " AND ST_Covers(a.geom, ST_SetSRID(ST_MakePoint($3, $2), 4326))"
-            " ORDER BY a.id DESC LIMIT 1",
-            user["organization_id"],
-            latitude,
-            longitude,
-        )
+    """The AAC of the user's organisation the point lies in.
+
+    The AAC picked by the agent only answers for a block whose outline is unknown.
+    """
+    if not user.get("organization_id"):
+        return None
+    aac = await db.fetch_one(
+        "SELECT a.id AS aac_id, a.label, m.title_id FROM annual_cut_blocks a"
+        " JOIN management_units m ON m.id = a.ufa_id"
+        " JOIN forest_titles t ON t.id = m.title_id"
+        " WHERE t.holder_org_id = $1 AND CASE WHEN a.geom IS NULL THEN a.id = $4::int"
+        " ELSE ST_Covers(a.geom, ST_SetSRID(ST_MakePoint($3, $2), 4326)) END"
+        " ORDER BY (a.id = $4::int) IS TRUE DESC, a.id DESC LIMIT 1",
+        user["organization_id"],
+        latitude,
+        longitude,
+        aac_id,
+    )
     return dict(aac) if aac else None
 
 
@@ -492,7 +489,7 @@ async def _numbered_tree(
     dbh_cm: float | None,
     latitude: float,
     longitude: float,
-    project_id: int | None,
+    aac_id: int | None,
 ) -> tuple[str | None, str | None]:
     """The tree carrying this number in its AAC, entered in the inventory when new.
 
@@ -502,7 +499,7 @@ async def _numbered_tree(
     number = " ".join(number.upper().split())
     if user is None or _tree_company(user) is None or not PAINTED_NUMBER.match(number):
         return None, "tree_number_refused"
-    aac = await _scan_aac(user, latitude, longitude, project_id)
+    aac = await _scan_aac(user, latitude, longitude, aac_id)
     if aac is None:
         return None, "tree_number_no_aac"
     known = await db.fetch_one(
@@ -631,7 +628,10 @@ async def process_scan(
         None, ge=0, le=1, description="Bord droit du tronc (fraction de la largeur de la photo DBH)"
     ),
     project_id: int | None = Form(
-        None, description="Scan fait pour un chantier / projet (participant actif requis)"
+        None, description="Scan fait pour un projet (participant actif requis)"
+    ),
+    aac_id: int | None = Form(
+        None, description="AAC choisie par l'agent (utile si son contour est inconnu)"
     ),
     scanned_at: AwareDatetime | None = Form(
         None, description="Heure du scan sur le téléphone (envoi différé sans réseau)"
@@ -769,7 +769,7 @@ async def process_scan(
     ]
     if linked_code is None and (tree_number or "").strip():
         linked_code, number_note = await _numbered_tree(
-            tree_number, user, species_name, dbh_cm, latitude, longitude, scan_project
+            tree_number, user, species_name, dbh_cm, latitude, longitude, aac_id
         )
         if number_note:
             dbh.notes.append(number_note)

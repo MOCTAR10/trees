@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.deps import get_current_user
-from app.services import db
+from app.services import aac_team, db
 
 router = APIRouter()
 
@@ -78,13 +78,8 @@ def _json(value) -> dict:
 async def _projects(user: dict) -> dict:
     mine = await db.fetch_all(
         """
-        SELECT p.id, p.title, p.kind, p.participation, p.objective, p.status,
-               p.target_type, p.target_value, pp.status AS my_status, p.aac_id,
-               (SELECT b.label FROM annual_cut_blocks b WHERE b.id = p.aac_id) AS aac_label,
-               (SELECT COUNT(*) FROM tree_registry r WHERE r.aac_id = p.aac_id) AS registry_trees,
-               (SELECT COUNT(DISTINCT ts.tree_code) FROM tree_scans ts
-                  JOIN tree_registry r ON r.tree_code = ts.tree_code
-                 WHERE ts.project_id = p.id AND r.aac_id = p.aac_id) AS registry_scanned,
+        SELECT p.id, p.title, 'participatif' AS kind, p.participation, p.objective, p.status,
+               p.target_type, p.target_value, pp.status AS my_status,
                (SELECT COUNT(*) FROM tree_scans ts
                  WHERE ts.project_id = p.id AND ts.user_id = $1) AS my_scans,
                (SELECT COUNT(*) FROM tree_scans ts WHERE ts.project_id = p.id) AS scans,
@@ -99,7 +94,7 @@ async def _projects(user: dict) -> dict:
     )
     available = await db.fetch_all(
         """
-        SELECT p.id, p.title, p.kind, p.participation, p.objective, p.status,
+        SELECT p.id, p.title, 'participatif' AS kind, p.participation, p.objective, p.status,
                p.target_type, p.target_value,
                (SELECT COUNT(*) FROM tree_scans ts WHERE ts.project_id = p.id) AS scans,
                (SELECT COUNT(*) FROM project_participants x
@@ -176,6 +171,7 @@ async def summary(user: dict = Depends(get_current_user)):
             "periods": periods,
         },
         "group": await _group(user),
+        "aacs": await aac_team.blocks_of_agent(user) if user["role"] == "operator" else [],
         "projects": await _projects(user),
     }
 

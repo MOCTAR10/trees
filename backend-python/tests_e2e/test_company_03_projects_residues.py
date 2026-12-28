@@ -1,18 +1,16 @@
-"""Régression Entreprise · chantiers d'AAC, projets, et résidus de coupe."""
+"""Régression Entreprise · projets ouverts et résidus de coupe."""
 
 from tests_e2e.helpers import project_scan
 from tools.pilot_client import sql
 
 
-def _new_chantier(world, title: str, participation: str = "invitation") -> int:
+def _new_project(world, title: str, participation: str = "invitation") -> int:
     out = world.p.post(
         "hob.dg",
         "/api/projects",
         {
             "title": title,
             "description": f"Régression [{world.ns}]",
-            "kind": "chantier",
-            "aac_id": world.aac["hob1"],
             "participation": participation,
         },
         expect=(200, 201),
@@ -20,25 +18,9 @@ def _new_chantier(world, title: str, participation: str = "invitation") -> int:
     return out["id"]
 
 
-def test_chantier_ouvert_sur_ses_aac_uniquement(world):
-    """L'entreprise n'ouvre un chantier que sur ses propres AAC."""
-    options = {o["id"] for o in world.p.get("hob.dg", "/api/projects/aac-options")}
-    assert world.aac["hob1"] in options and world.aac["cfn1"] not in options
-
-
-def test_liste_detail_et_vue_chantier(world):
-    """L'entreprise retrouve son chantier, son détail et la vue terrain (AAC, tiges, équipe)."""
-    projects = {p["id"]: p for p in world.p.get("hob.dg", "/api/projects")}
-    assert world.project["chantier"] in projects
-    detail = world.p.get("hob.dg", f"/api/projects/{world.project['chantier']}")
-    assert detail
-    view = world.p.get("hob.dg", f"/api/projects/{world.project['chantier']}/chantier")
-    assert view["aac_id"] == world.aac["hob1"] and view.get("aac")
-
-
-def test_chantier_sur_invitation(world):
-    """Sur un chantier « sur invitation », seul l'invité rejoint ; il peut ensuite le quitter."""
-    pid = _new_chantier(world, f"Chantier invitation {world.code()}")
+def test_projet_sur_invitation(world):
+    """Sur un projet « sur invitation », seul l'invité rejoint ; il peut ensuite le quitter."""
+    pid = _new_project(world, f"Projet invitation {world.code()}")
     world.p.call("hob.agent2", "POST", f"/api/projects/{pid}/join", expect=403)
     world.p.call("hob.agent2", "POST", f"/api/projects/{pid}/accept", expect=404)
     world.p.post(
@@ -46,11 +28,15 @@ def test_chantier_sur_invitation(world):
     )
     world.p.post("hob.agent2", f"/api/projects/{pid}/accept", expect=200)
     world.p.post("hob.agent2", f"/api/projects/{pid}/leave", expect=200)
+    world.p.post(
+        "hob.dg", f"/api/projects/{pid}/invite", {"emails": [world.email("hob.agent1")]}, expect=200
+    )
+    world.p.post("hob.agent1", f"/api/projects/{pid}/decline", expect=200)
 
 
 def test_invitation_d_un_compte_inconnu_refusee(world):
     """Inviter une adresse inconnue est refusé."""
-    pid = _new_chantier(world, f"Chantier inconnu {world.code()}")
+    pid = _new_project(world, f"Projet inconnu {world.code()}")
     world.p.call(
         "hob.dg",
         "POST",
@@ -60,9 +46,9 @@ def test_invitation_d_un_compte_inconnu_refusee(world):
     )
 
 
-def test_seul_le_createur_gere_le_chantier(world):
-    """Seul le créateur (ou le Ministère) invite et change le statut d'un chantier."""
-    pid = _new_chantier(world, f"Chantier géré {world.code()}")
+def test_seul_le_createur_gere_le_projet(world):
+    """Seul le créateur (ou le Ministère) invite et change le statut d'un projet."""
+    pid = _new_project(world, f"Projet géré {world.code()}")
     world.p.call("cfn.dg", "POST", f"/api/projects/{pid}/invite", json={"emails": []}, expect=403)
     world.p.call(
         "cfn.dg", "POST", f"/api/projects/{pid}/status", json={"status": "closed"}, expect=403
@@ -72,9 +58,9 @@ def test_seul_le_createur_gere_le_chantier(world):
     )
 
 
-def test_chantier_cloture_refuse_les_rattachements(world):
-    """Un chantier clôturé n'accepte plus de participant ni de scan."""
-    pid = _new_chantier(world, f"Chantier clos {world.code()}", participation="open")
+def test_projet_cloture_refuse_les_rattachements(world):
+    """Un projet clôturé n'accepte plus de participant ni de scan."""
+    pid = _new_project(world, f"Projet clos {world.code()}", participation="open")
     world.p.post("hob.dg", f"/api/projects/{pid}/status", {"status": "closed"}, expect=200)
     world.p.call("hob.agent1", "POST", f"/api/projects/{pid}/join", expect=400)
     out = project_scan(world, "hob.agent1", pid)
@@ -115,14 +101,14 @@ def test_une_entreprise_participe_aux_projets_des_autres(world):
     world.p.post("sdl.dg", f"/api/projects/{pid}/join", expect=200)
     assert project_scan(world, "sdl.dg", pid, aac="mas1", i=4)["project_id"] == pid
     world.p.post("sdl.dg", f"/api/projects/{pid}/leave", expect=200)
-    chantier = _new_chantier(world, f"Chantier partenaire {world.code()}")
+    shared = _new_project(world, f"Projet partenaire {world.code()}")
     world.p.post(
         "hob.dg",
-        f"/api/projects/{chantier}/invite",
+        f"/api/projects/{shared}/invite",
         {"emails": [world.email("sdl.dg"), world.email("gte.dg")]},
         expect=200,
     )
-    world.p.post("sdl.dg", f"/api/projects/{chantier}/accept", expect=200)
-    world.p.post("gte.dg", f"/api/projects/{chantier}/decline", expect=200)
-    team = world.p.get("hob.dg", f"/api/projects/{chantier}")
+    world.p.post("sdl.dg", f"/api/projects/{shared}/accept", expect=200)
+    world.p.post("gte.dg", f"/api/projects/{shared}/decline", expect=200)
+    team = world.p.get("hob.dg", f"/api/projects/{shared}")
     assert team

@@ -1,25 +1,12 @@
-"""Régression · chantiers et projets : seuls les scans faits « Scanner pour ce projet » comptent."""
+"""Régression · projets ouverts : seuls les scans faits « Scanner pour ce projet » comptent."""
 
 from tests_e2e.helpers import project_scan
 from tools.pilot_client import sql
 
 
-def test_un_participant_qui_scanne_dans_l_aac_compte_pour_le_chantier(world):
-    """Un scan fait pour un chantier par un participant actif, dans l'AAC du chantier, compte pour le chantier."""
-    pid = world.project["chantier"]
-    out = project_scan(world, "hob.agent1", pid, i=11)
-    assert out["project_id"] == pid and out["project_note"] is None
-
-
-def test_un_scan_hors_de_l_aac_ne_compte_pas_pour_le_chantier(world):
-    """Un scan fait hors de l'AAC du chantier ne compte pas pour le chantier."""
-    out = project_scan(world, "hob.agent1", world.project["chantier"], aac="cfn1", i=12)
-    assert out["project_id"] is None and out["project_note"] == "project_out_of_zone"
-
-
-def test_un_non_participant_ne_scanne_pas_pour_le_chantier(world):
-    """Un scan fait pour un chantier par une personne qui n'y participe pas ne compte pas."""
-    out = project_scan(world, "hob.agent2", world.project["chantier"], i=13)
+def test_un_non_participant_ne_scanne_pas_pour_le_projet(world):
+    """Un scan fait pour un projet par une personne qui n'y participe pas ne compte pas pour le projet."""
+    out = project_scan(world, "hob.agent1", world.project["moabi"], i=13)
     assert out["project_id"] is None and out["project_note"] == "project_not_member"
 
 

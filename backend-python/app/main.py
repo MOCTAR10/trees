@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
 from app.api import (
+    aac_team,
     admin,
     anomalies,
     auth,
@@ -125,6 +126,7 @@ app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(organizations.router, prefix="/api/organizations", tags=["organizations"])
 app.include_router(documents.router, prefix="/api/documents", tags=["documents"])
 app.include_router(proofs.router, prefix="/api/proofs", tags=["documents"])
+app.include_router(aac_team.router, prefix="/api/aac", tags=["aac"])
 app.include_router(titles.router, prefix="/api/titles", tags=["titles"])
 app.include_router(taxes.router, prefix="/api/taxes", tags=["taxes"])
 app.include_router(transport.router, prefix="/api/transport", tags=["transport"])

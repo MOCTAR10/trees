@@ -37,7 +37,6 @@ COMPANY_NAME = "Société Forestière Démo (CFAD)"
 COMMUNITY_NAME = "Communauté Villageoise Démo (Mikongo)"
 AGENT_EMAIL = "agent.demo@forestry.local"
 AGENT_FIRST, AGENT_LAST, AGENT_MATRICULE = "Nzé", "Obiang", "AGT-DEMO-01"
-CHANTIER_TITLE = "Chantier Démo — inventaire AAC 2026-01"
 OPEN_PROJECT_TITLE = "Cartographier le Moabi (projet ouvert)"
 
 TITLE_REF = "DEMO-CFAD-01"
@@ -406,31 +405,20 @@ async def _agent_user(company_id: int) -> int:
 
 
 async def _demo_projects(company_id: int, admin_id: int, agent_id: int, aac_id: int) -> None:
-    """A chantier on the open AAC (agent invited) and an open participative project."""
+    """The agent assigned to the open AAC, and an open project."""
+    await db.execute("DELETE FROM projects WHERE title = ANY($1::text[])", [OPEN_PROJECT_TITLE])
     await db.execute(
-        "DELETE FROM projects WHERE title = ANY($1::text[])", [CHANTIER_TITLE, OPEN_PROJECT_TITLE]
-    )
-    chantier = await _one(
-        "INSERT INTO projects (title, description, objective, status, created_by, kind,"
-        " participation, aac_id)"
-        " VALUES ($1, $2, 'inventaire', 'open', $3, 'chantier', 'invitation', $4) RETURNING id",
-        CHANTIER_TITLE,
-        "Mesure et contrôle des tiges inventoriées de l'AAC ouverte.",
-        company_id,
+        "INSERT INTO aac_agents (aac_id, user_id, assigned_by) VALUES ($1, $2, $3)"
+        " ON CONFLICT DO NOTHING",
         aac_id,
-    )
-    await db.execute(
-        "INSERT INTO project_participants (project_id, user_id, status, invited_by)"
-        " VALUES ($1, $2, 'invited', $3)",
-        chantier["id"],
         agent_id,
         company_id,
     )
     await db.execute(
         "INSERT INTO projects (title, description, target_type, target_value, objective,"
-        " status, created_by, kind, participation)"
+        " status, created_by, participation)"
         " VALUES ($1, $2, 'species', 'Baillonella toxisperma', 'cartographie', 'open', $3,"
-        " 'participatif', 'open')",
+        " 'open')",
         OPEN_PROJECT_TITLE,
         "Signalez chaque Moabi rencontré : espèce protégée, à cartographier.",
         admin_id,
@@ -936,7 +924,7 @@ async def seed() -> None:
     print("Demo dataset seeded.")
     print(f"  company login : {COMPANY_EMAIL} / {COMPANY_PASSWORD}")
     print(f"  agent login   : {AGENT_EMAIL} / {COMPANY_PASSWORD} ({AGENT_FIRST} {AGENT_LAST})")
-    print(f"  projects      : {CHANTIER_TITLE} (agent invité), {OPEN_PROJECT_TITLE}")
+    print(f"  projects      : {OPEN_PROJECT_TITLE}")
     print(f"  title/UFA/AAC : {TITLE_REF} -> {UFA_LABEL} -> {AAC_OPEN_LABEL}, {AAC_CLOSED_LABEL}")
     print(f"  community FC  : {FC_REF} (CCC DEMO-CCC-01)")
     print(
@@ -960,9 +948,7 @@ async def clear() -> None:
     ]
     company = await _one("SELECT id FROM users WHERE email = $1", COMPANY_EMAIL)
     await _reset(company["id"] if company else 0, orgs)
-    await db.execute(
-        "DELETE FROM projects WHERE title = ANY($1::text[])", [CHANTIER_TITLE, OPEN_PROJECT_TITLE]
-    )
+    await db.execute("DELETE FROM projects WHERE title = ANY($1::text[])", [OPEN_PROJECT_TITLE])
     await db.execute("DELETE FROM anomaly_reviews WHERE org_id = ANY($1::int[])", orgs)
     await db.execute(
         "DELETE FROM users WHERE email = ANY($1::text[])", [COMPANY_EMAIL, AGENT_EMAIL]

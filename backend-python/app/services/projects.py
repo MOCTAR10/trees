@@ -1,18 +1,16 @@
-"""Project rules shared by the projects API, the home summary and the scan.
+"""Rules of the open projects, shared by the projects API, the home summary and the scan.
 
-A project is either a *chantier* — the field work of an annual cut block
-(AAC): its zone is the AAC polygon and its scope the registry trees of that
-AAC — or a *participatif* campaign (open citizen science, optional circle). Participation is ``open`` (anyone joins) or
-``invitation`` (the creator invites, the person accepts). A scan made "for a
-project" is attached only if the person is an active participant, the project
-is open, and the tree lies inside the project zone when one is set.
+A project is an open field campaign (optional circle). Participation is ``open`` (anyone joins)
+or ``invitation`` (the creator invites, the person accepts). A scan made "for a project" is
+attached only if the person is an active participant, the project is open, and the tree lies
+inside the circle when one is set. The work on an AAC is not a project: see ``aac_team``.
 """
 
 import math
 
 from app.services import db
 
-KINDS = {"chantier", "participatif"}
+KINDS = {"participatif"}
 PARTICIPATIONS = {"open", "invitation"}
 
 
@@ -35,38 +33,6 @@ def in_zone(project: dict, latitude: float, longitude: float) -> bool:
     return distance_km(lat, lon, latitude, longitude) <= radius
 
 
-async def in_project_zone(project: dict, latitude: float, longitude: float) -> bool:
-    """AAC polygon for a chantier, else the optional circle."""
-    if project.get("aac_id"):
-        row = await db.fetch_one(
-            "SELECT geom IS NOT NULL AS has_geom, "
-            "ST_Covers(geom, ST_SetSRID(ST_MakePoint($2, $1), 4326)) AS inside "
-            "FROM annual_cut_blocks WHERE id=$3",
-            latitude,
-            longitude,
-            project["aac_id"],
-        )
-        if row is None or not row["has_geom"]:
-            return True
-        return bool(row["inside"])
-    return in_zone(project, latitude, longitude)
-
-
-async def aac_for_chantier(aac_id: int) -> dict | None:
-    """The AAC and the organisation holding its title (who may run the chantier)."""
-    row = await db.fetch_one(
-        """
-        SELECT b.id, b.label, t.holder_org_id
-        FROM annual_cut_blocks b
-        JOIN management_units u ON u.id = b.ufa_id
-        JOIN forest_titles t ON t.id = u.title_id
-        WHERE b.id = $1
-        """,
-        aac_id,
-    )
-    return dict(row) if row else None
-
-
 async def participant_status(project_id: int, user_id: int) -> str | None:
     row = await db.fetch_one(
         "SELECT status FROM project_participants WHERE project_id=$1 AND user_id=$2",
@@ -85,7 +51,7 @@ async def resolve_scan_project(
     if user is None:
         return None, None, "project_login_required"
     project = await db.fetch_one(
-        "SELECT id, title, status, latitude, longitude, radius_km, aac_id FROM projects WHERE id=$1",
+        "SELECT id, title, status, latitude, longitude, radius_km FROM projects WHERE id=$1",
         project_id,
     )
     if project is None:
@@ -95,6 +61,6 @@ async def resolve_scan_project(
         return None, project["title"], "project_closed"
     if await participant_status(project_id, user["id"]) != "active":
         return None, project["title"], "project_not_member"
-    if not await in_project_zone(project, latitude, longitude):
+    if not in_zone(project, latitude, longitude):
         return None, project["title"], "project_out_of_zone"
     return project_id, project["title"], None

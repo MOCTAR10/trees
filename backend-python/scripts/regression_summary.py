@@ -26,9 +26,9 @@ DOMAINS = {
     "test_admin_06_inventory": "Ministère · modèle d'import d'inventaire, imports par organisation",
     "test_company_01_home_titles": "Entreprise · accueil, profil, carte, espèces, titres et actes",
     "test_company_02_operations": "Entreprise · déclarations, DF10, états, transport, RDUE, social, fiscalité",
-    "test_company_03_projects_residues": "Entreprise · chantiers, projets, résidus",
+    "test_company_03_projects_residues": "Entreprise · équipe des AAC, projets, résidus",
     "test_company_05_inventory": "Entreprise · import de l'inventaire d'une AAC, plaques du lot",
-    "test_agent_01_field": "Agent de terrain · accueil, employeur, carte, registre, DF10, chantier, limites",
+    "test_agent_01_field": "Agent de terrain · accueil, employeur, carte, registre, DF10, équipe d'AAC, limites",
 }
 
 

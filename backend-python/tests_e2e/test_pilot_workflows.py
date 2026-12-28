@@ -132,13 +132,10 @@ def test_eudr_stems_are_located_in_the_parcel(world, p):
     assert inside and inside >= 7
 
 
-def test_chantier_progress_counts_the_aac_registry(world, p):
-    """L'avancement du chantier compte les tiges du registre de l'AAC."""
-    projects = p.get("hob.agent1", "/api/projects")
-    chantier = next(x for x in projects if x["id"] == world.project["chantier"])
-    assert chantier["registry_trees"] >= 9
-    assert chantier["registry_scanned"] >= 6
-    assert chantier["my_status"] == "active"
+def test_aac_progress_counts_its_registry(world, p):
+    """L'avancement d'une AAC compte les arbres de son registre qu'un scan a mesurés."""
+    aac = next(a for a in p.get("hob.agent1", "/api/aac") if a["id"] == world.aac["hob1"])
+    assert aac["trees"] >= 9 and aac["measured"] >= 6
 
 
 def test_map_and_dashboard_include_the_pilot_aac(world, p):

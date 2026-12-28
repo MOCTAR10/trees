@@ -1,4 +1,4 @@
-"""Slice 19 — Accueil summary, names, chantiers / participative projects (DB mocked)."""
+"""Slice 19 — Accueil summary, names, open projects (DB mocked)."""
 
 import asyncio
 
@@ -59,23 +59,20 @@ class FakeDb:
                 "latitude": 0.4,
                 "longitude": 9.4,
                 "radius_km": 5.0,
-                "aac_id": None,
             },
             2: {
                 "id": 2,
-                "title": "Chantier AAC 2026-01",
+                "title": "Inventaire Kevazingo",
                 "status": "open",
                 "participation": "invitation",
                 "created_by": 2,
                 "latitude": None,
                 "longitude": None,
                 "radius_km": None,
-                "aac_id": 25,
             },
         }
         self.participants: dict[tuple[int, int], str] = {}
         self.executed: list[tuple[str, tuple]] = []
-        self.aac_inside = True
 
     async def fetch_one(self, sql, *args):
         s = " ".join(sql.split()).lower()
@@ -99,14 +96,6 @@ class FakeDb:
         if "from project_participants where project_id" in s:
             status = self.participants.get((args[0], args[1]))
             return {"status": status} if status else None
-        if "from annual_cut_blocks b join management_units" in s:
-            return (
-                {"id": 25, "label": "DEMO-AAC-2026-01", "holder_org_id": 12}
-                if args[0] == 25
-                else None
-            )
-        if "st_covers" in s:
-            return {"has_geom": True, "inside": self.aac_inside}
         if "from projects where id" in s:
             p = self.projects.get(args[0])
             return dict(p) if p else None
@@ -114,9 +103,7 @@ class FakeDb:
             return {
                 "id": 3,
                 "title": args[0],
-                "kind": args[9],
-                "participation": args[10],
-                "aac_id": args[11],
+                "participation": args[9],
                 "status": "open",
             }
         if "count(*) as n from projects" in s:
@@ -154,11 +141,9 @@ class FakeDb:
             return [
                 {
                     "id": 2,
-                    "title": "Chantier AAC 2026-01",
-                    "kind": "chantier",
+                    "title": "Inventaire Kevazingo",
+                    "kind": "participatif",
                     "my_status": "invited",
-                    "registry_trees": 9,
-                    "registry_scanned": 0,
                 },
                 {
                     "id": 1,
@@ -251,36 +236,18 @@ def test_company_names_keep_the_organisation_display_name(client, fake):
     assert resp.json()["display_name"] == "Scierie Demo"
 
 
-def test_chantier_requires_an_aac_held_by_the_company(client, fake):
-    no_aac = client.post(
-        "/api/projects", json={"title": "Chantier", "kind": "chantier"}, headers=_auth(COMPANY)
-    )
-    assert no_aac.status_code == 422
-    other = {**COMPANY, "organization_id": 99}
-    USERS[other["id"]] = other
-    try:
-        refused = client.post(
-            "/api/projects",
-            json={"title": "Chantier", "kind": "chantier", "aac_id": 25},
-            headers=_auth(other),
-        )
-        assert refused.status_code == 403
-    finally:
-        USERS[COMPANY["id"]] = COMPANY
-    ok = client.post(
+def test_a_project_is_never_the_work_of_an_aac(client, fake):
+    resp = client.post(
         "/api/projects",
         json={"title": "Chantier", "kind": "chantier", "aac_id": 25},
         headers=_auth(COMPANY),
     )
-    assert ok.status_code == 200
-    assert ok.json()["participation"] == "invitation"
-    assert ok.json()["aac_id"] == 25
+    assert resp.status_code == 422
 
 
 def test_participative_project_is_open_by_default(client, fake):
     resp = client.post("/api/projects", json={"title": "Moabi"}, headers=_auth(ADMIN))
     assert resp.json()["participation"] == "open"
-    assert resp.json()["aac_id"] is None
 
 
 def test_operator_cannot_create_a_project(client, fake):
@@ -341,10 +308,6 @@ def test_scan_for_project_rules(fake):
     )
     fake.participants[(2, 4)] = "active"
     assert run(project_rules.resolve_scan_project(2, OPERATOR, 5.0, 5.0))[0] == 2
-    fake.aac_inside = False
-    assert (
-        run(project_rules.resolve_scan_project(2, OPERATOR, 5.0, 5.0))[2] == "project_out_of_zone"
-    )
     fake.projects[1]["status"] = "closed"
     assert run(project_rules.resolve_scan_project(1, OPERATOR, 0.4, 9.4))[2] == "project_closed"
     assert run(project_rules.resolve_scan_project(9, OPERATOR, 0.4, 9.4))[2] == "project_unknown"
@@ -380,126 +343,3 @@ def test_admin_creates_a_named_operator(client, monkeypatch):
     assert resp.status_code == 201, resp.text
     assert resp.json()["display_name"] == "Nzé Obiang"
     assert resp.json()["matricule"] == "AGT-0009"
-
-
-def test_aac_options_are_scoped_to_the_company(client, fake, monkeypatch):
-    seen = {}
-
-    async def fetch_all(sql, *args):
-        if "from annual_cut_blocks b" in " ".join(sql.split()).lower():
-            seen["args"] = args
-            return [{"id": 25, "label": "DEMO-AAC-2026-01"}]
-        return []
-
-    monkeypatch.setattr(db, "fetch_all", fetch_all)
-    assert client.get("/api/projects/aac-options", headers=_auth(OPERATOR)).json() == []
-    resp = client.get("/api/projects/aac-options", headers=_auth(COMPANY))
-    assert resp.json()[0]["id"] == 25
-    assert seen["args"] == ("company", 12)
-
-
-def _chantier_db(monkeypatch, participant_status_value):
-    async def fetch_one(sql, *args):
-        q = " ".join(sql.split()).lower()
-        if "from users where id" in q:
-            return USERS.get(args[0])
-        if "from projects p left join users" in q:
-            return {
-                "id": 2,
-                "title": "Chantier AAC 2026-01",
-                "description": "",
-                "status": "open",
-                "kind": "chantier",
-                "participation": "invitation",
-                "aac_id": 25,
-                "created_by": 2,
-                "created_at": "2026-10-01T00:00:00Z",
-                "created_by_name": "Scierie Demo",
-            }
-        if "from project_participants where project_id" in q:
-            return {"status": participant_status_value} if participant_status_value else None
-        if "st_asgeojson" in q:
-            return {
-                "id": 25,
-                "label": "DEMO-AAC-2026-01",
-                "status": "ouvert",
-                "campaign_year": 2026,
-                "surface_ha": 1200.0,
-                "ufa_label": "UFA Démo 1",
-                "title_reference": "DEMO-CFAD-01",
-                "geometry": '{"type": "Polygon", "coordinates": [[[11.4, -0.3], [11.6, -0.3], [11.6, -0.1], [11.4, -0.3]]]}',
-            }
-        return None
-
-    async def fetch_all(sql, *args):
-        q = " ".join(sql.split()).lower()
-        if "from tree_registry r" in q:
-            return [
-                {
-                    "id": 1,
-                    "tree_code": "GA-1",
-                    "measured": True,
-                    "measured_by_me": True,
-                    "latitude": -0.2,
-                    "longitude": 11.5,
-                },
-                {
-                    "id": 2,
-                    "tree_code": "GA-2",
-                    "measured": False,
-                    "measured_by_me": False,
-                    "latitude": -0.21,
-                    "longitude": 11.51,
-                },
-                {
-                    "id": 3,
-                    "tree_code": "GA-3",
-                    "measured": False,
-                    "measured_by_me": False,
-                    "latitude": None,
-                    "longitude": None,
-                },
-            ]
-        if "from project_participants pp join users" in q:
-            return [
-                {
-                    "user_id": 4,
-                    "status": "active",
-                    "display_name": "Nzé Obiang",
-                    "first_name": "Nzé",
-                    "last_name": "Obiang",
-                    "scans": 1,
-                }
-            ]
-        if "from tree_scans ts where ts.project_id" in q:
-            return [
-                {
-                    "id": 9,
-                    "tree_code": "GA-1",
-                    "species_scientific_name": None,
-                    "measured_dbh_cm": 61.0,
-                    "created_at": "2026-10-13",
-                }
-            ]
-        return []
-
-    monkeypatch.setattr(db, "fetch_one", fetch_one)
-    monkeypatch.setattr(db, "fetch_all", fetch_all)
-
-
-def test_chantier_view_for_a_participant(client, monkeypatch):
-    _chantier_db(monkeypatch, "active")
-    body = client.get("/api/projects/2/chantier", headers=_auth(OPERATOR)).json()
-    assert body["aac"]["label"] == "DEMO-AAC-2026-01"
-    assert body["aac"]["geometry"]["type"] == "Polygon"
-    assert body["progress"] == {"measured": 1, "total": 3}
-    assert [m["first_name"] for m in body["team"]] == ["Nzé"]
-    assert "email" not in body["team"][0]
-    assert body["my_scans"][0]["tree_code"] == "GA-1"
-    assert body["my_status"] == "active"
-
-
-def test_chantier_view_is_hidden_from_outsiders(client, monkeypatch):
-    _chantier_db(monkeypatch, None)
-    assert client.get("/api/projects/2/chantier", headers=_auth(OPERATOR)).status_code == 404
-    assert client.get("/api/projects/2/chantier", headers=_auth(COMPANY)).status_code == 200

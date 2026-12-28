@@ -57,7 +57,8 @@ DOMAIN_OF = [
     ("/api/controls", "Contrôles terrain et PV"),
     ("/api/anomalies", "Anomalies"),
     ("/api/dashboard", "Tableau de bord"),
-    ("/api/projects", "Chantiers et projets"),
+    ("/api/projects", "Projets ouverts"),
+    ("/api/aac", "Équipe et avancement des AAC"),
     ("/api/home", "Accueil et profil"),
     ("/api/auth", "Accueil et profil"),
     ("/api/group", "Accueil et profil"),
@@ -183,7 +184,7 @@ def screens(mobile: Path, role: str) -> list[Path]:
                 "ProjetsScreen.tsx",
                 "CreateProjectScreen.tsx",
                 "ProjectDetailScreen.tsx",
-                "ChantierScreen.tsx",
+                "AacFieldScreen.tsx",
             )
         ]
         return (
@@ -197,7 +198,7 @@ def screens(mobile: Path, role: str) -> list[Path]:
         for n in (
             "HomeScreen.tsx",
             "CaptureScreen.tsx",
-            "ChantierScreen.tsx",
+            "AacFieldScreen.tsx",
             "CustodyScreen.tsx",
             "ProjetsScreen.tsx",
             "ProjectDetailScreen.tsx",

@@ -83,35 +83,26 @@ def test_abandon_d_une_tige_au_carnet_df10(world):
     assert rows[code]["abandon_code"] == "penche"
 
 
-def test_chantier_vu_par_l_agent_invite(world):
-    """L'agent invité voit le chantier, son AAC et les tiges à mesurer."""
-    detail = world.p.get("hob.agent1", f"/api/projects/{world.project['chantier']}")
-    assert detail
-    view = world.p.get("hob.agent1", f"/api/projects/{world.project['chantier']}/chantier")
-    assert view["aac_id"] == world.aac["hob1"]
-
-
 def test_limites_du_role_agent(world):
-    """L'agent n'ouvre pas de chantier, n'invite pas, ne clôture pas et ne voit pas d'AAC à choisir."""
+    """L'agent ne crée pas de projet, n'invite pas et ne clôture pas."""
     world.p.call(
         "hob.agent1",
         "POST",
         "/api/projects",
-        json={"title": "Chantier agent", "kind": "chantier", "aac_id": world.aac["hob1"]},
+        json={"title": "Projet agent"},
         expect=403,
     )
-    assert world.p.get("hob.agent1", "/api/projects/aac-options") == []
     world.p.call(
         "hob.agent1",
         "POST",
-        f"/api/projects/{world.project['chantier']}/invite",
+        f"/api/projects/{world.project['moabi']}/invite",
         json={"emails": [world.email("hob.agent2")]},
         expect=403,
     )
     world.p.call(
         "hob.agent1",
         "POST",
-        f"/api/projects/{world.project['chantier']}/status",
+        f"/api/projects/{world.project['moabi']}/status",
         json={"status": "closed"},
         expect=403,
     )

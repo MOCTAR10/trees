@@ -21,7 +21,14 @@ def line(world, species: str, dbh: float, aac: str = "hob1", i: int = 0, **over)
     }
 
 
-def project_scan(world, actor: str, project_id: int | None, aac: str = "hob1", i: int = 0) -> dict:
+def project_scan(
+    world,
+    actor: str,
+    project_id: int | None,
+    aac: str = "hob1",
+    i: int = 0,
+    tree_code: str | None = None,
+) -> dict:
     lon, lat = seed_pilot._point(world, aac, i)
     buf = io.BytesIO()
     Image.new("RGB", (640, 480), (70, 90, 60)).save(buf, "JPEG")
@@ -31,6 +38,8 @@ def project_scan(world, actor: str, project_id: int | None, aac: str = "hob1", i
         "organs": "dbh",
         "circumference_cm": "240",
     }
+    if tree_code is not None:
+        data["tree_code"] = tree_code
     if project_id is not None:
         data["project_id"] = str(project_id)
     r = world.p.http.request(

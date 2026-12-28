@@ -6,7 +6,7 @@ managers and field agents, two Ministry inspectors, and the full chain:
 titles → units/AAC → PAO → art. 14 authorisations → documents → inventory by scan
 (compliant, blocked, rejected, pending) → felling → bordereaux → reception →
 processing → taxes → certifications → PPF/EIE → EUDR → CCC → field controls →
-anomaly reviews → chantier and participatory project → field scans.
+anomaly reviews → team of an AAC and open project → field scans.
 
 Every step goes through the HTTP API with its expected status, so the build is
 also a functional check: forbidden steps (below DME, reserved species, art. 14,
@@ -1422,30 +1422,16 @@ def controls(ctx: Ctx) -> None:
     )
 
 
-# --- 9. Chantier, participatory project, field scans ------------------------
+# --- 9. Team of an AAC, open project, field scans ---------------------------
 def projects(ctx: Ctx) -> None:
     p = ctx.p
-    ch = p.post(
+    p.call(
         "hob.dg",
-        "/api/projects",
-        {
-            "title": "Chantier AAC 2026-1",
-            "description": f"Mesure des tiges autorisées [{ctx.ns}]",
-            "kind": "chantier",
-            "aac_id": ctx.aac["hob1"],
-            "objective": "inventaire",
-        },
-        expect=(200, 201),
-    )
-    ctx.project["chantier"] = ch["id"]
-    p.post(
-        "hob.dg",
-        f"/api/projects/{ch['id']}/invite",
-        {"emails": [ctx.email("hob.agent1"), ctx.email("hob.agent2")]},
+        "PUT",
+        f"/api/aac/{ctx.aac['hob1']}/team",
+        json={"user_ids": [ctx.user["hob.agent1"]]},
         expect=200,
     )
-    p.post("hob.agent1", f"/api/projects/{ch['id']}/accept", expect=200)
-    p.post("hob.agent2", f"/api/projects/{ch['id']}/decline", expect=200)
     op = p.post(
         "admin",
         "/api/projects",
@@ -1480,9 +1466,9 @@ def projects(ctx: Ctx) -> None:
             (
                 "INSERT INTO tree_scans (species_scientific_name, species_confidence, geom, measured_dbh_cm,"
                 " dbh_method, dbh_confidence, estimated_height_m, height_method, age_model_used,"
-                " aboveground_biomass_kg, carbon_stock_kg, co2e_kg, tree_code, user_id, project_id,"
+                " aboveground_biomass_kg, carbon_stock_kg, co2e_kg, tree_code, user_id,"
                 " measurement_notes, scanned_at) VALUES ($1, 0.88, ST_SetSRID(ST_MakePoint($2, $3), 4326), $4,"
-                " 'tape_circumference', 0.97, $5, 'clinometer', 'pilote', $6, $7, $8, $9, $10, $11,"
+                " 'tape_circumference', 0.97, $5, 'clinometer', 'pilote', $6, $7, $8, $9, $10,"
                 " '[\"reference_tape\"]'::jsonb, now() - interval '1 day')",
                 (
                     species,
@@ -1495,7 +1481,6 @@ def projects(ctx: Ctx) -> None:
                     co2e,
                     ctx.trees["d1"][i],
                     ctx.user["hob.agent1" if i % 2 == 0 else "hob.agent2"],
-                    ctx.project["chantier"],
                 ),
             )
         )
@@ -1522,7 +1507,7 @@ def projects(ctx: Ctx) -> None:
         )
     )
     sql(rows)
-    ctx.note("chantier (1 accepté, 1 refusé), projet Moabi (2 participants), 8 scans terrain")
+    ctx.note("équipe de l'AAC 2026-1 (1 agent), projet Moabi (2 participants), 8 scans terrain")
 
 
 def deadlines_and_reports(ctx: Ctx) -> None:
