@@ -47,7 +47,7 @@ MODULES: tuple[Module, ...] = (
         "Inventaire",
         "Arbres inventoriés : essence, diamètre, position, AAC",
         "Chaque arbre numéroté dans son AAC",
-        "Décret 689/2004, art. 19 ; Guide technique national, 4.4.1",
+        "Décret 689/2004, art. 19 ; Guide technique national, 4.4.1 ; arrêté n° 001/2023, art. 6",
         f"""
         SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
                  'tree_code', r.tree_code, 'painted_number', r.painted_number,
@@ -95,7 +95,7 @@ MODULES: tuple[Module, ...] = (
         "Carnet de chantier",
         "Grumes abattues ou abandonnées, avec le motif d'abandon",
         "Un carnet par AAC, coté et paraphé",
-        "Loi 016/01, art. 130 à 133",
+        "Loi 016/01, art. 130 à 133 ; arrêté n° 001/2023, art. 6",
         f"""
         SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
                  'tree_code', r.tree_code, 'painted_number', r.painted_number,
@@ -110,7 +110,7 @@ MODULES: tuple[Module, ...] = (
         "transformation",
         "Unité de transformation",
         "Lots produits et grumes consommées",
-        "Production enregistrée",
+        "Production enregistrée dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
         f"""
         SELECT 'LOT-' || m.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
@@ -126,7 +126,7 @@ MODULES: tuple[Module, ...] = (
         "Transport",
         "Bordereaux : grumes, origine, destination, réception",
         "Un bordereau pour tout transport de grumes",
-        "Loi 016/01, art. 135",
+        "Loi 016/01, art. 135 ; arrêté n° 001/2023, art. 6",
         f"""
         SELECT 'TRP-' || d.id AS key, d.reference AS sntbg_ref, jsonb_build_object(
                  'type', d.doc_type, 'reference', d.reference, 'operator', o.name,
@@ -145,28 +145,28 @@ MODULES: tuple[Module, ...] = (
         "stocks",
         "Gestion des stocks",
         "Stocks de grumes et de produits",
-        "Stocks enregistrés",
+        "Stocks enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
     ),
     Module(
         "colisage",
         "Colisage",
         "Colis constitués à partir des produits",
-        "Colis enregistrés",
+        "Colis enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
     ),
     Module(
         "empotage",
         "Empotage",
         "Conteneurs chargés pour l'export",
-        "Conteneurs enregistrés",
+        "Conteneurs enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
     ),
     Module(
         "controle",
         "Contrôle",
         "Contrôles faits sur le terrain et leur résultat",
-        "Contrôles enregistrés",
+        "Contrôles enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
     ),
 )
