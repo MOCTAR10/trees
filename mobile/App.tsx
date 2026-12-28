@@ -980,11 +980,6 @@ export default function App() {
         <Suspense fallback={<RouteLoader message={fr.common.openingMap} />}>
           <MapScreen
             role={user.role}
-            onOpenProject={(p) => {
-              setSelectedProject(p.id);
-              setProjectReturn("map");
-              requestPhase("projectDetail");
-            }}
           />
         </Suspense>
       )}

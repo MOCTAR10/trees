@@ -104,7 +104,7 @@ export interface MapItem {
 }
 
 const DATA_KEYS: Record<Kind, string[]> = {
-  marker: ["coordinate", "title", "description", "pinColor", "badge", "tag", "selected", "raised", "holds"],
+  marker: ["coordinate", "title", "description", "pinColor", "badge", "tag", "selected"],
   polygon: ["coordinates", "holes", "strokeColor", "fillColor", "strokeWidth", "lineDashPattern"],
   polyline: ["coordinates", "strokeColor", "strokeWidth", "lineDashPattern"],
   circle: ["center", "radius", "strokeColor", "fillColor", "strokeWidth"],

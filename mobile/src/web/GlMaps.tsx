@@ -73,14 +73,8 @@ const STYLE = `
 .fn-gather { display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 7px rgba(227,198,106,0.16), 0 8px 22px rgba(6,18,11,0.5); }
 .fn-gather > span { display: flex; align-items: center; justify-content: center; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 50%; background: #12301C; color: #fff; font: 700 17px BarlowSemiCondensed_700Bold, sans-serif; }
 .fn-gather:hover { box-shadow: 0 0 0 11px rgba(227,198,106,0.24), 0 8px 22px rgba(6,18,11,0.5); }
-.fn-flag { width: 22px; height: 40px; pointer-events: none !important; filter: drop-shadow(0 4px 6px rgba(6,18,11,0.45)); }
-.fn-head { position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 3px; background: var(--c); transform: rotate(45deg); pointer-events: auto; cursor: pointer; }
-.fn-head::after { content: ""; position: absolute; inset: -8px; }
-.fn-holds { position: absolute; right: -3px; top: -3px; width: 15px; height: 15px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; background: #C99A1E; transform: rotate(45deg); }
-.fn-flag::after { content: ""; position: absolute; left: 10px; top: 24px; width: 2px; height: 16px; background: linear-gradient(#fff, rgba(255,255,255,0)); }
-.fn-head:hover { border-color: #E3C66A; }
 .fn-pin, .fn-gather { transition: box-shadow 160ms ease-out; }
-.fn-pin:focus-visible, .fn-gather:focus-visible, .fn-flag:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.fn-pin:focus-visible, .fn-gather:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .maplibregl-popup.fn-tip { pointer-events: none; z-index: 60; }
 .fn-gl .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib { max-width: 270px; background: rgba(12,34,21,0.8); }
 .fn-tip .maplibregl-popup-content { background: #12301C; color: #fff; border-radius: 10px; padding: 9px 13px; font: 13px/18px AtkinsonHyperlegible_400Regular, sans-serif; box-shadow: 0 8px 24px rgba(6,18,11,0.45); }
@@ -421,7 +415,7 @@ const PIN: Record<string, string> = { red: "#C0392B", green: "#2E7D32", blue: "#
 
 export function GlMarkerMark(props: MarkerProps) {
   const gl = useGl();
-  const { coordinate, title, description, pinColor, badge, parts, raised, tag, selected, zIndex, holds } = props;
+  const { coordinate, title, description, pinColor, badge, parts, tag, selected, zIndex } = props;
   const press = useRef(props.onPress);
   press.current = props.onPress;
   const rim = parts ? rimOf(parts) : "#D9B44A";
@@ -436,19 +430,17 @@ export function GlMarkerMark(props: MarkerProps) {
       const figure = document.createElement("span");
       figure.textContent = String(Number(badge));
       node.appendChild(figure);
-      if (holds) node.appendChild(Object.assign(document.createElement("i"), { className: "fn-holds" }));
     } else {
-      node.className = raised ? "fn-flag" : "fn-pin";
+      node.className = "fn-pin";
       node.style.setProperty("--c", PIN[pinColor ?? ""] ?? pinColor ?? "#C0392B");
-      if (raised) node.appendChild(Object.assign(document.createElement("i"), { className: "fn-head" }));
-      if (tag && !raised) {
+      if (tag) {
         node.classList.add("fn-tagged");
         node.textContent = tag;
       }
       if (selected) node.classList.add("fn-chosen");
     }
     node.style.zIndex = String(zIndex ?? 1);
-    const marker: GlMarker = new engine.Marker({ element: node, anchor: raised ? "bottom" : tag ? "top" : "center", offset: tag && !raised ? [0, 6] : [0, 0], opacityWhenCovered: "0.35" }).setLngLat(at(coordinate)).addTo(map);
+    const marker: GlMarker = new engine.Marker({ element: node, anchor: tag ? "top" : "center", offset: tag ? [0, 6] : [0, 0], opacityWhenCovered: "0.35" }).setLngLat(at(coordinate)).addTo(map);
     node.setAttribute("aria-label", [title, description].filter(Boolean).join(", ") || String(badge ?? ""));
     const stop = (e: Event) => e.stopPropagation();
     const act = (e: Event) => {
@@ -473,7 +465,7 @@ export function GlMarkerMark(props: MarkerProps) {
     }
     const tip =
       title || description
-        ? new engine.Popup({ className: "fn-tip", closeButton: false, closeOnClick: false, offset: raised ? 46 : badge ? 34 : 18, maxWidth: "300px" })
+        ? new engine.Popup({ className: "fn-tip", closeButton: false, closeOnClick: false, offset: badge ? 34 : 18, maxWidth: "300px" })
         : null;
     if (tip) {
       tip.setDOMContent(linesOf(title, description)).setLngLat(at(coordinate));
@@ -488,7 +480,7 @@ export function GlMarkerMark(props: MarkerProps) {
       tip?.remove();
       marker.remove();
     };
-  }, [gl, coordinate.latitude, coordinate.longitude, title, description, pinColor, badge, rim, raised, tag, selected, zIndex, holds]);
+  }, [gl, coordinate.latitude, coordinate.longitude, title, description, pinColor, badge, rim, tag, selected, zIndex]);
   return null;
 }
 

@@ -99,14 +99,6 @@ jest.mock("../src/api/client", () => ({
   })),
   getProvinces: jest.fn(async () => [{ code: "GA-9", name: "Woleu-Ntem", organisations: 1, titles: 2, surface_ha: 40000, aacs: 1 }]),
   getTimberSheet: jest.fn(() => new Promise(() => undefined)),
-  listProjects: jest.fn(async () => [
-    { id: 7, title: "Inventaire Okoumé", status: "open", latitude: -0.6, longitude: 12.1, participant_count: 2, scan_count: 4 },
-    {
-      id: 8, title: "Cartographie du Moabi", status: "open", latitude: 0.4, longitude: 9.5,
-      participant_count: 3, scan_count: 11,
-    },
-    { id: 9, title: "Sans position", status: "open", latitude: null, longitude: null, participant_count: 0, scan_count: 0 },
-  ]),
 }));
 
 import * as client from "../src/api/client";
@@ -194,23 +186,13 @@ describe("MapScreen (fluid map)", () => {
     expect(getAllByTestId("url-tile")[0].props.urlTemplate).toContain("{z}/{x}/{y}");
   });
 
-  it("pins open projects, opens their sheet and hides them from the legend", async () => {
-    const onOpenProject = jest.fn();
-    const { getByTestId, queryByTestId, getByText } = render(<MapScreen onOpenProject={onOpenProject} />);
+  it("shows no project: neither on the map nor among its layers", async () => {
+    const { getByTestId, queryByTestId, queryByText } = render(<MapScreen />);
     await settle();
-    expect(getByTestId("project-pin-7")).toBeTruthy();
-    expect(getByTestId("project-pin-8")).toBeTruthy();
-    expect(queryByTestId("project-pin-9")).toBeNull();
-    await act(async () => {
-      getByTestId("project-pin-7").props.onPress();
-    });
-    expect(getByTestId("project-sheet")).toBeTruthy();
-    expect(getByText("2 participants · 4 scans")).toBeTruthy();
-    fireEvent.press(getByTestId("project-open"));
-    expect(onOpenProject).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
     fireEvent.press(getByTestId("legend-button"));
-    fireEvent.press(getByTestId("layer-projects"));
-    expect(queryByTestId("project-pin-8")).toBeNull();
+    expect(getByTestId("layer-aac")).toBeTruthy();
+    expect(queryByTestId("layer-projects")).toBeNull();
+    expect(queryByText(/projet/i)).toBeNull();
   });
 
   it("long press runs a forest check; context panel shows national figures", async () => {
@@ -296,17 +278,6 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("map-total")).toHaveTextContent("3");
   });
 
-  it("says in which province a project stands instead of asking for one", async () => {
-    mockDesktop = true;
-    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
-    await settle();
-    await act(async () => {
-      getByTestId("project-pin-7").props.onPress();
-    });
-    expect(getByTestId("trail-province")).toBeTruthy();
-    expect(queryByTestId("trail-next")).toBeNull();
-  });
-
   it("finds a species or a company by typing, whatever the accents, and says where the stages come from", async () => {
     mockDesktop = true;
     const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
@@ -342,31 +313,6 @@ describe("MapScreen (fluid map)", () => {
     fireEvent.press(getByTestId("search-species-Moabi"));
     expect(getByTestId("tag-species-Moabi")).toBeTruthy();
     expect(getByTestId("map-total")).toHaveTextContent("1");
-  });
-
-  it("puts a project on the circle of the trees around it from afar, then apart, each with its own press", async () => {
-    mockDesktop = true;
-    (client.listProjects as jest.Mock).mockResolvedValueOnce([
-      { id: 7, title: "Moabi", status: "open", latitude: -2.89, longitude: 11, participant_count: 0, scan_count: 0 },
-    ]);
-    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
-    await settle();
-    expect(queryByTestId("project-pin-7")).toBeNull();
-    expect(getByTestId("stem-cluster").props.holds).toBe(true);
-    expect(getByTestId("stem-cluster").props.description).toBe("Un projet ouvert");
-    await act(async () => {
-      getByTestId("stem-cluster").props.onPress();
-    });
-    expect(getByTestId("province-card")).toBeTruthy();
-    expect(queryByTestId("project-sheet")).toBeNull();
-    act(() => mockMapProps.current.onRegionChangeComplete({ latitude: -2.9, longitude: 11, latitudeDelta: 0.05, longitudeDelta: 0.05 }));
-    await settle();
-    expect(getByTestId("project-pin-7")).toBeTruthy();
-    expect(getByTestId("stem-cluster").props.holds).toBe(false);
-    await act(async () => {
-      getByTestId("project-pin-7").props.onPress();
-    });
-    expect(getByTestId("project-sheet")).toBeTruthy();
   });
 
   it("offers to go to the trees of a filter when none stands in the view", async () => {

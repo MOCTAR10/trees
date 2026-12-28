@@ -17,11 +17,6 @@ export function leafletHtml(start: MapStart, mapType: string): string {
 html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #dfe6dc; }
 .leaflet-container { font-family: sans-serif; }
 .fn-cluster { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%; background: #1E4429; border: 2px solid #D9B44A; color: #fff; font: 700 14px sans-serif; }
-.fn-site { pointer-events: none !important; }
-.fn-site span { pointer-events: auto; cursor: pointer; position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); }
-.fn-site span::after { content: ""; position: absolute; inset: -9px; }
-.fn-holds { position: absolute; right: -4px; top: -4px; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; background: #C99A1E; transform: rotate(45deg); }
-.fn-site i { position: absolute; left: 8px; top: 20px; width: 2px; height: 20px; background: #fff; }
 .fn-number span { display: flex; align-items: center; justify-content: center; height: 26px; border-radius: 13px; border: 2px solid #fff; box-sizing: border-box; color: #fff; font: 700 13px sans-serif; }
 .fn-number-on span { border-color: #E3C66A; box-shadow: 0 0 0 5px rgba(227,198,106,0.6); }
 </style>
@@ -86,21 +81,11 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
     if (it.k === "marker") {
       if (p.badge) {
         var size = p.badge > 99 ? 44 : p.badge > 9 ? 38 : 34;
-        var group = L.marker(ll(p.coordinate), { icon: L.divIcon({ className: "fn-cluster", html: String(Number(p.badge)) + (p.holds ? '<i class="fn-holds"></i>' : ""), iconSize: [size, size] }) });
+        var group = L.marker(ll(p.coordinate), { icon: L.divIcon({ className: "fn-cluster", html: String(Number(p.badge)), iconSize: [size, size] }) });
         group.on("click", function () { post({ t: "press", id: group.__id, c: p.coordinate }); });
         return group;
       }
       var color = PIN[p.pinColor || ""] || p.pinColor || "#C0392B";
-      if (p.raised) {
-        var flag = document.createElement("div");
-        var head = document.createElement("span");
-        head.style.background = color;
-        flag.appendChild(head);
-        flag.appendChild(document.createElement("i"));
-        var site = L.marker(ll(p.coordinate), { icon: L.divIcon({ className: "fn-site", html: flag, iconSize: [18, 40], iconAnchor: [9, 40] }), zIndexOffset: 500 });
-        site.on("click", function () { post({ t: "press", id: site.__id, c: p.coordinate }); });
-        return site;
-      }
       if (p.tag) {
         var name = document.createElement("span");
         name.textContent = p.tag;

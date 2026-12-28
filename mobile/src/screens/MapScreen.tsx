@@ -13,7 +13,6 @@ import {
   TouchableOpacity,
   View,
   TextStyle,
-  useWindowDimensions,
 } from "react-native";
 import MapView, {
   LongPressEvent,
@@ -35,8 +34,6 @@ import {
   getNationalContext,
   listGroupTrees,
   listMyTrees,
-  listProjects,
-  Project,
   MapFeatureDetail,
   MapLayers,
   MapSearchResult,
@@ -99,8 +96,7 @@ export const LAYER_STYLE: Record<string, { stroke: string; fill: string }> = {
 };
 
 /** Read by our own map (phone and web), unknown to the react-native-maps types. */
-const gathered = (badge: number, parts?: { color: string; n: number }[], holds = false) => ({ badge, parts, holds });
-const RAISED = { raised: true };
+const gathered = (badge: number, parts?: { color: string; n: number }[]) => ({ badge, parts });
 const partsOf = (items: TimberPosition[]) => stageCounts(items);
 /** 2021: first year after the cut-off date of the EU regulation (31 December 2020). */
 const LOSS_YEARS = [2001, 2011, 2021, 2024];
@@ -113,31 +109,21 @@ const flip = <T,>(list: T[], v: T, all: number): T[] => {
   return next.length === all ? [] : next;
 };
 const hectares = (ha: number) => `${Math.round(ha).toLocaleString("fr-FR")} ha`;
-type Past = { region: ViewRegion; camera: Camera | null; place: { feature?: MapFeatureDetail; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] } };
+type Past = { region: ViewRegion; camera: Camera | null; place: { feature?: MapFeatureDetail; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] } };
 const speciesOf = (tr: TimberPosition) => tr.species_common ?? tr.species_scientific_name;
 type Block = { id: number; name: string; holder: string | null; province: string | null; ring: { latitude: number; longitude: number }[] };
-/** Nearer than this on the screen, a project and a group of trees cannot both be pressed. */
-const TOO_NEAR_PX = 64;
 
 const mapCache = new Map<Mode, MapTree[]>();
 
 interface Prefs {
   enabled: string[];
   mapType: MapType;
-  projects: boolean;
 }
 
 const DEFAULT_PREFS: Prefs = {
   enabled: ["aac", "protected_areas"],
   mapType: hasGl() ? "terrain" : "standard",
-  projects: true,
 };
-
-const PROJECT_COLOR = "#1F6FB2";
-
-function projectPosition(p: Project): { latitude: number; longitude: number } | null {
-  return p.latitude != null && p.longitude != null ? { latitude: p.latitude, longitude: p.longitude } : null;
-}
 
 type PointState =
   | { status: "loading"; lat: number; lon: number }
@@ -155,9 +141,8 @@ function isTouchScreen(): boolean {
 }
 
 export default function MapScreen({
-  onOpenProject,
   role,
-}: { onOpenProject?: (p: Project) => void; role?: string } = {}) {
+}: { role?: string } = {}) {
   // A company manager rarely scans: the team's scans come first. The Ministry
   // follows the trees of the national register, each at its stage.
   const initialMode: Mode = role === "company" ? "group" : "mine";
@@ -169,19 +154,6 @@ export default function MapScreen({
   const th = useTheme();
   const styles = useStyles();
   const insets = useSystemInsets();
-  const [projects, setProjects] = React.useState<Project[]>([]);
-  const [project, setProject] = React.useState<Project | null>(null);
-  React.useEffect(() => {
-    let alive = true;
-    listProjects()
-      .then((rows) => {
-        if (alive) setProjects(rows);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
   const [mode, setMode] = React.useState<Mode>(initialMode);
   const [trees, setTrees] = React.useState<MapTree[]>(() => mapCache.get(initialMode) ?? []);
   const [stems, setStems] = React.useState<TimberPositions | null>(null);
@@ -226,18 +198,17 @@ export default function MapScreen({
   const turn = React.useRef(0);
   const [notice, setNotice] = React.useState<string | null>(null);
   /** One place at a time: the card follows what was touched last. */
-  const show = (next: { feature?: MapFeatureDetail; point?: PointState; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] }) => {
+  const show = (next: { feature?: MapFeatureDetail; point?: PointState; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] }) => {
     turn.current += 1;
     setFeature(next.feature ?? null);
     setPoint(next.point ?? null);
-    setProject(next.project ?? null);
     setTree(next.tree ?? null);
     setProvince(next.province ?? null);
     setTogether(next.gathered ?? null);
   };
   const remember = () => {
     const camera = (mapRef.current as unknown as MapViewHandle | null)?.camera?.() ?? null;
-    const place = { feature: feature ?? undefined, project: project ?? undefined, tree: tree ?? undefined, province: province ?? undefined, gathered: together ?? undefined };
+    const place = { feature: feature ?? undefined, tree: tree ?? undefined, province: province ?? undefined, gathered: together ?? undefined };
     setPast((list) => [...list.slice(-19), { region, camera, place }]);
   };
   const goBack = () => {
@@ -612,30 +583,6 @@ export default function MapScreen({
     );
     return tree ? [...groups, { key: "chosen", latitude: tree.latitude, longitude: tree.longitude, items: [tree] }] : groups;
   }, [stage, region, desktop, tree]);
-  const sites = React.useMemo(
-    () => projects.flatMap((p) => (projectPosition(p) ? [{ project: p, at: projectPosition(p) as { latitude: number; longitude: number } }] : [])),
-    [projects],
-  );
-  const { width: screenWidth } = useWindowDimensions();
-  /** From afar a project falls on the trees around it: their circle carries it, one mark and one press. */
-  const holding = React.useMemo(() => {
-    const out = new Map<string, Project[]>();
-    if (!prefs.projects || region.longitudeDelta < CLOSE_SPAN) return out;
-    const near = (region.longitudeDelta / screenWidth) * TOO_NEAR_PX;
-    const groups = [...clusters, ...stemClusters].filter((c) => c.items.length > 1);
-    for (const site of sites) {
-      const away = (c: { latitude: number; longitude: number }) => Math.hypot(c.latitude - site.at.latitude, c.longitude - site.at.longitude);
-      const [first] = groups.filter((c) => away(c) < near).sort((a, b) => away(a) - away(b));
-      if (first) out.set(first.key, [...(out.get(first.key) ?? []), site.project]);
-    }
-    return out;
-  }, [clusters, stemClusters, sites, region, screenWidth, prefs.projects]);
-  const held = new Set([...holding.values()].flat().map((p) => p.id));
-  const openSite = (p: Project, spot: { latitude: number; longitude: number }) => {
-    remember();
-    show({ project: p });
-    fly({ ...spot, latitudeDelta: Math.max(0.06, region.latitudeDelta / 4), longitudeDelta: Math.max(0.06, region.longitudeDelta / 4) }, 900);
-  };
   /** Scans of one stand are metres apart: their groups open further than those of the register. */
   const zoomOn = (c: { items: { latitude?: number | null; longitude?: number | null }[] }) => {
     remember();
@@ -764,7 +711,7 @@ export default function MapScreen({
           ))}
         </View>
         ) : null;
-  const placedProjects = projects.filter((p) => projectPosition(p) != null).length;
+
   const hint = Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint;
   const layerChoices = (
     <>
@@ -795,14 +742,6 @@ export default function MapScreen({
             />
           );
         })}
-        <SwitchRow
-          testID="layer-projects"
-          color={PROJECT_COLOR}
-          label={t.projectsLayer}
-          count={placedProjects}
-          on={prefs.projects}
-          onPress={() => updatePrefs({ projects: !prefs.projects })}
-        />
       </PanelGroup>
       <PanelGroup title={t.satellite}>
         {tiles.map((tl) => (
@@ -937,7 +876,7 @@ export default function MapScreen({
   const treesIn = (code: string) => stage.filter((tr) => provinceAt(tr.latitude, tr.longitude) === code);
   const provinceTrees = province ? treesIn(province) : [];
   const provinceFile = provinces.find((p) => p.code === province);
-  const spot = tree ?? (project ? projectPosition(project) : null) ?? (point ? { latitude: point.lat, longitude: point.lon } : null) ?? (feature?.lat != null && feature.lon != null ? { latitude: feature.lat, longitude: feature.lon } : null);
+  const spot = tree ?? (point ? { latitude: point.lat, longitude: point.lon } : null) ?? (feature?.lat != null && feature.lon != null ? { latitude: feature.lat, longitude: feature.lon } : null);
   // Without a card, the trail still says over which province the map stands.
   const over = spot ?? (region.longitudeDelta < PROVINCE_SPAN ? region : null);
   const placeProvince = national ? (province ?? (over ? provinceAt(over.latitude as number, over.longitude as number) : null)) : null;
@@ -952,7 +891,7 @@ export default function MapScreen({
   const close = () => show({});
   const next = !national
     ? null
-    : tree || project || point || together
+    : tree || point || together
       ? null
       : feature
         ? inBlock.length ? t.place.pickTree : null
@@ -963,7 +902,7 @@ export default function MapScreen({
   const putAway = () => {
     if (panel) setPanel(null);
     else if (results) setResults(null);
-    else if (tree || feature || province || project || point || together) close();
+    else if (tree || feature || province || point || together) close();
   };
   const away = React.useRef(putAway);
   away.current = putAway;
@@ -1017,7 +956,7 @@ export default function MapScreen({
       more={national ? { count: picks, open: filtering, press: openFilters } : undefined}
     />
   );
-  const carded = Boolean(tree || feature || province || project || point || together);
+  const carded = Boolean(tree || feature || province || point || together);
 
   return (
     <View style={styles.container}>
@@ -1104,10 +1043,9 @@ export default function MapScreen({
                 <Marker
                   key={`cluster-${c.key}`}
                   testID="cluster"
-                  {...gathered(c.items.length, undefined, holding.has(c.key))}
+                  {...gathered(c.items.length)}
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   title={t.gathered(c.items.length)}
-                  description={holding.has(c.key) ? t.holds(holding.get(c.key)?.length ?? 1) : undefined}
                   zIndex={10}
                   onPress={() => zoomOn(c)}
                 >
@@ -1137,10 +1075,9 @@ export default function MapScreen({
                 <Marker
                   key={`stems-${c.key}`}
                   testID="stem-cluster"
-                  {...gathered(c.items.length, partsOf(c.items), holding.has(c.key))}
+                  {...gathered(c.items.length, partsOf(c.items))}
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   title={t.gathered(c.items.length)}
-                  description={holding.has(c.key) ? t.holds(holding.get(c.key)?.length ?? 1) : undefined}
                   zIndex={10}
                   onPress={() => openGroup(c.items)}
                 >
@@ -1150,24 +1087,6 @@ export default function MapScreen({
                 </Marker>
               ),
             )}
-            {prefs.projects
-              ? sites.map(({ project: p, at: position }) => {
-                  if (held.has(p.id)) return null;
-                  return (
-                    <Marker
-                      key={`project-${p.id}`}
-                      testID={`project-pin-${p.id}`}
-                      {...RAISED}
-                      coordinate={position}
-                      title={p.title}
-                      description={fr.home.kindOpen}
-                      pinColor={PROJECT_COLOR}
-                      zIndex={12}
-                      onPress={() => openSite(p, position)}
-                    />
-                  );
-                })
-              : null}
             {point ? (
               <Marker
                 coordinate={{ latitude: point.lat, longitude: point.lon }}
@@ -1258,26 +1177,6 @@ export default function MapScreen({
                   .filter((b) => b.province === province)
                   .map((b) => ({ ...b, trees: stage.filter((tr) => tr.aac_id === b.id).length }))}
                 onPick={(id) => void openFeature("aac", id)}
-              />
-            </PlaceCard>
-          ) : project ? (
-            <PlaceCard
-              testID="project-sheet"
-              closeID="project-close"
-              color={PROJECT_COLOR}
-              kind={`${fr.home.kindOpen} · ${t.projectStatus[project.status] ?? project.status}`}
-              title={project.title}
-              onClose={close}
-            >
-              <Facts
-                rows={[
-                  [t.projectsSection, `${fr.home.participants(project.participant_count)} · ${t.scansCount(project.scan_count)}`],
-                ]}
-              />
-              <Actions
-                items={[
-                  onOpenProject ? { id: "project-open", label: t.openProject, Icon: PLACE_ICONS.project, press: () => onOpenProject(project), main: true } : null,
-                ]}
               />
             </PlaceCard>
           ) : feature ? (

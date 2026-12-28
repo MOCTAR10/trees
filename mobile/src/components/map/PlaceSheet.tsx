@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, FileText, Satellite, Target, TreePine, X } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, FileText, Satellite, TreePine, X } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -280,7 +280,7 @@ export function TreeCard({
   );
 }
 
-export const PLACE_ICONS = { check: Satellite, trees: TreePine, project: Target };
+export const PLACE_ICONS = { check: Satellite, trees: TreePine };
 
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
