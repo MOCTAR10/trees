@@ -332,17 +332,17 @@ describe("CaptureScreen field helpers", () => {
 });
 
 describe("CaptureScreen for a project", () => {
-  it("shows the chantier and sends its id with the scan", async () => {
+  it("shows the project and sends its id with the scan", async () => {
     const onCaptured = jest.fn();
     const view = render(
       <CaptureScreen
         onCaptured={onCaptured}
         onBack={jest.fn()}
-        project={{ id: 7, title: "Chantier Démo", kind: "chantier" }}
+        project={{ id: 7, title: "Moabi" }}
       />,
     );
     await ready(view);
-    expect(view.getByTestId("scan-project-banner")).toHaveTextContent("Chantier · Chantier Démo");
+    expect(view.getByTestId("scan-project-banner")).toHaveTextContent("Projet · Moabi");
     await captureCore(view);
     await captureDbh(view);
     fireEvent.press(view.getByTestId("distance-2"));
@@ -350,6 +350,22 @@ describe("CaptureScreen for a project", () => {
     fireEvent.press(view.getByTestId("analyze-button"));
     await flush();
     expect(submitted(onCaptured).projectId).toBe(7);
+    expect(submitted(onCaptured).aacId).toBeUndefined();
+  });
+
+  it("names the AAC the agent works on and sends it apart from the projects", async () => {
+    const onCaptured = jest.fn();
+    const view = render(<CaptureScreen onCaptured={onCaptured} onBack={jest.fn()} project={{ id: 25, title: "AAC 2026-1", aac: true }} />);
+    await ready(view);
+    expect(view.getByTestId("scan-project-banner")).toHaveTextContent("AAC 2026-1");
+    await captureCore(view);
+    await captureDbh(view);
+    fireEvent.press(view.getByTestId("distance-2"));
+    fireEvent.press(view.getByTestId("dbh-confirm"));
+    fireEvent.press(view.getByTestId("analyze-button"));
+    await flush();
+    expect(submitted(onCaptured).aacId).toBe(25);
+    expect(submitted(onCaptured).projectId).toBeUndefined();
   });
 
   it("sends no project for a free scan", async () => {

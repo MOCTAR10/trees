@@ -6,7 +6,7 @@ import RoleHeader from "../src/components/RoleHeader";
 import GlossaryScreen from "../src/screens/GlossaryScreen";
 
 describe("GlossaryScreen", () => {
-  it("shows the log lifecycle, the file flow and chantier vs open project first", () => {
+  it("shows the log lifecycle, the file flow and AAC vs open project first", () => {
     const { getByTestId, getByText } = render(<GlossaryScreen onBack={jest.fn()} />);
     expect(getByTestId("glossary-lifecycle")).toBeTruthy();
     expect(getByText("Transformé")).toBeTruthy();
@@ -50,7 +50,7 @@ describe("RoleHeader on a phone", () => {
     expect(getByTestId("header-org")).toHaveTextContent("Paul Nguema");
     expect(getByLabelText("Profil")).toBeTruthy();
     expect(getByText("Profil")).toBeTruthy();
-    expect(getByText("Chantier / Projet")).toBeTruthy();
+    expect(getByText("Projets")).toBeTruthy();
     spy.mockRestore();
   });
 });

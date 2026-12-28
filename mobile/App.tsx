@@ -23,7 +23,7 @@ import { EmptyState } from './src/design/ui';
 import { fr } from './src/i18n/fr';
 import { colors, spacing, type } from './src/theme';
 import { sharePdf, exportPlanPdf, exportReportPdf } from './src/pdf';
-import { acceptProjectInvitation, AuthUser, companyProfile, declineProjectInvitation, getHomeSummary, getMe, HomeProject, HomeSummary, InboxQueueKey, joinProject, pingGateway, processScanV1, processScanV2, setUnauthorizedHandler, V1Report, V2Response } from './src/api/client';
+import { acceptProjectInvitation, AuthUser, companyProfile, declineProjectInvitation, getHomeSummary, getMe, HomeSummary, InboxQueueKey, joinProject, pingGateway, processScanV1, processScanV2, ScanTarget, setUnauthorizedHandler, V1Report, V2Response } from './src/api/client';
 import type { CaptureResult } from './src/screens/CaptureScreen';
 import CompanyScreen from './src/screens/CompanyScreen';
 import GlossaryScreen from './src/screens/GlossaryScreen';
@@ -53,7 +53,7 @@ const PlantScanScreen = React.lazy(() => import('./src/screens/PlantScanScreen')
 const MapScreen = React.lazy(() => import('./src/screens/MapScreen'));
 const ValorizationScreen = React.lazy(() => import('./src/screens/ValorizationScreen'));
 const ProjectDetailScreen = React.lazy(() => import('./src/screens/ProjectDetailScreen'));
-const ChantierScreen = React.lazy(() => import('./src/screens/ChantierScreen'));
+const AacFieldScreen = React.lazy(() => import('./src/screens/AacFieldScreen'));
 import CreateProjectScreen from './src/screens/CreateProjectScreen';
 import ProjetsScreen from './src/screens/ProjetsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -93,7 +93,7 @@ type Phase =
   | 'projectDetail'
   | 'projectCreate'
   | 'capture'
-  | 'chantier'
+  | 'aac'
   | 'inbox'
   | 'orgs'
   | 'menu'
@@ -107,7 +107,7 @@ type Phase =
   | 'plant';
 
 const TAB_PHASES: Phase[] = ['home', 'species', 'map', 'history', 'inbox', 'orgs', 'menu'];
-const DESIGNED_PHASES: Phase[] = ['report', 'profile', 'valorization', 'analyzing', 'valorizing', 'error', 'capture', 'chantier', 'domain', 'decision', 'custody', 'organisation', 'title', 'glossary', 'about', 'plant'];
+const DESIGNED_PHASES: Phase[] = ['report', 'profile', 'valorization', 'analyzing', 'valorizing', 'error', 'capture', 'aac', 'domain', 'decision', 'custody', 'organisation', 'title', 'glossary', 'about', 'plant'];
 
 
 function Shell({ band, children }: { band: boolean; children: React.ReactNode }) {
@@ -147,7 +147,8 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<number | null>(null);
   const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [busyProjectId, setBusyProjectId] = useState<number | null>(null);
-  const [scanProject, setScanProject] = useState<Pick<HomeProject, "id" | "title" | "kind"> | null>(null);
+  const [scanProject, setScanProject] = useState<ScanTarget | null>(null);
+  const [aacId, setAacId] = useState<number | null>(null);
   const [scanTree, setScanTree] = useState<{ code: string; label: string } | null>(null);
   const [projectReturn, setProjectReturn] = useState<Phase>("home");
   const [inboxType, setInboxType] = useState<InboxQueueKey | null>(null);
@@ -270,7 +271,7 @@ export default function App() {
       void import('./src/screens/MapScreen');
       void import('./src/screens/ValorizationScreen');
       void import('./src/screens/ProjectDetailScreen');
-      void import('./src/screens/ChantierScreen');
+      void import('./src/screens/AacFieldScreen');
     });
     return () => {
       task.cancel();
@@ -358,7 +359,7 @@ export default function App() {
   );
 
   const startProjectScan = useCallback(
-    (project: Pick<HomeProject, "id" | "title" | "kind">) => {
+    (project: ScanTarget) => {
       setScanProject(project);
       requestPhase("capture");
     },
@@ -516,6 +517,7 @@ export default function App() {
               edgeLeft: capture.edgeLeft,
               edgeRight: capture.edgeRight,
               projectId: capture.projectId,
+              aacId: capture.aacId,
             },
             shots,
           });
@@ -765,6 +767,11 @@ export default function App() {
               setScanProject(p);
               requestPhase("capture");
             }}
+            onOpenAac={(id) => {
+              setAacId(id);
+              requestPhase("aac");
+            }}
+            onScanInAac={(a) => startProjectScan({ id: a.id, title: a.label, aac: true })}
             onJoinProject={(id) => void projectAction(id, joinProject)}
             onAcceptInvitation={(id) => void projectAction(id, acceptProjectInvitation)}
             onDeclineInvitation={(id) => void projectAction(id, declineProjectInvitation)}
@@ -774,7 +781,7 @@ export default function App() {
             onOpenProject={(p) => {
               setSelectedProject(p.id);
               setProjectReturn("home");
-              requestPhase(p.kind === "chantier" ? "chantier" : "projectDetail");
+              requestPhase("projectDetail");
             }}
           />
         );
@@ -976,7 +983,7 @@ export default function App() {
             onOpenProject={(p) => {
               setSelectedProject(p.id);
               setProjectReturn("map");
-              requestPhase(p.kind === "chantier" ? "chantier" : "projectDetail");
+              requestPhase("projectDetail");
             }}
           />
         </Suspense>
@@ -987,7 +994,7 @@ export default function App() {
           onOpenProject={(p) => {
             setSelectedProject(p.id);
             setProjectReturn("projects");
-            requestPhase(p.kind === "chantier" ? "chantier" : "projectDetail");
+            requestPhase("projectDetail");
           }}
           onCreateProject={() => requestPhase("projectCreate")}
           onBack={goHome}
@@ -1007,13 +1014,13 @@ export default function App() {
           />
         </Suspense>
       )}
-      {phase === "chantier" && selectedProject && (
+      {phase === "aac" && aacId != null && (
         <Suspense fallback={<RouteLoader message={fr.common.openingProject} />}>
-          <ChantierScreen
-            id={selectedProject}
+          <AacFieldScreen
+            id={aacId}
             onBack={() => {
-              if (projectReturn === "home") void refreshSummary();
-              requestPhase(projectReturn);
+              void refreshSummary();
+              requestPhase("home");
             }}
             onScan={startProjectScan}
           />

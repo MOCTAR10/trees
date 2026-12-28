@@ -38,7 +38,7 @@ import {
   CaptureShot,
   getScanCapabilities,
   HeightSource,
-  HomeProject,
+  ScanTarget,
   ScanCapabilities,
   TreeMeasurements,
 } from "../api/client";
@@ -115,8 +115,8 @@ export interface CaptureResult extends TreeMeasurements {
 interface Props {
   onCaptured: (result: CaptureResult) => void;
   onBack: () => void;
-  /** Scan made for a chantier / project (null for a free scan). */
-  project?: Pick<HomeProject, "id" | "title" | "kind"> | null;
+  /** What the scan is made for, an AAC or a project (null for a free scan). */
+  project?: ScanTarget | null;
   /** Tree already chosen by the agent, before its cut. */
   initialTree?: LinkedTree | null;
   /** Switch to plant recognition (free scans only). */
@@ -406,7 +406,8 @@ export default function CaptureScreen({ onCaptured, onBack, project, initialTree
       depthSource: depth > 0 ? depthSource : undefined,
       edgeLeft: edgesConfirmed && dbhUri ? edges.left : undefined,
       edgeRight: edgesConfirmed && dbhUri ? edges.right : undefined,
-      projectId: project?.id,
+      projectId: project?.aac ? undefined : project?.id,
+      aacId: project?.aac ? project.id : undefined,
     });
   }, [
     blockReason,
@@ -519,7 +520,7 @@ export default function CaptureScreen({ onCaptured, onBack, project, initialTree
         {project ? (
           <View style={s.projectBanner} testID="scan-project-banner">
             <Text style={s.projectBannerText} numberOfLines={1}>
-              {t.forProject(project.kind, project.title)}
+              {project.aac ? project.title : t.forProject(project.title)}
             </Text>
           </View>
         ) : onPlantMode ? (

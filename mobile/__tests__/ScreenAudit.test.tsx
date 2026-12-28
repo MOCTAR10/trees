@@ -281,7 +281,7 @@ describe("Audit des écrans avec données réelles", () => {
     const Domain = require("../src/screens/ministry/DomainScreen").default;
     const Company = require("../src/screens/CompanyScreen").default;
     const Home = require("../src/screens/HomeScreen").default;
-    const Chantier = require("../src/screens/ChantierScreen").default;
+    const AacField = require("../src/screens/AacFieldScreen").default;
     const Projets = require("../src/screens/ProjetsScreen").default;
     const ProjectDetail = require("../src/screens/ProjectDetailScreen").default;
     const Profile = require("../src/screens/ProfileScreen").default;
@@ -346,7 +346,7 @@ describe("Audit des écrans avec données réelles", () => {
       if (who === "company") {
         await audit("Entreprise · Importer un inventaire", wrap(<InventoryImport onBack={noop} />, true));
         await audit("Entreprise · Projets", wrap(<Projets user={me} onOpenProject={noop} onCreateProject={noop} onBack={noop} />));
-        await audit("Entreprise · Nouveau chantier", wrap(<CreateProject onDone={noop} onBack={noop} />));
+        await audit("Entreprise · Nouveau projet", wrap(<CreateProject onDone={noop} onBack={noop} />));
       }
     }
 
@@ -357,11 +357,8 @@ describe("Audit des écrans avec données réelles", () => {
     await audit("Agent · Accueil", wrap(<Home scanCount={0} pendingCount={0} syncing={false} onNew={noop} onHistory={noop}
       onSync={noop} firstName={agent.first_name} matricule={agent.matricule} summary={summary} onOpenScan={noop} />));
     const projects: any[] = await client.listProjects();
-    const chantier = projects.find((p) => p.kind === "chantier");
-    if (chantier) {
-      await audit("Agent · Chantier", wrap(<Chantier id={chantier.id} onBack={noop} onScan={noop} />));
-      await audit("Agent · Détail projet", wrap(<ProjectDetail id={chantier.id} user={agent} onBack={noop} />));
-    }
+    if (summary.aacs?.length) await audit("Agent · AAC", wrap(<AacField id={summary.aacs[0].id} onBack={noop} onScan={noop} />));
+    if (projects.length) await audit("Agent · Détail projet", wrap(<ProjectDetail id={projects[0].id} user={agent} onBack={noop} />));
     await audit("Agent · Projets", wrap(<Projets user={agent} onOpenProject={noop} onCreateProject={noop} onBack={noop} />));
     await audit("Agent · Profil", wrap(<Profile user={agent} onLogout={noop} onBack={noop} />));
     await audit("Agent · Suivi des grumes", wrap(<Custody onBack={noop} />), async (view) => {

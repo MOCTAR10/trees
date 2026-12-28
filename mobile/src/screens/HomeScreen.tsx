@@ -2,7 +2,7 @@ import { ChevronRight, CloudUpload, Mail, ScanLine, Truck, Users } from "lucide-
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { HomePeriod, HomeProject, HomeSummary } from "../api/client";
+import { AacCard, HomePeriod, HomeProject, HomeSummary } from "../api/client";
 import { VERDICT_TONE } from "../components/ForestChecksCard";
 import { dec } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -34,8 +34,9 @@ interface Props {
   onOpenProjects?: () => void;
   onOpenCustody?: () => void;
   onOpenProfile?: () => void;
-  /** Open a chantier screen (or a project page) from its row. */
   onOpenProject?: (project: HomeProject) => void;
+  onOpenAac?: (id: number) => void;
+  onScanInAac?: (aac: AacCard) => void;
 }
 
 function sameDay(a: Date, b: Date): boolean {
@@ -102,13 +103,6 @@ function Chips<K extends string>({
 }
 
 function projectLine(p: HomeProject): string {
-  if (p.kind === "chantier") {
-    const parts = [
-      p.aac_label,
-      p.registry_trees ? t.chantierProgress(p.registry_scanned ?? 0, p.registry_trees) : null,
-    ];
-    return parts.filter(Boolean).join(" · ");
-  }
   return t.projectProgress(p.my_scans ?? 0, p.scans, p.participants);
 }
 
@@ -150,10 +144,13 @@ export default function HomeScreen({
   onOpenCustody,
   onOpenProfile,
   onOpenProject,
+  onOpenAac,
+  onScanInAac,
 }: Props) {
   const theme = useTheme();
   const s = useStyles();
 
+  const aacs = summary?.aacs ?? [];
   const [period, setPeriod] = useState<HomePeriod>("week");
   const [kind, setKind] = useState<ScanKind>("all");
   const inRange = useMemo(() => {
@@ -325,7 +322,7 @@ export default function HomeScreen({
             style={({ pressed }) => [s.rowText, pressed && s.pressed]}
           >
             <Txt variant="caption" tone="gold" bold>
-              {p.kind === "chantier" ? t.invitationChantier : t.invitationProject}
+              {t.invitationProject}
             </Txt>
             <Txt variant="small" bold>
               {p.title}
@@ -359,6 +356,56 @@ export default function HomeScreen({
         </View>
       ))}
 
+      {aacs.length || (summary?.aacs && group) ? (
+        <Card style={s.compactCard} testID="home-aacs">
+          <Txt variant="label" tone="muted">
+            {t.myAacs}
+          </Txt>
+          {aacs.length === 0 ? (
+            <Txt variant="small" tone="muted">
+              {t.noAacs}
+            </Txt>
+          ) : (
+            aacs.map((a, i) => (
+              <View key={a.id}>
+                {i > 0 ? <Divider /> : null}
+                <View style={s.projectRow}>
+                  <View style={[s.kindDot, s.kindAac]} />
+                  <Pressable
+                    testID={`home-open-aac-${a.id}`}
+                    onPress={() => onOpenAac?.(a.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={a.label}
+                    style={({ pressed }) => [s.rowText, pressed && s.pressed]}
+                  >
+                    <Txt variant="small" bold>
+                      {a.label}
+                    </Txt>
+                    <Txt variant="caption" tone="muted">
+                      {`${a.ufa_label} · ${t.aacProgress(a.measured, a.trees)}`}
+                    </Txt>
+                    {a.trees ? (
+                      <View style={s.track}>
+                        <View style={[s.fill, { width: `${Math.min(a.measured / a.trees, 1) * 100}%` }]} />
+                      </View>
+                    ) : null}
+                  </Pressable>
+                  <Pressable
+                    testID={`home-scan-aac-${a.id}`}
+                    onPress={() => onScanInAac?.(a)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.scanInAac} : ${a.label}`}
+                    style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+                  >
+                    <ScanLine size={18} color={theme.c.onOlive} strokeWidth={2.3} />
+                  </Pressable>
+                </View>
+              </View>
+            ))
+          )}
+        </Card>
+      ) : null}
+
       <Card style={s.compactCard}>
         <View style={s.head}>
           <Txt variant="label" tone="muted">
@@ -376,13 +423,8 @@ export default function HomeScreen({
         {summary ? (
           <View style={s.groupStats} testID="home-project-counts">
             <Tile
-              testID="home-count-chantiers"
-              value={String(joined.filter((p) => p.kind === "chantier").length)}
-              label={t.countChantiers}
-            />
-            <Tile
               testID="home-count-projects"
-              value={String(joined.filter((p) => p.kind !== "chantier").length)}
+              value={String(joined.length)}
               label={t.countProjects}
             />
             <Tile
@@ -398,13 +440,11 @@ export default function HomeScreen({
           </Txt>
         ) : (
           joined.map((p, i) => {
-            const progress =
-              p.kind === "chantier" && p.registry_trees ? (p.registry_scanned ?? 0) / p.registry_trees : null;
             return (
               <View key={p.id} testID={`home-project-${p.id}`}>
                 {i > 0 ? <Divider /> : null}
                 <View style={s.projectRow}>
-                  <View style={[s.kindDot, p.kind === "chantier" ? s.kindChantier : s.kindOpen]} />
+                  <View style={[s.kindDot, s.kindOpen]} />
                   <Pressable
                     testID={`home-open-project-${p.id}`}
                     onPress={() => onOpenProject?.(p)}
@@ -416,13 +456,8 @@ export default function HomeScreen({
                       {p.title}
                     </Txt>
                     <Txt variant="caption" tone="muted">
-                      {`${p.kind === "chantier" ? t.kindChantier : t.kindOpen}${projectLine(p) ? ` · ${projectLine(p)}` : ""}`}
+                      {projectLine(p)}
                     </Txt>
-                    {progress != null ? (
-                      <View style={s.track}>
-                        <View style={[s.fill, { width: `${Math.min(progress, 1) * 100}%` }]} />
-                      </View>
-                    ) : null}
                   </Pressable>
                   <Pressable
                     testID={`home-scan-project-${p.id}`}
@@ -604,7 +639,7 @@ const useStyles = makeStyles((th) => ({
   seeAll: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 28 },
   projectRow: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingVertical: th.space.sm },
   kindDot: { width: 8, height: 8, borderRadius: 4, alignSelf: "flex-start", marginTop: 6 },
-  kindChantier: { backgroundColor: th.c.gold },
+  kindAac: { backgroundColor: th.c.gold },
   kindOpen: { backgroundColor: th.c.info },
   iconBtn: {
     width: 40,

@@ -5,7 +5,7 @@ export type ProjectNextAction = "join" | "accept" | "scan" | "open";
 
 type ProjectLike = Pick<Project, "status" | "participation" | "my_status"> & Partial<Pick<Project, "created_by">>;
 
-/** « owner » = created it without taking part (a company running its chantier). */
+/** « owner » = created it without taking part (a company running its project). */
 export function myProjectState(p: ProjectLike, userId?: number): MyProjectState {
   if (p.my_status === "active") return "active";
   if (p.my_status === "invited") return "invited";

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, FileText, Hammer, Satellite, TreePine, X } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, FileText, Satellite, Target, TreePine, X } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -180,7 +180,7 @@ export function TreeList({ trees, onPick }: { trees: TimberPosition[]; onPick: (
   );
 }
 
-export function AacList({ items, onPick }: { items: { id: number; name: string; holder?: string | null; trees: number; site?: boolean }[]; onPick: (id: number) => void }) {
+export function AacList({ items, onPick }: { items: { id: number; name: string; holder?: string | null; trees: number }[]; onPick: (id: number) => void }) {
   const s = useStyles();
   if (!items.length) return null;
   return (
@@ -196,7 +196,7 @@ export function AacList({ items, onPick }: { items: { id: number; name: string; 
               {a.name}
             </Txt>
             <Txt variant="caption" tone="muted" numberOfLines={1}>
-              {[t.treesShort(a.trees), a.site ? t.site : null, a.holder].filter(Boolean).join(" · ")}
+              {[t.treesShort(a.trees), a.holder].filter(Boolean).join(" · ")}
             </Txt>
           </View>
           <ArrowRight size={16} color="#8B9678" />
@@ -280,7 +280,7 @@ export function TreeCard({
   );
 }
 
-export const PLACE_ICONS = { check: Satellite, trees: TreePine, site: Hammer };
+export const PLACE_ICONS = { check: Satellite, trees: TreePine, project: Target };
 
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },

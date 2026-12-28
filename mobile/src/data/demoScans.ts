@@ -34,7 +34,7 @@ function scan(
       health_status: "bon",
       soil_type: "ferralsol",
       canopy_density_fcd: 78,
-      narrative_fr: `${common} de ${dbh} cm de diamètre, relevé sur l'AAC du chantier pilote. Exemple de démonstration : le rapport complet, le suivi de la grume et le carnet DF10 s'ouvrent comme pour un vrai scan.`,
+      narrative_fr: `${common} de ${dbh} cm de diamètre, relevé sur l'AAC pilote. Exemple de démonstration : le rapport complet, le suivi de la grume et le carnet DF10 s'ouvrent comme pour un vrai scan.`,
       aboveground_biomass_kg: Math.round(co2e * 0.5),
       carbon_stock_kg: Math.round(co2e * 0.27),
       co2e_kg: co2e,

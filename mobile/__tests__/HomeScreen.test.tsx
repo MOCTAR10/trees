@@ -132,12 +132,14 @@ describe("HomeScreen", () => {
         trees_week: 14,
         trees_by_period: { today: 4, week: 14, month: 40, all: 120 },
       },
+      aacs: [
+        { id: 25, label: "AAC-N", status: "ouvert", campaign_year: 2026, ufa_label: "UFA 1", title_reference: "CFAD-01", trees: 10, measured: 4 },
+      ],
       projects: {
         invitations: [
           {
             id: 7,
-            title: "Chantier Démo — inventaire AAC 2026-01",
-            kind: "chantier",
+            title: "Inventaire du Kevazingo",
             participation: "invitation",
             objective: "inventaire",
             status: "open",
@@ -146,16 +148,12 @@ describe("HomeScreen", () => {
             my_status: "invited",
             scans: 0,
             participants: 0,
-            aac_label: "DEMO-AAC-2026-01",
-            registry_trees: 9,
-            registry_scanned: 0,
           },
         ],
         joined: [
           {
             id: 3,
-            title: "Chantier Nord — inventaire complet des tiges de l'AAC 2026-03, UFA Ogooué-Lolo",
-            kind: "chantier",
+            title: "Cartographie nationale de l'Okoumé, du Moabi et du Kevazingo dans l'Ogooué-Lolo",
             participation: "invitation",
             objective: "inventaire",
             status: "open",
@@ -165,9 +163,6 @@ describe("HomeScreen", () => {
             my_scans: 2,
             scans: 5,
             participants: 3,
-            aac_label: "AAC-N",
-            registry_trees: 10,
-            registry_scanned: 4,
           },
         ],
         available_count: 4,
@@ -175,7 +170,6 @@ describe("HomeScreen", () => {
           {
             id: 8,
             title: "Cartographier le Moabi",
-            kind: "participatif",
             participation: "open",
             objective: "cartographie",
             status: "open",
@@ -193,6 +187,8 @@ describe("HomeScreen", () => {
       onAcceptInvitation: jest.fn(),
       onDeclineInvitation: jest.fn(),
       onOpenProject: jest.fn(),
+      onOpenAac: jest.fn(),
+      onScanInAac: jest.fn(),
     };
     const { view } = renderHome({ summary, scanCount: 1, ...handlers });
     expect(view.getByText("Bonjour, Nzé")).toBeTruthy();
@@ -211,19 +207,21 @@ describe("HomeScreen", () => {
     expect(view.getByTestId("home-group-week")).toHaveTextContent(/120/);
     expect(view.getByTestId("home-group-share")).toHaveTextContent("Votre part (tout) : 42 arbres sur 120");
     fireEvent.press(view.getByTestId("home-period-week"));
-    expect(view.getByTestId("home-count-chantiers")).toHaveTextContent(/1/);
-    expect(view.getByTestId("home-count-projects")).toHaveTextContent(/0/);
+    expect(view.getByTestId("home-count-projects")).toHaveTextContent(/1/);
     expect(view.getByTestId("home-count-available")).toHaveTextContent(/4/);
 
-    expect(view.getByText("DEMO-AAC-2026-01 · 0/9 tiges du registre mesurées")).toBeTruthy();
     fireEvent.press(view.getByTestId("home-accept-7"));
     expect(handlers.onAcceptInvitation).toHaveBeenCalledWith(7);
     fireEvent.press(view.getByTestId("home-decline-7"));
     expect(handlers.onDeclineInvitation).toHaveBeenCalledWith(7);
 
-    expect(view.getByText("Chantier · AAC-N · 4/10 tiges du registre mesurées")).toBeTruthy();
+    expect(view.getByText("UFA 1 · 4/10 arbres mesurés")).toBeTruthy();
+    fireEvent.press(view.getByTestId("home-open-aac-25"));
+    expect(handlers.onOpenAac).toHaveBeenCalledWith(25);
+    fireEvent.press(view.getByTestId("home-scan-aac-25"));
+    expect(handlers.onScanInAac).toHaveBeenCalledWith(summary.aacs?.[0]);
     expect(
-      view.getByText("Chantier Nord — inventaire complet des tiges de l'AAC 2026-03, UFA Ogooué-Lolo").props.numberOfLines,
+      view.getByText("Cartographie nationale de l'Okoumé, du Moabi et du Kevazingo dans l'Ogooué-Lolo").props.numberOfLines,
     ).toBeUndefined();
     fireEvent.press(view.getByTestId("home-scan-project-3"));
     expect(handlers.onScanForProject).toHaveBeenCalledWith(summary.projects.joined[0]);

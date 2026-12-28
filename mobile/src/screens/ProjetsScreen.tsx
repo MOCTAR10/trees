@@ -2,7 +2,7 @@ import { Plus, ScanLine } from "lucide-react-native";
 import React from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { acceptProjectInvitation, AuthUser, joinProject, listProjects, Project, ProjectRefusal } from "../api/client";
+import { acceptProjectInvitation, AuthUser, joinProject, listProjects, Project, ProjectRefusal, ScanTarget } from "../api/client";
 import { CardGrid } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, EmptyState, Pill, PillTone, ScreenHeader, Segmented, Txt } from "../design/ui";
@@ -14,25 +14,18 @@ const t = fr.projects;
 
 type Tab = "mine" | "open";
 
-export type ScanProject = { id: number; title: string; kind: "chantier" | "participatif" };
-
 interface Props {
   user: AuthUser;
   onOpenProject: (project: Project) => void;
   onCreateProject: () => void;
   onBack: () => void;
-  onScan?: (project: ScanProject) => void;
+  onScan?: (project: ScanTarget) => void;
 }
 
 const STATE_TONE: Record<MyProjectState, PillTone> = { active: "ok", invited: "warn", owner: "gold", none: "neutral" };
 let lastTab: Tab | null = null;
 
 function detailLine(p: Project): string {
-  if (p.kind === "chantier") {
-    const where = [p.aac_label ? `AAC ${p.aac_label}` : null, p.company_name].filter(Boolean).join(" · ");
-    const trees = p.registry_trees ? t.chantierTrees(p.registry_scanned ?? 0, p.registry_trees) : null;
-    return [where, trees].filter(Boolean).join(" · ");
-  }
   return t.goalLine(t.goal[p.objective] ?? t.goal.autre, t.target(p.target_type, p.target_value));
 }
 
@@ -92,7 +85,7 @@ export default function ProjetsScreen({ user, onOpenProject, onCreateProject, on
     const action = nextProjectAction(p, !!onScan);
     if (action === "join") void act(p, joinProject, "mine");
     else if (action === "accept") void act(p, acceptProjectInvitation, "mine");
-    else if (action === "scan" && onScan) onScan({ id: p.id, title: p.title, kind: p.kind ?? "participatif" });
+    else if (action === "scan" && onScan) onScan({ id: p.id, title: p.title });
     else {
       haptic("tap");
       onOpenProject(p);
@@ -124,20 +117,9 @@ export default function ProjetsScreen({ user, onOpenProject, onCreateProject, on
     <View style={s.screen} testID="projects-screen">
       {header}
       <ScrollView contentContainerStyle={s.content}>
-        <View style={s.intro} testID="projects-intro">
-          <Txt variant="small">
-            <Txt variant="small" bold>
-              {`${t.kindChantier} · `}
-            </Txt>
-            {t.introChantier}
-          </Txt>
-          <Txt variant="small">
-            <Txt variant="small" bold>
-              {`${t.kindOpen} · `}
-            </Txt>
-            {t.introOpen}
-          </Txt>
-        </View>
+        <Txt variant="small" tone="muted" testID="projects-intro">
+          {t.intro}
+        </Txt>
 
         {loading && !projects.length ? (
           <ActivityIndicator style={s.loader} color={theme.c.olive} />
@@ -210,12 +192,12 @@ function ProjectCard({
   const state = myProjectState(p, userId);
   const action = nextProjectAction(p, canScan);
   const label = { join: t.join, accept: t.accept, scan: t.scan, open: t.open }[action];
-  const chantier = p.kind === "chantier";
+  const invited = p.participation === "invitation";
   return (
     <Card testID={`project-card-${p.id}`}>
       <Pressable testID={`project-open-${p.id}`} accessibilityRole="button" accessibilityLabel={p.title} onPress={onOpen} style={s.body}>
         <View style={s.pills}>
-          <Pill tone={chantier ? "gold" : "info"} label={chantier ? t.kindChantier : t.kindOpen} testID={`project-kind-${p.id}`} />
+          <Pill tone={invited ? "gold" : "info"} label={invited ? t.kindInvitation : t.kindOpen} testID={`project-kind-${p.id}`} />
           <Pill tone={STATE_TONE[state]} label={t.mine[state]} testID={`project-mine-${p.id}`} />
           {p.status !== "open" ? <Pill tone="neutral" label={t.closed} /> : null}
         </View>
@@ -247,7 +229,6 @@ function ProjectCard({
 const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
-  intro: { gap: th.space.xs },
   loader: { marginTop: th.space.xl },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
   footer: { flexDirection: "row", alignItems: "center", gap: th.space.sm, marginTop: th.space.xs },

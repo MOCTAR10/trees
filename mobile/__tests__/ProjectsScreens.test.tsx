@@ -47,7 +47,6 @@ function project(overrides: Partial<Project> = {}): Project {
     created_at: "2026-10-01T00:00:00Z",
     participant_count: 4,
     scan_count: 12,
-    kind: "participatif",
     participation: "open",
     my_status: null,
     ...overrides,
@@ -66,35 +65,28 @@ function detail(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
   };
 }
 
-const chantier = project({
+const invitedTo = project({
   id: 2,
-  title: "Chantier AAC 2026-1",
-  kind: "chantier",
+  title: "Inventaire du Kevazingo",
   participation: "invitation",
   my_status: "invited",
-  aac_id: 25,
-  aac_label: "HOB-AAC-1",
-  company_name: "Hévéa Ogooué Bois",
-  registry_trees: 10,
-  registry_scanned: 3,
 });
 const joined = project({ id: 3, title: "Santé de l'Okoumé", objective: "sante", my_status: "active" });
 
 describe("ProjetsScreen", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("explains the two kinds and sorts mine from the projects open to join", async () => {
-    mocked.listProjects.mockResolvedValue([project(), chantier, joined]);
+  it("says what a project is and sorts mine from the projects open to join", async () => {
+    mocked.listProjects.mockResolvedValue([project(), invitedTo, joined]);
     const view = render(<ProjetsScreen user={agent} onOpenProject={jest.fn()} onCreateProject={jest.fn()} onBack={jest.fn()} />);
     await waitFor(() => expect(view.getByTestId("projects-list")).toBeTruthy());
-    expect(view.getByText("Chantiers & projets")).toBeTruthy();
-    expect(view.getByTestId("projects-intro")).toHaveTextContent(/sur invitation/);
-    expect(view.getByText("Mes chantiers & projets (2)")).toBeTruthy();
+    expect(view.getByText("Projets")).toBeTruthy();
+    expect(view.getByTestId("projects-intro")).toHaveTextContent(/campagne de terrain/);
+    expect(view.getByText("Mes projets (2)")).toBeTruthy();
     expect(view.getByText("Ouverts à rejoindre (1)")).toBeTruthy();
-    expect(view.getByTestId("project-kind-2")).toHaveTextContent("Chantier");
+    expect(view.getByTestId("project-kind-2")).toHaveTextContent("Sur invitation");
     expect(view.getByTestId("project-mine-2")).toHaveTextContent("Invité·e");
     expect(view.getByTestId("project-mine-3")).toHaveTextContent("Je participe");
-    expect(view.getByTestId("project-card-2")).toHaveTextContent(/3\/10 arbres de l'AAC mesurés/);
     expect(view.getByTestId("project-action-2")).toHaveTextContent("Accepter");
     expect(view.getByTestId("project-action-3")).toHaveTextContent("Ouvrir");
     expect(view.queryByTestId("project-card-1")).toBeNull();
@@ -113,7 +105,7 @@ describe("ProjetsScreen", () => {
     expect(mocked.joinProject).toHaveBeenCalledWith(1);
     await waitFor(() => expect(view.getByTestId("project-action-1")).toHaveTextContent("Scanner"));
     fireEvent.press(view.getByTestId("project-action-1"));
-    expect(onScan).toHaveBeenCalledWith({ id: 1, title: "Cartographie du Moabi", kind: "participatif" });
+    expect(onScan).toHaveBeenCalledWith({ id: 1, title: "Cartographie du Moabi" });
   });
 
   it("shows the server's reason when an action is refused", async () => {
@@ -127,13 +119,13 @@ describe("ProjetsScreen", () => {
   });
 
   it("opens a card and offers creation to a company", async () => {
-    mocked.listProjects.mockResolvedValue([joined, project({ id: 4, kind: "chantier", participation: "invitation", created_by: 9 })]);
+    mocked.listProjects.mockResolvedValue([joined, project({ id: 4, participation: "invitation", created_by: 9 })]);
     const onOpen = jest.fn();
     const onCreate = jest.fn();
     const company = { ...agent, role: "company" } as AuthUser;
     const view = render(<ProjetsScreen user={company} onOpenProject={onOpen} onCreateProject={onCreate} onBack={jest.fn()} />);
-    await waitFor(() => expect(view.getByText("Mes chantiers & projets (2)")).toBeTruthy());
-    fireEvent.press(view.getByText("Mes chantiers & projets (2)"));
+    await waitFor(() => expect(view.getByText("Mes projets (2)")).toBeTruthy());
+    fireEvent.press(view.getByText("Mes projets (2)"));
     fireEvent.press(view.getByTestId("project-open-3"));
     expect(onOpen).toHaveBeenCalledWith(joined);
     expect(view.getByTestId("project-mine-4")).toHaveTextContent("Je gère");
@@ -168,7 +160,7 @@ describe("ProjectDetailScreen", () => {
     expect(view.getByTestId("project-step-1").props.accessibilityState).toEqual({ selected: true });
     expect(view.getByTestId("project-zone-text")).toHaveTextContent(/Pas de zone fixée/);
     fireEvent.press(view.getByTestId("project-scan"));
-    expect(onScan).toHaveBeenCalledWith({ id: 1, title: "Cartographie du Moabi", kind: "participatif" });
+    expect(onScan).toHaveBeenCalledWith({ id: 1, title: "Cartographie du Moabi" });
     expect(view.getByTestId("project-leave")).toBeTruthy();
   });
 
@@ -180,12 +172,11 @@ describe("ProjectDetailScreen", () => {
     expect(view.getByTestId("project-count-mine")).toHaveTextContent(/2/);
   });
 
-  it("an invitation is accepted or declined; the AAC is the zone of a chantier", async () => {
-    mocked.getProject.mockResolvedValue(detail({ ...chantier, is_participant: false, species_count: 0, contributor_count: 0, contributions: [] }));
+  it("an invitation is accepted or declined", async () => {
+    mocked.getProject.mockResolvedValue(detail({ ...invitedTo, is_participant: false, species_count: 0, contributor_count: 0, contributions: [] }));
     const view = render(<ProjectDetailScreen id={2} user={agent} onBack={jest.fn()} />);
     await waitFor(() => expect(view.getByTestId("project-accept")).toBeTruthy());
     expect(view.getByTestId("project-step-0")).toHaveTextContent(/Accepter l'invitation/);
-    expect(view.getByTestId("project-zone-text")).toHaveTextContent(/L'AAC HOB-AAC-1/);
     await act(async () => fireEvent.press(view.getByTestId("project-accept")));
     expect(mocked.acceptProjectInvitation).toHaveBeenCalledWith(2);
   });
@@ -209,8 +200,8 @@ describe("ProjectDetailScreen", () => {
     expect(refused.getByTestId("project-error")).toHaveTextContent("Projet clôturé");
   });
 
-  it("the creator of a chantier is told they run it, not asked to join", async () => {
-    mocked.getProject.mockResolvedValue(detail({ ...chantier, my_status: null, created_by: 9, participants: [] }));
+  it("the creator of a project is told they run it, not asked to join", async () => {
+    mocked.getProject.mockResolvedValue(detail({ ...invitedTo, my_status: null, created_by: 9, participants: [] }));
     const view = render(<ProjectDetailScreen id={2} user={agent} onBack={jest.fn()} />);
     await waitFor(() => expect(view.getByTestId("project-owner")).toBeTruthy());
     expect(view.getByTestId("project-mine")).toHaveTextContent("Je gère");

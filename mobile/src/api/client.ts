@@ -272,8 +272,10 @@ export interface TreeMeasurements {
   /** Trunk edges confirmed by the operator on the DBH photo (fractions 0..1). */
   edgeLeft?: number;
   edgeRight?: number;
-  /** Scan made for a chantier / project (attached server-side if allowed). */
+  /** Scan made for a project (attached server-side if allowed). */
   projectId?: number;
+  /** AAC the agent works on: tells the block when its outline is unknown. */
+  aacId?: number;
   /** Time on the phone: a scan kept without network is sent later. */
   scannedAt?: string;
 }
@@ -317,6 +319,7 @@ export async function processScanV1(
     ["edge_left", params.edgeRight != null ? params.edgeLeft?.toFixed(4) : undefined],
     ["edge_right", params.edgeLeft != null ? params.edgeRight?.toFixed(4) : undefined],
     ["project_id", params.projectId],
+    ["aac_id", params.aacId],
     ["scanned_at", params.scannedAt],
   ];
   optional.forEach(([key, value]) => {
@@ -1150,7 +1153,6 @@ export async function getDiagnostics(): Promise<DiagnosticsResponse> {
 export type ProjectObjective = "cartographie" | "inventaire" | "sante" | "restauration" | "autre";
 export type ProjectTargetType = "species" | "family" | "genus" | "all";
 export type ProjectStatus = "draft" | "open" | "closed";
-export type ProjectKind = "chantier" | "participatif";
 export type ProjectParticipation = "open" | "invitation";
 export type ParticipantStatus = "invited" | "active" | "declined";
 
@@ -1169,18 +1171,7 @@ export interface Project {
   created_at: string;
   participant_count: number;
   scan_count: number;
-  kind?: ProjectKind;
   participation?: ProjectParticipation;
-  aac_id?: number | null;
-  aac_label?: string | null;
-  aac_lat?: number | null;
-  aac_lon?: number | null;
-  aac_surface_ha?: number | null;
-  aac_status?: string | null;
-  company_name?: string | null;
-  title_ref?: string | null;
-  registry_trees?: number;
-  registry_scanned?: number;
   my_status?: ParticipantStatus | null;
 }
 
@@ -1222,9 +1213,7 @@ export interface CreateProjectPayload {
   latitude?: number | null;
   longitude?: number | null;
   radius_km?: number | null;
-  kind?: ProjectKind;
   participation?: ProjectParticipation;
-  aac_id?: number | null;
 }
 
 /** A project action the server refused, with its French reason (« Projet clôturé »…). */
@@ -1315,27 +1304,17 @@ export async function inviteToProject(id: number, emails: string[]): Promise<{ i
   return resp.json();
 }
 
-export interface AacOption {
+/** What a scan is made for: an open project, or an AAC of the company. */
+export interface ScanTarget {
   id: number;
-  label: string;
-  status: string;
-  campaign_year: number | null;
-  ufa_label: string;
-  title_reference: string | null;
-  registry_trees: number;
-}
-
-export async function listAacOptions(): Promise<AacOption[]> {
-  const resp = await timedFetch(`${API_BASE}/api/projects/aac-options`, { headers: headers() });
-  if (!resp.ok) throw new Error(`AAC options ${resp.status}`);
-  return resp.json();
+  title: string;
+  aac?: boolean;
 }
 
 /** A project as listed on the Accueil (joined, invited or open to join). */
 export interface HomeProject {
   id: number;
   title: string;
-  kind: ProjectKind;
   participation: ProjectParticipation;
   objective: ProjectObjective;
   status: ProjectStatus;
@@ -1345,10 +1324,6 @@ export interface HomeProject {
   my_scans?: number;
   scans: number;
   participants: number;
-  aac_id?: number | null;
-  aac_label?: string | null;
-  registry_trees?: number;
-  registry_scanned?: number;
 }
 
 /** Accueil filter periods (Africa/Libreville day for "today"). */
@@ -1381,6 +1356,8 @@ export interface HomeSummary {
     trees_week: number;
     trees_by_period?: Record<HomePeriod, number>;
   } | null;
+  /** AACs the agent is assigned to (absent from an older server). */
+  aacs?: AacCard[];
   projects: {
     invitations: HomeProject[];
     joined: HomeProject[];
@@ -1412,7 +1389,23 @@ export async function updateMyNames(firstName: string, lastName: string): Promis
   return resp.json();
 }
 
-export interface ChantierTree {
+/** An AAC with its measuring progress: trees of the registry, and those a scan has measured. */
+export interface AacCard {
+  id: number;
+  label: string;
+  status: string;
+  campaign_year: number | null;
+  ufa_label: string;
+  title_reference: string | null;
+  trees: number;
+  measured: number;
+}
+
+export interface AacTeam extends AacCard {
+  team: { user_id: number; display_name: string }[];
+}
+
+export interface AacTree {
   id: number;
   tree_code: string;
   painted_number?: string | null;
@@ -1425,51 +1418,31 @@ export interface ChantierTree {
   measured_by_me: boolean;
 }
 
-export interface ChantierView {
+export interface AacField {
   id: number;
-  title: string;
-  description: string;
-  status: ProjectStatus;
-  kind: "chantier";
-  participation: ProjectParticipation;
-  aac_id: number | null;
-  created_by: number;
-  created_by_name: string | null;
-  created_at: string;
-  my_status: ParticipantStatus | null;
-  aac: {
-    id: number;
-    label: string;
-    status: string;
-    campaign_year: number | null;
-    surface_ha: number | null;
-    ufa_label: string;
-    title_reference: string | null;
-    geometry: { type: string; coordinates: unknown } | null;
-  } | null;
-  trees: ChantierTree[];
+  label: string;
+  status: string;
+  campaign_year: number | null;
+  surface_ha: number | null;
+  ufa_label: string;
+  title_reference: string | null;
+  geometry: { type: string; coordinates: unknown } | null;
+  trees: AacTree[];
   progress: { measured: number; total: number };
-  team: {
-    user_id: number;
-    status: ParticipantStatus;
-    display_name: string;
-    first_name: string | null;
-    last_name: string | null;
-    scans: number;
-  }[];
-  my_scans: {
-    id: number;
-    species_scientific_name: string | null;
-    measured_dbh_cm: number | null;
-    tree_code: string | null;
-    created_at: string;
-  }[];
+  team: { user_id: number; display_name: string; first_name: string | null; last_name: string | null; scans: number }[];
 }
 
-export async function getChantier(id: number): Promise<ChantierView> {
-  const resp = await timedFetch(`${API_BASE}/api/projects/${id}/chantier`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Chantier ${resp.status}`);
-  return resp.json();
+export const getAacField = (id: number) => getLabeled<AacField>(`/api/aac/${id}`, "AAC");
+export const listAacTeams = () => getLabeled<AacTeam[]>("/api/aac", "AAC teams");
+
+/** The company chooses which of its agents work on the AAC. */
+export async function setAacTeam(id: number, userIds: number[]): Promise<void> {
+  const resp = await timedFetch(`${API_BASE}/api/aac/${id}/team`, {
+    method: "PUT",
+    headers: headers(true),
+    body: JSON.stringify({ user_ids: userIds }),
+  });
+  if (!resp.ok) throw new Error(`AAC team ${resp.status}`);
 }
 
 // ---------------------------------------------------------------------------

@@ -84,12 +84,12 @@ export const MORE_FLOWS: { title: string; intro: string; steps: FlowStep[] }[] =
 
 export const WORK_MODES: { title: string; points: string[] }[] = [
   {
-    title: "Chantier",
+    title: "Mes AAC",
     points: [
-      "Site officiel ouvert sur une AAC autorisée",
-      "Sur invitation de l'entreprise",
-      "Liste des tiges du registre à mesurer",
-      "Avancement suivi tige par tige",
+      "L'assiette annuelle de coupe de l'entreprise",
+      "L'entreprise y affecte ses agents",
+      "Liste des arbres du registre à mesurer",
+      "Avancement suivi arbre par arbre",
     ],
   },
   {
@@ -175,7 +175,6 @@ export const GLOSSARY: GlossarySection[] = [
     title: "Termes de l'application",
     entries: [
       { term: "Numéro de l'arbre", definition: "Numéro de l'arbre à l'inventaire, marqué sur le tronc par l'entreprise (peinture ou plaquette) ; il identifie l'arbre dans l'application." },
-      { term: "Chantier", definition: "Site officiel d'une AAC, sur invitation, avec les tiges du registre à mesurer." },
       { term: "Projet ouvert", definition: "Campagne participative que chacun peut rejoindre en un geste." },
       { term: "Groupe", definition: "Votre entreprise : le travail de l'équipe, mis à jour en direct." },
       { term: "Détenteur", definition: "L'organisation qui a la grume entre les mains à cette étape." },

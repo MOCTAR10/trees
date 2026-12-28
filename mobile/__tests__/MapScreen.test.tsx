@@ -100,16 +100,12 @@ jest.mock("../src/api/client", () => ({
   getProvinces: jest.fn(async () => [{ code: "GA-9", name: "Woleu-Ntem", organisations: 1, titles: 2, surface_ha: 40000, aacs: 1 }]),
   getTimberSheet: jest.fn(() => new Promise(() => undefined)),
   listProjects: jest.fn(async () => [
+    { id: 7, title: "Inventaire Okoumé", status: "open", latitude: -0.6, longitude: 12.1, participant_count: 2, scan_count: 4 },
     {
-      id: 7, title: "Chantier AAC 2026-1", kind: "chantier", status: "open", latitude: null, longitude: null,
-      aac_lat: -0.6, aac_lon: 12.1, aac_label: "PILOTE-AAC 2026-1", company_name: "Bois du Haut-Ogooué", title_ref: "CFAD-07", aac_surface_ha: 2500, registry_trees: 9, registry_scanned: 4,
-      participant_count: 2, scan_count: 4,
-    },
-    {
-      id: 8, title: "Cartographie du Moabi", kind: "participatif", status: "open", latitude: 0.4, longitude: 9.5,
+      id: 8, title: "Cartographie du Moabi", status: "open", latitude: 0.4, longitude: 9.5,
       participant_count: 3, scan_count: 11,
     },
-    { id: 9, title: "Sans position", kind: "participatif", status: "open", latitude: null, longitude: null, participant_count: 0, scan_count: 0 },
+    { id: 9, title: "Sans position", status: "open", latitude: null, longitude: null, participant_count: 0, scan_count: 0 },
   ]),
 }));
 
@@ -198,7 +194,7 @@ describe("MapScreen (fluid map)", () => {
     expect(getAllByTestId("url-tile")[0].props.urlTemplate).toContain("{z}/{x}/{y}");
   });
 
-  it("pins chantiers and open projects, opens their sheet and hides them from the legend", async () => {
+  it("pins open projects, opens their sheet and hides them from the legend", async () => {
     const onOpenProject = jest.fn();
     const { getByTestId, queryByTestId, getByText } = render(<MapScreen onOpenProject={onOpenProject} />);
     await settle();
@@ -209,9 +205,7 @@ describe("MapScreen (fluid map)", () => {
       getByTestId("project-pin-7").props.onPress();
     });
     expect(getByTestId("project-sheet")).toBeTruthy();
-    expect(getByText("4/9 tiges du registre mesurées")).toBeTruthy();
-    expect(getByText("Bois du Haut-Ogooué")).toBeTruthy();
-    expect(getByText("CFAD-07")).toBeTruthy();
+    expect(getByText("2 participants · 4 scans")).toBeTruthy();
     fireEvent.press(getByTestId("project-open"));
     expect(onOpenProject).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
     fireEvent.press(getByTestId("legend-button"));
@@ -302,7 +296,7 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("map-total")).toHaveTextContent("3");
   });
 
-  it("says in which province a chantier stands instead of asking for one", async () => {
+  it("says in which province a project stands instead of asking for one", async () => {
     mockDesktop = true;
     const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
     await settle();
@@ -350,16 +344,16 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("map-total")).toHaveTextContent("1");
   });
 
-  it("puts a chantier on the circle of its trees from afar, then beside them, each with its own press", async () => {
+  it("puts a project on the circle of the trees around it from afar, then apart, each with its own press", async () => {
     mockDesktop = true;
     (client.listProjects as jest.Mock).mockResolvedValueOnce([
-      { id: 7, title: "Chantier AAC 2026-1", kind: "chantier", status: "open", latitude: null, longitude: null, aac_id: 3, aac_label: "AAC 3", aac_lat: -2.9, aac_lon: 11, participant_count: 0, scan_count: 0 },
+      { id: 7, title: "Moabi", status: "open", latitude: -2.89, longitude: 11, participant_count: 0, scan_count: 0 },
     ]);
     const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
     await settle();
     expect(queryByTestId("project-pin-7")).toBeNull();
     expect(getByTestId("stem-cluster").props.holds).toBe(true);
-    expect(getByTestId("stem-cluster").props.description).toBe("Un chantier ouvert");
+    expect(getByTestId("stem-cluster").props.description).toBe("Un projet ouvert");
     await act(async () => {
       getByTestId("stem-cluster").props.onPress();
     });
@@ -372,12 +366,7 @@ describe("MapScreen (fluid map)", () => {
     await act(async () => {
       getByTestId("project-pin-7").props.onPress();
     });
-    expect(getByTestId("trail-block")).toHaveTextContent("AAC 3");
-    await act(async () => {
-      fireEvent.press(getByTestId("project-block"));
-    });
-    expect(client.getMapFeature).toHaveBeenLastCalledWith("aac", 3);
-    expect(getByTestId("feature-sheet")).toBeTruthy();
+    expect(getByTestId("project-sheet")).toBeTruthy();
   });
 
   it("offers to go to the trees of a filter when none stands in the view", async () => {

@@ -9,10 +9,7 @@ import {
 } from "react-native";
 
 import {
-  AacOption,
   createProject,
-  listAacOptions,
-  ProjectKind,
   ProjectObjective,
   ProjectParticipation,
   ProjectTargetType,
@@ -32,11 +29,6 @@ const OBJECTIVES: { value: ProjectObjective; label: string }[] = [
   { value: "autre", label: "Autre" },
 ];
 
-const KINDS: { value: ProjectKind; label: string; hint: string }[] = [
-  { value: "participatif", label: "Projet ouvert", hint: "Campagne participative : tout le monde peut contribuer." },
-  { value: "chantier", label: "Chantier", hint: "Travail de terrain sur une AAC : zone et tiges du registre." },
-];
-
 const PARTICIPATIONS: { value: ProjectParticipation; label: string }[] = [
   { value: "open", label: "Ouvert à tous" },
   { value: "invitation", label: "Sur invitation" },
@@ -52,10 +44,7 @@ const TARGETS: { value: ProjectTargetType; label: string }[] = [
 export default function CreateProjectScreen({ onDone, onBack }: Props) {
   const styles = useStyles();
   const theme = useTheme();
-  const [kind, setKind] = React.useState<ProjectKind>("participatif");
   const [participation, setParticipation] = React.useState<ProjectParticipation>("open");
-  const [aacs, setAacs] = React.useState<AacOption[]>([]);
-  const [aacId, setAacId] = React.useState<number | null>(null);
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [objective, setObjective] = React.useState<ProjectObjective>("cartographie");
@@ -65,25 +54,9 @@ export default function CreateProjectScreen({ onDone, onBack }: Props) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (kind !== "chantier" || aacs.length) return;
-    listAacOptions()
-      .then(setAacs)
-      .catch(() => setAacs([]));
-  }, [kind, aacs.length]);
-
-  const chooseKind = (next: ProjectKind) => {
-    setKind(next);
-    setParticipation(next === "chantier" ? "invitation" : "open");
-  };
-
   const submit = async () => {
     if (!title.trim()) {
       setError("Saisissez un titre.");
-      return;
-    }
-    if (kind === "chantier" && aacId == null) {
-      setError("Choisissez l'AAC du chantier.");
       return;
     }
     setBusy(true);
@@ -95,10 +68,8 @@ export default function CreateProjectScreen({ onDone, onBack }: Props) {
         objective,
         target_type: targetType,
         target_value: targetType === "all" ? "" : targetValue.trim(),
-        radius_km: kind === "chantier" ? null : radius ? Number(radius.replace(",", ".")) : null,
-        kind,
+        radius_km: radius ? Number(radius.replace(",", ".")) : null,
         participation,
-        aac_id: kind === "chantier" ? aacId : null,
       });
       onDone();
     } catch (err) {
@@ -120,43 +91,6 @@ export default function CreateProjectScreen({ onDone, onBack }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Type</Text>
-        <View style={styles.chips}>
-          {KINDS.map((k) => (
-            <TouchableOpacity
-              key={k.value}
-              testID={`kind-${k.value}`}
-              style={[styles.chip, kind === k.value && styles.chipOn]}
-              onPress={() => chooseKind(k.value)}
-            >
-              <Text style={[styles.chipText, kind === k.value && styles.chipTextOn]}>{k.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <Text style={styles.hint}>{KINDS.find((k) => k.value === kind)?.hint}</Text>
-
-        {kind === "chantier" ? (
-          <>
-            <Text style={styles.label}>AAC du chantier</Text>
-            {aacs.length === 0 ? (
-              <Text style={styles.hint}>Aucune AAC disponible pour votre entreprise.</Text>
-            ) : (
-              aacs.map((a) => (
-                <TouchableOpacity
-                  key={a.id}
-                  testID={`aac-${a.id}`}
-                  style={[styles.aac, aacId === a.id && styles.chipOn]}
-                  onPress={() => setAacId(a.id)}
-                >
-                  <Text style={[styles.chipText, aacId === a.id && styles.chipTextOn]}>
-                    {`${a.label} · ${a.ufa_label} · ${a.registry_trees} tiges · ${a.status}`}
-                  </Text>
-                </TouchableOpacity>
-              ))
-            )}
-          </>
-        ) : null}
-
         <Text style={styles.label}>Participation</Text>
         <View style={styles.chips}>
           {PARTICIPATIONS.map((p) => (
@@ -233,19 +167,15 @@ export default function CreateProjectScreen({ onDone, onBack }: Props) {
           </>
         )}
 
-        {kind === "participatif" ? (
-          <>
-            <Text style={styles.label}>Rayon (km, optionnel)</Text>
-            <TextInput
-              value={radius}
-              onChangeText={setRadius}
-              placeholder="Ex. 50"
-              placeholderTextColor={theme.c.muted}
-              keyboardType="numeric"
-              style={styles.input}
-            />
-          </>
-        ) : null}
+        <Text style={styles.label}>Rayon (km, optionnel)</Text>
+        <TextInput
+          value={radius}
+          onChangeText={setRadius}
+          placeholder="Ex. 50"
+          placeholderTextColor={theme.c.muted}
+          keyboardType="numeric"
+          style={styles.input}
+        />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 

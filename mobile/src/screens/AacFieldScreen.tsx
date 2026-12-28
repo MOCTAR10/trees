@@ -3,14 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import MapView, { Marker, Polygon } from "react-native-maps";
 
-import {
-  acceptProjectInvitation,
-  ChantierTree,
-  ChantierView,
-  declineProjectInvitation,
-  getChantier,
-  leaveProject,
-} from "../api/client";
+import { AacField, AacTree, getAacField, ScanTarget } from "../api/client";
 import { dec } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Card, Divider, EmptyState, Pill, ScreenHeader, Segmented, Txt } from "../design/ui";
@@ -19,7 +12,7 @@ import { toPolygons } from "../utils/geojson";
 import { regionForBox } from "../utils/mapMath";
 import { treeLabel } from "../utils/trees";
 
-const t = fr.chantier;
+const t = fr.aacField;
 const MEASURED = "#5DBE7E";
 const TO_MEASURE = "#D9B44A";
 const MINE = "#2C64A6";
@@ -29,21 +22,22 @@ type Tab = "todo" | "done";
 interface Props {
   id: number;
   onBack: () => void;
-  onScan: (project: { id: number; title: string; kind: "chantier" }) => void;
+  /** Absent on the web, where nobody scans. */
+  onScan?: (target: ScanTarget) => void;
 }
 
-function personName(m: ChantierView["team"][number]): string {
+function personName(m: AacField["team"][number]): string {
   return [m.first_name, m.last_name].filter(Boolean).join(" ") || m.display_name;
 }
 
-export default function ChantierScreen({ id, onBack, onScan }: Props) {
+/** The trees of an AAC on the ground: measured, still to measure, and who works there. */
+export default function AacFieldScreen({ id, onBack, onScan }: Props) {
   const theme = useTheme();
   const s = useStyles();
-  const [data, setData] = useState<ChantierView | null>(null);
+  const [data, setData] = useState<AacField | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [tab, setTab] = useState<Tab>("todo");
-  const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState<number | null>(null);
   const mapRef = useRef<MapView>(null);
 
@@ -51,7 +45,7 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
     setLoading(true);
     setError(false);
     try {
-      setData(await getChantier(id));
+      setData(await getAacField(id));
     } catch {
       setError(true);
     } finally {
@@ -63,34 +57,21 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
     void load();
   }, [load]);
 
-  const polygons = useMemo(() => toPolygons(data?.aac?.geometry ?? null), [data]);
+  const polygons = useMemo(() => toPolygons(data?.geometry ?? null), [data]);
   const region = useMemo(() => {
-    const points = [
-      ...polygons.flat(),
-      ...(data?.trees ?? [])
-        .filter((tr) => tr.latitude != null && tr.longitude != null)
-        .map((tr) => ({ latitude: tr.latitude as number, longitude: tr.longitude as number })),
-    ];
+    // The outline alone when it is known: one misplaced tree would shrink the whole AAC to a dot.
+    const points = polygons.length
+      ? polygons.flat()
+      : (data?.trees ?? [])
+          .filter((tr) => tr.latitude != null && tr.longitude != null)
+          .map((tr) => ({ latitude: tr.latitude as number, longitude: tr.longitude as number }));
     if (!points.length) return null;
     const lats = points.map((p) => p.latitude);
     const lons = points.map((p) => p.longitude);
     return regionForBox(Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats));
   }, [polygons, data]);
 
-  const act = async (action: () => Promise<unknown>, after?: () => void) => {
-    setBusy(true);
-    try {
-      await action();
-      if (after) after();
-      else await load();
-    } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const focus = (tree: ChantierTree) => {
+  const focus = (tree: AacTree) => {
     setFocused(tree.id);
     if (tree.latitude == null || tree.longitude == null) return;
     mapRef.current?.animateToRegion(
@@ -100,7 +81,7 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
   };
 
   const header = (
-    <ScreenHeader eyebrow={t.eyebrow} title={data?.title ?? t.eyebrow} onBack={onBack} backLabel={fr.history.back} />
+    <ScreenHeader eyebrow={t.eyebrow} title={data?.label ?? t.eyebrow} onBack={onBack} backLabel={fr.history.back} />
   );
 
   if (loading && !data) {
@@ -124,31 +105,21 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
   const done = data.trees.filter((tr) => tr.measured);
   const list = tab === "todo" ? todo : done;
   const ratio = data.progress.total ? data.progress.measured / data.progress.total : 0;
-  const active = data.my_status === "active";
-  const open = data.status === "open";
 
   return (
-    <View style={s.screen} testID="chantier-screen">
+    <View style={s.screen} testID="aac-screen">
       {header}
       <ScrollView contentContainerStyle={s.content}>
         <Card raised>
-          {data.aac ? (
-            <View style={s.aacRow}>
-              <MapPin size={16} color={theme.c.goldInk} />
-              <Txt variant="small" bold style={s.flex} testID="chantier-aac">
-                {[data.aac.label, data.aac.ufa_label, data.aac.title_reference].filter(Boolean).join(" · ")}
-              </Txt>
-              <Pill tone={data.aac.status === "ouvert" ? "ok" : "neutral"} label={t.aacStatus(data.aac.status)} />
-            </View>
-          ) : null}
-          {data.created_by_name ? (
-            <Txt variant="caption" tone="muted">
-              {t.openedBy(data.created_by_name)}
+          <View style={s.aacRow}>
+            <MapPin size={16} color={theme.c.goldInk} />
+            <Txt variant="small" bold style={s.flex} testID="aac-title">
+              {[data.ufa_label, data.title_reference, data.campaign_year].filter(Boolean).join(" · ")}
             </Txt>
-          ) : null}
-          {data.description ? <Txt variant="small">{data.description}</Txt> : null}
+            <Pill tone={data.status === "ouvert" ? "ok" : "neutral"} label={t.aacStatus(data.status)} />
+          </View>
           <View style={s.progressHead}>
-            <Txt variant="heading" numeric testID="chantier-progress">
+            <Txt variant="heading" numeric testID="aac-progress">
               {`${data.progress.measured}/${data.progress.total}`}
             </Txt>
             <Txt variant="caption" tone="muted" style={s.flex}>
@@ -162,38 +133,14 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
             <View style={[s.fill, { width: `${Math.min(ratio, 1) * 100}%` }]} />
           </View>
 
-          {open && data.my_status === "invited" ? (
-            <View style={s.actions}>
-              <Button
-                testID="chantier-decline"
-                label={fr.home.decline}
-                variant="secondary"
-                compact
-                disabled={busy}
-                onPress={() => void act(() => declineProjectInvitation(id), onBack)}
-                style={s.flex}
-              />
-              <Button
-                testID="chantier-accept"
-                label={fr.home.accept}
-                compact
-                loading={busy}
-                onPress={() => void act(() => acceptProjectInvitation(id))}
-                style={s.flex}
-              />
-            </View>
-          ) : active && open ? (
+          {onScan && data.status !== "ferme" ? (
             <Button
-              testID="chantier-scan"
+              testID="aac-scan"
               label={t.scan}
-              onPress={() => onScan({ id: data.id, title: data.title, kind: "chantier" })}
+              onPress={() => onScan({ id: data.id, title: data.label, aac: true })}
               icon={<ScanLine size={18} color={theme.c.onOlive} strokeWidth={2.3} />}
               style={s.cta}
             />
-          ) : !open ? (
-            <Txt variant="small" tone="warn">
-              {t.closed}
-            </Txt>
           ) : null}
         </Card>
 
@@ -205,7 +152,7 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
               initialRegion={region}
               toolbarEnabled={false}
               showsUserLocation
-              testID="chantier-map"
+              testID="aac-map"
             >
               {polygons.map((coords, i) => (
                 <Polygon
@@ -221,7 +168,7 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
                 .map((tr) => (
                   <Marker
                     key={tr.id}
-                    testID={`chantier-marker-${tr.id}`}
+                    testID={`aac-marker-${tr.id}`}
                     coordinate={{ latitude: tr.latitude as number, longitude: tr.longitude as number }}
                     title={treeLabel(tr)}
                     description={tr.species_scientific_name ?? undefined}
@@ -246,18 +193,18 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
             ]}
             value={tab}
             onChange={setTab}
-            testID="chantier-tabs"
+            testID="aac-tabs"
           />
           {list.length === 0 ? (
-            <Txt variant="small" tone="muted" testID="chantier-list-empty">
-              {tab === "todo" ? t.allMeasured : t.noneMeasured}
+            <Txt variant="small" tone="muted" testID="aac-list-empty">
+              {!data.trees.length ? t.noTrees : tab === "todo" ? t.allMeasured : t.noneMeasured}
             </Txt>
           ) : (
             list.map((tr, i) => (
               <View key={tr.id}>
                 {i > 0 ? <Divider /> : null}
                 <Pressable
-                  testID={`chantier-tree-${tr.id}`}
+                  testID={`aac-tree-${tr.id}`}
                   onPress={() => focus(tr)}
                   accessibilityRole="button"
                   style={({ pressed }) => [s.treeRow, focused === tr.id && s.treeFocused, pressed && s.pressed]}
@@ -294,62 +241,21 @@ export default function ChantierScreen({ id, onBack, onScan }: Props) {
           <View style={s.aacRow}>
             <Users size={16} color={theme.c.olive} />
             <Txt variant="label" tone="muted">
-              {t.team(data.team.filter((m) => m.status === "active").length)}
+              {data.team.length ? t.team(data.team.length) : t.noTeam}
             </Txt>
           </View>
           {data.team.map((m) => (
-            <View key={m.user_id} style={s.memberRow} testID={`chantier-member-${m.user_id}`}>
+            <View key={m.user_id} style={s.memberRow} testID={`aac-member-${m.user_id}`}>
               <Txt variant="small" bold style={s.flex}>
                 {personName(m)}
               </Txt>
-              {m.status === "invited" ? (
-                <Pill tone="gold" label={t.invited} />
-              ) : (
-                <Txt variant="caption" tone="muted">
-                  {t.memberScans(m.scans)}
-                </Txt>
-              )}
+              <Txt variant="caption" tone="muted">
+                {t.memberScans(m.scans)}
+              </Txt>
             </View>
           ))}
         </Card>
 
-        {data.my_scans.length ? (
-          <Card testID="chantier-my-scans">
-            <Txt variant="label" tone="muted">
-              {t.myScans}
-            </Txt>
-            {data.my_scans.map((sc) => (
-              <View key={sc.id} style={s.memberRow}>
-                <Txt variant="small" style={s.flex}>
-                  {[sc.tree_code, sc.species_scientific_name].filter(Boolean).join(" · ") || t.unknownTree}
-                </Txt>
-                <Txt variant="caption" tone="muted">
-                  {[
-                    sc.measured_dbh_cm != null ? `${dec(sc.measured_dbh_cm)} cm` : null,
-                    new Date(sc.created_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Txt>
-              </View>
-            ))}
-          </Card>
-        ) : null}
-
-        {active ? (
-          <Button
-            testID="chantier-leave"
-            label={t.leave}
-            variant="ghost"
-            disabled={busy}
-            onPress={() => void act(() => leaveProject(id), onBack)}
-          />
-        ) : null}
-        {error ? (
-          <Txt variant="small" tone="risk" style={s.center}>
-            {t.actionError}
-          </Txt>
-        ) : null}
       </ScrollView>
     </View>
   );
@@ -372,12 +278,10 @@ const useStyles = makeStyles((th) => ({
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   loader: { flex: 1 },
   flex: { flex: 1 },
-  center: { textAlign: "center" },
   aacRow: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   progressHead: { flexDirection: "row", alignItems: "baseline", gap: th.space.sm, marginTop: th.space.xs },
   track: { height: 6, borderRadius: 3, backgroundColor: th.c.surface2, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3, backgroundColor: th.c.gold },
-  actions: { flexDirection: "row", gap: th.space.sm, marginTop: th.space.sm },
   cta: { marginTop: th.space.sm },
   mapCard: {
     borderRadius: th.radius.lg,

@@ -169,7 +169,7 @@ describe("CompanyTraceability incoming slips", () => {
     await waitFor(() => expect(mocked.actOnTransportDocument).toHaveBeenCalledWith(7, "receptionne"));
   });
 
-  it("filters the carnet by chantier and by status, and exports the selection", async () => {
+  it("filters the carnet by AAC and by status, and exports the selection", async () => {
     mocked.listDf10.mockResolvedValue([
       { ...DF10[0], tree_code: "GA-1", aac_id: 40, aac_label: "AAC-1", status: "abattu" },
       { ...DF10[0], tree_code: "GA-2", aac_id: 41, aac_label: "AAC-2", status: "abattu" },
@@ -192,7 +192,7 @@ describe("CompanyTraceability incoming slips", () => {
     await waitFor(() => expect(mockedPdf.exportDf10Pdf).toHaveBeenCalledWith({ aac_id: 41, status: "inventorie" }));
   });
 
-  it("still offers the chantier filter for a single chantier", async () => {
+  it("still offers the AAC filter for a single AAC", async () => {
     mocked.listDf10.mockResolvedValue(DF10);
     const view = render(<CompanyTraceability />);
     await waitFor(() => view.getByText("GA-1"));

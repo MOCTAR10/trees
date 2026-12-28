@@ -20,7 +20,7 @@ describe("WebView map adapter", () => {
         ))}
         {false}
         <>
-          <Marker coordinate={{ latitude: 1, longitude: 2 }} pinColor="gold" title="Chantier" onPress={onPin}>
+          <Marker coordinate={{ latitude: 1, longitude: 2 }} pinColor="gold" title="Projet" onPress={onPin}>
             <Callout />
           </Marker>
         </>
@@ -28,7 +28,7 @@ describe("WebView map adapter", () => {
     );
     const { items, handlers } = collectItems(tree);
     expect(items.map((i) => i.k)).toEqual(["tile", "polygon", "polygon", "marker"]);
-    expect(items[3].p).toEqual({ coordinate: { latitude: 1, longitude: 2 }, title: "Chantier", pinColor: "gold" });
+    expect(items[3].p).toEqual({ coordinate: { latitude: 1, longitude: 2 }, title: "Projet", pinColor: "gold" });
     expect(items[0].p).toMatchObject({ urlTemplate: "https://t/{z}/{x}/{y}.png", maximumZ: 13 });
     expect(JSON.stringify(items)).not.toContain("onPress");
     handlers[3]?.({ nativeEvent: { coordinate: { latitude: 1, longitude: 2 } } });

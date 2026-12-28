@@ -13,6 +13,7 @@ import {
   leaveProject,
   ProjectDetail,
   ProjectRefusal,
+  ScanTarget,
 } from "../api/client";
 import { dec } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
@@ -21,7 +22,6 @@ import { fr } from "../i18n/fr";
 import { haptic } from "../utils/haptics";
 import { regionForBox } from "../utils/mapMath";
 import { canJoinProject, myProjectState } from "../utils/projectStatus";
-import type { ScanProject } from "./ProjetsScreen";
 
 const t = fr.projects;
 
@@ -29,11 +29,10 @@ interface Props {
   id: number;
   user: AuthUser;
   onBack: () => void;
-  onScan?: (project: ScanProject) => void;
+  onScan?: (project: ScanTarget) => void;
 }
 
 function zoneText(p: ProjectDetail): string {
-  if (p.aac_id && p.aac_label) return t.zoneAac(p.aac_label);
   if (p.radius_km && p.latitude != null && p.longitude != null) return t.zoneCircle(dec(p.radius_km, p.radius_km % 1 ? 1 : 0));
   return t.zoneNone;
 }
@@ -124,7 +123,7 @@ export default function ProjectDetailScreen({ id, user, onBack, onScan }: Props)
 
   const header = (
     <ScreenHeader
-      eyebrow={project?.kind === "chantier" ? t.kindChantier : t.kindOpen}
+      eyebrow={t.title}
       title={project?.title ?? t.title}
       onBack={onBack}
       backLabel={fr.history.back}
@@ -153,7 +152,7 @@ export default function ProjectDetailScreen({ id, user, onBack, onScan }: Props)
   const myScans = project.my_scan_count ?? 0;
   const step = !open ? -1 : state !== "active" ? 0 : myScans === 0 ? 1 : 2;
   const steps = [state === "invited" ? t.stepAccept : t.stepJoin, t.stepGo, t.stepScan];
-  const scanTarget: ScanProject = { id: project.id, title: project.title, kind: project.kind ?? "participatif" };
+  const scanTarget: ScanTarget = { id: project.id, title: project.title };
 
   let primary: React.ReactNode = null;
   if (!open) {
@@ -217,16 +216,14 @@ export default function ProjectDetailScreen({ id, user, onBack, onScan }: Props)
       <ScrollView contentContainerStyle={s.content}>
         <Card raised>
           <View style={s.pills}>
-            <Pill tone={project.kind === "chantier" ? "gold" : "info"} label={project.kind === "chantier" ? t.kindChantier : t.kindOpen} />
+            <Pill tone={project.participation === "invitation" ? "gold" : "info"} label={project.participation === "invitation" ? t.kindInvitation : t.kindOpen} />
             <Pill tone={state === "active" ? "ok" : state === "invited" ? "warn" : state === "owner" ? "gold" : "neutral"} label={t.mine[state]} testID="project-mine" />
             {!open ? <Pill tone="neutral" label={t.closed} /> : null}
           </View>
           {project.description ? <Txt variant="small">{project.description}</Txt> : null}
-          {project.kind !== "chantier" ? (
-            <Txt variant="small" tone="olive" bold testID="project-goal">
-              {t.goalLine(t.goal[project.objective] ?? t.goal.autre, t.target(project.target_type, project.target_value))}
-            </Txt>
-          ) : null}
+          <Txt variant="small" tone="olive" bold testID="project-goal">
+            {t.goalLine(t.goal[project.objective] ?? t.goal.autre, t.target(project.target_type, project.target_value))}
+          </Txt>
           <View style={s.stats}>
             <Stat compact value={String(project.scan_count)} label={t.countScans} testID="project-count-scans" />
             <Stat compact value={String(myScans)} label={t.countMine} testID="project-count-mine" />

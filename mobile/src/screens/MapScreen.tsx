@@ -116,7 +116,7 @@ const hectares = (ha: number) => `${Math.round(ha).toLocaleString("fr-FR")} ha`;
 type Past = { region: ViewRegion; camera: Camera | null; place: { feature?: MapFeatureDetail; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] } };
 const speciesOf = (tr: TimberPosition) => tr.species_common ?? tr.species_scientific_name;
 type Block = { id: number; name: string; holder: string | null; province: string | null; ring: { latitude: number; longitude: number }[] };
-/** Nearer than this on the screen, a chantier and a group of trees cannot both be pressed. */
+/** Nearer than this on the screen, a project and a group of trees cannot both be pressed. */
 const TOO_NEAR_PX = 64;
 
 const mapCache = new Map<Mode, MapTree[]>();
@@ -133,12 +133,10 @@ const DEFAULT_PREFS: Prefs = {
   projects: true,
 };
 
-const PROJECT_COLORS = { chantier: "#C99A1E", open: "#1F6FB2" };
+const PROJECT_COLOR = "#1F6FB2";
 
 function projectPosition(p: Project): { latitude: number; longitude: number } | null {
-  const latitude = p.latitude ?? p.aac_lat ?? null;
-  const longitude = p.longitude ?? p.aac_lon ?? null;
-  return latitude != null && longitude != null ? { latitude, longitude } : null;
+  return p.latitude != null && p.longitude != null ? { latitude: p.latitude, longitude: p.longitude } : null;
 }
 
 type PointState =
@@ -614,20 +612,12 @@ export default function MapScreen({
     );
     return tree ? [...groups, { key: "chosen", latitude: tree.latitude, longitude: tree.longitude, items: [tree] }] : groups;
   }, [stage, region, desktop, tree]);
-  /** A chantier stands on the northern edge of its AAC, clear of the trees inside it. */
   const sites = React.useMemo(
-    () =>
-      projects.flatMap((p) => {
-        const own = projectPosition(p);
-        const ring = p.kind === "chantier" && p.aac_id != null ? blocks[p.aac_id]?.ring : undefined;
-        if (!ring?.length) return own ? [{ project: p, at: own }] : [];
-        const lons = ring.map((c) => c.longitude);
-        return [{ project: p, at: { latitude: Math.max(...ring.map((c) => c.latitude)), longitude: (Math.min(...lons) + Math.max(...lons)) / 2 } }];
-      }),
-    [projects, blocks],
+    () => projects.flatMap((p) => (projectPosition(p) ? [{ project: p, at: projectPosition(p) as { latitude: number; longitude: number } }] : [])),
+    [projects],
   );
   const { width: screenWidth } = useWindowDimensions();
-  /** From afar a chantier falls on its own trees: their circle carries it, one mark and one press. */
+  /** From afar a project falls on the trees around it: their circle carries it, one mark and one press. */
   const holding = React.useMemo(() => {
     const out = new Map<string, Project[]>();
     if (!prefs.projects || region.longitudeDelta < CLOSE_SPAN) return out;
@@ -641,14 +631,10 @@ export default function MapScreen({
     return out;
   }, [clusters, stemClusters, sites, region, screenWidth, prefs.projects]);
   const held = new Set([...holding.values()].flat().map((p) => p.id));
-  const siteOf = (aac: number) => projects.find((p) => p.kind === "chantier" && p.aac_id === aac && p.status === "open");
-  const openSite = (p: Project, at?: { latitude: number; longitude: number }) => {
+  const openSite = (p: Project, spot: { latitude: number; longitude: number }) => {
     remember();
     show({ project: p });
-    const ring = p.aac_id != null ? blocks[p.aac_id]?.ring : undefined;
-    const spot = at ?? projectPosition(p);
-    if (ring?.length) fly(regionAround(ring, 1.25, CLOSEST_SPAN), 900);
-    else if (spot) fly({ ...spot, latitudeDelta: Math.max(0.06, region.latitudeDelta / 4), longitudeDelta: Math.max(0.06, region.longitudeDelta / 4) }, 900);
+    fly({ ...spot, latitudeDelta: Math.max(0.06, region.latitudeDelta / 4), longitudeDelta: Math.max(0.06, region.longitudeDelta / 4) }, 900);
   };
   /** Scans of one stand are metres apart: their groups open further than those of the register. */
   const zoomOn = (c: { items: { latitude?: number | null; longitude?: number | null }[] }) => {
@@ -811,7 +797,7 @@ export default function MapScreen({
         })}
         <SwitchRow
           testID="layer-projects"
-          color={PROJECT_COLORS.chantier}
+          color={PROJECT_COLOR}
           label={t.projectsLayer}
           count={placedProjects}
           on={prefs.projects}
@@ -942,7 +928,6 @@ export default function MapScreen({
       : shown.length
         ? { text: t.bar.nothingHere, label: t.bar.seeThem, press: () => { remember(); fit(); } }
         : { text: t.bar.nothing, label: t.bar.clear, press: resetFilters };
-  const blockSite = feature?.layer === "aac" ? siteOf(feature.id) : undefined;
   const inBlock = feature?.layer === "aac" ? stage.filter((tr) => tr.aac_id === feature.id) : [];
   const siblings = tree ? stage.filter((tr) => tr.aac_id === tree.aac_id && tr.aac_label === tree.aac_label).sort(byNumber) : [];
   const treeIndex = tree ? siblings.findIndex((tr) => tr.tree_code === tree.tree_code) : -1;
@@ -956,7 +941,7 @@ export default function MapScreen({
   // Without a card, the trail still says over which province the map stands.
   const over = spot ?? (region.longitudeDelta < PROVINCE_SPAN ? region : null);
   const placeProvince = national ? (province ?? (over ? provinceAt(over.latitude as number, over.longitude as number) : null)) : null;
-  const block = tree?.aac_id != null ? { id: tree.aac_id, name: tree.aac_label ?? "AAC" } : project?.aac_id != null ? { id: project.aac_id, name: project.aac_label ?? "AAC" } : feature ? { id: feature.id, name: feature.name ?? oneOf(feature.layer) } : null;
+  const block = tree?.aac_id != null ? { id: tree.aac_id, name: tree.aac_label ?? "AAC" } : feature ? { id: feature.id, name: feature.name ?? oneOf(feature.layer) } : null;
   const trail = [
     { key: "country", label: t.place.country, press: home },
     ...(placeProvince ? [{ key: "province", label: PROVINCE_NAMES[placeProvince], press: () => openProvince(placeProvince) }] : []),
@@ -1168,7 +1153,6 @@ export default function MapScreen({
             {prefs.projects
               ? sites.map(({ project: p, at: position }) => {
                   if (held.has(p.id)) return null;
-                  const chantier = p.kind === "chantier";
                   return (
                     <Marker
                       key={`project-${p.id}`}
@@ -1176,8 +1160,8 @@ export default function MapScreen({
                       {...RAISED}
                       coordinate={position}
                       title={p.title}
-                      description={chantier ? fr.home.kindChantier : fr.home.kindOpen}
-                      pinColor={chantier ? PROJECT_COLORS.chantier : PROJECT_COLORS.open}
+                      description={fr.home.kindOpen}
+                      pinColor={PROJECT_COLOR}
                       zIndex={12}
                       onPress={() => openSite(p, position)}
                     />
@@ -1272,7 +1256,7 @@ export default function MapScreen({
               <AacList
                 items={Object.values(blocks)
                   .filter((b) => b.province === province)
-                  .map((b) => ({ ...b, trees: stage.filter((tr) => tr.aac_id === b.id).length, site: Boolean(siteOf(b.id)) }))}
+                  .map((b) => ({ ...b, trees: stage.filter((tr) => tr.aac_id === b.id).length }))}
                 onPick={(id) => void openFeature("aac", id)}
               />
             </PlaceCard>
@@ -1280,29 +1264,19 @@ export default function MapScreen({
             <PlaceCard
               testID="project-sheet"
               closeID="project-close"
-              color={project.kind === "chantier" ? PROJECT_COLORS.chantier : PROJECT_COLORS.open}
-              kind={`${project.kind === "chantier" ? fr.home.kindChantier : fr.home.kindOpen} · ${t.projectStatus[project.status] ?? project.status}`}
+              color={PROJECT_COLOR}
+              kind={`${fr.home.kindOpen} · ${t.projectStatus[project.status] ?? project.status}`}
               title={project.title}
               onClose={close}
             >
               <Facts
                 rows={[
-                  ["AAC", project.aac_label],
-                  [t.company, project.company_name],
-                  [t.titleRef, project.title_ref],
-                  [t.area, project.aac_surface_ha != null ? hectares(project.aac_surface_ha) : null],
-                  [
-                    t.projectsSection,
-                    project.kind === "chantier" && project.registry_trees
-                      ? fr.home.chantierProgress(project.registry_scanned ?? 0, project.registry_trees)
-                      : `${fr.home.participants(project.participant_count)} · ${t.scansCount(project.scan_count)}`,
-                  ],
+                  [t.projectsSection, `${fr.home.participants(project.participant_count)} · ${t.scansCount(project.scan_count)}`],
                 ]}
               />
               <Actions
                 items={[
-                  onOpenProject ? { id: "project-open", label: t.openProject, Icon: PLACE_ICONS.site, press: () => onOpenProject(project), main: true } : null,
-                  project.aac_id != null ? { id: "project-block", label: t.place.seeBlock, Icon: PLACE_ICONS.trees, press: () => void openFeature("aac", project.aac_id as number) } : null,
+                  onOpenProject ? { id: "project-open", label: t.openProject, Icon: PLACE_ICONS.project, press: () => onOpenProject(project), main: true } : null,
                 ]}
               />
             </PlaceCard>
@@ -1331,7 +1305,6 @@ export default function MapScreen({
               {feature.layer === "aac" && national ? <StageSummary trees={inBlock} /> : null}
               <Actions
                 items={[
-                  blockSite ? { id: "feature-site", label: t.place.seeSite, Icon: PLACE_ICONS.site, press: () => openSite(blockSite) } : null,
                   feature.lat != null && feature.lon != null
                     ? { id: "feature-check", label: t.checkHere, Icon: PLACE_ICONS.check, press: () => void runPointCheck(feature.lat as number, feature.lon as number) }
                     : null,

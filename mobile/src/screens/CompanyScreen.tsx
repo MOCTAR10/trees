@@ -27,6 +27,7 @@ import MillRegister from "../components/MillRegister";
 import CompanyHomeScreen from "./CompanyHomeScreen";
 import CustodyScreen from "./CustodyScreen";
 import DocumentCompassScreen from "./DocumentCompassScreen";
+import AacFieldScreen from "./AacFieldScreen";
 import InventoryImportScreen from "./InventoryImportScreen";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 
@@ -51,6 +52,7 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
   const tab = controlledTab ?? ownTab;
   const setTab = onTabChange ?? setOwnTab;
   const [importing, setImporting] = useState(false);
+  const [aacId, setAacId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -116,8 +118,10 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
       ) : tab === "abattage" ? (
         importing ? (
           <InventoryImportScreen onBack={() => setImporting(false)} />
+        ) : aacId != null ? (
+          <AacFieldScreen id={aacId} onBack={() => setAacId(null)} />
         ) : (
-          <CompanyFelling onImport={() => setImporting(true)} onFollow={() => setTab("grumes")} />
+          <CompanyFelling onImport={() => setImporting(true)} onFollow={() => setTab("grumes")} onOpenAac={setAacId} />
         )
       ) : loading ? (
         <ActivityIndicator style={styles.center} color={theme.c.olive} />

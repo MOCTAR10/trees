@@ -235,7 +235,7 @@ export default function CompanyTraceability() {
 
             {aacOptions.length >= 1 ? (
               <View style={styles.filterBlock} testID="df10-aac-filter">
-                <Text style={styles.filterLabel}>{fr.traceability.filterChantier}</Text>
+                <Text style={styles.filterLabel}>{fr.traceability.filterAac}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fchipRow}>
                   <FilterChip label={fr.traceability.filterAll} on={aacFilter == null} onPress={() => setAacFilter(null)} testID="aac-all" />
                   {aacOptions.map((o) => (

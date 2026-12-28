@@ -9,7 +9,7 @@ export const ABOUT_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Ce que fait l'application",
-    body: "Scan intelligent des arbres et reconnaissance des plantes, suivi des abattages, chantiers et projets, bordereaux de transport, titres et taxes, contrôles terrain, anomalies détectées automatiquement, carte du territoire et fiches de suivi en PDF. Elle ne délivre aucun document officiel : l'entreprise téléverse ceux qu'elle a reçus, le Ministère les vérifie.",
+    body: "Scan intelligent des arbres et reconnaissance des plantes, suivi des abattages, équipes par AAC, projets ouverts, bordereaux de transport, titres et taxes, contrôles terrain, anomalies détectées automatiquement, carte du territoire et fiches de suivi en PDF. Elle ne délivre aucun document officiel : l'entreprise téléverse ceux qu'elle a reçus, le Ministère les vérifie.",
   },
   {
     title: "Vos données",
@@ -44,7 +44,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Comment l'application reconnaît-elle un arbre ?", a: "Par le numéro de l'arbre : celui de l'inventaire (Guide technique national, 4.4.1), marqué sur le tronc. La position GPS propose les arbres les plus proches ; l'agent confirme toujours avec le numéro marqué sur le tronc." },
   { q: "Quelle différence entre le mode Arbre et le mode Plante ?", a: "Le mode Arbre mesure (espèce, diamètre à 1,30 m, hauteur, carbone, contrôle RDUE) et enregistre au registre. Le mode Plante reconnaît seulement une plante : rien n'est enregistré." },
   { q: "Pourquoi mesurer le diamètre à 1,30 m ?", a: "C'est la hauteur de poitrine, la référence en foresterie : elle sert au diamètre minimum d'exploitabilité (DME) et au calcul du volume et du carbone." },
-  { q: "Chantier ou projet ouvert ?", a: "Le chantier est le cadre officiel d'une AAC, sur invitation de l'entreprise. Le projet ouvert est une campagne participative que chacun peut rejoindre." },
+  { q: "AAC ou projet ouvert ?", a: "L'AAC est le cadre officiel du travail : l'entreprise y affecte ses agents et suit les arbres mesurés. Le projet ouvert est une campagne participative que chacun peut rejoindre." },
   { q: "Faut-il déclarer un abattage ?", a: "Non : ni la loi 016/01, ni le décret 689/2004, ni l'arrêté 001/2023 ne le demandent. Le droit d'abattre vient de l'autorisation d'exploiter de l'AAC (loi, art. 14, 121 et 124). L'agent vérifie l'arbre par son numéro avant de le couper, puis confirme ; l'enregistrement officiel se fait dans le SNTBG." },
   { q: "Pourquoi mon document est-il non conforme ?", a: "Le motif du Ministère s'affiche sur le document et dans « Décisions reçues ». Corrigez le point indiqué, puis déposez à nouveau." },
   { q: "Comment installer une mise à jour ?", a: "Quand « Nouvelle mise à jour disponible » apparaît en haut de l'écran, touchez-le, terminez votre saisie, puis choisissez « Installer maintenant »." },

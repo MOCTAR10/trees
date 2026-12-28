@@ -53,7 +53,7 @@ export type MarkerProps = {
   selected?: boolean;
   /** A place on a stem, above the trees standing at the same spot. */
   raised?: boolean;
-  /** The gathered places hold a chantier: a small gold mark on their circle. */
+  /** The gathered places hold an open project: a small gold mark on their circle. */
   holds?: boolean;
   children?: React.ReactNode;
   [key: string]: unknown;
