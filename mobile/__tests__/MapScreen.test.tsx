@@ -301,6 +301,17 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("map-total")).toHaveTextContent("3");
   });
 
+  it("says in which province a chantier stands instead of asking for one", async () => {
+    mockDesktop = true;
+    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    await act(async () => {
+      getByTestId("project-pin-7").props.onPress();
+    });
+    expect(getByTestId("trail-province")).toBeTruthy();
+    expect(queryByTestId("trail-next")).toBeNull();
+  });
+
   it("offers to go to the trees of a filter when none stands in the view", async () => {
     mockDesktop = true;
     const { getByTestId } = render(<MapScreen role="admin" />);

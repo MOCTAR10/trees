@@ -845,7 +845,7 @@ export default function MapScreen({
   const treesIn = (code: string) => stage.filter((tr) => provinceAt(tr.latitude, tr.longitude) === code);
   const provinceTrees = province ? treesIn(province) : [];
   const provinceFile = provinces.find((p) => p.code === province);
-  const spot = tree ?? (feature?.lat != null && feature.lon != null ? { latitude: feature.lat, longitude: feature.lon } : null);
+  const spot = tree ?? (project ? projectPosition(project) : null) ?? (point ? { latitude: point.lat, longitude: point.lon } : null) ?? (feature?.lat != null && feature.lon != null ? { latitude: feature.lat, longitude: feature.lon } : null);
   // Without a card, the trail still says over which province the map stands.
   const over = spot ?? (region.longitudeDelta < PROVINCE_SPAN ? region : null);
   const placeProvince = national ? (province ?? (over ? provinceAt(over.latitude as number, over.longitude as number) : null)) : null;
@@ -860,7 +860,7 @@ export default function MapScreen({
   const close = () => show({});
   const next = !national
     ? null
-    : tree
+    : tree || project || point || together
       ? null
       : feature
         ? inBlock.length ? t.place.pickTree : null
