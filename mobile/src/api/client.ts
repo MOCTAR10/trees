@@ -3555,9 +3555,9 @@ export interface SntbgModule {
   followed: number;
   at_sntbg: number;
   without_ref: number;
-  /** The record must carry its SNTBG reference. */
   /** The data only exists in the SNTBG: nothing to show before the exchange. */
   sntbg_only: boolean;
+  /** The record must carry its SNTBG reference. */
   referenced: boolean;
   /** Trees felled without a valid authorization of their AAC. */
   unlawful: number;
@@ -3574,8 +3574,10 @@ export interface SntbgRecord {
   source: "sntbg" | "foresterie";
   record_key: string;
   payload?: {
+    tree_code?: string | null;
     painted_number?: string | null;
     species?: string | null;
+    felled_at?: string | null;
     aac?: string | null;
     operator?: string | null;
     reference?: string | null;

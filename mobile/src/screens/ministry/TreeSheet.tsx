@@ -152,7 +152,7 @@ function Body({ tree }: { tree: TimberSheet }) {
   );
 }
 
-type SheetHead = Pick<TimberTree, "tree_code" | "painted_number" | "species_scientific_name" | "species_common" | "status" | "kept">;
+type SheetHead = Pick<TimberTree, "tree_code" | "painted_number" | "species_scientific_name"> & Partial<Pick<TimberTree, "species_common" | "status" | "kept">>;
 
 /** One tree, from its inventory to the mill: what was recorded, by whom and when. */
 export default function TreeSheet({ tree, onClose }: { tree: SheetHead; onClose: () => void }) {
@@ -176,6 +176,7 @@ export default function TreeSheet({ tree, onClose }: { tree: SheetHead; onClose:
     };
   }, [tree.tree_code, retry]);
 
+  const head: SheetHead = tree.status ? tree : (full ?? tree);
   return (
     <Modal visible transparent animationType={dialog.animation} onRequestClose={onClose}>
       <View style={[s.backdrop, dialog.backdrop]}>
@@ -184,10 +185,10 @@ export default function TreeSheet({ tree, onClose }: { tree: SheetHead; onClose:
             <TreePine size={26} color={theme.c.goldBright} strokeWidth={1.6} />
             <View style={s.flex}>
               <Txt variant="heading" tone="onForest" accessibilityRole="header">
-                {line(treeLabel(tree), tree.species_common ?? tree.species_scientific_name)}
+                {line(treeLabel(head), head.species_common ?? head.species_scientific_name)}
               </Txt>
               <Txt variant="small" style={s.soft}>
-                {line(u.stageOne[tree.status], tree.kept && u.keep, tree.species_common ? tree.species_scientific_name : null)}
+                {line(head.status && u.stageOne[head.status], head.kept && u.keep, head.species_common ? head.species_scientific_name : null)}
               </Txt>
             </View>
             <Pressable testID="tree-close" onPress={onClose} accessibilityRole="button" accessibilityLabel={u.close} hitSlop={8} style={s.close}>

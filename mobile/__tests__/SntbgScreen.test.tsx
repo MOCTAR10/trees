@@ -24,33 +24,40 @@ const mockState = {
 };
 jest.mock("../src/api/client", () => ({
   getSntbgFollowUp: jest.fn(async () => mockState),
+  getTimberSheet: jest.fn(() => new Promise(() => {})),
   getSntbgRecords: jest.fn(async () => [
-    { source: "foresterie", record_key: "GA-1", payload: { painted_number: "12", species: "Lophira alata", aac: "AAC 1" }, status: "sans_reference", sntbg_ref: null, message: null },
+    { source: "foresterie", record_key: "GA-1", payload: { tree_code: "GA-1", painted_number: "12", species: "Lophira alata", aac: "AAC 1" }, status: "sans_reference", sntbg_ref: null, message: null },
   ]),
 }));
 
-import { getSntbgFollowUp } from "../src/api/client";
+import { getSntbgFollowUp, getTimberSheet } from "../src/api/client";
 import SntbgScreen from "../src/screens/ministry/SntbgScreen";
 
 describe("SntbgScreen", () => {
   it("follows each module against its rule, and sends nothing", async () => {
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("7"));
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("3"));
     expect(v.getByText("Données simulées")).toBeTruthy();
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Règle abattage \(Loi 016\/01, art. 14\)1 coupe sans autorisation3 références manquantes/);
     expect(v.getByTestId("sntbg-module-transport")).toHaveTextContent(/Références fournies/);
-    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Échange à convenir avec le SNTBG/);
+    expect(v.getByText("modules suivis sur 4")).toBeTruthy();
+    expect(v.getByTestId("sntbg-waiting")).toHaveTextContent(/Échange à convenir avec le SNTBG.*Gestion des stocks/);
     expect(v.getByTestId("sntbg-module-inventaire")).toHaveTextContent(/Aucune donnée reçue/);
     expect(v.getAllByTestId(/^sntbg-module-/).map((n) => n.props.testID)[0]).toBe("sntbg-module-abattage");
     expect(v.queryByText(/Envoyer|Mettre à jour/)).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-module-abattage"));
     await waitFor(() => expect(v.getByText("n° 12 · Lophira alata")).toBeTruthy());
     expect(v.queryByText("GA-1")).toBeNull();
+    fireEvent.press(v.getByTestId("sntbg-record-GA-1"));
+    expect(v.getByTestId("tree-sheet")).toBeTruthy();
+    expect(getTimberSheet).toHaveBeenCalledWith("GA-1");
+    fireEvent.press(v.getByTestId("tree-close"));
+    expect(v.getByTestId("sntbg-sheet")).toBeTruthy();
   });
 
   it("explains the follow-up on demand", async () => {
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("7"));
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("3"));
     expect(v.queryByTestId("sntbg-help-text")).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-help"));
     expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Suivre.*Vérifier.*Décider.*API du Ministère.*Cadre légal : Arrêté n° 001/);
@@ -64,10 +71,19 @@ describe("SntbgScreen", () => {
     expect(v.getByTestId("sntbg-module-abattage")).toBeTruthy();
   });
 
+  it("shows a module of the SNTBG in the table as soon as it receives something", async () => {
+    const stocks = mockModule("stocks", "Gestion des stocks", { sntbg_only: true, gaps: 2 });
+    (getSntbgFollowUp as jest.Mock).mockResolvedValueOnce({ ...mockState, connected: true, modules: [stocks] });
+    const v = render(<SntbgScreen />);
+    await waitFor(() => expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/2 écarts à examiner/));
+    expect(v.queryByTestId("sntbg-waiting")).toBeNull();
+    expect(v.getByTestId("sntbg-cell-reference")).toHaveTextContent(/^0/);
+  });
+
   it("drops the simulated tag once the SNTBG uses the API", async () => {
     (getSntbgFollowUp as jest.Mock).mockResolvedValueOnce({ ...mockState, connected: true });
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("7"));
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("3"));
     expect(v.queryByText("Données simulées")).toBeNull();
     expect(v.queryByText(/à convenir/)).toBeNull();
   });
