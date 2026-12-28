@@ -70,7 +70,7 @@ export function mainGroup<T extends { latitude: number; longitude: number }>(poi
 
 export function provinceRegion(code: string): ViewRegion {
   const ring = PROVINCE_RINGS[code] ?? [];
-  return regionAround(Array.from({ length: ring.length / 2 }, (_, i) => ({ longitude: ring[2 * i] / 1000, latitude: ring[2 * i + 1] / 1000 })), 1.35);
+  return regionAround(Array.from({ length: ring.length / 2 }, (_, i) => ({ longitude: ring[2 * i] / 1000, latitude: ring[2 * i + 1] / 1000 })), 1.12);
 }
 
 export const stageCounts = (trees: TimberPosition[]) => STAGES.map((stage) => ({ stage, color: STAGE_COLORS[stage], n: trees.filter((tr) => tr.status === stage).length }));

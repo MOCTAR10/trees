@@ -73,10 +73,12 @@ const STYLE = `
 .fn-gather { display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 7px rgba(227,198,106,0.16), 0 8px 22px rgba(6,18,11,0.5); }
 .fn-gather > span { display: flex; align-items: center; justify-content: center; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 50%; background: #12301C; color: #fff; font: 700 17px BarlowSemiCondensed_700Bold, sans-serif; }
 .fn-gather:hover { box-shadow: 0 0 0 11px rgba(227,198,106,0.24), 0 8px 22px rgba(6,18,11,0.5); }
-.fn-flag { width: 22px; height: 60px; cursor: pointer; filter: drop-shadow(0 4px 6px rgba(6,18,11,0.45)); }
-.fn-flag::before { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 3px; background: var(--c); transform: rotate(45deg); }
-.fn-flag::after { content: ""; position: absolute; left: 10px; top: 24px; width: 2px; height: 12px; background: linear-gradient(#fff, rgba(255,255,255,0)); }
-.fn-flag:hover::before { background: #fff; }
+.fn-flag { width: 22px; height: 40px; pointer-events: none !important; filter: drop-shadow(0 4px 6px rgba(6,18,11,0.45)); }
+.fn-head { position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 3px; background: var(--c); transform: rotate(45deg); pointer-events: auto; cursor: pointer; }
+.fn-head::after { content: ""; position: absolute; inset: -8px; }
+.fn-holds { position: absolute; right: -3px; top: -3px; width: 15px; height: 15px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; background: #C99A1E; transform: rotate(45deg); }
+.fn-flag::after { content: ""; position: absolute; left: 10px; top: 24px; width: 2px; height: 16px; background: linear-gradient(#fff, rgba(255,255,255,0)); }
+.fn-head:hover { border-color: #E3C66A; }
 .fn-pin, .fn-gather { transition: box-shadow 160ms ease-out; }
 .fn-pin:focus-visible, .fn-gather:focus-visible, .fn-flag:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .maplibregl-popup.fn-tip { pointer-events: none; z-index: 60; }
@@ -125,8 +127,9 @@ function paint(map: GlMap, look: Look) {
 
 type Props = MapViewProps & { handle: React.Ref<MapViewHandle>; onFail: () => void };
 type Flight = { center: [number, number]; zoom: number; pitch: number };
-/** Width taken by the card of a place. */
+/** Taken by the card of a place, and by the bars above and under the map. */
 const CARD = 372;
+const BARS = { top: 60, bottom: 96 };
 
 export default function GlMapView(props: Props) {
   const { style, initialRegion, region, mapType, testID, children, handle, onFail } = props;
@@ -244,8 +247,8 @@ export default function GlMapView(props: Props) {
           if (flight) {
             const seen = m.project(flight.center);
             const { clientWidth, clientHeight } = m.getContainer();
-            const { left = 0, bottom = 0 } = m.getPadding();
-            if (Math.hypot(seen.x - (clientWidth + left) / 2, seen.y - (clientHeight - bottom) / 2) > 12) {
+            const { left = 0, bottom = 0, top = 0 } = m.getPadding();
+            if (Math.hypot(seen.x - (clientWidth + left) / 2, seen.y - (clientHeight + top - bottom) / 2) > 12) {
               m.easeTo({ ...flight, ...GROUND, duration: still() ? 0 : 350 });
               return;
             }
@@ -288,12 +291,15 @@ export default function GlMapView(props: Props) {
       animateToRegion: (r: Region, _ms?: number, beside = false) => {
         if (!map) return;
         const { clientWidth, clientHeight } = map.getContainer();
-        const left = beside && clientWidth >= 700 ? CARD : 0;
-        const bottom = beside && clientWidth < 700 ? Math.round(clientHeight * 0.55) : 0;
-        const zoom = zoomOf(r, clientWidth - left, clientHeight - bottom) - MARGIN;
+        const wide = clientWidth >= 700;
+        const left = beside && wide ? CARD : 0;
+        const top = beside && wide ? BARS.top : 0;
+        const bottom = !beside ? 0 : wide ? BARS.bottom : Math.round(clientHeight * 0.55);
+        // A place fills what the card and the bars leave; the whole country keeps some air.
+        const zoom = zoomOf(r, clientWidth - left, clientHeight - top - bottom) - (beside && wide ? 0 : MARGIN);
         const pitch = live.current.tilted ? tiltAt(zoom) : 0;
         const flight: Flight = { center: at(r), zoom, pitch };
-        const padding = { left, top: 0, right: 0, bottom };
+        const padding = { left, top, right: 0, bottom };
         map.flyTo({ ...GROUND, ...flight, padding, duration: still() ? 0 : 1600, curve: 1.3 }, { flight });
       },
       fitToCoordinates: (coords, opts) => {
@@ -415,7 +421,7 @@ const PIN: Record<string, string> = { red: "#C0392B", green: "#2E7D32", blue: "#
 
 export function GlMarkerMark(props: MarkerProps) {
   const gl = useGl();
-  const { coordinate, title, description, pinColor, badge, parts, raised, tag, selected, zIndex } = props;
+  const { coordinate, title, description, pinColor, badge, parts, raised, tag, selected, zIndex, holds } = props;
   const press = useRef(props.onPress);
   press.current = props.onPress;
   const rim = parts ? rimOf(parts) : "#D9B44A";
@@ -430,9 +436,11 @@ export function GlMarkerMark(props: MarkerProps) {
       const figure = document.createElement("span");
       figure.textContent = String(Number(badge));
       node.appendChild(figure);
+      if (holds) node.appendChild(Object.assign(document.createElement("i"), { className: "fn-holds" }));
     } else {
       node.className = raised ? "fn-flag" : "fn-pin";
       node.style.setProperty("--c", PIN[pinColor ?? ""] ?? pinColor ?? "#C0392B");
+      if (raised) node.appendChild(Object.assign(document.createElement("i"), { className: "fn-head" }));
       if (tag && !raised) {
         node.classList.add("fn-tagged");
         node.textContent = tag;
@@ -465,7 +473,7 @@ export function GlMarkerMark(props: MarkerProps) {
     }
     const tip =
       title || description
-        ? new engine.Popup({ className: "fn-tip", closeButton: false, closeOnClick: false, offset: raised ? 66 : badge ? 34 : 18, maxWidth: "300px" })
+        ? new engine.Popup({ className: "fn-tip", closeButton: false, closeOnClick: false, offset: raised ? 46 : badge ? 34 : 18, maxWidth: "300px" })
         : null;
     if (tip) {
       tip.setDOMContent(linesOf(title, description)).setLngLat(at(coordinate));
@@ -480,7 +488,7 @@ export function GlMarkerMark(props: MarkerProps) {
       tip?.remove();
       marker.remove();
     };
-  }, [gl, coordinate.latitude, coordinate.longitude, title, description, pinColor, badge, rim, raised, tag, selected, zIndex]);
+  }, [gl, coordinate.latitude, coordinate.longitude, title, description, pinColor, badge, rim, raised, tag, selected, zIndex, holds]);
   return null;
 }
 

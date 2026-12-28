@@ -346,6 +346,36 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("map-total")).toHaveTextContent("1");
   });
 
+  it("puts a chantier on the circle of its trees from afar, then beside them, each with its own press", async () => {
+    mockDesktop = true;
+    (client.listProjects as jest.Mock).mockResolvedValueOnce([
+      { id: 7, title: "Chantier AAC 2026-1", kind: "chantier", status: "open", latitude: null, longitude: null, aac_id: 3, aac_label: "AAC 3", aac_lat: -2.9, aac_lon: 11, participant_count: 0, scan_count: 0 },
+    ]);
+    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(queryByTestId("project-pin-7")).toBeNull();
+    expect(getByTestId("stem-cluster").props.holds).toBe(true);
+    expect(getByTestId("stem-cluster").props.description).toBe("Un chantier ouvert");
+    await act(async () => {
+      getByTestId("stem-cluster").props.onPress();
+    });
+    expect(getByTestId("province-card")).toBeTruthy();
+    expect(queryByTestId("project-sheet")).toBeNull();
+    act(() => mockMapProps.current.onRegionChangeComplete({ latitude: -2.9, longitude: 11, latitudeDelta: 0.05, longitudeDelta: 0.05 }));
+    await settle();
+    expect(getByTestId("project-pin-7")).toBeTruthy();
+    expect(getByTestId("stem-cluster").props.holds).toBe(false);
+    await act(async () => {
+      getByTestId("project-pin-7").props.onPress();
+    });
+    expect(getByTestId("trail-block")).toHaveTextContent("AAC 3");
+    await act(async () => {
+      fireEvent.press(getByTestId("project-block"));
+    });
+    expect(client.getMapFeature).toHaveBeenLastCalledWith("aac", 3);
+    expect(getByTestId("feature-sheet")).toBeTruthy();
+  });
+
   it("offers to go to the trees of a filter when none stands in the view", async () => {
     mockDesktop = true;
     const { getByTestId } = render(<MapScreen role="admin" />);

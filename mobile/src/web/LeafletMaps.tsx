@@ -14,7 +14,10 @@ require("leaflet/dist/leaflet.css");
 /** Leaflet's own controls in the colours of the app, and a calmer street map. */
 const STYLE = `
 .leaflet-container { font-family: AtkinsonHyperlegible_400Regular, sans-serif; background: #E3E8DA; }
-.fn-site span { position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); }
+.fn-site { pointer-events: none !important; }
+.fn-site span { pointer-events: auto; cursor: pointer; position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); }
+.fn-site span::after { content: ""; position: absolute; inset: -9px; }
+.fn-holds { position: absolute; right: -4px; top: -4px; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; background: #C99A1E; transform: rotate(45deg); }
 .fn-site i { position: absolute; left: 8px; top: 20px; width: 2px; height: 20px; background: #fff; }
 .fn-number span { display: flex; align-items: center; justify-content: center; height: 24px; border-radius: 12px; border: 2px solid #fff; box-sizing: border-box; color: #fff; font: 700 13px BarlowSemiCondensed_700Bold, sans-serif; }
 .fn-number-on span { border-color: #E3C66A; box-shadow: 0 0 0 5px rgba(227,198,106,0.55); }
@@ -136,8 +139,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
         const [lat, lon] = [r.latitudeDelta / 2, r.longitudeDelta / 2];
         map.flyToBounds([[r.latitude - lat, r.longitude - lon], [r.latitude + lat, r.longitude + lon]], {
           duration: 0.6,
-          paddingTopLeft: [x >= 700 ? 372 : 0, 0],
-          paddingBottomRight: [0, x >= 700 ? 0 : y * 0.55],
+          paddingTopLeft: [x >= 700 ? 372 : 0, x >= 700 ? 60 : 0],
+          paddingBottomRight: [0, x >= 700 ? 96 : y * 0.55],
         });
       },
       reveal: (spot: LatLng, beside = false) => {
@@ -211,12 +214,12 @@ function tooltip(...lines: (string | undefined)[]): HTMLElement {
 }
 
 export function Marker(props: MarkerProps) {
-  const { coordinate, title, description, pinColor, zIndex, badge, tag, selected, raised } = props;
+  const { coordinate, title, description, pinColor, zIndex, badge, tag, selected, raised, holds } = props;
   const onPress = usePress(props.onPress);
   useLayer(() => {
     if (badge) {
       const size = badge > 99 ? 48 : badge > 9 ? 42 : 36;
-      const icon = L.divIcon({ className: "fn-cluster", html: String(Number(badge)), iconSize: [size, size] });
+      const icon = L.divIcon({ className: "fn-cluster", html: `${Number(badge)}${holds ? '<i class="fn-holds"></i>' : ""}`, iconSize: [size, size] });
       const group = L.marker(toLatLng(coordinate), { icon, title });
       group.on("click", () => onPress?.({ nativeEvent: { coordinate } }));
       return group;
@@ -253,7 +256,7 @@ export function Marker(props: MarkerProps) {
       onPress?.({ nativeEvent: { coordinate } });
     });
     return m;
-  }, [coordinate.latitude, coordinate.longitude, title, description, pinColor, onPress, badge, tag, selected, raised]);
+  }, [coordinate.latitude, coordinate.longitude, title, description, pinColor, onPress, badge, tag, selected, raised, holds]);
   return null;
 }
 
