@@ -3563,6 +3563,8 @@ export interface SntbgModule {
   unlawful: number;
   /** Received from the SNTBG and different from the register, or unknown to it. */
   gaps: number;
+  /** Lots of the register that what the SNTBG sends will be compared with. */
+  lots?: { n: number; volume_m3: number } | null;
   last_at: string | null;
 }
 export interface SntbgFollowUp {
@@ -3578,6 +3580,9 @@ export interface SntbgRecord {
     painted_number?: string | null;
     species?: string | null;
     felled_at?: string | null;
+    /** Stocks: where the log is, and who holds it. */
+    place?: "abattu" | "receptionne" | null;
+    stock_holder?: string | null;
     aac?: string | null;
     operator?: string | null;
     reference?: string | null;

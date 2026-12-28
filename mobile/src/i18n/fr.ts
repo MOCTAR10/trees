@@ -1951,6 +1951,20 @@ export const fr = {
     cols: { module: "Module", rule: "Ce que demande la loi", records: "Enregistrements", situation: "Situation" },
     modules: "Situation par module",
     empty: "Aucun module ne correspond.",
+    /** What the Ministry will check on a record once received; the text or the register it rests on. */
+    checks: {
+      stocks: ["Le stock déclaré au SNTBG correspond aux grumes suivies ici.", "Le stock de produits de l'usine correspond à sa production."],
+      colisage: ["Chaque colis provient d'un lot produit.", "Le volume des colis ne dépasse pas celui des lots."],
+      empotage: ["Chaque conteneur contient des colis ou des grumes connus.", "Un permis CITES accompagne l'essence qui l'exige."],
+      controle: ["Chaque contrôle est rattaché à son AAC et à son entreprise.", "Son résultat se lit avec les anomalies déjà relevées."],
+    } as Record<string, string[]>,
+    checksTitle: "Ce que le Ministère vérifiera à la réception",
+    knownTitle: "Déjà connu",
+    lots: {
+      colisage: (n: number, volume: string) => (n ? `${n} lot${n > 1 ? "s" : ""} produit${n > 1 ? "s" : ""} (${volume} m³)` : "Aucun lot produit"),
+      empotage: (n: number, volume: string) => (n ? `${n} lot${n > 1 ? "s" : ""} pour l'export (${volume} m³)` : "Aucun lot pour l'export"),
+    } as Record<string, (n: number, volume: string) => string>,
+    place: { abattu: "En forêt", receptionne: "Reçue par le détenteur" } as Record<string, string>,
     felledOn: (date: string) => `abattu le ${date}`,
     openTree: "Ouvrir la fiche de l'arbre",
     latest: (n: number) => `Les ${n} premiers, à vérifier d'abord`,
@@ -1966,6 +1980,7 @@ export const fr = {
       followed: "Suivi",
       received: "Reçu du SNTBG",
       none: "Aucune donnée reçue",
+      waiting: "En attente du SNTBG",
     },
     error: "Suivi du SNTBG indisponible.",
     source: { foresterie: "Foresterie Numérique", sntbg: "Reçu du SNTBG" } as Record<string, string>,

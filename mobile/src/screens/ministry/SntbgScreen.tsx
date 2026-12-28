@@ -1,10 +1,10 @@
-import { Boxes, ChevronRight, Container, NotebookPen, Package } from "lucide-react-native";
+import { Boxes, ChevronRight, Container, NotebookPen, Package, ShieldCheck } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { getSntbgFollowUp, getSntbgRecords, SntbgFollowUp, SntbgModule, SntbgRecord } from "../../api/client";
 import { FieldCheckIcon } from "../../design/MinistryIcons";
-import { frDate } from "../../design/format";
+import { dec, frDate } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Pill, Txt } from "../../design/ui";
@@ -41,7 +41,9 @@ const COUNT: Record<Cell, (m: SntbgModule) => number> = {
   ecart: (m) => m.gaps + m.unlawful,
 };
 
-type Finding = { text: string; tone: "risk" | "warn" | "ok" | "muted" };
+type Finding = { text: string; tone: "risk" | "warn" | "ok" | "muted"; note?: string };
+
+const knownLots = (m: SntbgModule) => (m.lots && t.lots[m.code] ? t.lots[m.code](m.lots.n, dec(m.lots.volume_m3)) : undefined);
 
 /** Where a module stands, in words; what calls for a decision comes first. */
 function situation(m: SntbgModule): Finding[] {
@@ -53,7 +55,7 @@ function situation(m: SntbgModule): Finding[] {
   if (found.length) return found;
   if (m.referenced && m.followed) return [{ text: u.allThere, tone: "ok" }];
   if (m.followed) return [{ text: u.followed, tone: "muted" }];
-  return [{ text: m.at_sntbg ? u.received : u.none, tone: "muted" }];
+  return [{ text: m.at_sntbg ? u.received : m.sntbg_only ? u.waiting : u.none, tone: "muted", note: knownLots(m) }];
 }
 const urgency = (m: SntbgModule) => (m.unlawful || m.gaps ? 0 : m.without_ref ? 1 : 2);
 const records = (m: SntbgModule) => m.followed || m.at_sntbg + m.gaps;
@@ -95,6 +97,31 @@ function ModuleSheet({ module, connected, onClose }: { module: SntbgModule; conn
           {module.legal_ref}
         </Txt>
       </View>
+      {t.checks[module.code] ? (
+        <View style={s.checks} testID="sntbg-checks">
+          {knownLots(module) ? (
+            <View>
+              <Txt variant="caption" tone="muted">
+                {t.knownTitle}
+              </Txt>
+              <Txt variant="small" bold>
+                {knownLots(module)}
+              </Txt>
+            </View>
+          ) : null}
+          <Txt variant="small" bold>
+            {t.checksTitle}
+          </Txt>
+          {t.checks[module.code].map((check) => (
+            <View key={check} style={s.check}>
+              <ShieldCheck size={18} color={theme.c.olive} strokeWidth={1.8} />
+              <Txt variant="small" style={s.flex}>
+                {check}
+              </Txt>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {error ? (
         <Txt tone="risk">{t.error}</Txt>
       ) : !rows ? (
@@ -127,7 +154,7 @@ function ModuleSheet({ module, connected, onClose }: { module: SntbgModule; conn
                     {[nameOf(r), p.species].filter(Boolean).join(" · ")}
                   </Txt>
                   <Txt variant="caption" tone="muted">
-                    {[p.aac, p.operator, p.felled_at ? t.felledOn(frDate(p.felled_at)) : null, p.trees?.length ? t.logs(p.trees.length) : null, r.source === "sntbg" ? t.source.sntbg : null].filter(Boolean).join(" · ")}
+                    {[p.place ? t.place[p.place] : null, p.aac, p.stock_holder ?? p.operator, p.felled_at ? t.felledOn(frDate(p.felled_at)) : null, p.trees?.length ? t.logs(p.trees.length) : null, r.source === "sntbg" ? t.source.sntbg : null].filter(Boolean).join(" · ")}
                   </Txt>
                   {r.sntbg_ref ? <Txt variant="caption">{`${fr.timber.cols.ref} : ${r.sntbg_ref.slice(0, 60)}`}</Txt> : null}
                   {r.message ? (
@@ -183,9 +210,12 @@ export default function SntbgScreen() {
       {situation(m).map((f) => (
         <View key={f.text} style={s.state}>
           <View style={[s.dot, { backgroundColor: dots[f.tone] }]} />
-          <Txt variant="small" bold={f.tone === "risk" || f.tone === "warn"} tone={f.tone === "ok" ? "ink" : f.tone} style={s.flex}>
-            {f.text}
-          </Txt>
+          <View style={s.flex}>
+            <Txt variant="small" bold={f.tone === "risk" || f.tone === "warn"} tone={f.tone === "ok" ? "ink" : f.tone}>
+              {f.text}
+            </Txt>
+            {f.note ? <Txt variant="caption">{f.note}</Txt> : null}
+          </View>
         </View>
       ))}
     </View>
@@ -254,6 +284,8 @@ const useStyles = makeStyles((th) => ({
   state: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
   record: { flexDirection: "row", alignItems: "center", gap: th.space.md, padding: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
+  checks: { gap: th.space.sm, padding: th.space.md, borderRadius: th.radius.md, backgroundColor: th.c.surface2 },
+  check: { flexDirection: "row", alignItems: "flex-start", gap: th.space.sm },
   pill: { alignItems: "flex-start", paddingTop: th.space.sm },
   recordHover: { backgroundColor: th.c.surface2 },
 }));

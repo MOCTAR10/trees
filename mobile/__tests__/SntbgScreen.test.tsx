@@ -30,7 +30,7 @@ jest.mock("../src/api/client", () => ({
   ]),
 }));
 
-import { getSntbgFollowUp, getTimberSheet } from "../src/api/client";
+import { getSntbgFollowUp, getSntbgRecords, getTimberSheet } from "../src/api/client";
 import SntbgScreen from "../src/screens/ministry/SntbgScreen";
 
 describe("SntbgScreen", () => {
@@ -41,7 +41,7 @@ describe("SntbgScreen", () => {
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Règle abattage \(Loi 016\/01, art. 14\)1 coupe sans autorisation3 références manquantes/);
     expect(v.getByTestId("sntbg-module-transport")).toHaveTextContent(/Références fournies/);
     expect(v.getByTestId("sntbg-simulated")).toHaveTextContent(/pour tous les modules/);
-    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Règle stocks \(Loi 016\/01, art. 14\)Aucune donnée reçue/);
+    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Règle stocks \(Loi 016\/01, art. 14\)En attente du SNTBG/);
     expect(v.getByTestId("sntbg-module-inventaire")).toHaveTextContent(/Aucune donnée reçue/);
     expect(v.getAllByTestId(/^sntbg-module-/).map((n) => n.props.testID)[0]).toBe("sntbg-module-abattage");
     expect(v.queryByText(/Envoyer|Mettre à jour/)).toBeNull();
@@ -69,6 +69,17 @@ describe("SntbgScreen", () => {
     fireEvent.press(v.getByTestId("sntbg-cell-sans"));
     expect(v.queryByTestId("sntbg-module-stocks")).toBeNull();
     expect(v.getByTestId("sntbg-module-abattage")).toBeTruthy();
+  });
+
+  it("tells what a module waiting for the SNTBG will be compared with", async () => {
+    const colisage = mockModule("colisage", "Colisage", { sntbg_only: true, lots: { n: 2, volume_m3: 6.2 } });
+    (getSntbgFollowUp as jest.Mock).mockResolvedValueOnce({ ...mockState, modules: [colisage] });
+    (getSntbgRecords as jest.Mock).mockResolvedValueOnce([]);
+    const v = render(<SntbgScreen />);
+    await waitFor(() => expect(v.getByTestId("sntbg-module-colisage")).toHaveTextContent(/En attente du SNTBG2 lots produits \(6,2 m³\)/));
+    fireEvent.press(v.getByTestId("sntbg-module-colisage"));
+    expect(v.getByTestId("sntbg-checks")).toHaveTextContent(/Déjà connu2 lots produits.*Chaque colis provient d'un lot produit/);
+    await waitFor(() => expect(v.getByText(/une fois l'échange de données convenu/)).toBeTruthy());
   });
 
   it("counts what a module of the SNTBG received", async () => {
