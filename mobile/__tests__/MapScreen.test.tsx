@@ -312,6 +312,24 @@ describe("MapScreen (fluid map)", () => {
     expect(queryByTestId("trail-next")).toBeNull();
   });
 
+  it("finds a species or a company by typing, whatever the accents, and says where the stages come from", async () => {
+    mockDesktop = true;
+    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(getByTestId("filter-source")).toHaveTextContent("SNTBG");
+    fireEvent.press(getByTestId("filter-button"));
+    fireEvent.changeText(getByTestId("species-search"), "azobe");
+    expect(getByTestId("species-Azobé")).toBeTruthy();
+    expect(queryByTestId("species-Moabi")).toBeNull();
+    fireEvent(getByTestId("species-search"), "submitEditing");
+    expect(getByTestId("map-total")).toHaveTextContent("1");
+    expect(getByTestId("species-search").props.value).toBe("");
+    fireEvent.changeText(getByTestId("org-search"), "ogooue haut");
+    expect(getByTestId("org-Bois du Haut-Ogooué")).toBeTruthy();
+    fireEvent.changeText(getByTestId("org-search"), "zzz");
+    expect(getByTestId("org-none")).toHaveTextContent("Aucun résultat");
+  });
+
   it("offers to go to the trees of a filter when none stands in the view", async () => {
     mockDesktop = true;
     const { getByTestId } = render(<MapScreen role="admin" />);

@@ -23,6 +23,7 @@ export default function FilterBar({
   figure,
   unit,
   before,
+  source,
   chips,
   chosen,
   onToggle,
@@ -31,6 +32,8 @@ export default function FilterBar({
   figure: string;
   unit: string;
   before?: React.ReactNode;
+  /** System the kinds are meant to come from, said in full under the pointer. */
+  source?: { name: string; note: string };
   chips: Chip[];
   chosen: string[];
   onToggle: (key: string) => void;
@@ -95,6 +98,14 @@ export default function FilterBar({
         })}
         {desktop ? null : total}
       </ScrollView>
+      {source ? (
+        <View style={[s.source, !desktop && s.sourcePhone]} testID="filter-source" accessible accessibilityLabel={`${source.name}. ${source.note}`} {...({ title: source.note } as object)}>
+          <View style={s.sourceMark} />
+          <Txt variant="caption" bold style={s.sourceText}>
+            {source.name}
+          </Txt>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -168,6 +179,10 @@ const useStyles = makeStyles((th) => ({
   soft: { color: th.c.onForestMuted },
   gold: { color: "#E3C66A" },
   dark: { color: "#12301C" },
+  source: { position: "absolute", right: 18, top: -11, flexDirection: "row", alignItems: "center", gap: 6, height: 21, paddingHorizontal: 9, borderRadius: 11, borderWidth: 1, borderColor: "rgba(227,198,106,0.6)", backgroundColor: "#12301C" },
+  sourcePhone: { right: 62 },
+  sourceMark: { width: 6, height: 6, borderRadius: 1, backgroundColor: "#E3C66A", transform: [{ rotate: "45deg" }] },
+  sourceText: { color: "#E3C66A", letterSpacing: 1 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1, borderColor: "transparent" },
   chipPhone: { height: 44 },
   chipOn: { backgroundColor: "rgba(227,198,106,0.2)", borderColor: "#E3C66A" },

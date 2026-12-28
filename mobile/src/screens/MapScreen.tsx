@@ -802,10 +802,10 @@ export default function MapScreen({
   const filterChoices = (
     <>
       <PanelGroup title={t.panel.company}>
-        <PickList id="org" items={choices.org} value={pick.org} onPick={(org) => setPick((p) => ({ ...p, org }))} />
+        <PickList id="org" label={t.panel.findCompany} items={choices.org} value={pick.org} onPick={(org) => setPick((p) => ({ ...p, org }))} />
       </PanelGroup>
       <PanelGroup title={t.panel.species}>
-        <PickList id="species" items={choices.species} value={pick.species} onPick={(species) => setPick((p) => ({ ...p, species }))} />
+        <PickList id="species" label={t.panel.findSpecies} items={choices.species} value={pick.species} onPick={(species) => setPick((p) => ({ ...p, species }))} />
       </PanelGroup>
       <PanelGroup title={t.panel.instruction}>
         <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
@@ -914,6 +914,7 @@ export default function MapScreen({
       figure={loading && total === 0 ? "–" : String(narrowed ? shown.length : total)}
       unit={narrowed ? t.bar.treesOf(national ? (stems?.items.length ?? 0) : trees.length) : t.bar.trees(total)}
       before={desktop ? modeSwitch : null}
+      source={national ? { name: t.bar.source, note: t.bar.sourceNote } : undefined}
       chips={
         national
           ? choices.stages.map((c) => ({ key: c.stage, testID: `stage-${c.stage}`, color: c.color, label: fr.timber.stages[c.stage], n: stems ? c.n : undefined }))
