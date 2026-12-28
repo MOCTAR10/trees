@@ -53,10 +53,10 @@ function channels(hex: string): [number, number, number] {
 }
 
 /** Lines at the edges only: the middle stays plain for what is read there. */
-const EDGES = "radial-gradient(ellipse 62% 58% at 50% 48%, transparent 55%, black 100%)";
+const EDGES = "radial-gradient(ellipse 62% 58% at 50% 48%, transparent 42%, black 92%)";
 
-/** `fine`: smaller contours, kept to the edges (sign-in page). */
-export default function ContourBackdrop({ fine = false }: { fine?: boolean }) {
+/** `fine`: smaller and clearer contours (sign-in page). `edges`: none behind the middle. */
+export default function ContourBackdrop({ fine = false, edges = false }: { fine?: boolean; edges?: boolean }) {
   const theme = useTheme();
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const line = theme.c.olive;
@@ -116,7 +116,7 @@ export default function ContourBackdrop({ fine = false }: { fine?: boolean }) {
       gl.uniform1f(places.ratio, ratio);
       gl.uniform2f(places.shift, view.x * 26, scrolled * 0.55 + view.y * 18);
       gl.uniform1f(places.drift, eased * 0.55);
-      gl.uniform1f(places.strength, Math.min(1, eased * 1.6));
+      gl.uniform1f(places.strength, Math.min(1, eased * 1.6) * (fine ? 2.1 : 1));
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -161,7 +161,7 @@ export default function ContourBackdrop({ fine = false }: { fine?: boolean }) {
   return (
     <div
       aria-hidden
-      style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(fine ? { maskImage: EDGES, WebkitMaskImage: EDGES } : null) }}
+      style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(edges ? { maskImage: EDGES, WebkitMaskImage: EDGES } : null) }}
       data-testid="contour-backdrop">
       <canvas ref={canvas} style={{ display: "block", width: "100%", height: "100%" }} />
     </div>

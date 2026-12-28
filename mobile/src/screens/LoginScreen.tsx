@@ -5,12 +5,15 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  PressableStateCallbackType,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
+  ViewStyle,
   useWindowDimensions,
 } from "react-native";
 import Constants from "expo-constants";
@@ -21,6 +24,25 @@ import { fr } from "../i18n/fr";
 import { Session } from "../storage/session";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import ContourBackdrop from "../web/ContourBackdrop";
+import { motion } from "../web/DesktopFrame";
+import { BAND_RULE } from "./ministry/SectionHead";
+
+/** Browser effects; the phone app keeps the plain colours underneath. */
+const css = (style: object) => (Platform.OS === "web" ? style : {}) as ViewStyle;
+/** Light of the computer page (browser only): sun from the canopy, darker behind the titles and at the foot. */
+const CANOPY = css({
+  backgroundColor: "transparent",
+  backgroundImage:
+    "radial-gradient(60% 45% at 50% 0%, rgba(214,190,96,0.20), rgba(214,190,96,0) 75%), radial-gradient(75% 60% at 50% 52%, rgba(7,27,16,0.58), rgba(7,27,16,0) 100%), linear-gradient(180deg, rgba(9,33,20,0.42) 0%, rgba(9,33,20,0.60) 45%, rgba(6,22,13,0.90) 100%)",
+});
+const EDGE = css({ backgroundColor: "transparent", backgroundImage: "linear-gradient(180deg, rgba(201,154,30,0.25), #C99A1E 22%, #E9CB6C 50%, #C99A1E 78%, rgba(201,154,30,0.25))" });
+const TITLE_FADE = css({ backgroundColor: "transparent", backgroundImage: "linear-gradient(90deg, #C99A1E, #E9CB6C 45%, rgba(233,203,108,0))" });
+const SEAL_LIGHT = css({ boxShadow: "0 0 0 1px rgba(233,203,108,0.55), 0 0 0 6px rgba(255,255,255,0.07), 0 24px 48px rgba(3,14,8,0.55)" });
+const GOLD_LIGHT = css({ backgroundImage: "linear-gradient(160deg, #E3BE55 0%, #C99A1E 62%, #B98B17 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 4px 12px rgba(138,106,14,0.28)" });
+const GOLD_HOVER = css({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 20px rgba(138,106,14,0.40)", transform: [{ translateY: -1 }] });
+const OLIVE_LIGHT = css({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 16px rgba(47,58,22,0.24)" });
+const OLIVE_HOVER = css({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 24px rgba(47,58,22,0.36)", transform: [{ translateY: -1 }] });
+const hovered = (state: PressableStateCallbackType) => (state as { hovered?: boolean }).hovered === true;
 
 /** Gabonese flag colours (fixed, not themed). */
 const FLAG = { green: "#009E60", gold: "#FEED01", blue: "#4664B2" };
@@ -47,7 +69,12 @@ export default function LoginScreen({ onLogin }: Props) {
   tallest.current = Math.max(tallest.current, height);
   // Landscape computer screens: the official header becomes a full-height panel on the
   // left (large seal and titles) and the form sits on the right — no shrinking needed.
-  const split = width >= 900 && width > height;
+  // A phone held sideways gets the same two sides, at a smaller scale (`low`).
+  const split = width >= 640 && width > height;
+  const low = split && height < 560;
+  // The name of the Ministry stays on one line, down to the smallest phones.
+  const ministrySize = Math.min(tallest.current < 700 ? 24 : 30, Math.floor((width - th.space.xl * 2) / 11.6));
+  const narrow = split && width < 1180;
   const compact = tallest.current < 700;
   const tight = tallest.current < 620;
 
@@ -74,6 +101,7 @@ export default function LoginScreen({ onLogin }: Props) {
   const lift = Platform.OS === "android" && typing && !windowShrank ? kb : 0;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [verified, setVerified] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -81,7 +109,9 @@ export default function LoginScreen({ onLogin }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cardWidth = Math.min(width - th.space.xl * 2, split ? 420 : 360);
+  // The password step needs the room: on a short phone the header folds.
+  const short = !split && verified && tallest.current < 800;
+  const cardWidth = Math.min((split ? width * (narrow ? 0.54 : 0.44) : width) - th.space.lg * 2, split ? 432 : 440);
 
   const verifyEmail = async () => {
     const value = email.trim();
@@ -140,8 +170,9 @@ export default function LoginScreen({ onLogin }: Props) {
             styles.officialSection,
             compact && !split && styles.officialCompact,
             split && styles.officialSplit,
-            !split && { minHeight: typing ? 0 : Math.round(tallest.current * (tight ? 0.38 : 0.42)), justifyContent: "center" },
-            typing && !split && styles.officialTyping,
+            split && narrow && styles.officialNarrow,
+            !split && { minHeight: typing || short ? 0 : Math.round(tallest.current * (tight ? 0.38 : 0.42)), justifyContent: "center" },
+            (typing || short) && !split && styles.officialTyping,
           ]}
           testID="login-header"
           onLayout={(e) => {
@@ -162,30 +193,33 @@ export default function LoginScreen({ onLogin }: Props) {
               importantForAccessibility="no"
               testID="login-forest"
             />
-            {split ? <View style={styles.forestShade} /> : null}
+            {split ? <View style={[styles.forestShade, CANOPY]} /> : null}
           </View>
-          <View style={[styles.emblem, compact && styles.emblemCompact]}>
+          <View style={[styles.emblem, compact && styles.emblemCompact, split && SEAL_LIGHT, split && !low && styles.emblemSplit]}>
             <Image
               source={LEAF_LOGO}
               style={[
                 styles.emblemSeal,
                 compact && !split && styles.emblemSealCompact,
-                (tight || typing) && !split && styles.emblemSealTight,
+                (tight || typing || short) && !split && styles.emblemSealTight,
                 split && styles.emblemSealSplit,
+                split && narrow && styles.emblemSealCompact,
               ]}
               resizeMode="contain"
             />
           </View>
           <Text style={[styles.republicText, split && styles.republicSplit]}>{fr.auth.republic}</Text>
-          <Text style={[styles.ministryText, compact && !split && styles.ministryCompact, split && styles.ministrySplit]}>
+          <Text style={[styles.ministryText, split ? styles.ministrySplit : { fontSize: ministrySize, lineHeight: ministrySize + 5 }, split && narrow && styles.ministryNarrow]}>
             {fr.auth.official}
           </Text>
-          <View style={[styles.tricolor, compact && !split && styles.tricolorCompact, split && styles.tricolorSplit]}>
+          <View style={[styles.tricolor, compact && !split && styles.tricolorCompact, split && styles.tricolorSplit, low && styles.tricolorCompact]}>
             <View style={[styles.tricolorStripe, { backgroundColor: FLAG.green }]} />
             <View style={[styles.tricolorStripe, { backgroundColor: FLAG.gold }]} />
             <View style={[styles.tricolorStripe, { backgroundColor: FLAG.blue }]} />
           </View>
-          {split ? null : (
+          {split ? (
+            <View style={[styles.edge, EDGE]} />
+          ) : (
             <View style={styles.goldRule}>
               <View style={styles.goldLine} />
               <View style={styles.goldLine} />
@@ -195,7 +229,7 @@ export default function LoginScreen({ onLogin }: Props) {
   );
 
   const footer = (
-          <View style={[styles.footer, split && styles.footerSplit]} testID="login-footer">
+          <View style={[styles.footer, split && styles.footerSplit, low && styles.footerLow]} testID="login-footer">
               <View style={[styles.notice, compact && styles.noticeCompact, split && styles.noticeSplit]}>
                 <LockKeyhole size={tight ? 14 : 16} color={th.c.muted} strokeWidth={2} />
                 <Text style={[styles.noticeText, tight && styles.noticeTextTight]}>{fr.auth.footer}</Text>
@@ -211,20 +245,25 @@ export default function LoginScreen({ onLogin }: Props) {
     >
       {split ? header : null}
       <View style={styles.formSide}>
-      {split ? <ContourBackdrop fine /> : null}
+      <ContourBackdrop fine edges={split} />
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.scroll, compact && styles.scrollCompact, split && styles.scrollSplit]}
+        contentContainerStyle={[styles.scroll, compact && styles.scrollCompact, split && styles.scrollSplit, low && styles.scrollLow]}
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
         {split ? null : header}
 
         <View style={styles.middle} onLayout={(e) => (formY.current = e.nativeEvent.layout.y)}>
-        <View style={[styles.card, compact && styles.cardCompact, split && styles.cardSplit, { width: cardWidth }]}>
-          {split ? <View style={styles.cardRule} /> : null}
-          <Text style={[styles.title, compact && styles.titleCompact, split && styles.titleSplit]}>{fr.appTitle}</Text>
-          <Text style={[styles.subtitle, compact && styles.subtitleCompact, split && styles.subtitleSplit]}>{fr.auth.subtitle}</Text>
+        <View style={[styles.card, styles.cardPhone, compact && styles.cardCompact, split && styles.cardSplit, split && narrow && styles.cardNarrow, low && styles.cardLow, { width: cardWidth }]}>
+          <View style={[styles.cardRule, BAND_RULE]} />
+          <Text style={[styles.title, compact && styles.titleCompact, split && styles.titleSplit, split && narrow && styles.titleNarrow]} accessibilityRole="header">
+            {fr.appTitle.split(" ")[0]} <Text style={styles.titleAccent}>{fr.appTitle.split(" ").slice(1).join(" ")}</Text>
+          </Text>
+          <View style={[styles.titleRule, split ? TITLE_FADE : styles.titleRulePhone, low && styles.titleRuleLow]} />
+          {low ? null : (
+            <Text style={[styles.subtitle, compact && styles.subtitleCompact, split && styles.subtitleSplit]}>{fr.auth.subtitle}</Text>
+          )}
 
           <View style={styles.form}>
             {split ? (
@@ -237,9 +276,11 @@ export default function LoginScreen({ onLogin }: Props) {
                 ) : null}
               </View>
             ) : null}
-            <View style={styles.verifyRow}>
+            <View style={[styles.verifyRow, split && styles.rowSplit]}>
               <TextInput
-                style={[styles.input, split && styles.inputSplit, split && verified && styles.inputDone]}
+                style={[styles.input, split && styles.inputSplit, split && motion("border-color, box-shadow", 180), split && focused === "email" && styles.fieldOn, split && verified && styles.inputDone]}
+                onFocus={() => setFocused("email")}
+                onBlur={() => setFocused(null)}
                 placeholder={split ? fr.auth.emailExample : fr.auth.email}
                 placeholderTextColor={th.c.muted}
                 autoCapitalize="none"
@@ -250,11 +291,16 @@ export default function LoginScreen({ onLogin }: Props) {
                 onChangeText={setEmail}
                 onSubmitEditing={verifyEmail}
                 editable={!checking && !(split && verified)}
-                autoFocus={split}
+                autoFocus={split && !low}
                 accessibilityLabel={fr.auth.email}
               />
-              <TouchableOpacity
-                style={styles.verifyButton}
+              <Pressable
+                style={(state) => [
+                  styles.verifyButton,
+                  split && [GOLD_LIGHT, motion("box-shadow, transform", 180)],
+                  split && hovered(state) && !verified && GOLD_HOVER,
+                  state.pressed && styles.pressed,
+                ]}
                 testID="verify-button"
                 onPress={verifyEmail}
                 disabled={checking || (split && verified)}
@@ -271,7 +317,7 @@ export default function LoginScreen({ onLogin }: Props) {
                 ) : (
                   <Fingerprint size={30} color="#1B2114" strokeWidth={2.25} />
                 )}
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {identity ? (
@@ -294,11 +340,13 @@ export default function LoginScreen({ onLogin }: Props) {
 
             {verified ? (
               <>
-                <Text style={[styles.label, styles.passwordLabel, split && styles.labelSplit]}>{fr.auth.password}</Text>
-                <View style={styles.passwordRow}>
+                <Text style={[styles.label, styles.passwordLabel, split && styles.labelSplit, low && styles.passwordLow]}>{fr.auth.password}</Text>
+                <View style={[styles.passwordRow, split && [styles.passwordSplit, motion("border-color, box-shadow", 180)], split && focused === "password" && styles.fieldOn]}>
                   <TextInput
-                    style={[styles.passwordInput, split && styles.inputSplit]}
-                    autoFocus={split}
+                    style={[styles.passwordInput, split && styles.passwordBare]}
+                    onFocus={() => setFocused("password")}
+                    onBlur={() => setFocused(null)}
+                    autoFocus={split && !low}
                     placeholder={split ? "" : fr.auth.password}
                     placeholderTextColor={th.c.muted}
                     secureTextEntry={!showPassword}
@@ -333,8 +381,15 @@ export default function LoginScreen({ onLogin }: Props) {
             ) : null}
 
             {verified ? (
-              <TouchableOpacity
-                style={[styles.button, split && styles.buttonSplit, busy && styles.buttonDisabled]}
+              <Pressable
+                style={(state) => [
+                  styles.button,
+                  split && [styles.buttonSplit, OLIVE_LIGHT, motion("box-shadow, transform", 180)],
+                  low && styles.buttonLow,
+                  split && hovered(state) && !busy && OLIVE_HOVER,
+                  busy && styles.buttonDisabled,
+                  state.pressed && styles.pressed,
+                ]}
                 onPress={submit}
                 disabled={busy}
                 accessibilityRole="button"
@@ -349,13 +404,14 @@ export default function LoginScreen({ onLogin }: Props) {
                     <Text style={styles.buttonText}>{fr.auth.submit}</Text>
                   </View>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
           </View>
         </View>
 
-          {footer}
+          {split ? footer : null}
         </View>
+        {split ? null : footer}
       </ScrollView>
       </View>
     </KeyboardAvoidingView>
@@ -378,35 +434,53 @@ const useStyles = makeStyles((th) => ({
   forestPhone: { opacity: 0.28 },
   forestSplit: { opacity: 1 },
   forestShade: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(9,33,20,0.72)" },
+  scrollLow: { paddingTop: th.space.md, paddingHorizontal: th.space.md, paddingBottom: th.space.sm },
+  officialNarrow: { width: "46%", paddingHorizontal: th.space.lg },
+  ministryNarrow: { fontSize: 28, lineHeight: 33 },
+  cardPhone: { padding: th.space.xl, paddingVertical: th.space.xl, overflow: "hidden" },
+  cardNarrow: { padding: th.space.lg + 4, paddingVertical: th.space.lg + 4 },
+  cardLow: { padding: th.space.lg, paddingVertical: th.space.lg },
+  buttonLow: { marginTop: th.space.md },
+  passwordLow: { marginTop: th.space.sm },
+  titleNarrow: { fontSize: 28, lineHeight: 33 },
+  titleRulePhone: { width: 56, alignSelf: "center", backgroundColor: th.c.gold },
+  titleRuleLow: { marginTop: th.space.xs, marginBottom: th.space.sm },
+  footerLow: { marginTop: th.space.sm },
   scrollSplit: { paddingTop: th.space.xxl, paddingHorizontal: th.space.xxl, paddingBottom: th.space.xl },
   cardSplit: {
-    padding: 36,
-    paddingVertical: 36,
+    padding: 40,
+    paddingVertical: 40,
+    borderColor: th.scheme === "dark" ? th.c.line : "rgba(27,33,20,0.06)",
     overflow: "hidden",
-    shadowOpacity: th.scheme === "dark" ? 0.5 : 0.12,
-    shadowRadius: 36,
-    shadowOffset: { width: 0, height: 16 },
+    ...css({ boxShadow: th.scheme === "dark" ? "0 28px 64px rgba(0,0,0,0.55)" : "0 1px 2px rgba(27,33,20,0.06), 0 12px 28px rgba(27,33,20,0.08), 0 36px 72px rgba(27,33,20,0.12)" }),
   },
   cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: th.c.gold },
-  titleSplit: { fontSize: 30, lineHeight: 36, textAlign: "left" },
+  titleSplit: { fontSize: 39, lineHeight: 44, letterSpacing: -0.4, textAlign: "left" },
+  titleAccent: { color: th.c.olive },
+  titleRule: { backgroundColor: th.c.gold, width: 120, height: 3, borderRadius: 2, marginTop: th.space.sm, marginBottom: th.space.md },
   subtitleSplit: { fontSize: 15, lineHeight: 22, textAlign: "left", marginBottom: th.space.xl },
+  rowSplit: { gap: th.space.xs },
+  pressed: { opacity: 0.85 },
+  fieldOn: { borderColor: th.c.olive, ...css({ boxShadow: th.scheme === "dark" ? "0 0 0 4px rgba(163,184,106,0.20)" : "0 0 0 4px rgba(79,95,42,0.14)" }) },
+  edge: { position: "absolute", top: 0, bottom: 0, right: 0, width: 3, backgroundColor: th.c.gold },
+  emblemSplit: { marginBottom: th.space.xl },
+  passwordSplit: { borderWidth: 1, borderColor: th.c.line, borderRadius: 12, backgroundColor: th.c.bg },
+  passwordBare: { minHeight: 50, borderWidth: 0, backgroundColor: "transparent", ...css({ outlineStyle: "none" }) },
   labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: th.space.sm },
   labelSplit: { color: th.c.ink, fontSize: 14, lineHeight: 20, fontFamily: th.fonts.bodyBold },
   changeText: { color: th.c.olive, fontSize: 13, lineHeight: 20, fontFamily: th.fonts.bodyBold },
-  inputSplit: { outlineColor: th.c.olive },
+  inputSplit: { ...css({ outlineStyle: "none" }) },
   inputDone: { backgroundColor: th.c.surface2, color: th.c.muted },
-  eyeSplit: { minWidth: 52, paddingHorizontal: th.space.md, borderLeftWidth: 0 },
+  eyeSplit: { minWidth: 52, paddingHorizontal: th.space.md, borderWidth: 0, backgroundColor: "transparent" },
   buttonSplit: { marginTop: th.space.xl },
   footerSplit: { marginTop: th.space.xl },
-  noticeSplit: { maxWidth: 420, borderWidth: 0, backgroundColor: "transparent", marginHorizontal: 0 },
+  noticeSplit: { maxWidth: 432, borderWidth: 0, backgroundColor: "transparent", marginHorizontal: 0 },
   officialSplit: {
     alignSelf: "stretch",
     width: "56%",
     justifyContent: "center",
     marginBottom: 0,
     paddingHorizontal: th.space.xxl,
-    borderRightWidth: 3,
-    borderRightColor: th.c.gold,
     overflow: "hidden",
   },
   emblemSealSplit: { width: 250, height: 168 },
@@ -417,7 +491,6 @@ const useStyles = makeStyles((th) => ({
   emblemCompact: { marginBottom: th.space.sm },
   emblemSealCompact: { width: 132, height: 88 },
   emblemSealTight: { width: 108, height: 72 },
-  ministryCompact: { fontSize: 24, lineHeight: 28 },
   tricolorCompact: { marginTop: th.space.sm, height: 4 },
   cardCompact: { paddingVertical: th.space.md },
   titleCompact: { fontSize: 22, lineHeight: 26 },
@@ -484,13 +557,13 @@ const useStyles = makeStyles((th) => ({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  title: { color: th.c.ink, fontSize: 26, lineHeight: 30, fontFamily: th.fonts.display, textAlign: "center" },
+  title: { color: th.c.ink, fontSize: 30, lineHeight: 35, fontFamily: th.fonts.display, textAlign: "center" },
   subtitle: {
     color: th.c.muted,
     fontSize: 15,
     fontFamily: th.fonts.body,
     textAlign: "center",
-    marginBottom: th.space.md,
+    marginBottom: th.space.lg,
   },
   form: { alignItems: "stretch" },
   label: {
@@ -503,6 +576,7 @@ const useStyles = makeStyles((th) => ({
   verifyRow: { flexDirection: "row", alignItems: "stretch" },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 52,
     backgroundColor: th.c.bg,
     borderRadius: 12,
@@ -544,6 +618,7 @@ const useStyles = makeStyles((th) => ({
   passwordRow: { flexDirection: "row", alignItems: "stretch" },
   passwordInput: {
     flex: 1,
+    minWidth: 0,
     minHeight: 52,
     backgroundColor: th.c.bg,
     borderTopLeftRadius: 12,
