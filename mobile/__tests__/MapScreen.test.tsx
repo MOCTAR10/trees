@@ -287,6 +287,7 @@ describe("MapScreen (fluid map)", () => {
     const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
     await settle();
     fireEvent.press(getByTestId("filter-button"));
+    fireEvent.press(getByTestId("filter-tab-species"));
     fireEvent.press(getByTestId("species-Moabi"));
     expect(getByTestId("map-filters")).toHaveTextContent(/1.*sur 3 arbres/);
     expect(getByTestId("filters-see")).toHaveTextContent("Voir l'arbre");
@@ -296,7 +297,7 @@ describe("MapScreen (fluid map)", () => {
     fireEvent.press(getByTestId("stage-inventorie"));
     expect(getByTestId("map-nothing")).toHaveTextContent(/Aucun arbre ne correspond/);
     fireEvent.press(getByTestId("filters-reset"));
-    expect(queryByTestId("tag-species")).toBeNull();
+    expect(queryByTestId("tag-species-Moabi")).toBeNull();
     expect(queryByTestId("map-nothing")).toBeNull();
     expect(getByTestId("map-total")).toHaveTextContent("3");
   });
@@ -318,16 +319,31 @@ describe("MapScreen (fluid map)", () => {
     await settle();
     expect(getByTestId("filter-source")).toHaveTextContent("SNTBG");
     fireEvent.press(getByTestId("filter-button"));
-    fireEvent.changeText(getByTestId("species-search"), "azobe");
+    fireEvent.changeText(getByTestId("map-search"), "azobe");
     expect(getByTestId("species-Azobé")).toBeTruthy();
     expect(queryByTestId("species-Moabi")).toBeNull();
-    fireEvent(getByTestId("species-search"), "submitEditing");
+    fireEvent(getByTestId("map-search"), "submitEditing");
     expect(getByTestId("map-total")).toHaveTextContent("1");
-    expect(getByTestId("species-search").props.value).toBe("");
-    fireEvent.changeText(getByTestId("org-search"), "ogooue haut");
+    expect(getByTestId("map-search").props.value).toBe("");
+    fireEvent.press(getByTestId("species-Moabi")); // choices add up
+    expect(getByTestId("map-total")).toHaveTextContent("2");
+    expect(getByTestId("filter-button")).toHaveTextContent("Filtrer (2)");
+    fireEvent.changeText(getByTestId("map-search"), "ogooue haut");
     expect(getByTestId("org-Bois du Haut-Ogooué")).toBeTruthy();
-    fireEvent.changeText(getByTestId("org-search"), "zzz");
-    expect(getByTestId("org-none")).toHaveTextContent("Aucun résultat");
+    fireEvent.changeText(getByTestId("map-search"), "zzz");
+    expect(getByTestId("filter-none")).toHaveTextContent("Aucun résultat");
+    expect(client.searchMap).not.toHaveBeenCalled();
+  });
+
+  it("filters straight from the one search of the map, without opening the filters", async () => {
+    mockDesktop = true;
+    const { getByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    fireEvent.changeText(getByTestId("map-search"), "moab");
+    await settle();
+    fireEvent.press(getByTestId("search-species-Moabi"));
+    expect(getByTestId("tag-species-Moabi")).toBeTruthy();
+    expect(getByTestId("map-total")).toHaveTextContent("1");
   });
 
   it("offers to go to the trees of a filter when none stands in the view", async () => {

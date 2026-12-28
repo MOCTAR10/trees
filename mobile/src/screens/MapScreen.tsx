@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
-import { ArrowLeft, ChartColumn, Crosshair, Layers, Maximize, Search, X } from "lucide-react-native";
+import { ArrowLeft, ChartColumn, Crosshair, Layers, Maximize, Search, SlidersHorizontal, X } from "lucide-react-native";
 import React from "react";
 import {
   ActivityIndicator,
@@ -50,7 +50,7 @@ import {
 } from "../api/client";
 import ForestChecksCard, { VERDICT_COLORS } from "../components/ForestChecksCard";
 import FilterBar, { FilterTags } from "../components/map/FilterBar";
-import { LookPicker, MapPanel, PanelGroup, PickList, SwitchRow } from "../components/map/LayerPanel";
+import { Choice, LookPicker, MapPanel, matching, PanelGroup, PanelTabs, SwitchRow, ToggleList } from "../components/map/LayerPanel";
 import { AacList, Actions, Facts, PLACE_ICONS, PlaceCard, StageSummary, TreeCard, TreeList } from "../components/map/PlaceSheet";
 import Trail from "../components/map/Trail";
 import { dec } from "../design/format";
@@ -103,7 +103,7 @@ const RAISED = { raised: true };
 const partsOf = (items: TimberPosition[]) => stageCounts(items);
 /** 2021: first year after the cut-off date of the EU regulation (31 December 2020). */
 const LOSS_YEARS = [2001, 2011, 2021, 2024];
-const NO_PICK = { org: null as string | null, species: null as string | null, kept: false };
+const NO_PICK = { org: [] as string[], species: [] as string[], kept: false };
 /** The box itself shows the focus: the ring of the browser would be drawn inside it. */
 const NO_RING = (Platform.OS === "web" ? { outlineStyle: "none" } : null) as TextStyle | null;
 /** Adds or drops one kind; all of them chosen is the same as none. */
@@ -194,6 +194,10 @@ export default function MapScreen({
   /** Kinds kept on the map; none chosen means all of them. Never kept from one visit to the next. */
   const [stages, setStages] = React.useState<RegistryStatus[]>([]);
   const [verdicts, setVerdicts] = React.useState<Verdict[]>([]);
+  const [filterTab, setFilterTab] = React.useState<"org" | "species">("org");
+  /** Typed in the search while the filters are open: the same box, looking among the choices. */
+  const [find, setFind] = React.useState("");
+  const searchRef = React.useRef<TextInput>(null);
   const [panel, setPanel] = React.useState<"layers" | "filters" | null>(null);
   const [together, setTogether] = React.useState<TimberPosition[] | null>(null);
   /** Views left behind, the last one first to come back. */
@@ -543,8 +547,8 @@ export default function MapScreen({
 
   const kept = React.useCallback(
     (tr: TimberPosition, skip?: "org" | "species" | "stage") =>
-      (skip === "org" || !pick.org || tr.org_name === pick.org) &&
-      (skip === "species" || !pick.species || speciesOf(tr) === pick.species) &&
+      (skip === "org" || !pick.org.length || pick.org.includes(tr.org_name ?? "")) &&
+      (skip === "species" || !pick.species.length || pick.species.includes(speciesOf(tr) ?? "")) &&
       (skip === "stage" || !stages.length || stages.includes(tr.status)) &&
       (!pick.kept || tr.kept),
     [pick, stages],
@@ -553,15 +557,20 @@ export default function MapScreen({
   /** Each list counts what is left by the other filters: a choice never leads to an empty map. */
   const choices = React.useMemo(() => {
     const items = stems?.items ?? [];
-    const withPick = (list: { value: string; n: number }[], value: string | null) =>
-      value && !list.some((i) => i.value === value) ? [...list, { value, n: 0 }] : list;
+    // The order follows the whole register: a line never moves when it is pressed.
+    const listed = (of: (tr: TimberPosition) => string | null | undefined, skip: "org" | "species"): Choice[] => {
+      const left = new Map(tally(items.filter((tr) => kept(tr, skip)).map(of)).map((i) => [i.value, i.n]));
+      return tally(items.map(of)).map(({ value }) => ({ value, n: left.get(value) ?? 0 }));
+    };
     return {
       stages: stageCounts(items.filter((tr) => kept(tr, "stage"))),
-      org: withPick(tally(items.filter((tr) => kept(tr, "org")).map((tr) => tr.org_name)), pick.org),
-      species: withPick(tally(items.filter((tr) => kept(tr, "species")).map(speciesOf)), pick.species),
+      org: listed((tr) => tr.org_name, "org"),
+      species: listed(speciesOf, "species"),
     };
-  }, [stems, kept, pick]);
-  const narrowed = national ? Boolean(pick.org || pick.species || pick.kept || stages.length) : verdicts.length > 0;
+  }, [stems, kept]);
+  const toggle = (key: "org" | "species", value: string) =>
+    setPick((p) => ({ ...p, [key]: p[key].includes(value) ? p[key].filter((v) => v !== value) : [...p[key], value] }));
+  const narrowed = national ? pick.org.length + pick.species.length + stages.length > 0 || pick.kept : verdicts.length > 0;
   const drawing = React.useMemo(
     () => stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, color: STAGE_COLORS[tr.status], standing: tr.status === "inventorie" })),
     [stage],
@@ -632,57 +641,83 @@ export default function MapScreen({
   const labelFor = (key: string) => t.layerNames[key] ?? layers?.labels[key] ?? key;
   const oneOf = (key: string) => t.layerOne[key] ?? labelFor(key);
 
+  const filtering = panel === "filters";
+  const typed = filtering ? find : query;
+  /** Companies and species answering the search: a press filters the map by them. */
+  const hits = (["org", "species"] as const).flatMap((key) =>
+    national && typed.trim().length > 1 ? matching(choices[key], typed).slice(0, filtering ? 30 : 3).map((c) => ({ ...c, key })) : [],
+  );
+  const takeHit = (hit: { key: "org" | "species"; value: string }) => {
+    toggle(hit.key, hit.value);
+    if (filtering) {
+      setFilterTab(hit.key);
+      setFind("");
+    } else onQuery("");
+  };
+  const submit = () => {
+    if (hits.length && (filtering || results)) takeHit(hits[0]);
+    else if (!filtering && results?.length) goToResult(results[0]);
+  };
   const searchBox = (
     <>
-        <View style={[styles.searchBox, desktop && styles.searchTall, typing && styles.searchOn]}>
-          <Search size={18} color={th.c.muted} />
-          <TextInput
-            testID="map-search"
-            style={[styles.searchInput, NO_RING]}
-            onFocus={() => setTyping(true)}
-            onBlur={() => setTyping(false)}
-            value={query}
-            onChangeText={onQuery}
-            placeholder={t.searchPlaceholder}
-            onSubmitEditing={() => results?.length && goToResult(results[0])}
-            accessibilityLabel={t.searchPlaceholder}
-            placeholderTextColor={th.c.muted}
-            returnKeyType="search"
-          />
-          {query ? (
-            <TouchableOpacity testID="map-search-clear" onPress={() => onQuery("")} accessibilityRole="button" accessibilityLabel={fr.map.close}>
-              <X size={18} color={th.c.muted} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-        {results ? (
-          <View style={styles.results} testID="map-search-results">
-            {results.length === 0 ? (
-              <Text style={styles.dim}>{t.noResults}</Text>
-            ) : (
-              results.map((r, i) => (
-                <TouchableOpacity
-                  key={`${r.kind}-${r.id ?? r.name}-${i}`}
-                  testID={`search-result-${i}`}
-                  style={styles.result}
-                  onPress={() => goToResult(r)}
-                >
-                  <View style={[styles.swatch, { backgroundColor: LAYER_STYLE[r.layer]?.stroke ?? th.c.olive }]} />
-                  <View style={styles.flex}>
-                    <Text style={styles.resultName} numberOfLines={1}>
-                      {r.name}
-                    </Text>
-                    {r.subtitle ? (
-                      <Text style={styles.dimSmall} numberOfLines={1}>
-                        {r.subtitle}
-                      </Text>
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              ))
-            )}
-          </View>
+      <View style={[styles.searchBox, desktop && styles.searchTall, (typing || filtering) && styles.searchOn]}>
+        <Search size={18} color={filtering ? th.c.olive : th.c.muted} />
+        <TextInput
+          ref={searchRef}
+          testID="map-search"
+          style={[styles.searchInput, NO_RING]}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          value={typed}
+          onChangeText={filtering ? setFind : onQuery}
+          onSubmitEditing={submit}
+          placeholder={filtering ? t.panel.find : national ? t.searchAll : t.searchPlaceholder}
+          accessibilityLabel={filtering ? t.panel.find : national ? t.searchAll : t.searchPlaceholder}
+          placeholderTextColor={th.c.muted}
+          returnKeyType="search"
+        />
+        {typed ? (
+          <TouchableOpacity testID="map-search-clear" onPress={() => (filtering ? setFind("") : onQuery(""))} accessibilityRole="button" accessibilityLabel={t.panel.clearSearch}>
+            <X size={18} color={th.c.muted} />
+          </TouchableOpacity>
         ) : null}
+      </View>
+      {results && !filtering ? (
+        <ScrollView keyboardShouldPersistTaps="handled" style={[styles.results, THIN_SCROLL]} testID="map-search-results">
+          {hits.map((hit) => {
+            const on = pick[hit.key].includes(hit.value);
+            return (
+              <TouchableOpacity key={`${hit.key}-${hit.value}`} testID={`search-${hit.key}-${hit.value}`} style={styles.result} onPress={() => takeHit(hit)}>
+                <SlidersHorizontal size={14} color={th.c.olive} />
+                <View style={styles.flex}>
+                  <Text style={styles.resultName} numberOfLines={1}>
+                    {hit.value}
+                  </Text>
+                  <Text style={styles.dimSmall} numberOfLines={1}>
+                    {`${hit.key === "org" ? t.panel.company : t.panel.species} · ${on ? t.panel.drop : t.panel.only(hit.n)}`}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+          {results.length + hits.length === 0 ? <Text style={styles.dim}>{t.noResults}</Text> : null}
+          {results.map((r, i) => (
+            <TouchableOpacity key={`${r.kind}-${r.id ?? r.name}-${i}`} testID={`search-result-${i}`} style={styles.result} onPress={() => goToResult(r)}>
+              <View style={[styles.swatch, { backgroundColor: LAYER_STYLE[r.layer]?.stroke ?? th.c.olive }]} />
+              <View style={styles.flex}>
+                <Text style={styles.resultName} numberOfLines={1}>
+                  {r.name}
+                </Text>
+                {r.subtitle ? (
+                  <Text style={styles.dimSmall} numberOfLines={1}>
+                    {r.subtitle}
+                  </Text>
+                ) : null}
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : null}
     </>
   );
   const modeSwitch = showModes ? (
@@ -799,25 +834,53 @@ export default function MapScreen({
       </TouchableOpacity>
     </>
   );
-  const filterChoices = (
-    <>
-      <PanelGroup title={t.panel.company}>
-        <PickList id="org" label={t.panel.findCompany} items={choices.org} value={pick.org} onPick={(org) => setPick((p) => ({ ...p, org }))} />
-      </PanelGroup>
-      <PanelGroup title={t.panel.species}>
-        <PickList id="species" label={t.panel.findSpecies} items={choices.species} value={pick.species} onPick={(species) => setPick((p) => ({ ...p, species }))} />
-      </PanelGroup>
-      <PanelGroup title={t.panel.instruction}>
+  const found = (["org", "species"] as const).map((key) => ({ key, items: hits.filter((h) => h.key === key) })).filter((g) => g.items.length);
+  const filterChoices =
+    find.trim().length > 1 ? (
+      <>
+        {found.map((g) => (
+          <PanelGroup key={g.key} title={g.key === "org" ? t.panel.companies : t.panel.speciesMany}>
+            <ToggleList id={g.key} items={g.items} chosen={pick[g.key]} onToggle={(value) => takeHit({ key: g.key, value })} />
+          </PanelGroup>
+        ))}
+        {found.length ? null : (
+          <Text style={styles.dim} testID="filter-none">
+            {t.noResults}
+          </Text>
+        )}
+      </>
+    ) : (
+      <>
+        <PanelTabs
+          tabs={[
+            { key: "org", label: t.panel.companies, used: pick.org.length },
+            { key: "species", label: t.panel.speciesMany, used: pick.species.length },
+          ]}
+          value={filterTab}
+          onPick={(key) => setFilterTab(key as "org" | "species")}
+        />
+        <ToggleList key={filterTab} id={filterTab} items={choices[filterTab]} chosen={pick[filterTab]} onToggle={(value) => toggle(filterTab, value)} />
         <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
-      </PanelGroup>
-    </>
-  );
+      </>
+    );
+  const openFilters = () => {
+    setFind("");
+    setResults(null);
+    setPanel(filtering ? null : "filters");
+    if (desktop && !filtering) searchRef.current?.focus();
+  };
+  /** One tag per choice, or one for the lot beyond two. */
+  const tagsOf = (key: "org" | "species", many: (n: number) => string) =>
+    pick[key].length > 2
+      ? [{ key, label: many(pick[key].length), drop: () => setPick((p) => ({ ...p, [key]: [] })) }]
+      : pick[key].map((value) => ({ key: `${key}-${value}`, label: value, drop: () => toggle(key, value) }));
   const tags = [
-    pick.org ? { key: "org", label: pick.org, drop: () => setPick((p) => ({ ...p, org: null })) } : null,
-    pick.species ? { key: "species", label: pick.species, drop: () => setPick((p) => ({ ...p, species: null })) } : null,
-    pick.kept ? { key: "kept", label: t.place.kept, drop: () => setPick((p) => ({ ...p, kept: false })) } : null,
-  ].flatMap((tag) => (tag ? [tag] : []));
-  const inUse = tags.length + stages.length + verdicts.length;
+    ...tagsOf("org", t.panel.someCompanies),
+    ...tagsOf("species", t.panel.someSpecies),
+    ...(pick.kept ? [{ key: "kept", label: t.place.kept, drop: () => setPick((p) => ({ ...p, kept: false })) }] : []),
+  ];
+  const picks = pick.org.length + pick.species.length + Number(pick.kept);
+  const inUse = picks + stages.length + verdicts.length;
   const resetFilters = () => {
     setPick(NO_PICK);
     setStages([]);
@@ -922,7 +985,7 @@ export default function MapScreen({
       }
       chosen={national ? stages : verdicts}
       onToggle={(key) => (national ? setStages((list) => flip(list, key as RegistryStatus, STAGES.length)) : setVerdicts((list) => flip(list, key as Verdict, VERDICTS.length)))}
-      more={national ? { count: tags.length, open: panel === "filters", press: () => setPanel(panel === "filters" ? null : "filters") } : undefined}
+      more={national ? { count: picks, open: filtering, press: openFilters } : undefined}
     />
   );
   const carded = Boolean(tree || feature || province || project || point || together);
@@ -931,7 +994,7 @@ export default function MapScreen({
     <View style={styles.container}>
       {desktop ? null : (
         <View style={styles.top}>
-          {searchBox}
+          {filtering ? <View style={styles.searchGap} /> : searchBox}
           {modeSwitch}
         </View>
       )}
@@ -1140,7 +1203,7 @@ export default function MapScreen({
             </View>
           ) : null}
 
-          {tree ? (
+          {desktop && filtering ? null : tree ? (
             <TreeCard
               tree={tree}
               position={[treeIndex, treeIndex < 0 ? 0 : siblings.length]}
@@ -1259,7 +1322,7 @@ export default function MapScreen({
               {layerChoices}
             </MapPanel>
           ) : panel === "filters" ? (
-            <MapPanel testID="filter-sheet" title={t.bar.filter} side="filters" onClose={() => setPanel(null)} foot={filterFoot}>
+            <MapPanel testID="filter-sheet" title={t.bar.filter} side="filters" onClose={() => setPanel(null)} top={desktop ? null : searchBox} foot={filterFoot}>
               {filterChoices}
             </MapPanel>
           ) : null}
@@ -1333,6 +1396,8 @@ const useStyles = makeStyles((th) => ({
   tool: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   toolPhone: { width: 44, height: 44 },
   toolOn: { backgroundColor: "#E3C66A" },
+  /** The search has moved into the sheet: its place is kept, or the map would jump. */
+  searchGap: { height: 36 },
   searchTall: { height: 42 },
   searchDesktop: { position: "absolute", left: 16, top: 12, width: 348, gap: 4 },
   backPill: { position: "absolute", left: 12, top: 12, flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: "#E3C66A" },
@@ -1357,6 +1422,8 @@ const useStyles = makeStyles((th) => ({
   searchOn: { borderColor: th.c.olive },
   searchInput: { flex: 1, color: th.c.ink, fontSize: 15, fontFamily: th.fonts.body, paddingVertical: th.space.sm },
   results: {
+    flexGrow: 0,
+    maxHeight: 440,
     backgroundColor: th.c.surface,
     borderRadius: 12,
     borderWidth: 1,
