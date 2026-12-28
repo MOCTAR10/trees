@@ -123,6 +123,7 @@ def test_public_gfw_tiles(client):
     tiles = client.get("/api/map/tiles", headers=_auth()).json()
     assert {t["key"] for t in tiles} == {"tree_cover_loss", "radd_alerts"}
     assert all("{z}/{x}/{y}" in t["url"] for t in tiles)
+    assert all("/dynamic/" in t["url"] for t in tiles), "encoded tiles are data, not an image"
 
 
 def test_layers_return_geojson(client):

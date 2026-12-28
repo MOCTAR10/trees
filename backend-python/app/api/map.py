@@ -16,18 +16,20 @@ router = APIRouter()
 
 CONTEXT_FILE = Path(__file__).resolve().parents[2] / "data" / "gabon_context.json"
 
-#: Public GFW raster tile layers (no key) usable as map overlays.
+#: Public GFW raster tile layers (no key) usable as map overlays, in display colours
+#: (the pre-rendered `tcd_30` and `default` tiles carry encoded values, not an image).
 GFW_TILES = [
     {
         "key": "tree_cover_loss",
-        "label": "Perte de couvert arboré (2001-…)",
-        "url": "https://tiles.globalforestwatch.org/umd_tree_cover_loss/latest/tcd_30/{z}/{x}/{y}.png",
+        "label": "Perte de couvert arboré",
+        "url": "https://tiles.globalforestwatch.org/umd_tree_cover_loss/latest/dynamic/{z}/{x}/{y}.png"
+        "?render_type=true_color&tree_cover_density_threshold=30",
         "source": "UMD / Hansen — Global Forest Watch",
     },
     {
         "key": "radd_alerts",
         "label": "Alertes de déforestation RADD (radar)",
-        "url": "https://tiles.globalforestwatch.org/wur_radd_alerts/latest/default/{z}/{x}/{y}.png",
+        "url": "https://tiles.globalforestwatch.org/wur_radd_alerts/latest/dynamic/{z}/{x}/{y}.png",
         "source": "Wageningen University — Global Forest Watch",
     },
 ]

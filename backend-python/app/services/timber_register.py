@@ -178,7 +178,7 @@ async def positions(limit: int = 3000) -> dict:
     rows = await db.fetch_all(
         f"""
         SELECT tree_code, painted_number, species_scientific_name, status, kept,
-               aac_label, org_name, latitude, longitude
+               aac_id, aac_label, org_name, measured_dbh_cm, latitude, longitude
         FROM ({_TREES}) x WHERE latitude IS NOT NULL
         ORDER BY updated_at DESC, tree_code LIMIT $1
         """,

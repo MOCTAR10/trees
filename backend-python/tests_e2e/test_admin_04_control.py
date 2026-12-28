@@ -155,7 +155,7 @@ def test_carte_nationale_place_les_arbres_suivis(world):
     code = felled_trees(world, 1)[0]
     out = world.p.get("admin", "/api/admin/timber/positions")
     tree = next(t for t in out["items"] if t["tree_code"] == code)
-    assert tree["status"] == "abattu" and tree["org_name"]
+    assert tree["status"] == "abattu" and tree["org_name"] and tree["aac_id"]
     assert -4.5 < tree["latitude"] < 2.8 and 8 < tree["longitude"] < 15
     assert out["counts"]["abattu"] >= 1
     assert len(world.p.get("admin", "/api/admin/timber/positions?limit=1")["items"]) == 1
