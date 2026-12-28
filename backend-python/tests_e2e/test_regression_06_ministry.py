@@ -137,7 +137,7 @@ def test_pas_de_controle_de_terrain_dans_l_application(world):
     module = next(
         m for m in world.p.get("admin", "/api/sntbg")["modules"] if m["code"] == "controle"
     )
-    assert module["followed"] == 0
+    assert module["followed"] == 0 and module["sntbg_only"]
 
 
 def test_le_ministere_ne_joint_pas_de_document(world):

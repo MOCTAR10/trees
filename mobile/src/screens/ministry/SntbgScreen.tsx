@@ -39,7 +39,7 @@ const COUNT: Record<Cell, (m: SntbgModule) => number> = {
 type Finding = { text: string; tone: "risk" | "warn" | "ok" | "muted" };
 
 /** Where a module stands, in words; what calls for a decision comes first. */
-function situation(m: SntbgModule): Finding[] {
+function situation(m: SntbgModule, connected: boolean): Finding[] {
   const u = t.situation;
   const found: Finding[] = [];
   if (m.unlawful) found.push({ text: u.unlawful(m.unlawful), tone: "risk" });
@@ -48,7 +48,7 @@ function situation(m: SntbgModule): Finding[] {
   if (found.length) return found;
   if (m.referenced && m.followed) return [{ text: u.allThere, tone: "ok" }];
   if (m.followed) return [{ text: u.followed, tone: "muted" }];
-  return [{ text: m.at_sntbg ? u.received : u.none, tone: "muted" }];
+  return [{ text: m.at_sntbg ? u.received : m.sntbg_only && !connected ? u.toAgree : u.none, tone: "muted" }];
 }
 const urgency = (m: SntbgModule) => (m.unlawful || m.gaps ? 0 : m.without_ref ? 1 : 2);
 const records = (m: SntbgModule) => m.followed || m.at_sntbg;
@@ -60,7 +60,7 @@ function nameOf(r: SntbgRecord): string {
   return p.lot ?? (p.trees ? p.reference : null) ?? r.record_key;
 }
 
-function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => void }) {
+function ModuleSheet({ module, connected, onClose }: { module: SntbgModule; connected: boolean; onClose: () => void }) {
   const s = useStyles();
   const [rows, setRows] = useState<SntbgRecord[] | null>(null);
   const [error, setError] = useState(false);
@@ -89,7 +89,7 @@ function ModuleSheet({ module, onClose }: { module: SntbgModule; onClose: () => 
       ) : !rows ? (
         <ActivityIndicator />
       ) : !rows.length ? (
-        <Txt tone="muted">{t.noRecord}</Txt>
+        <Txt tone="muted">{module.sntbg_only && !connected ? t.toAgree : t.noRecord}</Txt>
       ) : (
         <View testID={`sntbg-records-${module.code}`}>
           {rows.length < module.followed ? (
@@ -152,7 +152,7 @@ export default function SntbgScreen() {
   const dots = { risk: theme.c.risk, warn: theme.c.gold, ok: theme.c.ok, muted: theme.c.line };
   const state = (m: SntbgModule) => (
     <View style={s.states}>
-      {situation(m).map((f) => (
+      {situation(m, data?.connected ?? false).map((f) => (
         <View key={f.text} style={s.state}>
           <View style={[s.dot, { backgroundColor: dots[f.tone] }]} />
           <Txt variant="small" bold={f.tone === "risk" || f.tone === "warn"} tone={f.tone === "ok" ? "ink" : f.tone} style={s.flex}>
@@ -215,7 +215,7 @@ export default function SntbgScreen() {
       onReload={load}
       empty={t.empty}
     >
-      {opened ? <ModuleSheet module={opened} onClose={() => setOpened(null)} /> : null}
+      {opened ? <ModuleSheet module={opened} connected={data?.connected ?? false} onClose={() => setOpened(null)} /> : null}
     </RegisterPage>
   );
 }

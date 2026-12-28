@@ -3528,6 +3528,8 @@ export interface SntbgModule {
   at_sntbg: number;
   without_ref: number;
   /** The record must carry its SNTBG reference. */
+  /** The data only exists in the SNTBG: nothing to show before the exchange. */
+  sntbg_only: boolean;
   referenced: boolean;
   /** Trees felled without a valid authorization of their AAC. */
   unlawful: number;

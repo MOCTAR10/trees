@@ -14,12 +14,13 @@ const mockModule = (code: string, label: string, figures = {}) => ({
   unlawful: 0,
   gaps: 0,
   last_at: null,
+  sntbg_only: false,
   ...figures,
 });
 const mockState = {
   connected: false,
   legal_ref: "Arrêté n° 001",
-  modules: [mockModule("transport", "Transport", { followed: 2, at_sntbg: 2, referenced: true }), mockModule("abattage", "Abattage", { followed: 5, at_sntbg: 2, without_ref: 3, unlawful: 1, referenced: true }), mockModule("stocks", "Gestion des stocks")],
+  modules: [mockModule("transport", "Transport", { followed: 2, at_sntbg: 2, referenced: true }), mockModule("abattage", "Abattage", { followed: 5, at_sntbg: 2, without_ref: 3, unlawful: 1, referenced: true }), mockModule("stocks", "Gestion des stocks", { sntbg_only: true }), mockModule("inventaire", "Inventaire")],
 };
 jest.mock("../src/api/client", () => ({
   getSntbgFollowUp: jest.fn(async () => mockState),
@@ -39,6 +40,7 @@ describe("SntbgScreen", () => {
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Règle abattage \(Loi 016\/01, art. 14\)1 coupe sans autorisation3 références manquantes/);
     expect(v.getByTestId("sntbg-module-transport")).toHaveTextContent(/Références fournies/);
     expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Échange à convenir avec le SNTBG/);
+    expect(v.getByTestId("sntbg-module-inventaire")).toHaveTextContent(/Aucune donnée reçue/);
     expect(v.getAllByTestId(/^sntbg-module-/).map((n) => n.props.testID)[0]).toBe("sntbg-module-abattage");
     expect(v.queryByText(/Envoyer|Mettre à jour/)).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-module-abattage"));
@@ -67,5 +69,6 @@ describe("SntbgScreen", () => {
     const v = render(<SntbgScreen />);
     await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("7"));
     expect(v.queryByText("Données simulées")).toBeNull();
+    expect(v.queryByText(/à convenir/)).toBeNull();
   });
 });

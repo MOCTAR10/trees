@@ -147,6 +147,7 @@ async def overview() -> dict:
                 "at_sntbg": with_ref if m.referenced else got["recu"] + got["rapproche"],
                 "without_ref": followed - with_ref if m.referenced else 0,
                 "referenced": m.referenced,
+                "sntbg_only": m.query is None,
                 "unlawful": unlawful,
                 "gaps": got["ecart"] + got["inconnu"],
                 "last_at": max((r["last_at"] for r in own), default=None),
