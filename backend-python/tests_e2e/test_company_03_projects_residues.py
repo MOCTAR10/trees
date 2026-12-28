@@ -34,6 +34,20 @@ def test_projet_sur_invitation(world):
     world.p.post("hob.agent1", f"/api/projects/{pid}/decline", expect=200)
 
 
+def test_projet_sur_invitation_visible_des_seuls_invites(world):
+    """Un projet « sur invitation » n'apparaît que chez son créateur et chez les personnes invitées."""
+    pid = _new_project(world, f"Projet discret {world.code()}")
+
+    def seen(actor: str) -> bool:
+        return pid in {p["id"] for p in world.p.get(actor, "/api/projects")}
+
+    assert seen("hob.dg") and not seen("hob.agent1") and not seen("cfn.dg")
+    world.p.post(
+        "hob.dg", f"/api/projects/{pid}/invite", {"emails": [world.email("hob.agent1")]}, expect=200
+    )
+    assert seen("hob.agent1")
+
+
 def test_invitation_d_un_compte_inconnu_refusee(world):
     """Inviter une adresse inconnue est refusé."""
     pid = _new_project(world, f"Projet inconnu {world.code()}")

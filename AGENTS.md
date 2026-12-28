@@ -236,7 +236,7 @@ doc update — as separate logical commits. The full history lives in
   Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 621** · **`tests_e2e` 279** · **`jest` 367 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 621** · **`tests_e2e` 280** · **`jest` 367 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
