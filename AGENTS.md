@@ -240,7 +240,7 @@ doc update — as separate logical commits. The full history lives in
   Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 612** · **`tests_e2e` 272** · **`jest` 363 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 614** · **`tests_e2e` 275** · **`jest` 368 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -505,6 +505,11 @@ when a Ministry screen changes (view only on production, no personal data in the
   CC BY-SA 3.0 — `--download` refreshes from geoBoundaries); title province = `v_title_province` (manual, else geometry).
   Workflow coverage vs the Ministry guide: `docs/AUDIT_WORKFLOW_MINISTERE.md`.
   End-to-end audit by role and log lifecycle (open defects, priorities): `docs/AUDIT_PARCOURS_COMPLET.md`.
+  **À traiter redone (28 Dec 2026)**: ordered and coloured by the **law only** (`dueOf`, `workOrder`): answers owed by a text first (art. 44, 52), then the oldest; red = legal deadline near or past.
+  Do not bring back a threshold of ours (the former « 7 jours »). « Sans province » counts the files no title places. One search (company, reference, title). No cap on the list.
+  `GET /api/admin/inbox/items?points=true` adds what the checks found; asked second, so the list shows at once. `DecisionFlow` goes from file to file in the order shown, reads the next one ahead and
+  goes back to the list with its filters (`InboxView`, kept in `App.tsx`, cleared by a tab change). A result is **chosen, then confirmed**, on the phone too; once recorded the button stays locked.
+  A missing expiry date is flagged only for a type that expires (`validity_months`, CITES permit). The same tax filed as a document and as a receipt: `related` links both, never merged.
   Tapping a pending file opens `DecisionScreen` (one page for every queue, served by
   `services/decisions.py`); decisions **delegate** to each domain's existing endpoint —
   add new rules there, never in `decisions.py`.
