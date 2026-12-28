@@ -7,7 +7,7 @@ import { FieldCheckIcon } from "../../design/MinistryIcons";
 import { frDate } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Card, Pill, Txt } from "../../design/ui";
+import { Pill, Txt } from "../../design/ui";
 import { ForestTreeIcon, IconProps, LogTruckIcon, SawmillIcon, StumpIcon } from "../../design/WoodIcons";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
@@ -44,7 +44,7 @@ const COUNT: Record<Cell, (m: SntbgModule) => number> = {
 type Finding = { text: string; tone: "risk" | "warn" | "ok" | "muted" };
 
 /** Where a module stands, in words; what calls for a decision comes first. */
-function situation(m: SntbgModule, connected: boolean): Finding[] {
+function situation(m: SntbgModule): Finding[] {
   const u = t.situation;
   const found: Finding[] = [];
   if (m.unlawful) found.push({ text: u.unlawful(m.unlawful), tone: "risk" });
@@ -53,12 +53,10 @@ function situation(m: SntbgModule, connected: boolean): Finding[] {
   if (found.length) return found;
   if (m.referenced && m.followed) return [{ text: u.allThere, tone: "ok" }];
   if (m.followed) return [{ text: u.followed, tone: "muted" }];
-  return [{ text: m.at_sntbg ? u.received : m.sntbg_only && !connected ? u.toAgree : u.none, tone: "muted" }];
+  return [{ text: m.at_sntbg ? u.received : u.none, tone: "muted" }];
 }
 const urgency = (m: SntbgModule) => (m.unlawful || m.gaps ? 0 : m.without_ref ? 1 : 2);
 const records = (m: SntbgModule) => m.followed || m.at_sntbg + m.gaps;
-/** Kept in the SNTBG alone, and nothing received yet. */
-const waits = (m: SntbgModule) => m.sntbg_only && !records(m);
 
 /** What people know the record by: the number of the tree, the slip or the lot. */
 function nameOf(r: SntbgRecord): string {
@@ -156,52 +154,6 @@ function ModuleSheet({ module, connected, onClose }: { module: SntbgModule; conn
   );
 }
 
-/** The modules the SNTBG alone holds, until the exchange of data is agreed. */
-function Waiting({ modules, connected, onOpen }: { modules: SntbgModule[]; connected: boolean; onOpen: (m: SntbgModule) => void }) {
-  const theme = useTheme();
-  const s = useStyles();
-  const desktop = useDesktop();
-  if (!modules.length) return null;
-  return (
-    <Card style={s.waiting} testID="sntbg-waiting">
-      <View>
-        <Txt variant="body" bold accessibilityRole="header">
-          {connected ? t.waitingConnected : t.waiting}
-        </Txt>
-        {connected ? null : (
-          <Txt variant="small" tone="muted">
-            {t.waitingHint}
-          </Txt>
-        )}
-      </View>
-      <View style={[s.tiles, desktop && s.tilesWide]}>
-        {modules.map((m) => {
-          const Icon = ICONS[m.code] ?? Boxes;
-          return (
-            <Pressable
-              key={m.code}
-              testID={`sntbg-module-${m.code}`}
-              onPress={() => onOpen(m)}
-              accessibilityRole="button"
-              style={(state) => [s.tile, desktop && s.flex, ((state as { hovered?: boolean }).hovered || state.pressed) && s.recordHover]}
-            >
-              <Icon size={22} color={theme.c.olive} strokeWidth={1.6} />
-              <View style={s.flex}>
-                <Txt variant="small" bold>
-                  {m.label}
-                </Txt>
-                <Txt variant="caption" tone="muted">
-                  {m.content}
-                </Txt>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-    </Card>
-  );
-}
-
 /** The Ministry's watch over the SNTBG: its nine modules, the rule of each, and what is missing. */
 export default function SntbgScreen() {
   const theme = useTheme();
@@ -223,14 +175,12 @@ export default function SntbgScreen() {
 
   const modules = data?.modules ?? [];
   const sum = (count: (m: SntbgModule) => number) => modules.reduce((n, m) => n + count(m), 0);
-  const waiting = modules.filter(waits);
-  const total = modules.length - waiting.length;
   const onBand: Record<Cell, string> = { reference: theme.c.okOnForest, sans: theme.c.goldBright, ecart: theme.c.riskOnForest };
   const name = (m: SntbgModule) => <NameCell Icon={ICONS[m.code] ?? Boxes} title={m.label} detail={m.content} />;
   const dots = { risk: theme.c.risk, warn: theme.c.gold, ok: theme.c.ok, muted: theme.c.line };
   const state = (m: SntbgModule) => (
     <View style={s.states}>
-      {situation(m, data?.connected ?? false).map((f) => (
+      {situation(m).map((f) => (
         <View key={f.text} style={s.state}>
           <View style={[s.dot, { backgroundColor: dots[f.tone] }]} />
           <Txt variant="small" bold={f.tone === "risk" || f.tone === "warn"} tone={f.tone === "ok" ? "ink" : f.tone} style={s.flex}>
@@ -244,8 +194,8 @@ export default function SntbgScreen() {
   return (
     <RegisterPage<SntbgModule, Cell>
       testID="sntbg"
-      total={String(total)}
-      heading={t.heading(total, modules.length)}
+      total={String(modules.length)}
+      heading={t.heading}
       note={t.note}
       cells={{
         title: fr.ministry.cols.state,
@@ -261,8 +211,7 @@ export default function SntbgScreen() {
       active={activeFilters(["cell", cell && t.cells[cell], () => setCell(null)])}
       onClear={cell ? () => setCell(null) : undefined}
       notice={<SntbgBridge connected={data?.connected ?? false} legalRef={data?.legal_ref} />}
-      footnote={cell ? null : <Waiting modules={waiting} connected={data?.connected ?? false} onOpen={setOpened} />}
-      rows={modules.filter((m) => !waits(m) && (!cell || COUNT[cell](m) > 0)).sort((a, b) => urgency(a) - urgency(b))}
+      rows={modules.filter((m) => !cell || COUNT[cell](m) > 0).sort((a, b) => urgency(a) - urgency(b))}
       rowKey={(m) => m.code}
       rowTestID={(m) => `sntbg-module-${m.code}`}
       onOpen={setOpened}
@@ -307,17 +256,4 @@ const useStyles = makeStyles((th) => ({
   record: { flexDirection: "row", alignItems: "center", gap: th.space.md, padding: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line },
   pill: { alignItems: "flex-start", paddingTop: th.space.sm },
   recordHover: { backgroundColor: th.c.surface2 },
-  waiting: { padding: th.space.lg, gap: th.space.md, borderRadius: th.radius.md },
-  tiles: { gap: th.space.sm },
-  tilesWide: { flexDirection: "row", gap: th.space.md },
-  tile: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.md,
-    padding: th.space.md,
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: th.c.line,
-  },
 }));

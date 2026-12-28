@@ -36,12 +36,12 @@ import SntbgScreen from "../src/screens/ministry/SntbgScreen";
 describe("SntbgScreen", () => {
   it("follows each module against its rule, and sends nothing", async () => {
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("3"));
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("4"));
     expect(v.getByText("Données simulées")).toBeTruthy();
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Règle abattage \(Loi 016\/01, art. 14\)1 coupe sans autorisation3 références manquantes/);
     expect(v.getByTestId("sntbg-module-transport")).toHaveTextContent(/Références fournies/);
-    expect(v.getByText("modules suivis sur 4")).toBeTruthy();
-    expect(v.getByTestId("sntbg-waiting")).toHaveTextContent(/Échange à convenir avec le SNTBG.*Gestion des stocks/);
+    expect(v.getByTestId("sntbg-simulated")).toHaveTextContent(/pour tous les modules/);
+    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Règle stocks \(Loi 016\/01, art. 14\)Aucune donnée reçue/);
     expect(v.getByTestId("sntbg-module-inventaire")).toHaveTextContent(/Aucune donnée reçue/);
     expect(v.getAllByTestId(/^sntbg-module-/).map((n) => n.props.testID)[0]).toBe("sntbg-module-abattage");
     expect(v.queryByText(/Envoyer|Mettre à jour/)).toBeNull();
@@ -57,7 +57,7 @@ describe("SntbgScreen", () => {
 
   it("explains the follow-up on demand", async () => {
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("3"));
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("4"));
     expect(v.queryByTestId("sntbg-help-text")).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-help"));
     expect(v.getByTestId("sntbg-help-text")).toHaveTextContent(/Suivre.*Vérifier.*Décider.*API du Ministère.*Cadre légal : Arrêté n° 001/);
@@ -71,19 +71,18 @@ describe("SntbgScreen", () => {
     expect(v.getByTestId("sntbg-module-abattage")).toBeTruthy();
   });
 
-  it("shows a module of the SNTBG in the table as soon as it receives something", async () => {
+  it("counts what a module of the SNTBG received", async () => {
     const stocks = mockModule("stocks", "Gestion des stocks", { sntbg_only: true, gaps: 2 });
     (getSntbgFollowUp as jest.Mock).mockResolvedValueOnce({ ...mockState, connected: true, modules: [stocks] });
     const v = render(<SntbgScreen />);
     await waitFor(() => expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/2 écarts à examiner/));
-    expect(v.queryByTestId("sntbg-waiting")).toBeNull();
     expect(v.getByTestId("sntbg-cell-reference")).toHaveTextContent(/^0/);
   });
 
   it("drops the simulated tag once the SNTBG uses the API", async () => {
     (getSntbgFollowUp as jest.Mock).mockResolvedValueOnce({ ...mockState, connected: true });
     const v = render(<SntbgScreen />);
-    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("3"));
+    await waitFor(() => expect(v.getByTestId("sntbg-total")).toHaveTextContent("4"));
     expect(v.queryByText("Données simulées")).toBeNull();
     expect(v.queryByText(/à convenir/)).toBeNull();
   });
