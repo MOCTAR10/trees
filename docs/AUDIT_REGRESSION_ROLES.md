@@ -114,7 +114,7 @@ Suivi des grumes, Déclaration, Chantiers et projets, composants partagés titre
   aussi par l'usine destinataire et **refusé à un tiers**, diligence RDUE (liste, détail, grumes,
   attestation), CCC et communautés, échéances fiscales (les siennes seulement), attestation de
   certification.
-- **Chantiers et projets** : chantier sur **ses AAC seulement**, liste / détail / vue terrain,
+- **Projets** (les chantiers sont retirés depuis le 28/12/2026, l'équipe d'une AAC : `test_regression_15_aac_team.py`) — couverture d'origine : chantier sur **ses AAC seulement**, liste / détail / vue terrain,
   **chantier sur invitation** (rejoindre refusé sans invitation, accepter, quitter), invitation d'un
   compte inconnu refusée, gestion réservée au créateur, statut invalide refusé, **chantier clôturé**
   (adhésion et rattachement refusés), rattacher **son** scan (pas celui d'un autre), une entreprise

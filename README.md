@@ -105,7 +105,7 @@ rows):
 ```powershell
 docker exec -it forestry_fastapi python -m tools.seed_demo
 # company login: company.demo@forestry.local / Demo12345
-# field agent  : agent.demo@forestry.local / Demo12345 (Nzé Obiang, invited to the demo chantier)
+# field agent  : agent.demo@forestry.local / Demo12345 (Nzé Obiang, assigned to the demo AAC)
 ```
 
 ### Pilot dataset (all roles, all scenarios)

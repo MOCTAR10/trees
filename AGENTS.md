@@ -78,7 +78,7 @@ doc update — as separate logical commits. The full history lives in
 | 16 | Espèce (flore régionale + re-classement Gabon), plaque QR « règle », contrôles GFW, Carte 2.0 | `022_slice16.sql` | `/api/map/*`, `tools.gfw_api_key`, `tools.import_gfw_layers`, `tools.import_gabon_context`, `tools.print_qr_plates` | `MapScreen`, `ForestChecksCard`, `ReportScreen` | pt 16 |
 | 17 | Carte fluide (emprise + zoom, recherche, fiches), contrôles parc/concession à la déclaration, plaques par déclaration, capteur LiDAR/ARCore natif | — | `/api/map/layers?zoom&bbox`, `/api/map/search`, `/api/map/feature`, `/api/felling/declarations/{id}/plates.pdf` | `MapScreen`, `CompanyScreen`, `CaptureScreen`, `modules/depth-sensor` | pt 17 |
 | 18 | DBH par bords confirmés par l'opérateur, calcul hors-ligne sur le téléphone ; IA lourde désactivée par défaut | `023_slice18.sql` | `/api/v1/process-scan` (`edge_left`, `edge_right`) | `EdgeAdjuster`, `utils/dbh.ts`, `CaptureScreen` | pt 18 |
-| 19 | Accueil agent (prénom, activité, groupe), chantiers d'AAC et projets participatifs, scan libre ou pour un projet | `024_slice19.sql` | `/api/home/summary`, `/api/home/me`, `/api/projects` (join/accept/decline/invite/aac-options, `/{id}/chantier`), `/api/v1/process-scan` (`project_id`) | `HomeScreen`, `ChantierScreen`, `ProfileScreen`, `CaptureScreen`, `CreateProjectScreen`, `ProjectDetailScreen`, `AdminUsers`, `RoleHeader` (badge en ligne) | pt 19 |
+| 19 | Accueil agent (prénom, activité, groupe), chantiers d'AAC (**retirés le 28 Dec 2026**, voir « No chantier ») et projets participatifs, scan libre ou pour un projet | `024_slice19.sql` | `/api/home/summary`, `/api/home/me`, `/api/projects` (join/accept/decline/invite/aac-options, `/{id}/chantier`), `/api/v1/process-scan` (`project_id`) | `HomeScreen`, `ChantierScreen`, `ProfileScreen`, `CaptureScreen`, `CreateProjectScreen`, `ProjectDetailScreen`, `AdminUsers`, `RoleHeader` (badge en ligne) | pt 19 |
 | 20 | Espace Ministère (Tableau de bord, À traiter, Organisations, Menu), provinces, titre enregistré par le Ministère ; art. 14 bloquant à la déclaration | `025_slice20.sql` | `/api/admin/inbox(/items)`, `/api/admin/provinces`, `/api/organizations/directory`, `/{id}/sheet`, `/{id}/accounts`, `/api/titles/register`, `/api/titles/{id}/province`, `/api/felling/aac-options`, `tools.import_provinces` | `ministry/*` (MinistryHome, Inbox, Organisations, Organisation, Menu, Domain), `AdminDeclarations`, `DeclareScreen` (AAC), admin components restylés | pt 20 |
 | 21 | Espace Ministère (étape B) : page de décision unique par dossier, contrôles terrain (marquage, visa DF10, route + PV, transformation), avertissements carnet non tenu / CITES sans permis | `026_slice21.sql` | `/api/admin/inbox/{type}/{id}` (+ `/decision`), `/api/controls` (`lookup`, création, liste), anomalie `controle_non_conforme` | `ministry/DecisionScreen`, `ministry/ControlsScreen` | pt 21 |
 | 22 | Cycle de vie de la grume : AAC + détenteur à la déclaration, abattage / transformation par le détenteur, bordereau ⇒ transport, réception par le destinataire, écran Suivi des grumes | `027_slice22.sql` | `services/custody.py`, `GET /api/felling/trees/{code}`, `POST /api/felling/events`, `/api/transport/destinations`, `/api/transport/documents` (destinataire, réception) | `CustodyScreen`, `QrScanner`, `CompanyTraceability`, `HomeScreen` | pt 22 |
@@ -205,8 +205,8 @@ doc update — as separate logical commits. The full history lives in
   Company and species are two tabs of check lists (`ToggleList`): several add up, the order never moves, accents ignored, Enter takes the first.
   The stages stand under a heading « SNTBG · Étapes du bois » (wish of the owner; `SourceTag`, also in the filter panel): its note says they are **meant** to come from it; never word it as a live connection while `SNTBG_INBOUND_KEY` is unset.
   Filters in use are tags above the bar; no tree left in the view → « Les voir » / « Tout effacer » (`map-nothing`), the map never moves by itself. **Filters are never saved** from one visit to the next (a forgotten one hid trees); layers and base map are. Escape or a press on the map puts away what was opened last.
-  **One press, one meaning (28 Dec 2026)**: marks never share their click area. A chantier stands on the northern edge of its AAC (`sites`), its stem lets clicks through; from afar it is carried by the circle of its trees (`holding`, prop `holds` on the three maps), which opens as any group.
-  The AAC card and the chantier card link to each other. A place opened with its card fills what the card and the bars leave (`BARS` in `GlMaps`, same paddings in `LeafletMaps`); a chantier frames its AAC.
+  **One press, one meaning (28 Dec 2026)**: marks never share their click area. From afar an open project near trees is carried by their circle (`holding`, prop `holds` on the three maps), which opens as any group; its stem lets clicks through.
+  A place opened with its card fills what the card and the bars leave (`BARS` in `GlMaps`, same paddings in `LeafletMaps`).
   **Layers of the map**: `LayerPanel`; a layer without data says « Aucune donnée ». Three base maps (« Satellite » carries the names: `hybrid`). GFW tiles must be the `dynamic` ones: `tcd_30` and `default` carry encoded values (blue and black on screen). Loss « depuis 2021 » = after the EUDR cut-off date.
   `web/GabonFrame.web.tsx` draws the provinces and veils the neighbouring countries (`GABON_AND_SEA`; keep the geoBoundaries credit).
   Groups pass their number as `badge` to our two maps (`WebMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
@@ -228,9 +228,15 @@ doc update — as separate logical commits. The full history lives in
   - A felled tree may be abandoned with its reason (art. 130). `transport_documents.is_export` alone makes a CITES permit due. `services/possibility.py` compares the volume of an AAC with its possibility (estimated: « à vérifier »).
   - Legal answer delays (PAO 2 months, plan de gestion 3 months) are shown, never applied automatically.
   - Open questions for the Ministry: roadmap §10 points 31 to 36.
+- **No chantier (28 Dec 2026)** — migration `053_aac_team.sql` (`aac_agents`; `projects.kind` and `projects.aac_id` dropped): the « chantier » was a second object repeating
+  the AAC (own status, own progress, several possible on one AAC) and no text creates it; do not add it back. The legal « carnet de chantier » (art. 130 to 133) stays.
+  The company chooses the agents of its AAC on the card of « Abattage » (`CompanyFelling`, `PUT /api/aac/{id}/team`, no invitation to accept); the agent finds « Mes AAC » on the
+  Accueil (`home/summary.aacs`) and the trees in `AacFieldScreen` (`GET /api/aac/{id}`). **The team gives no right and blocks nothing**: the right to cut is the authorization
+  of the AAC. **One progress**: a tree is measured once any scan measured it (`services/aac_team.py`). A scan made in an AAC sends `aac_id`, used only when the AAC has no outline.
+  Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 620** · **`tests_e2e` 279** · **`jest` 361 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 621** · **`tests_e2e` 279** · **`jest` 367 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -463,8 +469,8 @@ when a Ministry screen changes (view only on production, no personal data in the
   `src/theme.ts` remains only in a few utility screens. On phones (< 430 px) the header wraps the
   ministry name, puts the name/organisation on its own line and shows icon-only actions. A
   « Glossaire & sigles » screen (`GlossaryScreen`, data in `src/data/glossary.ts`) opens from the
-  profile for every role. The map pins chantiers and open projects (`/api/projects`, AAC centroid
-  as fallback position). Header rank stripes: Ministry 2, company 1,
+  profile for every role. The map pins the open projects that have a position (`/api/projects`).
+  Header rank stripes: Ministry 2, company 1,
   field agent 0. **Desktop web (Slice 32)**: a new list or sheet uses `design/layout.tsx` — `CardGrid` for card lists, `DataTable` for tabular lists (desktop only; keep the phone rendering beside it), `SplitPane` for a side panel, `useDialog()` on every bottom-sheet `Modal` — and charts come from `design/charts.tsx` (react-native-svg; no chart library needing a native module, which would force a new APK). Each primitive renders the old single column on phones, so phone tests stay valid; desktop paths are tested by mocking `useDesktop` (`__tests__/ResponsiveLayout.test.tsx`). Reference mockups: `docs/design/maquette_design_v1.html`
   (operator) and `docs/design/maquette_admin_v2.html` (Ministry). 
 - **Ministry dashboard** (`MinistryHomeScreen`): full-width forest band (`useDesktopBleed`) with the national summary and the map of
@@ -507,7 +513,7 @@ when a Ministry screen changes (view only on production, no personal data in the
   The Groq narrative is labelled as AI-written and indicative in the report.
   A free scan offers an « Arbre | Plante » switch: `PlantScanScreen` is **recognition only**
   (1–5 live photos tagged leaf/flower/fruit/bark/whole → `POST /api/v1/identify-plant`, Pl@ntNet
-  re-ranked for Gabon); nothing is written to the registry. Scans for a chantier/project stay tree-only.
+  re-ranked for Gabon); nothing is written to the registry. Scans for an AAC / a project stay tree-only.
 
 ## 6. CI, push, verification
 
