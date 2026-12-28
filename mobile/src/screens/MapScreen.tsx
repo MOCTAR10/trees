@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
-import { ChartColumn, Crosshair, Layers, Maximize, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react-native";
+import { ArrowLeft, ChartColumn, Crosshair, Layers, Maximize, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react-native";
 import React from "react";
 import {
   ActivityIndicator,
@@ -58,6 +58,7 @@ import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Txt } from "../design/ui";
 import GabonFrame from "../web/GabonFrame";
 import { hasGl } from "../web/glSupport";
+import type { Camera, MapViewHandle } from "../web/mapTypes";
 import TreeStand from "../web/TreeStand";
 import { BAND_LIGHT, BAND_RULE } from "./ministry/SectionHead";
 import { THIN_SCROLL } from "./ministry/StickyBand";
@@ -76,7 +77,13 @@ const t = fr.map;
 const GABON: Region = { latitude: -0.8, longitude: 11.6, latitudeDelta: 6.4, longitudeDelta: 6.4 };
 const PREFS_KEY = "forestry:map-prefs-2";
 /** Trees are written with their number from this span of longitude down. */
-const CLOSE_SPAN = 0.06;
+const CLOSE_SPAN = 0.1;
+/** A press never brings the view closer than this (about 2 km). */
+const CLOSEST_SPAN = 0.02;
+/** Wider than this, a group opens its province first. */
+const PROVINCE_SPAN = 3.5;
+/** Trees nearer than this (about 10 m) cannot be told apart by zooming. */
+const SAME_PLACE = 0.0001;
 const FETCH_DEBOUNCE_MS = 450;
 const VECTOR_KEYS = ["aac", "protected_areas", "logging_concessions", "mining_concessions"];
 const VERDICTS: Verdict[] = ["conforme", "a_verifier", "risque_deforestation", "none"];
@@ -96,6 +103,7 @@ const partsOf = (items: TimberPosition[]) => stageCounts(items);
 /** 2021: first year after the cut-off date of the EU regulation (31 December 2020). */
 const LOSS_YEARS = [2001, 2011, 2021, 2024];
 const NO_PICK = { org: null as string | null, species: null as string | null, kept: false };
+type Past = { region: ViewRegion; camera: Camera | null; place: { feature?: MapFeatureDetail; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] } };
 type Block = { id: number; name: string; holder: string | null; province: string | null };
 
 const mapCache = new Map<Mode, MapTree[]>();
@@ -178,7 +186,9 @@ export default function MapScreen({
   const [blocks, setBlocks] = React.useState<Record<number, Block>>({});
   const [since, setSince] = React.useState(LOSS_YEARS[0]);
   const [panel, setPanel] = React.useState(true);
-  const [orbiting, setOrbiting] = React.useState(false);
+  const [together, setTogether] = React.useState<TimberPosition[] | null>(null);
+  /** Views left behind, the last one first to come back. */
+  const [past, setPast] = React.useState<Past[]>([]);
   const [loading, setLoading] = React.useState(() => national || !mapCache.has(initialMode));
   const [error, setError] = React.useState<string | null>(null);
   const [prefs, setPrefs] = React.useState<Prefs>(DEFAULT_PREFS);
@@ -199,12 +209,27 @@ export default function MapScreen({
   const fly = (to: ViewRegion, ms = 900, beside = true) =>
     (mapRef.current as unknown as { animateToRegion: (r: ViewRegion, ms: number, beside: boolean) => void } | null)?.animateToRegion(to, ms, beside);
   /** One place at a time: the card follows what was touched last. */
-  const show = (next: { feature?: MapFeatureDetail; point?: PointState; project?: Project; tree?: TimberPosition; province?: string }) => {
+  const show = (next: { feature?: MapFeatureDetail; point?: PointState; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] }) => {
     setFeature(next.feature ?? null);
     setPoint(next.point ?? null);
     setProject(next.project ?? null);
     setTree(next.tree ?? null);
     setProvince(next.province ?? null);
+    setTogether(next.gathered ?? null);
+  };
+  const remember = () => {
+    const camera = (mapRef.current as unknown as MapViewHandle | null)?.camera?.() ?? null;
+    const place = { feature: feature ?? undefined, project: project ?? undefined, tree: tree ?? undefined, province: province ?? undefined, gathered: together ?? undefined };
+    setPast((list) => [...list.slice(-19), { region, camera, place }]);
+  };
+  const goBack = () => {
+    const last = past[past.length - 1];
+    if (!last) return;
+    setPast(past.slice(0, -1));
+    show(last.place);
+    const map = mapRef.current as unknown as MapViewHandle | null;
+    if (last.camera && map?.backTo) map.backTo(last.camera);
+    else fly(last.region, 700, false);
   };
   const fetchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -369,20 +394,22 @@ export default function MapScreen({
   };
 
   const goToResult = (r: MapSearchResult) => {
+    if (r.layer !== "aac") remember();
     setResults(null);
     setQuery(r.name);
+    if (r.layer === "aac" && r.id != null) return void openFeature("aac", r.id);
     if (r.west != null && r.south != null && r.east != null && r.north != null) {
       fly(regionForBox(r.west, r.south, r.east, r.north), 500);
     } else if (r.lat != null && r.lon != null) {
       fly(
-        { latitude: r.lat, longitude: r.lon, latitudeDelta: 0.02, longitudeDelta: 0.02 },
+        { latitude: r.lat, longitude: r.lon, latitudeDelta: 0.04, longitudeDelta: 0.04 },
         500,
       );
     }
     if (r.id != null && r.kind !== "tree") void openFeature(r.layer, r.id, false);
     if (r.kind === "tree") {
       const found = stems?.items.find((tr) => tr.tree_code === r.name);
-      if (found) openTree(found);
+      if (found) show({ tree: found });
     }
   };
 
@@ -390,13 +417,14 @@ export default function MapScreen({
   const openFeature = async (layer: string, id: number, move = true) => {
     try {
       const found = await getMapFeature(layer, id);
+      if (move) remember();
       show({ feature: found });
       const outline = (layers?.layers[layer]?.features ?? [])
         .filter((f) => Number(f.properties.id) === id)
         .flatMap((f) => toPolygons(f.geometry).flat());
-      if (move && outline.length) fly(regionAround(outline, layer === "aac" ? 1.25 : 1.5), 900);
+      if (move && outline.length) fly(regionAround(outline, 1.6, CLOSEST_SPAN), 900);
       else if (move && found.lat != null && found.lon != null && found.area_ha) {
-        const side = (Math.sqrt(found.area_ha * 10000) / 111320) * (layer === "aac" ? 1.35 : 1.8);
+        const side = (Math.sqrt(found.area_ha * 10000) / 111320) * 2;
         fly({ latitude: found.lat, longitude: found.lon, latitudeDelta: side, longitudeDelta: side }, 900);
       }
     } catch (err) {
@@ -416,21 +444,46 @@ export default function MapScreen({
   };
 
   const openProvince = (code: string) => {
+    remember();
     show({ province: code });
     fly(provinceRegion(code), 900);
   };
 
+  /** A tree never moves the map closer: it lights up where it stands and its card opens. */
   const openTree = (next: TimberPosition) => {
+    if (!tree) remember();
     show({ tree: next });
-    fly({ latitude: next.latitude, longitude: next.longitude, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 900);
+    const map = mapRef.current as unknown as MapViewHandle | null;
+    if (map?.reveal) map.reveal(next, true);
+    else fly({ ...region, latitude: next.latitude, longitude: next.longitude }, 500);
   };
 
   const home = () => {
     show({});
+    setPast([]);
     fly(GABON, 900, false);
   };
 
-  const orbit = (on: boolean) => (mapRef.current as unknown as { orbit?: (on: boolean) => void } | null)?.orbit?.(on);
+  /** One level at a time: country, province, AAC, then the trees standing at the same place. */
+  const openGroup = (trees: TimberPosition[]) => {
+    const near = mainGroup(trees);
+    const middle = regionAround(near);
+    const code = provinceAt(middle.latitude, middle.longitude);
+    if (region.longitudeDelta > PROVINCE_SPAN && code && code !== province) return openProvince(code);
+    const aacs = new Set(near.map((tr) => tr.aac_id));
+    const only = aacs.size === 1 ? near[0].aac_id : null;
+    if (only != null && feature?.id !== only && region.longitudeDelta > CLOSE_SPAN) return void openFeature("aac", only);
+    const spread = Math.max(...near.flatMap((a) => [Math.abs(a.latitude - middle.latitude), Math.abs(a.longitude - middle.longitude)]));
+    if (spread < SAME_PLACE || region.longitudeDelta < CLOSEST_SPAN * 1.3) {
+      remember();
+      show({ gathered: trees });
+      return undefined;
+    }
+    remember();
+    const wide = Math.min(CLOSE_SPAN / 2, region.longitudeDelta / 2);
+    fly(regionAround(near, 1.8, Math.max(CLOSEST_SPAN, wide)), 700, carded);
+    return undefined;
+  };
 
   const onLongPress = (e: LongPressEvent) => {
     const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -507,12 +560,8 @@ export default function MapScreen({
     [stage, region, desktop],
   );
   const zoomOn = (c: { items: { latitude?: number | null; longitude?: number | null }[] }) => {
-    const around = regionAround(c.items as { latitude: number; longitude: number }[], 1.5, 0.002);
-    fly(
-      { ...around, latitudeDelta: Math.min(around.latitudeDelta, region.latitudeDelta / 2), longitudeDelta: Math.min(around.longitudeDelta, region.longitudeDelta / 2) },
-      600,
-      carded,
-    );
+    remember();
+    fly(regionAround(c.items as { latitude: number; longitude: number }[], 2, Math.max(CLOSEST_SPAN, region.longitudeDelta / 3)), 600, carded);
   };
   const located = Object.values(stems?.counts ?? {}).reduce((sum, n) => sum + n, 0);
 
@@ -677,7 +726,7 @@ export default function MapScreen({
   const layerChoices = (
     <>
       {national || desktop ? treeChoices : null}
-      <PanelSection id="base" title={t.baseMap}>
+      <PanelSection id="base" title={t.baseMap} start={!desktop}>
         <LookPicker
           looks={[
             ...(hasGl() ? ([["terrain", t.baseRelief]] as [string, string][]) : []),
@@ -689,7 +738,7 @@ export default function MapScreen({
           onPick={(value) => updatePrefs({ mapType: value as MapType })}
         />
       </PanelSection>
-      <PanelSection id="territory" title={t.vectorLayers}>
+      <PanelSection id="territory" title={t.vectorLayers} start={!desktop}>
         {VECTOR_KEYS.map((key) => {
           const count = key === "aac" ? Object.keys(blocks).length || undefined : layers?.counts?.[key];
           return (
@@ -715,7 +764,7 @@ export default function MapScreen({
         />
       </PanelSection>
       {tiles.length ? (
-        <PanelSection id="satellite" title={t.satellite}>
+        <PanelSection id="satellite" title={t.satellite} start={!desktop}>
           {tiles.map((tl) => (
             <SwitchRow
               key={tl.key}
@@ -785,7 +834,7 @@ export default function MapScreen({
   ];
   const describeProvince = (code: string): [string, string] => [PROVINCE_NAMES[code], t.place.treesShort(treesIn(code).length)];
   const close = () => show({});
-  const carded = Boolean(tree || feature || province || project || point);
+  const carded = Boolean(tree || feature || province || project || point || together);
 
   return (
     <View style={[styles.container, desktop && styles.row]}>
@@ -857,7 +906,6 @@ export default function MapScreen({
             style={styles.flex}
             initialRegion={GABON}
             mapType={prefs.mapType}
-            {...{ onOrbit: setOrbiting }}
             onPress={() => (carded ? close() : undefined)}
             onRegionChangeComplete={setRegion}
             onLongPress={onLongPress}
@@ -956,7 +1004,7 @@ export default function MapScreen({
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   title={t.gathered(c.items.length)}
                   zIndex={10}
-                  onPress={() => zoomOn(c)}
+                  onPress={() => openGroup(c.items)}
                 >
                   <View style={styles.cluster}>
                     <Text style={styles.clusterText}>{c.items.length}</Text>
@@ -980,8 +1028,9 @@ export default function MapScreen({
                       pinColor={chantier ? PROJECT_COLORS.chantier : PROJECT_COLORS.open}
                       zIndex={12}
                       onPress={() => {
+                        remember();
                         show({ project: p });
-                        fly({ ...position, latitudeDelta: 0.04, longitudeDelta: 0.04 }, 900);
+                        fly({ ...position, latitudeDelta: Math.max(0.06, region.latitudeDelta / 4), longitudeDelta: Math.max(0.06, region.longitudeDelta / 4) }, 900);
                       }}
                     />
                   );
@@ -996,11 +1045,12 @@ export default function MapScreen({
             ) : null}
           </MapView>
 
-          {desktop && national ? <Trail steps={trail} /> : null}
+          {desktop && national ? <Trail steps={trail} onBack={past.length ? goBack : undefined} /> : null}
           <View style={[styles.fabs, desktop && styles.tools, desktop && hasGl() && styles.toolsNight]}>
             {(
               [
                 desktop && !panel ? { id: "panel-show", label: t.panel.show, Icon: PanelLeftOpen, press: () => setPanel(true) } : null,
+                !desktop && past.length ? { id: "map-back", label: t.place.backHint, Icon: ArrowLeft, press: goBack } : null,
                 desktop ? null : { id: "legend-button", label: t.layers, Icon: Layers, press: () => setLegendOpen(true) },
                 { id: "locate-button", label: t.locate, Icon: Crosshair, press: () => void locate() },
                 { id: "fit-button", label: t.fit, Icon: Maximize, press: fit },
@@ -1037,8 +1087,11 @@ export default function MapScreen({
               onOpen={() => setOpened(tree)}
               onBlock={tree.aac_id != null ? () => void openFeature("aac", tree.aac_id as number) : undefined}
               onClose={close}
-              orbit={desktop && hasGl() ? { on: orbiting, press: () => orbit(!orbiting) } : null}
             />
+          ) : together ? (
+            <PlaceCard testID="group-card" closeID="group-close" color={th.c.gold} kind={t.place.group} title={t.place.trees(together.length)} onClose={close}>
+              <TreeList trees={together} onPick={openTree} />
+            </PlaceCard>
           ) : province ? (
             <PlaceCard testID="province-card" closeID="province-close" color={th.c.gold} kind={t.place.province} title={PROVINCE_NAMES[province]} onClose={close}>
               {provinceFile ? (
@@ -1110,16 +1163,6 @@ export default function MapScreen({
               {feature.layer === "aac" && national ? <StageSummary trees={inBlock} /> : null}
               <Actions
                 items={[
-                  inBlock.length
-                    ? {
-                        id: "feature-trees",
-                        label: t.place.seeTrees,
-                        Icon: PLACE_ICONS.trees,
-                        press: () => fly(regionAround(mainGroup(inBlock), 1.1), 900),
-                        main: true,
-                      }
-                    : null,
-                  desktop && hasGl() ? { id: "feature-orbit", label: t.place.orbit, Icon: PLACE_ICONS.orbit, press: () => orbit(!orbiting), on: orbiting } : null,
                   feature.lat != null && feature.lon != null
                     ? { id: "feature-check", label: t.checkHere, Icon: PLACE_ICONS.check, press: () => void runPointCheck(feature.lat as number, feature.lon as number) }
                     : null,

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, FileText, RotateCw, Satellite, TreePine, X } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, FileText, Satellite, TreePine, X } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -212,7 +212,6 @@ export function TreeCard({
   onOpen,
   onBlock,
   onClose,
-  orbit,
 }: {
   tree: TimberPosition;
   position: [index: number, total: number];
@@ -220,7 +219,6 @@ export function TreeCard({
   onOpen: () => void;
   onBlock?: () => void;
   onClose: () => void;
-  orbit?: { on: boolean; press: () => void } | null;
 }) {
   const th = useTheme();
   const s = useStyles();
@@ -261,7 +259,6 @@ export function TreeCard({
         items={[
           { id: "tree-open", label: t.open, Icon: FileText, press: onOpen, main: true },
           onBlock ? { id: "tree-block", label: t.seeBlock, Icon: TreePine, press: onBlock } : null,
-          orbit ? { id: "tree-orbit", label: t.orbit, Icon: RotateCw, press: orbit.press, on: orbit.on } : null,
         ]}
       />
       {position[1] > 1 ? (
@@ -281,7 +278,7 @@ export function TreeCard({
   );
 }
 
-export const PLACE_ICONS = { orbit: RotateCw, check: Satellite, trees: TreePine };
+export const PLACE_ICONS = { check: Satellite, trees: TreePine };
 
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },

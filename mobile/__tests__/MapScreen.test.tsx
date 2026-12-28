@@ -272,6 +272,7 @@ describe("MapScreen (fluid map)", () => {
     expect(queryByTestId("legend-button")).toBeNull();
     fireEvent.press(getByTestId("stage-inventorie"));
     expect(queryByTestId("stem-A1")).toBeNull();
+    fireEvent.press(getByTestId("section-base"));
     fireEvent.press(getByTestId("base-satellite"));
     expect(mockMapProps.current.mapType).toBe("satellite");
   });
@@ -296,6 +297,8 @@ describe("MapScreen (fluid map)", () => {
     mockDesktop = true;
     const { getByTestId, getAllByTestId } = render(<MapScreen role="admin" />);
     await settle();
+    fireEvent.press(getByTestId("section-territory"));
+    fireEvent.press(getByTestId("section-satellite"));
     expect(getByTestId("layer-logging_concessions")).toHaveTextContent(/Aucune donnée/);
     expect(getByTestId("layer-logging_concessions").props.accessibilityState.disabled).toBe(true);
     fireEvent.press(getByTestId("layer-tree_cover_loss"));
@@ -314,9 +317,33 @@ describe("MapScreen (fluid map)", () => {
     expect(getByTestId("trail-province")).toHaveTextContent("Ogooué-Ivindo");
     fireEvent.press(getByTestId("tree-next"));
     expect(getByTestId("trail-tree")).toHaveTextContent("n° 13");
-    fireEvent.press(getByTestId("trail-country"));
+    expect(mockAnimate.mock.calls.at(-1)[0].longitudeDelta).toBeGreaterThan(4); // a tree never zooms
+    fireEvent.press(getByTestId("map-back"));
     expect(queryByTestId("tree-card")).toBeNull();
+    expect(queryByTestId("map-back")).toBeNull();
+    fireEvent.press(getByTestId("trail-country"));
     expect(mockAnimate.mock.calls.at(-1)[0].latitudeDelta).toBeGreaterThan(4);
+  });
+
+  it("opens a group one level at a time: the province from afar, the trees standing together from close by", async () => {
+    mockDesktop = true;
+    const { getByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    await act(async () => {
+      getByTestId("stem-cluster").props.onPress();
+    });
+    expect(getByTestId("province-card")).toHaveTextContent(/Nyanga|Ngounié/);
+    expect(mockAnimate.mock.calls.at(-1)[0].longitudeDelta).toBeGreaterThan(1);
+    act(() => mockMapProps.current.onRegionChangeComplete({ latitude: -2.9, longitude: 11, latitudeDelta: 0.02, longitudeDelta: 0.02 }));
+    await settle();
+    mockAnimate.mockClear();
+    await act(async () => {
+      getByTestId("stem-cluster").props.onPress();
+    });
+    expect(mockAnimate).not.toHaveBeenCalled();
+    expect(getByTestId("group-card")).toHaveTextContent(/2 arbres/);
+    fireEvent.press(getByTestId("place-tree-A3"));
+    expect(getByTestId("tree-card")).toBeTruthy();
   });
 
   it("offers to try again when the register cannot be read", async () => {

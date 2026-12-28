@@ -12,7 +12,7 @@ import { circleRing, FRAME_LAYERS, layersFor, Look, positionFr, reliefAt, rimOf,
 import { inRing, provinceAt } from "../utils/places";
 import { glLevel } from "./glSupport";
 import { heightTile } from "./heights";
-import ViewDeck, { Angle, DECK_STYLE } from "./ViewDeck";
+import ViewDeck, { DECK_STYLE } from "./ViewDeck";
 import type { LatLng, MapViewHandle, MapViewProps, MarkerProps, OnPress, PathProps, Region } from "./mapTypes";
 
 require("maplibre-gl/dist/maplibre-gl.css");
@@ -40,7 +40,7 @@ const WORKER = "/maplibre-worker-5.24.2.js";
 /** Room left around a region: a tilted view shows less of it. */
 const MARGIN = 0.3;
 /** The country is read almost from above, a forest from its slopes. */
-const tiltAt = (zoom: number) => Math.max(46, Math.min(64, 46 + (zoom - 6) * 3));
+const tiltAt = (zoom: number) => Math.max(44, Math.min(54, 44 + (zoom - 6) * 1.5));
 const DRAW_MS = 1100;
 
 const GlContext = createContext<Gl | null>(null);
@@ -86,7 +86,7 @@ const STYLE = `
 .fn-tip.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #12301C; }
 .fn-tip.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #12301C; }
 .fn-tip.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #12301C; }
-.fn-read { position: absolute; right: 174px; bottom: 34px; display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-radius: 8px; pointer-events: none; background: rgba(12,34,21,0.94); color: #fff; font: 12px AtkinsonHyperlegible_400Regular, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-read { position: absolute; right: 72px; bottom: 34px; display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-radius: 8px; pointer-events: none; background: rgba(12,34,21,0.94); color: #fff; font: 12px AtkinsonHyperlegible_400Regular, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fn-scale { border: 1px solid #D9B44A; border-top: 0; height: 6px; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .fn-pin, .fn-gather { transition: none; } }
 `;
@@ -125,24 +125,19 @@ function paint(map: GlMap, look: Look) {
 
 type Props = MapViewProps & { handle: React.Ref<MapViewHandle>; onFail: () => void };
 type Flight = { center: [number, number]; zoom: number; pitch: number };
-const ORBIT_MS = 24000;
-const LOW = 74;
 /** Width taken by the card of a place. */
 const CARD = 372;
 
-const angleOf = (pitch: number): Angle => (pitch < 8 ? "sky" : pitch > 67 ? "low" : "tilt");
 
 export default function GlMapView(props: Props) {
   const { style, initialRegion, region, mapType, testID, children, handle, onFail } = props;
   const look = lookOf(mapType);
   const host = useRef<HTMLDivElement | null>(null);
   const [gl, setGl] = useState<Gl | null>(null);
-  const [angle, setAngle] = useState<Angle>("tilt");
+  const [tilted, setTilted] = useState(true);
   const [bearing, setBearing] = useState(0);
-  const [relief, setRelief] = useState(1);
-  const [orbiting, setOrbiting] = useState(false);
-  const live = useRef({ look, angle, relief, orbiting });
-  live.current = { look, angle, relief, orbiting };
+  const live = useRef({ look, tilted });
+  live.current = { look, tilted };
   const handlers = useRef(props);
   handlers.current = props;
 
@@ -162,8 +157,8 @@ export default function GlMapView(props: Props) {
           center: at(start),
           zoom,
           minZoom: 3,
-          maxZoom: 18.5,
-          maxPitch: 80,
+          maxZoom: 17.5,
+          maxPitch: 70,
           attributionControl: false,
           ...(glLevel() === "light" ? { pixelRatio: 1, canvasContextAttributes: { antialias: false } } : {}),
           locale: { "Map.Title": fr.map.title },
@@ -240,15 +235,10 @@ export default function GlMapView(props: Props) {
         m.on("contextmenu", (e) => handlers.current.onLongPress?.(eventAt(e.lngLat)));
 
         m.on("zoom", () => {
-          if (m.terrain) m.terrain.exaggeration = reliefAt(m.getZoom()) * live.current.relief;
+          if (m.terrain) m.terrain.exaggeration = reliefAt(m.getZoom());
         });
         m.on("moveend", (e) => {
-          const { flight, turn } = e as unknown as { flight?: Flight; turn?: number };
-          if (turn) {
-            // A turn stopped before its end was stopped by the user.
-            if (live.current.orbiting && performance.now() - turn > ORBIT_MS - 200) spin(m);
-            else setOrbiting(false);
-          }
+          const { flight } = e as unknown as { flight?: Flight };
           // The ground met on arrival moves the camera: bring the place back to the middle.
           if (flight) {
             const seen = m.project(flight.center);
@@ -262,7 +252,7 @@ export default function GlMapView(props: Props) {
           handlers.current.onRegionChangeComplete?.(regionOf(m));
         });
         m.on("rotate", () => setBearing(m.getBearing()));
-        m.on("pitch", () => setAngle(angleOf(m.getPitch())));
+        m.on("pitch", () => setTilted(m.getPitch() > 8));
         m.getCanvas().addEventListener("webglcontextlost", () => {
           if (!dead) handlers.current.onFail();
         });
@@ -287,28 +277,10 @@ export default function GlMapView(props: Props) {
 
   const map = gl?.map ?? null;
 
-  useEffect(() => handlers.current.onOrbit?.(orbiting), [orbiting]);
 
   useEffect(() => {
     if (map) paint(map, look);
   }, [map, look]);
-
-  useEffect(() => {
-    if (!map?.terrain) return;
-    map.terrain.exaggeration = reliefAt(map.getZoom()) * relief;
-    map.triggerRepaint();
-  }, [map, relief]);
-
-  const orbit = React.useCallback(
-    (on: boolean) => {
-      if (!map) return;
-      live.current.orbiting = on;
-      setOrbiting(on);
-      if (on) spin(map);
-      else map.stop();
-    },
-    [map],
-  );
 
   useImperativeHandle(
     handle,
@@ -319,7 +291,7 @@ export default function GlMapView(props: Props) {
         const left = beside && clientWidth >= 700 ? CARD : 0;
         const bottom = beside && clientWidth < 700 ? Math.round(clientHeight * 0.55) : 0;
         const zoom = zoomOf(r, clientWidth - left, clientHeight - bottom) - MARGIN;
-        const pitch = live.current.angle === "sky" ? 0 : live.current.angle === "low" ? LOW : tiltAt(zoom);
+        const pitch = live.current.tilted ? tiltAt(zoom) : 0;
         const flight: Flight = { center: at(r), zoom, pitch };
         const padding = { left, top: 0, right: 0, bottom };
         map.flyTo({ ...GROUND, ...flight, padding, duration: still() ? 0 : 1600, curve: 1.3 }, { flight });
@@ -334,9 +306,21 @@ export default function GlMapView(props: Props) {
           maxZoom: 17,
         });
       },
-      orbit,
+      reveal: (spot, beside = false) => {
+        if (!map) return;
+        const seen = map.project(at(spot));
+        const { clientWidth, clientHeight } = map.getContainer();
+        const wide = clientWidth >= 700;
+        const left = beside && wide ? CARD : 0;
+        const bottom = beside && !wide ? Math.round(clientHeight * 0.55) : 0;
+        if (seen.x > left + 50 && seen.x < clientWidth - 70 && seen.y > 90 && seen.y < clientHeight - bottom - 50) return;
+        map.easeTo({ ...GROUND, center: at(spot), padding: { left, top: 0, right: 0, bottom }, duration: still() ? 0 : 700 });
+      },
+      camera: () =>
+        map ? { center: map.getCenter().toArray() as [number, number], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), padding: { left: 0, right: 0, top: 0, bottom: 0, ...map.getPadding() } } : null,
+      backTo: (camera) => map?.flyTo({ ...GROUND, ...camera, duration: still() ? 0 : 1100, curve: 1.3 }),
     }),
-    [map, orbit],
+    [map],
   );
 
   const ease = (to: { pitch?: number; bearing?: number }, live_ = false) =>
@@ -352,25 +336,16 @@ export default function GlMapView(props: Props) {
       {map ? (
         <div className={map.getContainer().clientWidth < 700 ? "fn-small" : undefined}>
           <ViewDeck
-            angle={angle}
-            onAngle={(a) => ease({ pitch: a === "sky" ? 0 : a === "low" ? LOW : tiltAt(map.getZoom()) })}
+            tilted={tilted}
+            onTilt={() => ease({ pitch: tilted ? 0 : tiltAt(map.getZoom()), ...(tilted ? { bearing: 0 } : {}) })}
             bearing={bearing}
             onBearing={(b, dragged) => ease({ bearing: b }, dragged)}
-            onTilt={(by) => ease({ pitch: Math.max(0, Math.min(80, map.getPitch() + by)) })}
-            relief={relief}
-            onRelief={setRelief}
-            orbiting={orbiting}
-            onOrbit={() => orbit(!orbiting)}
             onZoom={(by) => (by > 0 ? map.zoomIn(GROUND) : map.zoomOut(GROUND))}
           />
         </div>
       ) : null}
     </View>
   );
-}
-
-function spin(map: GlMap) {
-  map.easeTo({ ...GROUND, bearing: map.getBearing() + 150, duration: ORBIT_MS, easing: (k) => k, essential: true }, { turn: performance.now() });
 }
 
 function linesOf(...texts: (string | undefined)[]): HTMLElement {
@@ -460,6 +435,7 @@ export function GlMarkerMark(props: MarkerProps) {
     node.style.zIndex = String(zIndex ?? 1);
     const marker: GlMarker = new engine.Marker({ element: node, anchor: raised ? "bottom" : tag ? "top" : "center", offset: tag && !raised ? [0, 6] : [0, 0], opacityWhenCovered: "0.35" }).setLngLat(at(coordinate)).addTo(map);
     node.setAttribute("aria-label", [title, description].filter(Boolean).join(", ") || String(badge ?? ""));
+    const stop = (e: Event) => e.stopPropagation();
     const act = (e: Event) => {
       e.stopPropagation();
       press.current?.({ nativeEvent: { coordinate } });
@@ -471,6 +447,8 @@ export function GlMarkerMark(props: MarkerProps) {
       }
     };
     node.addEventListener("click", act);
+    // Two quick presses on a number must not zoom the map under it.
+    node.addEventListener("dblclick", stop);
     node.addEventListener("keydown", key);
     if (press.current) {
       node.tabIndex = 0;

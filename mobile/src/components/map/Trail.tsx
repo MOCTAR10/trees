@@ -1,15 +1,24 @@
-import { ChevronRight } from "lucide-react-native";
+import { ArrowLeft, ChevronRight } from "lucide-react-native";
 import React from "react";
 import { Pressable, View } from "react-native";
 
 import { makeStyles } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
+import { fr } from "../../i18n/fr";
 
 /** Where the map stands, from the country to the tree: each step brings back to it. */
-export default function Trail({ steps }: { steps: { key: string; label: string; press: () => void }[] }) {
+export default function Trail({ steps, onBack }: { steps: { key: string; label: string; press: () => void }[]; onBack?: () => void }) {
   const s = useStyles();
   return (
     <View style={s.trail} testID="map-trail">
+      {onBack ? (
+        <Pressable testID="map-back" onPress={onBack} accessibilityRole="button" accessibilityLabel={fr.map.place.backHint} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [s.back, hovered && s.backOver]}>
+          <ArrowLeft size={16} color="#12301C" />
+          <Txt variant="small" bold style={s.backText}>
+            {fr.map.place.back}
+          </Txt>
+        </Pressable>
+      ) : null}
       {steps.map((step, i) => {
         const last = i === steps.length - 1;
         return (
@@ -43,6 +52,9 @@ const useStyles = makeStyles(() => ({
     borderColor: "rgba(227,198,106,0.38)",
   },
   step: { height: 34, justifyContent: "center", paddingHorizontal: 10, borderRadius: 8, flexShrink: 1 },
+  back: { flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "#E3C66A", marginRight: 4 },
+  backOver: { backgroundColor: "#F0D98C" },
+  backText: { color: "#12301C" },
   over: { backgroundColor: "rgba(255,255,255,0.12)" },
   last: { color: "#E3C66A" },
 }));

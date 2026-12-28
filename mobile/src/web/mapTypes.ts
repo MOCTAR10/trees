@@ -15,17 +15,26 @@ export type MapViewProps = {
   onLongPress?: (e: PressEvent) => void;
   onRegionChangeComplete?: (r: Region) => void;
   testID?: string;
-  /** The slow turn started or stopped, whoever asked for it. */
-  onOrbit?: (on: boolean) => void;
   children?: React.ReactNode;
+};
+
+export type Camera = {
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
+  padding: { left: number; right: number; top: number; bottom: number };
 };
 
 export type MapViewHandle = {
   /** `beside`: a card covers the left of the map (its bottom on a phone); the place is centred beside it. */
   animateToRegion: (region: Region, duration?: number, beside?: boolean) => void;
   fitToCoordinates: (coords: LatLng[], opts?: { edgePadding?: { top?: number; right?: number; bottom?: number; left?: number } }) => void;
-  /** Turns slowly around the centre of the view (relief map only). */
-  orbit?: (on: boolean) => void;
+  /** Brings a place into the free part of the map without zooming; nothing moves when it is already there. */
+  reveal?: (spot: LatLng, beside?: boolean) => void;
+  /** The view as it stands, to come back to it. */
+  camera?: () => Camera | null;
+  backTo?: (camera: Camera) => void;
 };
 
 export type MarkerProps = {
