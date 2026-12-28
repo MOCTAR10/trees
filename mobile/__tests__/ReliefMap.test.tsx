@@ -1,8 +1,10 @@
 import fs from "fs";
 import path from "path";
 
-import { circleRing, FRAME_LAYERS, layersFor, Look, positionFr, rimOf, scaleOf, SLOT, styleFor, viewOf, zoomOf } from "../src/web/glStyle";
+import { circleRing, FRAME_LAYERS, layersFor, Look, positionFr, reliefAt, rimOf, scaleOf, SLOT, standOf, styleFor, viewOf, zoomOf } from "../src/web/glStyle";
 import { clusterPoints } from "../src/utils/mapMath";
+import { mainGroup, provinceAt } from "../src/utils/places";
+import { flattenSea } from "../src/web/heights";
 
 const root = path.resolve(__dirname, "..");
 const LOOKS: Look[] = ["terrain", "standard", "satellite", "hybrid"];
@@ -55,4 +57,39 @@ test("two neighbours on either side of a grid line make one group, without losin
   const groups = clusterPoints(points, region, 8);
   expect(groups.map((g) => g.items.length)).toEqual([2, 1]);
   expect(groups[0].longitude).toBeCloseTo(1, 5);
+});
+
+describe("relief and trees of the map", () => {
+  it("raises the relief more from afar, without a jump", () => {
+    const steps = Array.from({ length: 40 }, (_, i) => reliefAt(4 + i * 0.35));
+    expect(steps.every((v, i) => i === 0 || v <= steps[i - 1])).toBe(true);
+    expect(reliefAt(6)).toBeGreaterThan(10);
+    expect(reliefAt(18)).toBeLessThan(4);
+  });
+
+  it("brings the sea bed back to sea level and leaves the land untouched", () => {
+    const pixels = new Uint8ClampedArray([120, 40, 9, 255, 129, 40, 9, 255]);
+    expect(flattenSea(pixels)).toBe(true);
+    expect([...pixels]).toEqual([128, 0, 0, 255, 129, 40, 9, 255]);
+  });
+
+  it("draws a crown for a standing tree, a stump and a log once felled", () => {
+    const at = { latitude: -1, longitude: 13, color: "#6E8F3C" };
+    const standing = standOf([{ ...at, standing: true }], 16);
+    const felled = standOf([{ ...at, standing: false }], 16);
+    const top = (blocks: typeof standing) => Math.max(...blocks.map((b) => b.properties.top));
+    expect(felled).toHaveLength(2);
+    expect(top(standing)).toBeGreaterThan(5 * top(felled));
+  });
+
+  it("finds the province of a point, none at sea", () => {
+    expect(provinceAt(-1.63, 13.58)).toBe("GA-2");
+    expect(provinceAt(0.39, 9.6)).toBe("GA-1");
+    expect(provinceAt(-2, 7)).toBeNull();
+  });
+
+  it("does not widen the view for one tree placed far away", () => {
+    const near = [0, 1, 2, 3].map((i) => ({ latitude: -0.7 + i * 0.002, longitude: 13.8 }));
+    expect(mainGroup([...near, { latitude: -0.4, longitude: 14.2 }])).toEqual(near);
+  });
 });

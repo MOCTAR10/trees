@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
-import { ChartColumn, Crosshair, Layers, Maximize, Search, X } from "lucide-react-native";
+import { ChartColumn, Crosshair, Layers, Maximize, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react-native";
 import React from "react";
 import {
   ActivityIndicator,
@@ -28,6 +28,7 @@ import {
   getMapFeature,
   getMapLayers,
   getMapTiles,
+  getProvinces,
   getTimberPositions,
   getNationalContext,
   listGroupTrees,
@@ -40,24 +41,31 @@ import {
   MapTileLayer,
   MyTree,
   NationalContext,
+  ProvinceSummary,
   RegistryStatus,
   searchMap,
   TimberPosition,
   TimberPositions,
 } from "../api/client";
 import ForestChecksCard, { VERDICT_COLORS } from "../components/ForestChecksCard";
+import { LookPicker, PanelSection, PickList, SwitchRow } from "../components/map/LayerPanel";
+import { AacList, Actions, Facts, PLACE_ICONS, PlaceCard, StageSummary, TreeCard, TreeList } from "../components/map/PlaceSheet";
+import StageBar from "../components/map/StageBar";
+import Trail from "../components/map/Trail";
 import { fr } from "../i18n/fr";
 import { useDesktop, useDesktopBleed, useDialog, useSystemInsets } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Txt } from "../design/ui";
 import GabonFrame from "../web/GabonFrame";
 import { hasGl } from "../web/glSupport";
+import TreeStand from "../web/TreeStand";
 import { BAND_LIGHT, BAND_RULE } from "./ministry/SectionHead";
 import { THIN_SCROLL } from "./ministry/StickyBand";
 import TreeSheet from "./ministry/TreeSheet";
+import { byNumber, PROVINCE_NAMES, provinceAt, mainGroup, provinceRegion, regionAround, STAGE_COLORS, stageCounts, STAGES, tally } from "../utils/places";
 import { treeLabel } from "../utils/trees";
 import { compactFr, toPolygons } from "../utils/geojson";
-import { bboxFor, clusterPoints, regionForBox, zoomFor } from "../utils/mapMath";
+import { bboxFor, clusterPoints, regionForBox, zoomFor, ViewRegion } from "../utils/mapMath";
 
 type Mode = "mine" | "group";
 type MapTree = MyTree & { owner_name?: string | null };
@@ -66,7 +74,9 @@ type Verdict = "conforme" | "a_verifier" | "risque_deforestation" | "none";
 const t = fr.map;
 
 const GABON: Region = { latitude: -0.8, longitude: 11.6, latitudeDelta: 6.4, longitudeDelta: 6.4 };
-const PREFS_KEY = "forestry:map-prefs";
+const PREFS_KEY = "forestry:map-prefs-2";
+/** Trees are written with their number from this span of longitude down. */
+const CLOSE_SPAN = 0.06;
 const FETCH_DEBOUNCE_MS = 450;
 const VECTOR_KEYS = ["aac", "protected_areas", "logging_concessions", "mining_concessions"];
 const VERDICTS: Verdict[] = ["conforme", "a_verifier", "risque_deforestation", "none"];
@@ -79,21 +89,14 @@ export const LAYER_STYLE: Record<string, { stroke: string; fill: string }> = {
   mining_concessions: { stroke: "#7E57C2", fill: "rgba(126,87,194,0.14)" },
 };
 
-const STAGES: RegistryStatus[] = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
-/** One colour per stage, apart from one another on the street map as on the satellite view. */
-const STAGE_COLORS: Record<RegistryStatus, string> = {
-  inventorie: "#6E8F3C",
-  abattu: "#D9822B",
-  transporte: "#2F74C0",
-  receptionne: "#8A5BB8",
-  transforme: "#1E4429",
-};
-
 /** Read by our own map (phone and web), unknown to the react-native-maps types. */
 const gathered = (badge: number, parts?: { color: string; n: number }[]) => ({ badge, parts });
 const RAISED = { raised: true };
-const stageParts = (items: TimberPosition[]) =>
-  STAGES.map((v) => ({ color: STAGE_COLORS[v], n: items.filter((tr) => tr.status === v).length }));
+const partsOf = (items: TimberPosition[]) => stageCounts(items);
+/** 2021: first year after the cut-off date of the EU regulation (31 December 2020). */
+const LOSS_YEARS = [2001, 2011, 2021, 2024];
+const NO_PICK = { org: null as string | null, species: null as string | null, kept: false };
+type Block = { id: number; name: string; holder: string | null; province: string | null };
 
 const mapCache = new Map<Mode, MapTree[]>();
 
@@ -168,6 +171,14 @@ export default function MapScreen({
   const [trees, setTrees] = React.useState<MapTree[]>(() => mapCache.get(initialMode) ?? []);
   const [stems, setStems] = React.useState<TimberPositions | null>(null);
   const [opened, setOpened] = React.useState<TimberPosition | null>(null);
+  const [tree, setTree] = React.useState<TimberPosition | null>(null);
+  const [province, setProvince] = React.useState<string | null>(null);
+  const [provinces, setProvinces] = React.useState<ProvinceSummary[]>([]);
+  const [pick, setPick] = React.useState(NO_PICK);
+  const [blocks, setBlocks] = React.useState<Record<number, Block>>({});
+  const [since, setSince] = React.useState(LOSS_YEARS[0]);
+  const [panel, setPanel] = React.useState(true);
+  const [orbiting, setOrbiting] = React.useState(false);
   const [loading, setLoading] = React.useState(() => national || !mapCache.has(initialMode));
   const [error, setError] = React.useState<string | null>(null);
   const [prefs, setPrefs] = React.useState<Prefs>(DEFAULT_PREFS);
@@ -181,12 +192,20 @@ export default function MapScreen({
   const [results, setResults] = React.useState<MapSearchResult[] | null>(null);
   const [feature, setFeature] = React.useState<MapFeatureDetail | null>(null);
   const [point, setPoint] = React.useState<PointState | null>(null);
-  React.useEffect(() => {
-    if (feature || point) setProject(null);
-  }, [feature, point]);
   const [context, setContext] = React.useState<NationalContext | null>(null);
   const [contextOpen, setContextOpen] = React.useState(false);
   const mapRef = React.useRef<MapView>(null);
+  /** A card is about to cover part of the map: the place is centred beside it. */
+  const fly = (to: ViewRegion, ms = 900, beside = true) =>
+    (mapRef.current as unknown as { animateToRegion: (r: ViewRegion, ms: number, beside: boolean) => void } | null)?.animateToRegion(to, ms, beside);
+  /** One place at a time: the card follows what was touched last. */
+  const show = (next: { feature?: MapFeatureDetail; point?: PointState; project?: Project; tree?: TimberPosition; province?: string }) => {
+    setFeature(next.feature ?? null);
+    setPoint(next.point ?? null);
+    setProject(next.project ?? null);
+    setTree(next.tree ?? null);
+    setProvince(next.province ?? null);
+  };
   const fetchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestId = React.useRef(0);
@@ -241,6 +260,12 @@ export default function MapScreen({
       setLoading(false);
     }
   }, []);
+  React.useEffect(() => {
+    if (!national) return;
+    getProvinces()
+      .then(setProvinces)
+      .catch(() => undefined);
+  }, [national]);
   const reloadTrees = React.useCallback(() => (national ? loadStems() : loadTrees(mode)), [national, loadStems, loadTrees, mode]);
   React.useEffect(() => {
     void reloadTrees();
@@ -287,6 +312,17 @@ export default function MapScreen({
           if (id === requestId.current) {
             lastFetch.current = { box, zoom, key: enabledKey };
             setLayers(data);
+            const found = (data.layers.aac?.features ?? []).flatMap((f) => {
+              const spot = toPolygons(f.geometry)[0]?.[0];
+              if (!spot || f.properties.id == null) return [];
+              return [{
+                id: Number(f.properties.id),
+                name: String(f.properties.name ?? ""),
+                holder: f.properties.holder ? String(f.properties.holder) : null,
+                province: provinceAt(spot.latitude, spot.longitude),
+              }];
+            });
+            if (found.length) setBlocks((known) => ({ ...known, ...Object.fromEntries(found.map((b) => [b.id, b])) }));
           }
         })
         .catch((err) => console.error("map layers failed", err))
@@ -308,6 +344,8 @@ export default function MapScreen({
             key: `${layer}-${String(f.properties.id ?? i)}-${j}`,
             layer,
             id: f.properties.id != null ? Number(f.properties.id) : null,
+            title: f.properties.name ? String(f.properties.name) : (layers?.labels[layer] ?? layer),
+            description: [f.properties.name ? layers?.labels[layer] : null, f.properties.holder ?? f.properties.subtitle].filter(Boolean).join(" · "),
             coordinates,
           })),
         ),
@@ -334,29 +372,40 @@ export default function MapScreen({
     setResults(null);
     setQuery(r.name);
     if (r.west != null && r.south != null && r.east != null && r.north != null) {
-      mapRef.current?.animateToRegion(regionForBox(r.west, r.south, r.east, r.north), 500);
+      fly(regionForBox(r.west, r.south, r.east, r.north), 500);
     } else if (r.lat != null && r.lon != null) {
-      mapRef.current?.animateToRegion(
+      fly(
         { latitude: r.lat, longitude: r.lon, latitudeDelta: 0.02, longitudeDelta: 0.02 },
         500,
       );
     }
-    if (r.id != null && r.kind !== "tree") void openFeature(r.layer, r.id);
+    if (r.id != null && r.kind !== "tree") void openFeature(r.layer, r.id, false);
+    if (r.kind === "tree") {
+      const found = stems?.items.find((tr) => tr.tree_code === r.name);
+      if (found) openTree(found);
+    }
   };
 
   // --- interactions ------------------------------------------------------------
-  const openFeature = async (layer: string, id: number) => {
-    setPoint(null);
+  const openFeature = async (layer: string, id: number, move = true) => {
     try {
-      setFeature(await getMapFeature(layer, id));
+      const found = await getMapFeature(layer, id);
+      show({ feature: found });
+      const outline = (layers?.layers[layer]?.features ?? [])
+        .filter((f) => Number(f.properties.id) === id)
+        .flatMap((f) => toPolygons(f.geometry).flat());
+      if (move && outline.length) fly(regionAround(outline, layer === "aac" ? 1.25 : 1.5), 900);
+      else if (move && found.lat != null && found.lon != null && found.area_ha) {
+        const side = (Math.sqrt(found.area_ha * 10000) / 111320) * (layer === "aac" ? 1.35 : 1.8);
+        fly({ latitude: found.lat, longitude: found.lon, latitudeDelta: side, longitudeDelta: side }, 900);
+      }
     } catch (err) {
       console.error("feature detail failed", err);
     }
   };
 
   const runPointCheck = async (lat: number, lon: number) => {
-    setFeature(null);
-    setPoint({ status: "loading", lat, lon });
+    show({ point: { status: "loading", lat, lon } });
     try {
       const checks = await checkMapPoint(lat, lon);
       setPoint(checks ? { status: "done", lat, lon, checks } : { status: "off", lat, lon });
@@ -365,6 +414,23 @@ export default function MapScreen({
       setPoint({ status: "error", lat, lon });
     }
   };
+
+  const openProvince = (code: string) => {
+    show({ province: code });
+    fly(provinceRegion(code), 900);
+  };
+
+  const openTree = (next: TimberPosition) => {
+    show({ tree: next });
+    fly({ latitude: next.latitude, longitude: next.longitude, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 900);
+  };
+
+  const home = () => {
+    show({});
+    fly(GABON, 900, false);
+  };
+
+  const orbit = (on: boolean) => (mapRef.current as unknown as { orbit?: (on: boolean) => void } | null)?.orbit?.(on);
 
   const onLongPress = (e: LongPressEvent) => {
     const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -376,9 +442,10 @@ export default function MapScreen({
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
       const pos = await Location.getCurrentPositionAsync({});
-      mapRef.current?.animateToRegion(
+      fly(
         { latitude: pos.coords.latitude, longitude: pos.coords.longitude, latitudeDelta: 0.05, longitudeDelta: 0.05 },
         500,
+        carded,
       );
     } catch (err) {
       console.error("locate failed", err);
@@ -390,22 +457,35 @@ export default function MapScreen({
     [trees, prefs.verdicts],
   );
 
-  const stage = React.useMemo(
-    () => (stems?.items ?? []).filter((tr) => prefs.stages.includes(tr.status)),
-    [stems, prefs.stages],
+  const picked = React.useMemo(
+    () =>
+      (stems?.items ?? []).filter(
+        (tr) =>
+          (!pick.org || tr.org_name === pick.org) &&
+          (!pick.species || (tr.species_common ?? tr.species_scientific_name) === pick.species) &&
+          (!pick.kept || tr.kept),
+      ),
+    [stems, pick],
+  );
+  const stage = React.useMemo(() => picked.filter((tr) => prefs.stages.includes(tr.status)), [picked, prefs.stages]);
+  const narrowed = national && (Boolean(pick.org || pick.species || pick.kept) || prefs.stages.length < STAGES.length);
+  const drawing = React.useMemo(
+    () => stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, color: STAGE_COLORS[tr.status], standing: tr.status === "inventorie" })),
+    [stage],
   );
 
   const fit = () => {
     const shown: { latitude?: number | null; longitude?: number | null }[] = national ? stage : filtered;
     if (shown.length === 0) {
-      mapRef.current?.animateToRegion(GABON, 500);
+      fly(GABON, 500, carded);
       return;
     }
     const lats = shown.map((tr) => tr.latitude as number);
     const lons = shown.map((tr) => tr.longitude as number);
-    mapRef.current?.animateToRegion(
+    fly(
       regionForBox(Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats), 1.6),
       500,
+      carded,
     );
   };
 
@@ -419,19 +499,21 @@ export default function MapScreen({
   );
 
   const stemClusters = React.useMemo(
-    () => clusterPoints(stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, item: tr })), region, desktop ? 16 : 8),
+    () => clusterPoints(
+        stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, item: tr })),
+        region,
+        desktop ? (region.longitudeDelta < CLOSE_SPAN ? 30 : 16) : 8,
+      ),
     [stage, region, desktop],
   );
-  const zoomOn = (c: { latitude: number; longitude: number }) =>
-    mapRef.current?.animateToRegion(
-      {
-        latitude: c.latitude,
-        longitude: c.longitude,
-        latitudeDelta: region.latitudeDelta / 4,
-        longitudeDelta: region.longitudeDelta / 4,
-      },
-      400,
+  const zoomOn = (c: { items: { latitude?: number | null; longitude?: number | null }[] }) => {
+    const around = regionAround(c.items as { latitude: number; longitude: number }[], 1.5, 0.002);
+    fly(
+      { ...around, latitudeDelta: Math.min(around.latitudeDelta, region.latitudeDelta / 2), longitudeDelta: Math.min(around.longitudeDelta, region.longitudeDelta / 2) },
+      600,
+      carded,
     );
+  };
   const located = Object.values(stems?.counts ?? {}).reduce((sum, n) => sum + n, 0);
 
   const verdictCounts = React.useMemo(() => {
@@ -532,111 +614,190 @@ export default function MapScreen({
           ))}
         </View>
         ) : null;
+  const aloneStage = (v: RegistryStatus) => updatePrefs({ stages: prefs.stages.length === 1 && prefs.stages[0] === v ? [...STAGES] : [v] });
   const treeChoices = national ? (
     <>
-            <Section title={t.stages} />
-            {STAGES.map((v) => (
-              <LegendRow
-                key={v}
-                testID={`stage-${v}`}
-                color={STAGE_COLORS[v]}
-                round
-                label={fr.timber.stages[v]}
-                count={stems ? (stems.counts[v] ?? 0) : undefined}
-                on={prefs.stages.includes(v)}
-                onPress={() => toggleStage(v)}
-              />
-            ))}
+      <PanelSection
+        id="stages"
+        title={t.stages}
+        action={
+          prefs.stages.length < STAGES.length
+            ? { testID: "stages-all", label: t.panel.all, press: () => updatePrefs({ stages: [...STAGES] }) }
+            : { testID: "stages-none", label: t.panel.none, press: () => updatePrefs({ stages: [] }) }
+        }
+      >
+        <View style={styles.bar}>
+          <StageBar parts={stageCounts(picked)} height={10} />
+        </View>
+        {STAGES.map((v) => (
+          <SwitchRow
+            key={v}
+            testID={`stage-${v}`}
+            color={STAGE_COLORS[v]}
+            round
+            label={fr.timber.stages[v]}
+            count={stems ? picked.filter((tr) => tr.status === v).length : undefined}
+            on={prefs.stages.includes(v)}
+            onPress={() => toggleStage(v)}
+            onAlone={() => aloneStage(v)}
+          />
+        ))}
+        <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
+      </PanelSection>
+      <PanelSection id="org" title={t.panel.company} note={pick.org ?? t.panel.any} start={false}>
+        <PickList id="org" items={tally((stems?.items ?? []).map((tr) => tr.org_name))} value={pick.org} onPick={(org) => setPick((p) => ({ ...p, org }))} />
+      </PanelSection>
+      <PanelSection id="species" title={t.panel.species} note={pick.species ?? t.panel.any} start={false}>
+        <PickList
+          id="species"
+          items={tally((stems?.items ?? []).map((tr) => tr.species_common ?? tr.species_scientific_name))}
+          value={pick.species}
+          onPick={(species) => setPick((p) => ({ ...p, species }))}
+        />
+      </PanelSection>
     </>
   ) : (
-    <>
-            <Section title={t.scansFilter} />
-            {VERDICTS.map((v) => (
-              <LegendRow
-                key={v}
-                testID={`verdict-${v}`}
-                color={v === "none" ? th.c.olive : VERDICT_COLORS[v]}
-                label={v === "none" ? t.unknownVerdict : t.verdicts[v]}
-                count={verdictCounts[v]}
-                on={prefs.verdicts.includes(v)}
-                onPress={() => toggleVerdict(v)}
-              />
-            ))}
-    </>
+    <PanelSection id="verdicts" title={t.scansFilter}>
+      {VERDICTS.map((v) => (
+        <SwitchRow
+          key={v}
+          testID={`verdict-${v}`}
+          round
+          color={v === "none" ? th.c.olive : VERDICT_COLORS[v]}
+          label={v === "none" ? t.unknownVerdict : t.verdicts[v]}
+          count={verdictCounts[v]}
+          on={prefs.verdicts.includes(v)}
+          onPress={() => toggleVerdict(v)}
+          onAlone={() => updatePrefs({ verdicts: prefs.verdicts.length === 1 && prefs.verdicts[0] === v ? [...VERDICTS] : [v] })}
+        />
+      ))}
+    </PanelSection>
   );
+  const placedProjects = projects.filter((p) => projectPosition(p) != null).length;
   const layerChoices = (
     <>
-            {national || desktop ? treeChoices : null}
-            <Section title={t.baseMap} />
-            <View style={styles.rowWrap}>
-              {(
-                [
-                  ...(hasGl() ? [["terrain", t.baseRelief]] : []),
-                  ["standard", t.baseStandard],
-                  ["satellite", t.baseSatellite],
-                  ["hybrid", t.baseHybrid],
-                ] as [MapType, string][]
-              ).map(([value, label]) => (
+      {national || desktop ? treeChoices : null}
+      <PanelSection id="base" title={t.baseMap}>
+        <LookPicker
+          looks={[
+            ...(hasGl() ? ([["terrain", t.baseRelief]] as [string, string][]) : []),
+            ["standard", t.baseStandard],
+            ["satellite", t.baseSatellite],
+            ["hybrid", t.baseHybrid],
+          ]}
+          value={prefs.mapType}
+          onPick={(value) => updatePrefs({ mapType: value as MapType })}
+        />
+      </PanelSection>
+      <PanelSection id="territory" title={t.vectorLayers}>
+        {VECTOR_KEYS.map((key) => {
+          const count = key === "aac" ? Object.keys(blocks).length || undefined : layers?.counts?.[key];
+          return (
+            <SwitchRow
+              key={key}
+              testID={`layer-${key}`}
+              color={LAYER_STYLE[key].stroke}
+              label={labelFor(key)}
+              count={count}
+              empty={key !== "aac" && layers != null && !count}
+              on={prefs.enabled.includes(key)}
+              onPress={() => toggleLayer(key)}
+            />
+          );
+        })}
+        <SwitchRow
+          testID="layer-projects"
+          color={PROJECT_COLORS.chantier}
+          label={t.projectsLayer}
+          count={placedProjects}
+          on={prefs.projects}
+          onPress={() => updatePrefs({ projects: !prefs.projects })}
+        />
+      </PanelSection>
+      {tiles.length ? (
+        <PanelSection id="satellite" title={t.satellite}>
+          {tiles.map((tl) => (
+            <SwitchRow
+              key={tl.key}
+              testID={`layer-${tl.key}`}
+              color={tl.key === "radd_alerts" && desktop && hasGl() ? "#E8894A" : "#E46699"}
+              label={tl.label}
+              on={prefs.enabled.includes(tl.key)}
+              onPress={() => toggleLayer(tl.key)}
+            />
+          ))}
+          {prefs.enabled.includes("tree_cover_loss") ? (
+            <View style={styles.years}>
+              <Txt variant="caption" tone="muted">
+                {t.panel.lossSince}
+              </Txt>
+              {LOSS_YEARS.map((year) => (
                 <TouchableOpacity
-                  key={value}
-                  testID={`base-${value}`}
-                  style={[styles.chip, prefs.mapType === value && styles.chipOn]}
-                  onPress={() => updatePrefs({ mapType: value })}
+                  key={year}
+                  testID={`loss-${year}`}
+                  onPress={() => setSince(year)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: since === year }}
+                  style={[styles.year, since === year && styles.yearOn]}
                 >
-                  <Text style={[styles.chipText, prefs.mapType === value && styles.chipTextOn]}>{label}</Text>
+                  <Txt variant="caption" bold tone={since === year ? "onOlive" : "ink"}>
+                    {year}
+                  </Txt>
                 </TouchableOpacity>
               ))}
             </View>
-
-            {tiles.length ? <Section title={desktop ? t.satellite : t.gfwLayers} /> : null}
-            {tiles.map((tl) => (
-              <LegendRow
-                key={tl.key}
-                testID={`layer-${tl.key}`}
-                color={tl.key === "radd_alerts" ? "#E91E63" : "#FF6F61"}
-                label={tl.label}
-                on={prefs.enabled.includes(tl.key)}
-                onPress={() => toggleLayer(tl.key)}
-              />
-            ))}
-
-            <Section title={t.vectorLayers} />
-            {VECTOR_KEYS.map((key) => (
-              <LegendRow
-                key={key}
-                testID={`layer-${key}`}
-                color={LAYER_STYLE[key].stroke}
-                label={labelFor(key)}
-                count={layers?.counts?.[key]}
-                on={prefs.enabled.includes(key)}
-                onPress={() => toggleLayer(key)}
-              />
-            ))}
-
-            <Section title={t.projectsSection} />
-            <LegendRow
-              testID="layer-projects"
-              color={PROJECT_COLORS.chantier}
-              label={t.projectsLayer}
-              count={projects.filter((p) => projectPosition(p) != null).length}
-              on={prefs.projects}
-              onPress={() => updatePrefs({ projects: !prefs.projects })}
-            />
-            {national || desktop ? null : treeChoices}
+          ) : null}
+          {since === 2021 && prefs.enabled.includes("tree_cover_loss") ? (
+            <Txt variant="caption" tone="muted" style={styles.bar}>
+              {t.panel.cutoff}
+            </Txt>
+          ) : null}
+        </PanelSection>
+      ) : null}
+      {national || desktop ? null : treeChoices}
     </>
   );
+  const resetFilters = () => {
+    setPick(NO_PICK);
+    updatePrefs({ stages: [...STAGES] });
+  };
   const total = national ? located : trees.length;
   const organisations = new Set((stems?.items ?? []).map((tr) => tr.org_name).filter(Boolean)).size;
   const hint = Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint;
 
+  const inBlock = feature?.layer === "aac" ? (stems?.items ?? []).filter((tr) => tr.aac_id === feature.id) : [];
+  const siblings = tree ? stage.filter((tr) => tr.aac_id === tree.aac_id && tr.aac_label === tree.aac_label).sort(byNumber) : [];
+  const treeIndex = tree ? siblings.findIndex((tr) => tr.tree_code === tree.tree_code) : -1;
+  const stepTree = (by: 1 | -1) => {
+    if (siblings.length) openTree(siblings[(treeIndex + by + siblings.length) % siblings.length]);
+  };
+  const treesIn = (code: string) => (stems?.items ?? []).filter((tr) => provinceAt(tr.latitude, tr.longitude) === code);
+  const provinceTrees = province ? treesIn(province) : [];
+  const provinceFile = provinces.find((p) => p.code === province);
+  const spot = tree ?? (feature?.lat != null && feature.lon != null ? { latitude: feature.lat, longitude: feature.lon } : null);
+  const placeProvince = province ?? (spot ? provinceAt(spot.latitude as number, spot.longitude as number) : null);
+  const block = tree?.aac_id != null ? { id: tree.aac_id, name: tree.aac_label ?? "AAC" } : feature ? { id: feature.id, name: feature.name ?? labelFor(feature.layer) } : null;
+  const trail = [
+    { key: "country", label: t.place.country, press: home },
+    ...(placeProvince ? [{ key: "province", label: PROVINCE_NAMES[placeProvince], press: () => openProvince(placeProvince) }] : []),
+    ...(block ? [{ key: "block", label: block.name, press: () => void openFeature(feature?.layer ?? "aac", block.id) }] : []),
+    ...(tree ? [{ key: "tree", label: treeLabel(tree), press: () => openTree(tree) }] : []),
+  ];
+  const describeProvince = (code: string): [string, string] => [PROVINCE_NAMES[code], t.place.treesShort(treesIn(code).length)];
+  const close = () => show({});
+  const carded = Boolean(tree || feature || province || project || point);
+
   return (
     <View style={[styles.container, desktop && styles.row]}>
-      {desktop ? (
+      {desktop && panel ? (
         <View style={styles.panel} testID="map-panel">
           <View style={[styles.panelBand, BAND_LIGHT]}>
             <Txt variant="hero" numeric tone="onForest" style={styles.panelFigure} testID="map-total">
               {loading && total === 0 ? "–" : String(total)}
             </Txt>
+            <TouchableOpacity testID="panel-hide" style={styles.panelFold} onPress={() => setPanel(false)} accessibilityRole="button" accessibilityLabel={t.panel.hide}>
+              <PanelLeftClose size={18} color="#FFFFFF" />
+            </TouchableOpacity>
             <View style={styles.flex}>
               <Txt variant="heading" tone="onForest" accessibilityRole="header">
                 {national ? t.located(total) : t.scans(total)}
@@ -652,6 +813,18 @@ export default function MapScreen({
           <View style={styles.panelSearch}>
             {searchBox}
             {modeSwitch}
+            {narrowed ? (
+              <View style={styles.shown}>
+                <Txt variant="small" bold testID="map-shown" style={styles.flex}>
+                  {t.panel.shown(stage.length, stems?.items.length ?? 0)}
+                </Txt>
+                <TouchableOpacity testID="filters-reset" onPress={resetFilters} accessibilityRole="button">
+                  <Txt variant="small" bold tone="olive">
+                    {t.panel.reset}
+                  </Txt>
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </View>
           <ScrollView style={[styles.flex, THIN_SCROLL]} contentContainerStyle={styles.panelBody}>
             {layerChoices}
@@ -663,7 +836,7 @@ export default function MapScreen({
             </TouchableOpacity>
           </ScrollView>
         </View>
-      ) : (
+      ) : desktop ? null : (
         <View style={styles.top}>
           {searchBox}
           {modeSwitch}
@@ -684,17 +857,27 @@ export default function MapScreen({
             style={styles.flex}
             initialRegion={GABON}
             mapType={prefs.mapType}
+            {...{ onOrbit: setOrbiting }}
+            onPress={() => (carded ? close() : undefined)}
             onRegionChangeComplete={setRegion}
             onLongPress={onLongPress}
             showsUserLocation
             toolbarEnabled={false}
             testID="map-view"
           >
-            {desktop ? <GabonFrame /> : null}
+            {desktop ? <GabonFrame active={province} onPress={national ? openProvince : undefined} describe={describeProvince} /> : null}
+            {national ? <TreeStand stems={drawing} /> : null}
             {tiles
               .filter((tl) => prefs.enabled.includes(tl.key))
               .map((tl) => (
-                <UrlTile key={tl.key} urlTemplate={tl.url} maximumZ={13} zIndex={1} opacity={0.8} />
+                <UrlTile
+                  key={tl.key}
+                  urlTemplate={tl.key === "tree_cover_loss" && since > LOSS_YEARS[0] ? `${tl.url}&start_year=${since}` : tl.url}
+                  maximumZ={12}
+                  zIndex={1}
+                  opacity={1}
+                  {...{ hue: tl.key === "radd_alerts" ? 60 : 0 }}
+                />
               ))}
             {shapes
               .filter((shape) => prefs.enabled.includes(shape.layer))
@@ -707,6 +890,7 @@ export default function MapScreen({
                   strokeWidth={shape.layer === "aac" ? 3 : 1.5}
                   zIndex={shape.layer === "aac" ? 4 : 2}
                   tappable
+                  {...{ title: shape.title, description: shape.description }}
                   onPress={() => shape.id != null && void openFeature(shape.layer, shape.id)}
                 />
               ))}
@@ -757,14 +941,18 @@ export default function MapScreen({
                   title={[treeLabel(c.items[0]), c.items[0].species_common ?? c.items[0].species_scientific_name].filter(Boolean).join(" · ")}
                   description={[fr.timber.stageOne[c.items[0].status], c.items[0].aac_label, c.items[0].org_name].filter(Boolean).join(" · ")}
                   pinColor={STAGE_COLORS[c.items[0].status]}
-                  zIndex={10}
-                  onPress={() => setOpened(c.items[0])}
+                  {...{
+                    tag: region.longitudeDelta < CLOSE_SPAN ? (c.items[0].painted_number ?? undefined) : undefined,
+                    selected: tree?.tree_code === c.items[0].tree_code,
+                  }}
+                  zIndex={tree?.tree_code === c.items[0].tree_code ? 20 : 10}
+                  onPress={() => openTree(c.items[0])}
                 />
               ) : (
                 <Marker
                   key={`stems-${c.key}`}
                   testID="stem-cluster"
-                  {...gathered(c.items.length, stageParts(c.items))}
+                  {...gathered(c.items.length, partsOf(c.items))}
                   coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   title={t.gathered(c.items.length)}
                   zIndex={10}
@@ -792,9 +980,8 @@ export default function MapScreen({
                       pinColor={chantier ? PROJECT_COLORS.chantier : PROJECT_COLORS.open}
                       zIndex={12}
                       onPress={() => {
-                        setFeature(null);
-                        setPoint(null);
-                        setProject(p);
+                        show({ project: p });
+                        fly({ ...position, latitudeDelta: 0.04, longitudeDelta: 0.04 }, 900);
                       }}
                     />
                   );
@@ -809,9 +996,11 @@ export default function MapScreen({
             ) : null}
           </MapView>
 
+          {desktop && national ? <Trail steps={trail} /> : null}
           <View style={[styles.fabs, desktop && styles.tools, desktop && hasGl() && styles.toolsNight]}>
             {(
               [
+                desktop && !panel ? { id: "panel-show", label: t.panel.show, Icon: PanelLeftOpen, press: () => setPanel(true) } : null,
                 desktop ? null : { id: "legend-button", label: t.layers, Icon: Layers, press: () => setLegendOpen(true) },
                 { id: "locate-button", label: t.locate, Icon: Crosshair, press: () => void locate() },
                 { id: "fit-button", label: t.fit, Icon: Maximize, press: fit },
@@ -840,116 +1029,104 @@ export default function MapScreen({
             </View>
           ) : null}
 
-          {project ? (
-            <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="project-sheet">
-              <View style={styles.sheetHead}>
-                <View
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: project.kind === "chantier" ? PROJECT_COLORS.chantier : PROJECT_COLORS.open },
+          {tree ? (
+            <TreeCard
+              tree={tree}
+              position={[treeIndex, siblings.length]}
+              onStep={stepTree}
+              onOpen={() => setOpened(tree)}
+              onBlock={tree.aac_id != null ? () => void openFeature("aac", tree.aac_id as number) : undefined}
+              onClose={close}
+              orbit={desktop && hasGl() ? { on: orbiting, press: () => orbit(!orbiting) } : null}
+            />
+          ) : province ? (
+            <PlaceCard testID="province-card" closeID="province-close" color={th.c.gold} kind={t.place.province} title={PROVINCE_NAMES[province]} onClose={close}>
+              {provinceFile ? (
+                <Facts
+                  rows={[
+                    [t.place.surface, `${compactFr(provinceFile.surface_ha)} ha`],
+                    [t.place.titles, String(provinceFile.titles)],
+                    [t.place.organisations, String(provinceFile.organisations)],
                   ]}
                 />
-                <Text style={styles.sheetTitle} numberOfLines={2}>
-                  {project.title}
-                </Text>
-              </View>
-              <Text style={styles.dimSmall}>
-                {`${project.kind === "chantier" ? fr.home.kindChantier : fr.home.kindOpen} · ${t.projectStatus[project.status] ?? project.status}`}
-              </Text>
-              {project.aac_label ? (
-                <View style={styles.kv}>
-                  <Text style={styles.kvLabel}>AAC</Text>
-                  <Text style={styles.kvValue}>{project.aac_label}</Text>
-                </View>
               ) : null}
-              {project.company_name ? (
-                <View style={styles.kv} testID="project-company">
-                  <Text style={styles.kvLabel}>{t.company}</Text>
-                  <Text style={styles.kvValue} numberOfLines={1}>
-                    {project.company_name}
-                  </Text>
-                </View>
+              <StageSummary trees={provinceTrees} />
+              <AacList
+                items={Object.values(blocks)
+                  .filter((b) => b.province === province)
+                  .map((b) => ({ ...b, trees: (stems?.items ?? []).filter((tr) => tr.aac_id === b.id).length }))}
+                onPick={(id) => void openFeature("aac", id)}
+              />
+            </PlaceCard>
+          ) : project ? (
+            <PlaceCard
+              testID="project-sheet"
+              closeID="project-close"
+              color={project.kind === "chantier" ? PROJECT_COLORS.chantier : PROJECT_COLORS.open}
+              kind={`${project.kind === "chantier" ? fr.home.kindChantier : fr.home.kindOpen} · ${t.projectStatus[project.status] ?? project.status}`}
+              title={project.title}
+              onClose={close}
+            >
+              <Facts
+                rows={[
+                  ["AAC", project.aac_label],
+                  [t.company, project.company_name],
+                  [t.titleRef, project.title_ref],
+                  [t.area, project.aac_surface_ha != null ? `${compactFr(project.aac_surface_ha)} ha` : null],
+                  [
+                    t.projectsSection,
+                    project.kind === "chantier" && project.registry_trees
+                      ? fr.home.chantierProgress(project.registry_scanned ?? 0, project.registry_trees)
+                      : `${fr.home.participants(project.participant_count)} · ${t.scansCount(project.scan_count)}`,
+                  ],
+                ]}
+              />
+              {onOpenProject ? (
+                <Actions items={[{ id: "project-open", label: t.openProject, Icon: PLACE_ICONS.trees, press: () => onOpenProject(project), main: true }]} />
               ) : null}
-              {project.title_ref ? (
-                <View style={styles.kv}>
-                  <Text style={styles.kvLabel}>{t.titleRef}</Text>
-                  <Text style={styles.kvValue} numberOfLines={1}>
-                    {project.title_ref}
-                  </Text>
-                </View>
-              ) : null}
-              {project.aac_surface_ha != null ? (
-                <View style={styles.kv}>
-                  <Text style={styles.kvLabel}>{t.area}</Text>
-                  <Text style={styles.kvValue}>{`${compactFr(project.aac_surface_ha)} ha`}</Text>
-                </View>
-              ) : null}
-              <View style={styles.kv}>
-                <Text style={styles.kvLabel}>{t.projectsSection}</Text>
-                <Text style={styles.kvValue}>
-                  {project.kind === "chantier" && project.registry_trees
-                    ? fr.home.chantierProgress(project.registry_scanned ?? 0, project.registry_trees)
-                    : `${fr.home.participants(project.participant_count)} · ${t.scansCount(project.scan_count)}`}
-                </Text>
-              </View>
-              <View style={styles.sheetActions}>
-                {onOpenProject ? (
-                  <TouchableOpacity testID="project-open" style={styles.primaryBtn} onPress={() => onOpenProject(project)}>
-                    <Text style={styles.primaryText}>{t.openProject}</Text>
-                  </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity testID="project-close" onPress={() => setProject(null)}>
-                  <Text style={styles.link}>{t.close}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            </PlaceCard>
           ) : feature ? (
-            <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="feature-sheet">
-              <View style={styles.sheetHead}>
-                <View style={[styles.swatch, { backgroundColor: LAYER_STYLE[feature.layer]?.stroke ?? th.c.olive }]} />
-                <Text style={styles.sheetTitle} numberOfLines={2}>
-                  {feature.name ?? labelFor(feature.layer)}
-                </Text>
-              </View>
-              <Text style={styles.dimSmall}>{labelFor(feature.layer)}</Text>
-              {feature.area_ha != null ? (
-                <View style={styles.kv}>
-                  <Text style={styles.kvLabel}>{t.area}</Text>
-                  <Text style={styles.kvValue}>{`${compactFr(feature.area_ha)} ha`}</Text>
-                </View>
-              ) : null}
-              {feature.holder ? (
-                <View style={styles.kv}>
-                  <Text style={styles.kvLabel}>{t.holder}</Text>
-                  <Text style={styles.kvValue}>{feature.holder}</Text>
-                </View>
-              ) : null}
-              {Object.entries({ ...(feature.attrs ?? {}), status: feature.status, title_ref: feature.title_ref })
-                .filter(([k, v]) => t.attrLabels[k] && v != null && v !== "")
-                .slice(0, 5)
-                .map(([k, v]) => (
-                  <View key={k} style={styles.kv}>
-                    <Text style={styles.kvLabel}>{t.attrLabels[k]}</Text>
-                    <Text style={styles.kvValue} numberOfLines={1}>
-                      {k === "status" ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : String(v)}
-                    </Text>
-                  </View>
-                ))}
-              <View style={styles.sheetActions}>
-                {feature.lat != null && feature.lon != null ? (
-                  <TouchableOpacity
-                    testID="feature-check"
-                    style={styles.primaryBtn}
-                    onPress={() => void runPointCheck(feature.lat as number, feature.lon as number)}
-                  >
-                    <Text style={styles.primaryText}>{t.checkHere}</Text>
-                  </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity testID="feature-close" onPress={() => setFeature(null)}>
-                  <Text style={styles.link}>{t.close}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            <PlaceCard
+              testID="feature-sheet"
+              closeID="feature-close"
+              color={LAYER_STYLE[feature.layer]?.stroke ?? th.c.olive}
+              kind={labelFor(feature.layer)}
+              title={feature.name ?? labelFor(feature.layer)}
+              onClose={close}
+            >
+              <Facts
+                rows={[
+                  [t.area, feature.area_ha != null ? `${compactFr(feature.area_ha)} ha` : null],
+                  [t.holder, feature.holder],
+                  ...Object.entries({ ...(feature.attrs ?? {}), status: feature.status, title_ref: feature.title_ref })
+                    .filter(([k, v]) => t.attrLabels[k] && v != null && v !== "")
+                    .slice(0, 5)
+                    .map(([k, v]): [string, string] => [
+                      t.attrLabels[k],
+                      k === "status" ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : String(v),
+                    ]),
+                ]}
+              />
+              {feature.layer === "aac" && national ? <StageSummary trees={inBlock} /> : null}
+              <Actions
+                items={[
+                  inBlock.length
+                    ? {
+                        id: "feature-trees",
+                        label: t.place.seeTrees,
+                        Icon: PLACE_ICONS.trees,
+                        press: () => fly(regionAround(mainGroup(inBlock), 1.1), 900),
+                        main: true,
+                      }
+                    : null,
+                  desktop && hasGl() ? { id: "feature-orbit", label: t.place.orbit, Icon: PLACE_ICONS.orbit, press: () => orbit(!orbiting), on: orbiting } : null,
+                  feature.lat != null && feature.lon != null
+                    ? { id: "feature-check", label: t.checkHere, Icon: PLACE_ICONS.check, press: () => void runPointCheck(feature.lat as number, feature.lon as number) }
+                    : null,
+                ]}
+              />
+              <TreeList trees={inBlock} onPick={openTree} />
+            </PlaceCard>
           ) : point ? (
             <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="point-sheet">
               {point.status === "loading" ? (
@@ -962,7 +1139,7 @@ export default function MapScreen({
               ) : (
                 <Text style={styles.dim}>{point.status === "off" ? t.gfwOff : t.checkFailed}</Text>
               )}
-              <TouchableOpacity testID="point-close" onPress={() => setPoint(null)}>
+              <TouchableOpacity testID="point-close" onPress={close}>
                 <Text style={styles.link}>{t.close}</Text>
               </TouchableOpacity>
             </View>
@@ -1046,59 +1223,6 @@ export default function MapScreen({
   );
 }
 
-function Section({ title }: { title: string }) {
-  const styles = useStyles();
-  const desktop = useDesktop();
-  if (!desktop) return <Text style={styles.section}>{title}</Text>;
-  return (
-    <View style={styles.sectionHead}>
-      <View style={styles.sectionMark} />
-      <Txt variant="heading" accessibilityRole="header">
-        {title}
-      </Txt>
-    </View>
-  );
-}
-
-function LegendRow({
-  round,
-  testID,
-  color,
-  label,
-  count,
-  on,
-  onPress,
-}: {
-  round?: boolean;
-  testID: string;
-  color: string;
-  label: string;
-  count?: number;
-  on: boolean;
-  onPress: () => void;
-}) {
-  const th = useTheme();
-  const styles = useStyles();
-  return (
-    <TouchableOpacity
-      testID={testID}
-      style={styles.legendRow}
-      onPress={onPress}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: on }}
-    >
-      <View style={[styles.swatch, round && styles.round, { backgroundColor: color, opacity: on ? 1 : 0.3 }]} />
-      <Text style={[styles.legendLabel, !on && styles.legendOff]} numberOfLines={2}>
-        {label}
-      </Text>
-      {count != null ? <Text style={styles.dimSmall}>{count}</Text> : null}
-      <View style={[styles.toggle, on && styles.toggleOn]}>
-        <View style={[styles.knob, on && styles.knobOn]} />
-      </View>
-    </TouchableOpacity>
-  );
-}
-
 const useStyles = makeStyles((th) => ({
   container: { flex: 1, backgroundColor: th.c.bg },
   flex: { flex: 1, minWidth: 0 },
@@ -1127,6 +1251,12 @@ const useStyles = makeStyles((th) => ({
     borderTopColor: th.c.line,
     paddingTop: th.space.md,
   },
+  bar: { paddingHorizontal: th.space.sm, paddingBottom: th.space.xs },
+  years: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingHorizontal: th.space.sm, paddingVertical: 4 },
+  year: { minHeight: 30, justifyContent: "center", paddingHorizontal: 9, borderRadius: 8, borderWidth: 1, borderColor: th.c.line },
+  yearOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
+  shown: { flexDirection: "row", alignItems: "center", gap: th.space.sm, minHeight: 32 },
+  panelFold: { position: "absolute", right: 6, top: 6, width: 36, height: 36, alignItems: "center", justifyContent: "center", zIndex: 2 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm, marginTop: th.space.lg, marginBottom: th.space.xs },
   sectionMark: { width: 7, height: 7, borderRadius: 1, backgroundColor: th.c.gold, transform: [{ rotate: "45deg" }] },
   round: { borderRadius: 7 },

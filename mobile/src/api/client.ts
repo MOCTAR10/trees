@@ -3758,7 +3758,7 @@ export interface TimberRegister {
 /** A tree of the register placed on the national map. */
 export type TimberPosition = Pick<
   TimberTree,
-  "tree_code" | "painted_number" | "species_scientific_name" | "species_common" | "status" | "kept" | "aac_label" | "org_name"
+  "tree_code" | "painted_number" | "species_scientific_name" | "species_common" | "status" | "kept" | "aac_label" | "org_name" | "aac_id" | "measured_dbh_cm"
 > & { latitude: number; longitude: number };
 export interface TimberPositions {
   counts: Partial<Record<RegistryStatus, number>>;

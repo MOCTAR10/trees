@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 
@@ -96,6 +97,7 @@ jest.mock("../src/api/client", () => ({
       { tree_code: "A3", painted_number: "14", species_common: "Azobé", status: "abattu", kept: false, org_name: "Bois du Haut-Ogooué", latitude: -2.9001, longitude: 11.0001 },
     ],
   })),
+  getProvinces: jest.fn(async () => [{ code: "GA-9", name: "Woleu-Ntem", organisations: 1, titles: 2, surface_ha: 40000, aacs: 1 }]),
   getTimberSheet: jest.fn(() => new Promise(() => undefined)),
   listProjects: jest.fn(async () => [
     {
@@ -114,7 +116,8 @@ jest.mock("../src/api/client", () => ({
 import * as client from "../src/api/client";
 import MapScreen from "../src/screens/MapScreen";
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   jest.clearAllMocks();
   mockDesktop = false;
   jest.useFakeTimers();
@@ -252,6 +255,9 @@ describe("MapScreen (fluid map)", () => {
     await act(async () => {
       getByTestId("stem-A1").props.onPress();
     });
+    expect(getByTestId("tree-card")).toBeTruthy();
+    expect(mockAnimate.mock.calls.at(-1)[0].latitude).toBeCloseTo(1.2);
+    fireEvent.press(getByTestId("tree-open"));
     expect(getByTestId("tree-sheet")).toBeTruthy();
     expect(client.getTimberSheet).toHaveBeenCalledWith("A1");
   });
@@ -268,6 +274,49 @@ describe("MapScreen (fluid map)", () => {
     expect(queryByTestId("stem-A1")).toBeNull();
     fireEvent.press(getByTestId("base-satellite"));
     expect(mockMapProps.current.mapType).toBe("satellite");
+  });
+
+  it("narrows the trees by company, species and instruction, says how many are left, then clears", async () => {
+    mockDesktop = true;
+    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(queryByTestId("map-shown")).toBeNull();
+    fireEvent.press(getByTestId("section-species"));
+    fireEvent.press(getByTestId("species-Moabi"));
+    expect(getByTestId("map-shown")).toHaveTextContent("1 sur 3 affichés");
+    expect(getByTestId("stem-A2")).toBeTruthy();
+    fireEvent.press(getByTestId("filters-reset"));
+    fireEvent.press(getByTestId("stages-none"));
+    expect(getByTestId("map-shown")).toHaveTextContent("0 sur 3 affichés");
+    fireEvent.press(getByTestId("stages-all"));
+    expect(queryByTestId("map-shown")).toBeNull();
+  });
+
+  it("says that a layer holds nothing, and shows the loss since a chosen year", async () => {
+    mockDesktop = true;
+    const { getByTestId, getAllByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    expect(getByTestId("layer-logging_concessions")).toHaveTextContent(/Aucune donnée/);
+    expect(getByTestId("layer-logging_concessions").props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(getByTestId("layer-tree_cover_loss"));
+    fireEvent.press(getByTestId("loss-2021"));
+    expect(getAllByTestId("url-tile")[0].props.urlTemplate).toContain("&start_year=2021");
+  });
+
+  it("goes from tree to tree and back to the country by the trail", async () => {
+    mockDesktop = true;
+    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    await act(async () => {
+      getByTestId("stem-A1").props.onPress();
+    });
+    expect(getByTestId("trail-tree")).toHaveTextContent("n° 12");
+    expect(getByTestId("trail-province")).toHaveTextContent("Ogooué-Ivindo");
+    fireEvent.press(getByTestId("tree-next"));
+    expect(getByTestId("trail-tree")).toHaveTextContent("n° 13");
+    fireEvent.press(getByTestId("trail-country"));
+    expect(queryByTestId("tree-card")).toBeNull();
+    expect(mockAnimate.mock.calls.at(-1)[0].latitudeDelta).toBeGreaterThan(4);
   });
 
   it("offers to try again when the register cannot be read", async () => {

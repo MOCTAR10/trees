@@ -2,7 +2,7 @@ import L from "leaflet";
 import React from "react";
 
 import { GABON_AND_SEA, PROVINCE_RINGS } from "../data/gabonProvinces";
-import { GlFrame, useGl } from "./GlMaps";
+import { GlFrame, ProvinceArea, useGl } from "./GlMaps";
 import { useLayer } from "./LeafletMaps";
 
 const WORLD: L.LatLngTuple[] = [
@@ -16,8 +16,8 @@ const ringOf = (flat: number[]): L.LatLngTuple[] =>
   Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i + 1] / 1000, flat[2 * i] / 1000]);
 
 /** Outlines of the nine provinces, the neighbouring countries veiled. */
-export default function GabonFrame() {
-  return useGl() ? <GlFrame /> : <FlatFrame />;
+export default function GabonFrame(props: ProvinceArea) {
+  return useGl() ? <GlFrame {...props} /> : <FlatFrame />;
 }
 
 function FlatFrame() {

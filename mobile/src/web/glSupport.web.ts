@@ -1,15 +1,24 @@
-let known: boolean | null = null;
+type Level = "none" | "light" | "full";
+let known: Level | null = null;
 
-/** Can this browser draw the relief map with its graphics card? Otherwise the flat map takes over. */
-export function hasGl(): boolean {
+function open(options?: WebGLContextAttributes): boolean {
+  const context = document.createElement("canvas").getContext("webgl2", options) as WebGL2RenderingContext | null;
+  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  return context !== null;
+}
+
+/** « light »: the browser draws the relief without a graphics card, at a lower resolution. */
+export function glLevel(): Level {
   if (known === null) {
     try {
-      const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true }) as WebGL2RenderingContext | null;
-      known = context !== null;
-      context?.getExtension("WEBGL_lose_context")?.loseContext();
+      known = open({ failIfMajorPerformanceCaveat: true }) ? "full" : open() ? "light" : "none";
     } catch {
-      known = false;
+      known = "none";
     }
   }
   return known;
+}
+
+export function hasGl(): boolean {
+  return glLevel() !== "none";
 }

@@ -3,30 +3,44 @@
  * `WebMaps` picks it when the browser can draw it and falls back to Leaflet otherwise.
  * Its worker is a file of ours (`public/`), of the same version as the package.
  */
-import type { GeoJSONSource, LngLatLike, Map as GlMap, MapGeoJSONFeature, MapMouseEvent, Marker as GlMarker } from "maplibre-gl";
+import type { GeoJSONSource, LngLatLike, Map as GlMap, MapMouseEvent, Marker as GlMarker } from "maplibre-gl";
 import React, { createContext, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { fr } from "../i18n/fr";
-import { circleRing, FRAME_LAYERS, layersFor, Look, positionFr, RELIEF_FACTOR, rimOf, scaleOf, skyOf, SLOT, styleFor, viewOf, zoomOf } from "./glStyle";
+import { circleRing, FRAME_LAYERS, layersFor, Look, positionFr, reliefAt, rimOf, scaleOf, skyOf, SLOT, standOf, Stem, styleFor, TREES_FROM, viewOf, zoomOf } from "./glStyle";
+import { inRing, provinceAt } from "../utils/places";
+import { glLevel } from "./glSupport";
+import { heightTile } from "./heights";
+import ViewDeck, { Angle, DECK_STYLE } from "./ViewDeck";
 import type { LatLng, MapViewHandle, MapViewProps, MarkerProps, OnPress, PathProps, Region } from "./mapTypes";
 
 require("maplibre-gl/dist/maplibre-gl.css");
 
 type Engine = typeof import("maplibre-gl");
-type Shape = { rings: [number, number][][]; line?: boolean; stroke: string; fill: string; width: number; z: number; press: OnPress };
+type Shape = { rings: [number, number][][]; line?: boolean; stroke: string; fill: string; width: number; z: number; press: OnPress; title?: string; description?: string };
+
+/** Provinces answer the pointer only while the country is in view. */
+const PROVINCES_UNTIL = 8.6;
+export interface ProvinceArea {
+  active?: string | null;
+  onPress?: (code: string) => void;
+  /** Name, then what is said of it. */
+  describe?: (code: string) => [string, string?];
+}
 
 interface Gl {
   map: GlMap;
   engine: Engine;
   put: (id: number, shape: Shape | null) => void;
+  provinces: { current: ProvinceArea | null };
 }
 
 const WORKER = "/maplibre-worker-5.24.2.js";
 /** Room left around a region: a tilted view shows less of it. */
 const MARGIN = 0.3;
 /** The country is read almost from above, a forest from its slopes. */
-const tiltAt = (zoom: number) => Math.max(34, Math.min(60, 34 + (zoom - 6) * 5));
+const tiltAt = (zoom: number) => Math.max(46, Math.min(64, 46 + (zoom - 6) * 3));
 const DRAW_MS = 1100;
 
 const GlContext = createContext<Gl | null>(null);
@@ -38,6 +52,7 @@ export function loadEngine(): Promise<Engine> {
     .then((mod) => {
       const engine = ((mod as unknown as { default?: Engine }).default ?? mod) as Engine;
       engine.setWorkerUrl(WORKER);
+      engine.addProtocol("heights", heightTile);
       return engine;
     })
     .catch((err) => {
@@ -52,6 +67,8 @@ const STYLE = `
 .fn-gl .maplibregl-ctrl-attrib a { color: #E3C66A; }
 .fn-gl .maplibregl-canvas:focus-visible { outline: 2px solid #D9B44A; outline-offset: -3px; }
 .fn-pin { width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; border: 2.5px solid #fff; cursor: pointer; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 34%, transparent), 0 3px 10px rgba(6,18,11,0.5); background: var(--c); }
+.fn-pin.fn-tagged { width: auto; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 13px BarlowSemiCondensed_700Bold, sans-serif; }
+.fn-pin.fn-chosen { border-color: #E3C66A; box-shadow: 0 0 0 9px rgba(227,198,106,0.45), 0 3px 10px rgba(6,18,11,0.5); }
 .fn-pin:hover { box-shadow: 0 0 0 8px color-mix(in srgb, var(--c) 40%, transparent), 0 3px 10px rgba(6,18,11,0.5); }
 .fn-gather { display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 7px rgba(227,198,106,0.16), 0 8px 22px rgba(6,18,11,0.5); }
 .fn-gather > span { display: flex; align-items: center; justify-content: center; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 50%; background: #12301C; color: #fff; font: 700 17px BarlowSemiCondensed_700Bold, sans-serif; }
@@ -69,16 +86,8 @@ const STYLE = `
 .fn-tip.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #12301C; }
 .fn-tip.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #12301C; }
 .fn-tip.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #12301C; }
-.fn-tools { position: absolute; right: 10px; bottom: 34px; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: rgba(12,34,21,0.94); border: 1px solid rgba(227,198,106,0.38); box-shadow: 0 6px 18px rgba(6,18,11,0.35); }
-.fn-tools button { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; color: #fff; cursor: pointer; font: 700 15px BarlowSemiCondensed_700Bold, sans-serif; }
-.fn-tools button + button { border-top: 1px solid rgba(255,255,255,0.12); }
-.fn-tools button:hover { background: rgba(255,255,255,0.12); }
-.fn-tools button:focus-visible { outline: 2px solid #D9B44A; outline-offset: -3px; }
-.fn-tools button[aria-pressed="true"] { background: #C99A1E; color: #12301C; }
-.fn-read { position: absolute; right: 60px; bottom: 34px; display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-radius: 8px; pointer-events: none; background: rgba(12,34,21,0.94); color: #fff; font: 12px AtkinsonHyperlegible_400Regular, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-read { position: absolute; right: 174px; bottom: 34px; display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-radius: 8px; pointer-events: none; background: rgba(12,34,21,0.94); color: #fff; font: 12px AtkinsonHyperlegible_400Regular, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fn-scale { border: 1px solid #D9B44A; border-top: 0; height: 6px; box-sizing: border-box; }
-.fn-small .fn-tools { bottom: 84px; right: 18px; }
-.fn-small .fn-zoom { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .fn-pin, .fn-gather { transition: none; } }
 `;
 
@@ -86,7 +95,7 @@ function dress() {
   if (document.getElementById("fn-gl-style")) return;
   const tag = document.createElement("style");
   tag.id = "fn-gl-style";
-  tag.textContent = STYLE;
+  tag.textContent = STYLE + DECK_STYLE;
   document.head.appendChild(tag);
 }
 
@@ -115,16 +124,25 @@ function paint(map: GlMap, look: Look) {
 }
 
 type Props = MapViewProps & { handle: React.Ref<MapViewHandle>; onFail: () => void };
+type Flight = { center: [number, number]; zoom: number; pitch: number };
+const ORBIT_MS = 24000;
+const LOW = 74;
+/** Width taken by the card of a place. */
+const CARD = 372;
+
+const angleOf = (pitch: number): Angle => (pitch < 8 ? "sky" : pitch > 67 ? "low" : "tilt");
 
 export default function GlMapView(props: Props) {
   const { style, initialRegion, region, mapType, testID, children, handle, onFail } = props;
   const look = lookOf(mapType);
   const host = useRef<HTMLDivElement | null>(null);
   const [gl, setGl] = useState<Gl | null>(null);
-  const [tilted, setTilted] = useState(look === "terrain");
+  const [angle, setAngle] = useState<Angle>("tilt");
   const [bearing, setBearing] = useState(0);
-  const first = useRef({ look, tilted });
-  first.current = { look, tilted };
+  const [relief, setRelief] = useState(1);
+  const [orbiting, setOrbiting] = useState(false);
+  const live = useRef({ look, angle, relief, orbiting });
+  live.current = { look, angle, relief, orbiting };
   const handlers = useRef(props);
   handlers.current = props;
 
@@ -137,21 +155,23 @@ export default function GlMapView(props: Props) {
         const box = host.current;
         if (dead || !box) return;
         const start = region ?? initialRegion ?? { latitude: -0.8, longitude: 11.6, latitudeDelta: 6, longitudeDelta: 6 };
-        const zoom = zoomOf(start, box.clientWidth, box.clientHeight);
+        const zoom = zoomOf(start, box.clientWidth, box.clientHeight) - MARGIN;
         const m = new engine.Map({
           container: box,
-          style: styleFor(first.current.look),
+          style: styleFor(live.current.look),
           center: at(start),
-          zoom: zoom - MARGIN,
+          zoom,
           minZoom: 3,
-          maxZoom: 18,
-          maxPitch: 72,
+          maxZoom: 18.5,
+          maxPitch: 80,
           attributionControl: false,
+          ...(glLevel() === "light" ? { pixelRatio: 1, canvasContextAttributes: { antialias: false } } : {}),
           locale: { "Map.Title": fr.map.title },
         });
         map = m;
         const small = box.clientWidth < 700;
         m.addControl(new engine.AttributionControl({ compact: small }), small ? "top-left" : "bottom-right");
+
         const shapes = new Map<number, Shape>();
         let queued = 0;
         const draw = () => {
@@ -171,42 +191,87 @@ export default function GlMapView(props: Props) {
           else shapes.delete(id);
           if (!queued && !dead) queued = requestAnimationFrame(draw);
         };
-        const pressed = (e: MapMouseEvent): OnPress => {
-          const hits: MapGeoJSONFeature[] = m.queryRenderedFeatures(e.point, { layers: ["shape-fill", "shape-line"] });
-          return hits
-            .map((f) => shapes.get(Number(f.id)))
-            .filter((s): s is Shape => Boolean(s?.press))
-            .sort((a, b) => b.z - a.z)[0]?.press;
+
+        const provinces: Gl["provinces"] = { current: null };
+        type Target = { source: string; id: number | string; press: OnPress; title?: string; description?: string };
+        const under = (e: MapMouseEvent): Target | null => {
+          // Worked out from the outlines: what is drawn may still be loading.
+          const { lng, lat } = e.lngLat;
+          const held = [...shapes].filter(([, s]) => !s.line && inRing(s.rings[0].flat(), lng, lat)).map(([id]) => id);
+          const drawn = m.getLayer("shape-line") ? m.queryRenderedFeatures(e.point, { layers: ["shape-line"] }).map((f) => Number(f.id)) : [];
+          const shape = [...held, ...drawn]
+            .map((id) => ({ id, shape: shapes.get(id) }))
+            .filter((s) => s.shape?.press)
+            .sort((a, b) => (b.shape?.z ?? 0) - (a.shape?.z ?? 0))[0];
+          if (shape?.shape) return { source: "shapes", id: shape.id, press: shape.shape.press, title: shape.shape.title, description: shape.shape.description };
+          const area = provinces.current;
+          if (!area?.onPress || m.getZoom() > PROVINCES_UNTIL) return null;
+          const code = provinceAt(lat, lng);
+          if (!code) return null;
+          const [title, description] = area.describe?.(code) ?? [];
+          return { source: "provinces", id: code, press: () => area.onPress?.(code), title, description };
         };
-        m.on("click", (e) => {
-          const press = pressed(e);
-          (press ?? handlers.current.onPress)?.(eventAt(e.lngLat));
-        });
+        const tip = new engine.Popup({ className: "fn-tip", closeButton: false, closeOnClick: false, offset: 16, maxWidth: "280px" });
+        let lit: Target | null = null;
+        const light = (next: Target | null, e?: MapMouseEvent) => {
+          if (lit?.source !== next?.source || lit?.id !== next?.id) {
+            if (lit) m.setFeatureState({ source: lit.source, id: lit.id }, { hover: false });
+            if (next) m.setFeatureState({ source: next.source, id: next.id }, { hover: true });
+            m.getCanvas().style.cursor = next ? "pointer" : "";
+            tip.remove();
+            if (next?.title) tip.setDOMContent(linesOf(next.title, next.description)).addTo(m);
+            lit = next;
+          }
+          if (next?.title && e) tip.setLngLat(e.lngLat);
+        };
+        let hover = 0;
         m.on("mousemove", (e) => {
-          if (m.isStyleLoaded()) m.getCanvas().style.cursor = pressed(e) ? "pointer" : "";
+          cancelAnimationFrame(hover);
+          hover = requestAnimationFrame(() => {
+            if (!dead && !m.isMoving()) light(under(e), e);
+          });
         });
+        m.on("mouseout", () => {
+          cancelAnimationFrame(hover);
+          light(null);
+        });
+        m.on("movestart", () => light(null));
+        m.on("click", (e) => (under(e)?.press ?? handlers.current.onPress)?.(eventAt(e.lngLat)));
         m.on("contextmenu", (e) => handlers.current.onLongPress?.(eventAt(e.lngLat)));
+
+        m.on("zoom", () => {
+          if (m.terrain) m.terrain.exaggeration = reliefAt(m.getZoom()) * live.current.relief;
+        });
         m.on("moveend", (e) => {
+          const { flight, turn } = e as unknown as { flight?: Flight; turn?: number };
+          if (turn) {
+            // A turn stopped before its end was stopped by the user.
+            if (live.current.orbiting && performance.now() - turn > ORBIT_MS - 200) spin(m);
+            else setOrbiting(false);
+          }
           // The ground met on arrival moves the camera: bring the place back to the middle.
-          const goal = (e as unknown as { flight?: { center: [number, number]; zoom: number } }).flight;
-          if (goal && m.getTerrain()) {
-            const seen = m.project(goal.center);
+          if (flight) {
+            const seen = m.project(flight.center);
             const { clientWidth, clientHeight } = m.getContainer();
-            if (Math.hypot(seen.x - clientWidth / 2, seen.y - clientHeight / 2) > 12) {
-              m.easeTo({ ...goal, ...GROUND, duration: still() ? 0 : 350 });
+            const { left = 0, bottom = 0 } = m.getPadding();
+            if (Math.hypot(seen.x - (clientWidth + left) / 2, seen.y - (clientHeight - bottom) / 2) > 12) {
+              m.easeTo({ ...flight, ...GROUND, duration: still() ? 0 : 350 });
               return;
             }
           }
           handlers.current.onRegionChangeComplete?.(regionOf(m));
         });
         m.on("rotate", () => setBearing(m.getBearing()));
+        m.on("pitch", () => setAngle(angleOf(m.getPitch())));
         m.getCanvas().addEventListener("webglcontextlost", () => {
           if (!dead) handlers.current.onFail();
         });
         m.once("style.load", () => {
           if (dead) return;
-          paint(m, first.current.look);
-          setGl({ map: m, engine, put });
+          paint(m, live.current.look);
+          m.setTerrain({ source: "ground", exaggeration: reliefAt(zoom) });
+          m.easeTo({ ...GROUND, pitch: tiltAt(zoom), duration: still() ? 0 : DRAW_MS });
+          setGl({ map: m, engine, put, provinces });
           handlers.current.onRegionChangeComplete?.(regionOf(m));
         });
       })
@@ -222,24 +287,42 @@ export default function GlMapView(props: Props) {
 
   const map = gl?.map ?? null;
 
+  useEffect(() => handlers.current.onOrbit?.(orbiting), [orbiting]);
+
   useEffect(() => {
     if (map) paint(map, look);
   }, [map, look]);
 
   useEffect(() => {
-    if (!map) return;
-    map.setTerrain(tilted ? { source: "ground", exaggeration: RELIEF_FACTOR } : null);
-    map.easeTo({ ...GROUND, pitch: tilted ? tiltAt(map.getZoom()) : 0, ...(tilted ? {} : { bearing: 0 }), duration: still() ? 0 : DRAW_MS });
-  }, [map, tilted]);
+    if (!map?.terrain) return;
+    map.terrain.exaggeration = reliefAt(map.getZoom()) * relief;
+    map.triggerRepaint();
+  }, [map, relief]);
+
+  const orbit = React.useCallback(
+    (on: boolean) => {
+      if (!map) return;
+      live.current.orbiting = on;
+      setOrbiting(on);
+      if (on) spin(map);
+      else map.stop();
+    },
+    [map],
+  );
 
   useImperativeHandle(
     handle,
     () => ({
-      animateToRegion: (r: Region) => {
+      animateToRegion: (r: Region, _ms?: number, beside = false) => {
         if (!map) return;
         const { clientWidth, clientHeight } = map.getContainer();
-        const zoom = zoomOf(r, clientWidth, clientHeight) - MARGIN;
-        map.flyTo({ ...GROUND, center: at(r), zoom, ...(map.getTerrain() ? { pitch: tiltAt(zoom) } : {}), duration: still() ? 0 : 1400, curve: 1.3 }, { flight: { center: at(r), zoom } });
+        const left = beside && clientWidth >= 700 ? CARD : 0;
+        const bottom = beside && clientWidth < 700 ? Math.round(clientHeight * 0.55) : 0;
+        const zoom = zoomOf(r, clientWidth - left, clientHeight - bottom) - MARGIN;
+        const pitch = live.current.angle === "sky" ? 0 : live.current.angle === "low" ? LOW : tiltAt(zoom);
+        const flight: Flight = { center: at(r), zoom, pitch };
+        const padding = { left, top: 0, right: 0, bottom };
+        map.flyTo({ ...GROUND, ...flight, padding, duration: still() ? 0 : 1600, curve: 1.3 }, { flight });
       },
       fitToCoordinates: (coords, opts) => {
         if (!map || coords.length === 0) return;
@@ -251,9 +334,13 @@ export default function GlMapView(props: Props) {
           maxZoom: 17,
         });
       },
+      orbit,
     }),
-    [map],
+    [map, orbit],
   );
+
+  const ease = (to: { pitch?: number; bearing?: number }, live_ = false) =>
+    map?.easeTo({ ...GROUND, ...to, duration: still() || live_ ? 0 : 500 });
 
   return (
     <View style={[style as object, { backgroundColor: look === "standard" ? "#EDF0E0" : "#12301C", overflow: "hidden" }]} testID={testID}>
@@ -264,40 +351,36 @@ export default function GlMapView(props: Props) {
       </GlContext.Provider>
       {map ? (
         <div className={map.getContainer().clientWidth < 700 ? "fn-small" : undefined}>
-        <div className="fn-tools">
-          <button type="button" aria-pressed={tilted} title={fr.map.tilt} aria-label={fr.map.tilt} onClick={() => setTilted((on) => !on)}>
-            3D
-          </button>
-          <button
-            type="button"
-            title={fr.map.north}
-            aria-label={fr.map.north}
-            onClick={() => map.easeTo({ ...GROUND, bearing: 0, duration: still() ? 0 : 500 })}
-          >
-            <svg width="20" height="20" viewBox="0 0 20 20" style={{ transform: `rotate(${-bearing}deg)` }} aria-hidden>
-              <path d="M10 1.5 13.4 10H6.6Z" fill="#E3C66A" />
-              <path d="M10 18.5 6.6 10h6.8Z" fill="#FFFFFF" opacity="0.7" />
-            </svg>
-          </button>
-          <button type="button" className="fn-zoom" title={fr.map.zoomIn} aria-label={fr.map.zoomIn} onClick={() => map.zoomIn(GROUND)}>
-            <Sign plus />
-          </button>
-          <button type="button" className="fn-zoom" title={fr.map.zoomOut} aria-label={fr.map.zoomOut} onClick={() => map.zoomOut(GROUND)}>
-            <Sign />
-          </button>
-        </div>
+          <ViewDeck
+            angle={angle}
+            onAngle={(a) => ease({ pitch: a === "sky" ? 0 : a === "low" ? LOW : tiltAt(map.getZoom()) })}
+            bearing={bearing}
+            onBearing={(b, dragged) => ease({ bearing: b }, dragged)}
+            onTilt={(by) => ease({ pitch: Math.max(0, Math.min(80, map.getPitch() + by)) })}
+            relief={relief}
+            onRelief={setRelief}
+            orbiting={orbiting}
+            onOrbit={() => orbit(!orbiting)}
+            onZoom={(by) => (by > 0 ? map.zoomIn(GROUND) : map.zoomOut(GROUND))}
+          />
         </div>
       ) : null}
     </View>
   );
 }
 
-function Sign({ plus = false }: { plus?: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-      <path d={plus ? "M2 8h12M8 2v12" : "M2 8h12"} />
-    </svg>
-  );
+function spin(map: GlMap) {
+  map.easeTo({ ...GROUND, bearing: map.getBearing() + 150, duration: ORBIT_MS, easing: (k) => k, essential: true }, { turn: performance.now() });
+}
+
+function linesOf(...texts: (string | undefined)[]): HTMLElement {
+  const box = document.createElement("div");
+  texts.filter(Boolean).forEach((text, i) => {
+    const row = document.createElement(i ? "div" : "strong");
+    row.textContent = text as string;
+    box.appendChild(row);
+  });
+  return box;
 }
 
 /** Position and height under the pointer, scale of the view. */
@@ -315,7 +398,7 @@ function Readout({ gl }: { gl: Gl }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const raised = map.getTerrain() ? map.queryTerrainElevation(e.lngLat as LngLatLike) : null;
-        const height = raised == null ? null : Math.round(raised / RELIEF_FACTOR);
+        const height = raised == null ? null : Math.round(raised / (map.terrain?.exaggeration ?? 1));
         setSpot([positionFr(e.lngLat.lat, e.lngLat.lng), height != null && height > 0 ? fr.map.altitude(height) : null].filter(Boolean).join(" · "));
       });
     };
@@ -350,7 +433,7 @@ const PIN: Record<string, string> = { red: "#C0392B", green: "#2E7D32", blue: "#
 
 export function GlMarkerMark(props: MarkerProps) {
   const gl = useGl();
-  const { coordinate, title, description, pinColor, badge, parts, raised, zIndex } = props;
+  const { coordinate, title, description, pinColor, badge, parts, raised, tag, selected, zIndex } = props;
   const press = useRef(props.onPress);
   press.current = props.onPress;
   const rim = parts ? rimOf(parts) : "#D9B44A";
@@ -368,9 +451,14 @@ export function GlMarkerMark(props: MarkerProps) {
     } else {
       node.className = raised ? "fn-flag" : "fn-pin";
       node.style.setProperty("--c", PIN[pinColor ?? ""] ?? pinColor ?? "#C0392B");
+      if (tag && !raised) {
+        node.classList.add("fn-tagged");
+        node.textContent = tag;
+      }
+      if (selected) node.classList.add("fn-chosen");
     }
     node.style.zIndex = String(zIndex ?? 1);
-    const marker: GlMarker = new engine.Marker({ element: node, anchor: raised ? "bottom" : "center", opacityWhenCovered: "0.35" }).setLngLat(at(coordinate)).addTo(map);
+    const marker: GlMarker = new engine.Marker({ element: node, anchor: raised ? "bottom" : tag ? "top" : "center", offset: tag && !raised ? [0, 6] : [0, 0], opacityWhenCovered: "0.35" }).setLngLat(at(coordinate)).addTo(map);
     node.setAttribute("aria-label", [title, description].filter(Boolean).join(", ") || String(badge ?? ""));
     const act = (e: Event) => {
       e.stopPropagation();
@@ -395,13 +483,7 @@ export function GlMarkerMark(props: MarkerProps) {
         ? new engine.Popup({ className: "fn-tip", closeButton: false, closeOnClick: false, offset: raised ? 66 : badge ? 34 : 18, maxWidth: "300px" })
         : null;
     if (tip) {
-      const lines = document.createElement("div");
-      [title, description].filter(Boolean).forEach((text, i) => {
-        const row = document.createElement(i ? "div" : "strong");
-        row.textContent = text as string;
-        lines.appendChild(row);
-      });
-      tip.setDOMContent(lines).setLngLat(at(coordinate));
+      tip.setDOMContent(linesOf(title, description)).setLngLat(at(coordinate));
     }
     const enter = () => tip?.addTo(map);
     const leave = () => tip?.remove();
@@ -413,19 +495,19 @@ export function GlMarkerMark(props: MarkerProps) {
       tip?.remove();
       marker.remove();
     };
-  }, [gl, coordinate.latitude, coordinate.longitude, title, description, pinColor, badge, rim, raised, zIndex]);
+  }, [gl, coordinate.latitude, coordinate.longitude, title, description, pinColor, badge, rim, raised, tag, selected, zIndex]);
   return null;
 }
 
 let nextShape = 1;
 
-function useShape(build: () => Omit<Shape, "press" | "stroke" | "fill" | "width" | "z">, props: PathProps, deps: unknown[]) {
+function useShape(build: () => Pick<Shape, "rings" | "line">, props: PathProps, deps: unknown[]) {
   const gl = useGl();
   const id = useRef(0);
   if (!id.current) id.current = nextShape++;
   const latest = useRef(props.onPress);
   latest.current = props.onPress;
-  const { strokeColor, fillColor, strokeWidth, zIndex } = props;
+  const { strokeColor, fillColor, strokeWidth, zIndex, title, description } = props;
   const pressable = Boolean(props.onPress);
   useEffect(() => {
     if (!gl) return undefined;
@@ -435,11 +517,13 @@ function useShape(build: () => Omit<Shape, "press" | "stroke" | "fill" | "width"
       fill: fillColor ?? "rgba(0,0,0,0)",
       width: strokeWidth ?? 1.5,
       z: zIndex ?? 1,
+      title,
+      description,
       press: pressable ? (e) => latest.current?.(e) : undefined,
     });
     return () => gl.put(id.current, null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, strokeColor, fillColor, strokeWidth, zIndex, pressable, ...deps]);
+  }, [gl, strokeColor, fillColor, strokeWidth, zIndex, title, description, pressable, ...deps]);
 }
 
 const closed = (ring: LatLng[]): [number, number][] => {
@@ -467,35 +551,71 @@ export function GlCircle(props: PathProps & { center: LatLng; radius: number }) 
 
 let nextTiles = 1;
 
-export function GlUrlTile(props: { urlTemplate: string; maximumZ?: number; zIndex?: number; opacity?: number }) {
+export function GlUrlTile(props: { urlTemplate: string; maximumZ?: number; zIndex?: number; opacity?: number; hue?: number }) {
   const gl = useGl();
-  const { urlTemplate, maximumZ, opacity } = props;
+  const { urlTemplate, maximumZ, opacity, hue } = props;
   useEffect(() => {
     if (!gl) return undefined;
     const { map } = gl;
     const id = `tiles-${nextTiles++}`;
     map.addSource(id, { type: "raster", tiles: [urlTemplate], tileSize: 256, maxzoom: maximumZ ?? 19 });
-    map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": opacity ?? 1 } }, SLOT);
+    map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": opacity ?? 1, "raster-hue-rotate": hue ?? 0, "raster-saturation": 0.35 } }, SLOT);
     return () => {
       if (!map.getLayer(id)) return;
       map.removeLayer(id);
       map.removeSource(id);
     };
-  }, [gl, urlTemplate, maximumZ, opacity]);
+  }, [gl, urlTemplate, maximumZ, opacity, hue]);
   return null;
 }
 
-/** The nine provinces drawn in light, the neighbouring countries veiled. */
-export function GlFrame() {
+/** The nine provinces drawn in light, the neighbouring countries veiled; each one answers the pointer. */
+export function GlFrame(props: ProvinceArea) {
   const gl = useGl();
+  const { active } = props;
+  useEffect(() => {
+    if (gl) gl.provinces.current = props;
+  });
   useEffect(() => {
     if (!gl) return undefined;
     const show = (on: boolean) =>
       FRAME_LAYERS.forEach((id) => gl.map.getLayer(id) && gl.map.setLayoutProperty(id, "visibility", on ? "visible" : "none"));
     show(true);
     return () => {
+      gl.provinces.current = null;
       if (gl.map.style) show(false);
     };
   }, [gl]);
+  useEffect(() => {
+    if (!gl || !active) return undefined;
+    gl.map.setFeatureState({ source: "provinces", id: active }, { active: true });
+    return () => {
+      if (gl.map.style) gl.map.setFeatureState({ source: "provinces", id: active }, { active: false });
+    };
+  }, [gl, active]);
+  return null;
+}
+
+/** Trees of the view in volume, once close to the ground. */
+export function GlStand({ stems }: { stems: Stem[] }) {
+  const gl = useGl();
+  useEffect(() => {
+    if (!gl) return undefined;
+    const { map } = gl;
+    let drawn = false;
+    const draw = () => {
+      const zoom = map.getZoom();
+      if (zoom < TREES_FROM && !drawn) return;
+      const box = map.getBounds();
+      const seen = zoom < TREES_FROM ? [] : stems.filter((s) => box.contains([s.longitude, s.latitude])).slice(0, 1500);
+      drawn = seen.length > 0;
+      (map.getSource("trees") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: standOf(seen, zoom) });
+    };
+    draw();
+    map.on("moveend", draw);
+    return () => {
+      map.off("moveend", draw);
+    };
+  }, [gl, stems]);
   return null;
 }

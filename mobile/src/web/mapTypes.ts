@@ -15,12 +15,17 @@ export type MapViewProps = {
   onLongPress?: (e: PressEvent) => void;
   onRegionChangeComplete?: (r: Region) => void;
   testID?: string;
+  /** The slow turn started or stopped, whoever asked for it. */
+  onOrbit?: (on: boolean) => void;
   children?: React.ReactNode;
 };
 
 export type MapViewHandle = {
-  animateToRegion: (r: Region, duration?: number) => void;
+  /** `beside`: a card covers the left of the map (its bottom on a phone); the place is centred beside it. */
+  animateToRegion: (region: Region, duration?: number, beside?: boolean) => void;
   fitToCoordinates: (coords: LatLng[], opts?: { edgePadding?: { top?: number; right?: number; bottom?: number; left?: number } }) => void;
+  /** Turns slowly around the centre of the view (relief map only). */
+  orbit?: (on: boolean) => void;
 };
 
 export type MarkerProps = {
@@ -34,6 +39,9 @@ export type MarkerProps = {
   badge?: number;
   /** What the gathered places are made of: drawn as a ring of colours. */
   parts?: { color: string; n: number }[];
+  /** Short text written in the mark, such as the number of a tree. */
+  tag?: string;
+  selected?: boolean;
   /** A place on a stem, above the trees standing at the same spot. */
   raised?: boolean;
   children?: React.ReactNode;
@@ -45,6 +53,9 @@ export type PathProps = {
   fillColor?: string;
   strokeWidth?: number;
   lineDashPattern?: number[];
+  /** Shown under the pointer. */
+  title?: string;
+  description?: string;
   onPress?: (e: PressEvent) => void;
   zIndex?: number;
   [key: string]: unknown;

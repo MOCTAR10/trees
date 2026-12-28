@@ -6,9 +6,28 @@ import { GABON_AND_SEA, PROVINCE_RINGS } from "../data/gabonProvinces";
 export type Look = "terrain" | "standard" | "satellite" | "hybrid";
 export type Rgb = string;
 
-export const RELIEF_FACTOR = 2.5;
+/** Heights are drawn larger than life, and more so from afar: Gabon culminates near 1 000 m over 600 km. */
+const RELIEF_STOPS: [number, number][] = [
+  [5, 44],
+  [7, 26],
+  [9, 12],
+  [11, 6.5],
+  [13, 4],
+  [15, 2.6],
+];
+
+export function reliefAt(zoom: number): number {
+  const next = RELIEF_STOPS.findIndex(([z]) => z >= zoom);
+  if (next === 0) return RELIEF_STOPS[0][1];
+  if (next < 0) return RELIEF_STOPS[RELIEF_STOPS.length - 1][1];
+  const [z0, a] = RELIEF_STOPS[next - 1];
+  const [z1, b] = RELIEF_STOPS[next];
+  return a * (b / a) ** ((zoom - z0) / (z1 - z0));
+}
 /** Data tiles are added under this layer, shapes over it. */
 export const SLOT = "fn-slot";
+/** Trees stand in volume from this zoom. */
+export const TREES_FROM = 13;
 
 interface Palette {
   land: Rgb;
@@ -47,7 +66,7 @@ const NIGHT: Palette = {
   shadow: "#06170D",
   light: "#C6D79A",
   accent: "#12301C",
-  shade: 0.75,
+  shade: 0.85,
   text: "#FFFFFF",
   soft: "#D5DEC2",
   sea: "#8FB5B0",
@@ -69,14 +88,14 @@ const DAY: Palette = {
   shadow: "#5F7350",
   light: "#FFFFFF",
   accent: "#8FA078",
-  shade: 0.4,
+  shade: 0.5,
   text: "#12301C",
   soft: "#4C5B41",
   sea: "#3E7478",
   halo: "rgba(255,255,255,0.9)",
 };
 
-const IMAGERY: Palette = { ...NIGHT, province: "#F2D983", veilOpacity: 0.5, road: "#F0E6BE", halo: "rgba(6,18,11,0.9)" };
+const IMAGERY: Palette = { ...NIGHT, province: "#F2D983", veilOpacity: 0.5, shade: 0.3, road: "#F0E6BE", halo: "rgba(6,18,11,0.9)" };
 
 export function paletteOf(look: Look): Palette {
   return look === "standard" ? DAY : look === "terrain" ? NIGHT : IMAGERY;
@@ -98,6 +117,7 @@ const WORLD: [number, number][] = [
 ];
 
 const NAME = ["coalesce", ["get", "name:fr"], ["get", "name:latin"], ["get", "name"]] as never;
+const STATE = (key: string) => ["boolean", ["feature-state", key], false];
 const REGULAR = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
@@ -137,9 +157,8 @@ export function layersFor(look: Look): LayerSpecification[] {
       id: "relief",
       type: "hillshade",
       source: "heights",
-      layout: show(drawn),
       paint: {
-        "hillshade-exaggeration": c.shade,
+        "hillshade-exaggeration": byZoom(5, Math.min(1, c.shade * 1.3), 10, c.shade),
         "hillshade-shadow-color": c.shadow,
         "hillshade-highlight-color": c.light,
         "hillshade-accent-color": c.accent,
@@ -194,6 +213,13 @@ export function layersFor(look: Look): LayerSpecification[] {
     },
     { id: "veil", type: "fill", source: "veil", layout: show(false), paint: { "fill-color": c.veil, "fill-opacity": c.veilOpacity, "fill-antialias": false } },
     {
+      id: "province-fill",
+      type: "fill",
+      source: "provinces",
+      layout: show(false),
+      paint: { "fill-color": c.glow, "fill-opacity": ["case", STATE("active"), 0.1, STATE("hover"), 0.2, 0] as never, "fill-antialias": false },
+    },
+    {
       id: "province-glow",
       type: "line",
       source: "provinces",
@@ -205,7 +231,7 @@ export function layersFor(look: Look): LayerSpecification[] {
       type: "line",
       source: "provinces",
       layout: { "line-join": "round", ...show(false) },
-      paint: { "line-color": c.province, "line-width": byZoom(5, 1, 10, 2), "line-opacity": 0.9 },
+      paint: { "line-color": c.province, "line-width": byZoom(5, 1.2, 10, 2.4), "line-opacity": 0.95 },
     },
     { id: SLOT, type: "background", layout: show(false), paint: { "background-opacity": 0 } },
     {
@@ -214,7 +240,7 @@ export function layersFor(look: Look): LayerSpecification[] {
       source: "shapes",
       filter: ["==", ["geometry-type"], "Polygon"],
       layout: { "fill-sort-key": ["get", "z"] },
-      paint: { "fill-color": ["get", "fill"], "fill-antialias": false },
+      paint: { "fill-color": ["get", "fill"], "fill-opacity": ["case", STATE("hover"), 1, 0.8] as never, "fill-antialias": false },
     },
     {
       id: "shape-glow",
@@ -228,7 +254,19 @@ export function layersFor(look: Look): LayerSpecification[] {
       type: "line",
       source: "shapes",
       layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "z"] },
-      paint: { "line-color": ["get", "stroke"], "line-width": ["get", "width"] },
+      paint: { "line-color": ["get", "stroke"], "line-width": ["+", ["get", "width"], ["case", STATE("hover"), 1.6, 0]] as never },
+    },
+    {
+      id: "tree",
+      type: "fill-extrusion",
+      source: "trees",
+      minzoom: TREES_FROM,
+      paint: {
+        "fill-extrusion-color": ["get", "color"],
+        "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-height": ["get", "top"],
+        "fill-extrusion-opacity": 0.96,
+      },
     },
     {
       id: "river-name",
@@ -289,11 +327,11 @@ export function layersFor(look: Look): LayerSpecification[] {
   ];
 }
 
-export const FRAME_LAYERS = ["veil", "province-glow", "province-line"];
+export const FRAME_LAYERS = ["veil", "province-fill", "province-glow", "province-line"];
 
 const HEIGHTS = {
   type: "raster-dem" as const,
-  tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+  tiles: ["heights://{z}/{x}/{y}"],
   encoding: "terrarium" as const,
   tileSize: 256,
   maxzoom: 13,
@@ -334,6 +372,7 @@ export function styleFor(look: Look): StyleSpecification {
       },
       provinces: {
         type: "geojson",
+        promoteId: "code",
         attribution: "Provinces : geoBoundaries, CC BY-SA 3.0",
         data: {
           type: "FeatureCollection",
@@ -344,6 +383,7 @@ export function styleFor(look: Look): StyleSpecification {
           })),
         },
       },
+      trees: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
       shapes: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     layers: layersFor(look),
@@ -411,5 +451,61 @@ export function circleRing(center: { latitude: number; longitude: number }, radi
   return Array.from({ length: 65 }, (_, i) => {
     const a = ((i % 64) / 64) * 2 * Math.PI;
     return [center.longitude + lon * Math.cos(a), center.latitude + lat * Math.sin(a)];
+  });
+}
+
+export interface Stem {
+  latitude: number;
+  longitude: number;
+  color: string;
+  /** A tree still on its stump: once felled, a stump and a log are drawn. */
+  standing: boolean;
+}
+
+const TRUNK = "#6B4A2B";
+const CROWN: [from: number, to: number, radius: number, light: number][] = [
+  [0.46, 0.62, 0.2, -0.16],
+  [0.58, 0.8, 0.28, 0],
+  [0.77, 0.92, 0.2, 0.14],
+  [0.9, 1, 0.1, 0.26],
+];
+
+/** The same colour, lighter (0 to 1) or darker (-1 to 0). */
+export function toned(hex: string, by: number): string {
+  const to = by > 0 ? 255 : 0;
+  const part = (i: number) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - Math.abs(by)) + to * Math.abs(by));
+  return `rgb(${part(1)},${part(3)},${part(5)})`;
+}
+
+/** Trees keep a readable size on screen: larger than life until the ground is close. */
+export const treeHeight = (zoom: number) => 45 * Math.max(1, 2 ** (17.2 - zoom));
+
+type Block = { type: "Feature"; properties: { color: string; base: number; top: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } };
+
+/** Drawings of trees, not their measured shape: only the place and the stage come from the register. */
+export function standOf(stems: Stem[], zoom: number): Block[] {
+  const h = treeHeight(zoom);
+  return stems.flatMap((s) => {
+    const north = 1 / 111320;
+    const east = north / Math.cos((s.latitude * Math.PI) / 180);
+    const block = (outline: [number, number][], color: string, base: number, top: number): Block => ({
+      type: "Feature",
+      properties: { color, base, top },
+      geometry: { type: "Polygon", coordinates: [outline.map(([x, y]) => [s.longitude + x * east, s.latitude + y * north])] },
+    });
+    const round = (radius: number, sides = 9) =>
+      Array.from({ length: sides + 1 }, (_, i): [number, number] => {
+        const a = ((i % sides) / sides) * 2 * Math.PI;
+        return [radius * Math.cos(a), radius * Math.sin(a)];
+      });
+    if (!s.standing) {
+      const [w, l] = [0.04 * h, 0.36 * h];
+      const log: [number, number][] = [[0.12 * h, -w], [0.12 * h + l, -w], [0.12 * h + l, w], [0.12 * h, w], [0.12 * h, -w]];
+      return [block(round(0.075 * h), TRUNK, 0, 0.09 * h), block(log, s.color, 0, 0.09 * h)];
+    }
+    return [
+      block(round(0.035 * h, 6), TRUNK, 0, 0.5 * h),
+      ...CROWN.map(([from, to, radius, light]) => block(round(radius * h), toned(s.color, light), from * h, to * h)),
+    ];
   });
 }
