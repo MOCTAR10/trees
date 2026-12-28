@@ -629,7 +629,7 @@ Extensions **additives** sur l'existant :
     le seuil de 7 jours, qu'aucun texte ne prévoit, est retiré. Dossiers sans province comptés, recherche, contrôles annoncés dans la liste, passage au dossier suivant après chaque décision,
     résultat choisi puis confirmé (téléphone compris). La date d'expiration n'est réclamée que pour une pièce qui expire.
 57. **« Suivi du SNTBG » clarifié (28/12/2026)** — le bandeau compte les neuf modules, non la somme des enregistrements, où un arbre comptait plusieurs fois ; les neuf sont au même rang,
-    chacun avec l'art. 6 de l'arrêté 001/2023, et l'échange est à convenir pour tous ; les données simulées sont expliquées ; un arbre s'ouvre depuis la liste d'un module.
+    chacun avec l'art. 6 de l'arrêté 001/2023, et l'échange est à convenir pour tous ; les stocks de grumes sont suivis depuis le registre, le colisage et l'empotage montrent les lots auxquels ils seront comparés ; les données simulées sont expliquées ; un arbre s'ouvre depuis la liste d'un module.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
