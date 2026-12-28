@@ -18,7 +18,7 @@ QUEUES: dict[str, dict] = {
         "authority": "Selon la pièce",
         "sql": """
             SELECT ld.id, COALESCE(dt.label, ld.doc_type) AS label, o.name AS org_name,
-                   ld.created_at, x.title_id, COALESCE(ld.authority, dt.authority) AS authority,
+                   ld.created_at, x.title_id, ld.reference, COALESCE(ld.authority, dt.authority) AS authority,
                    ld.doc_type AS answer_kind
             FROM legal_documents ld
             LEFT JOIN document_types dt ON dt.code = ld.doc_type
@@ -32,7 +32,7 @@ QUEUES: dict[str, dict] = {
         "authority": "Direction Provinciale / DGF",
         "sql": """
             SELECT a.id, a.authorization_type || ' · ' || b.label AS label, o.name AS org_name,
-                   a.created_at, u.title_id
+                   a.created_at, u.title_id, a.reference
             FROM aac_authorizations a
             JOIN annual_cut_blocks b ON b.id = a.aac_id
             JOIN management_units u ON u.id = b.ufa_id
@@ -46,7 +46,8 @@ QUEUES: dict[str, dict] = {
         "authority": "Direction Provinciale",
         "sql": """
             SELECT b.id, 'PAO · ' || b.label AS label, o.name AS org_name,
-                   COALESCE(b.pao_submitted_at, b.created_at) AS created_at, u.title_id
+                   COALESCE(b.pao_submitted_at, b.created_at) AS created_at, u.title_id,
+                   b.pao_reference AS reference
             FROM annual_cut_blocks b
             JOIN management_units u ON u.id = b.ufa_id
             JOIN forest_titles t ON t.id = u.title_id
@@ -59,7 +60,7 @@ QUEUES: dict[str, dict] = {
         "authority": "DGFAP / DGE",
         "sql": """
             SELECT s.id, upper(s.study_type) || ' · ' || COALESCE(t.reference, 'titre ' || t.id) AS label,
-                   o.name AS org_name, s.created_at, s.title_id
+                   o.name AS org_name, s.created_at, s.title_id, s.reference
             FROM environmental_studies s
             JOIN forest_titles t ON t.id = s.title_id
             LEFT JOIN organizations o ON o.id = t.holder_org_id
@@ -71,7 +72,7 @@ QUEUES: dict[str, dict] = {
         "authority": "DGF",
         "sql": """
             SELECT c.id, c.scheme || COALESCE(' · ' || NULLIF(c.certificate_ref, ''), '') AS label,
-                   o.name AS org_name, c.created_at, c.title_id
+                   o.name AS org_name, c.created_at, c.title_id, c.certificate_ref AS reference
             FROM certifications c
             LEFT JOIN organizations o ON o.id = c.org_id
             WHERE c.status = 'soumis'
@@ -89,7 +90,7 @@ QUEUES: dict[str, dict] = {
                        WHEN 'transfert' THEN 'Transfert' ELSE 'Fermage' END
                    || COALESCE(' ' || r.period_year, '')
                    || COALESCE(' · ' || NULLIF(r.receipt_ref, ''), '') AS label,
-                   o.name AS org_name, r.created_at, r.title_id
+                   o.name AS org_name, r.created_at, r.title_id, r.receipt_ref AS reference
             FROM tax_receipts r
             LEFT JOIN organizations o ON o.id = r.org_id
             WHERE r.status = 'a_verifier'
@@ -101,7 +102,7 @@ QUEUES: dict[str, dict] = {
         "sql": """
             SELECT a.id, 'Convention · ' || COALESCE(c.name, 'communauté')
                    || COALESCE(' · ' || NULLIF(a.ccc_ref, ''), '') AS label,
-                   o.name AS org_name, a.created_at, a.title_id
+                   o.name AS org_name, a.created_at, a.title_id, a.ccc_ref AS reference
             FROM community_agreements a
             JOIN forest_titles t ON t.id = a.title_id
             LEFT JOIN organizations o ON o.id = t.holder_org_id
@@ -114,7 +115,7 @@ QUEUES: dict[str, dict] = {
         "authority": "DGF",
         "sql": """
             SELECT t.id, t.title_type || ' · ' || COALESCE(t.reference, 'sans référence') AS label,
-                   o.name AS org_name, t.created_at, t.id AS title_id
+                   o.name AS org_name, t.created_at, t.id AS title_id, t.reference
             FROM forest_titles t
             LEFT JOIN organizations o ON o.id = t.holder_org_id
             WHERE t.status = 'demande'
@@ -123,18 +124,21 @@ QUEUES: dict[str, dict] = {
 }
 
 
-async def _queue_rows(key: str) -> list[dict]:
+async def _queue_rows(key: str, item_id: int | None = None) -> list[dict]:
     q = QUEUES[key]
     rows = await db.fetch_all(
         f"""
-        SELECT q.*, v.province_code, a.name AS province_name
+        SELECT q.*, v.province_code, a.name AS province_name, ft.reference AS title_ref
         FROM ({q["sql"]}) q
         LEFT JOIN v_title_province v ON v.title_id = q.title_id
         LEFT JOIN admin_areas a ON a.code = v.province_code
+        LEFT JOIN forest_titles ft ON ft.id = q.title_id
+        WHERE $1::int IS NULL OR q.id = $1
         ORDER BY q.created_at NULLS LAST
-        LIMIT 200
-        """
+        """,
+        item_id,
     )
+    near = date.today() + timedelta(days=deadlines.ANSWER_NOTICE_DAYS)
     out = []
     for r in rows:
         item = dict(r)
@@ -146,6 +150,7 @@ async def _queue_rows(key: str) -> list[dict]:
         item["answer_due"], item["answer_ref"] = deadlines.answer_due(
             item.pop("answer_kind", key), item.get("created_at")
         ) or (None, None)
+        item["answer_soon"] = bool(item["answer_due"] and item["answer_due"] <= near)
         out.append(item)
     return out
 
@@ -225,7 +230,7 @@ async def inbox() -> dict:
     aac_late = [a for a in await deadlines.aac_open_too_long() if a["overdue"]]
     if aac_late:
         alerts.append({"level": "risk", "kind": "aac_open_too_long", "count": len(aac_late)})
-    due = [i for i in await inbox_items() if i["answer_soon"]]
+    due = [i for i in await inbox_items() if i.get("answer_soon")]
     if due:
         alerts.append({"level": "risk", "kind": "answers_due", "count": len(due)})
     return {
@@ -235,15 +240,18 @@ async def inbox() -> dict:
     }
 
 
+async def pending_item(kind: str, item_id: int) -> dict | None:
+    """One pending file of a queue, None once it is decided."""
+    rows = await _queue_rows(kind, item_id)
+    return rows[0] if rows else None
+
+
 async def inbox_items(kind: str | None = None, province: str | None = None) -> list[dict]:
     """Every pending file, oldest first, optionally one type / one province."""
     keys = [kind] if kind in QUEUES else list(QUEUES)
     items: list[dict] = []
     for key in keys:
         items.extend(await _queue_rows(key))
-    near = date.today() + timedelta(days=deadlines.ANSWER_NOTICE_DAYS)
-    for item in items:
-        item["answer_soon"] = bool(item.get("answer_due") and item["answer_due"] <= near)
     if province:
         items = [i for i in items if i.get("province_code") == province]
     items.sort(key=lambda i: (i.get("created_at") is None, str(i.get("created_at") or "")))

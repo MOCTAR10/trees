@@ -40,8 +40,8 @@ def client():
 
 
 def test_decision_detail_and_reason_required(client, monkeypatch):
-    async def inbox_items(kind=None, province=None):
-        return [
+    async def pending_item(kind, item_id):
+        return (
             {
                 "id": 7,
                 "type": "taxes",
@@ -52,7 +52,9 @@ def test_decision_detail_and_reason_required(client, monkeypatch):
                 "province_code": "GA-6",
                 "province_name": "Ogooué-Ivindo",
             }
-        ]
+            if item_id == 7
+            else None
+        )
 
     async def fetch_one(sql, *args):
         s = " ".join(sql.split()).lower()
@@ -72,7 +74,7 @@ def test_decision_detail_and_reason_required(client, monkeypatch):
     async def fetch_all(sql, *args):
         return []
 
-    monkeypatch.setattr(ministry, "inbox_items", inbox_items)
+    monkeypatch.setattr(ministry, "pending_item", pending_item)
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     monkeypatch.setattr(db, "fetch_all", fetch_all)
     d = client.get("/api/admin/inbox/taxes/7", headers=_auth()).json()
@@ -87,8 +89,8 @@ def test_decision_detail_and_reason_required(client, monkeypatch):
 def test_decide_dispatches_to_the_domain_rules(monkeypatch):
     calls = []
 
-    async def inbox_items(kind=None, province=None):
-        return [{"id": 41, "type": kind}]
+    async def pending_item(kind, item_id):
+        return {"id": item_id, "type": kind}
 
     from app.api import taxes
 
@@ -96,7 +98,7 @@ def test_decide_dispatches_to_the_domain_rules(monkeypatch):
         calls.append((item_id, body.status, body.motif, admin["id"]))
         return {"id": item_id, "status": body.status}
 
-    monkeypatch.setattr(ministry, "inbox_items", inbox_items)
+    monkeypatch.setattr(ministry, "pending_item", pending_item)
     monkeypatch.setattr(taxes, "verify_receipt", fake_decide)
     out = asyncio.run(decisions.decide("taxes", 41, False, " Hors AAC ", ADMIN))
     assert out == {"id": 41, "status": "non_conforme"}

@@ -206,10 +206,15 @@ async def authority_compass(_admin: dict = Depends(require_roles("admin"))):
 async def inbox_items(
     kind: str | None = Query(None, alias="type"),
     province: str | None = Query(None),
+    points: bool = Query(False),
     _admin: dict = Depends(require_roles("admin")),
 ):
-    """Every pending file with its competent authority and province."""
-    return await ministry.inbox_items(kind, province)
+    """Every pending file with its competent authority and province.
+
+    ``points=true`` adds what the automatic checks found on each file.
+    """
+    items = await ministry.inbox_items(kind, province)
+    return await decisions.with_points(items) if points else items
 
 
 @router.get("/provinces")

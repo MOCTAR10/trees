@@ -7,6 +7,7 @@ Checks use three levels, as on the Ministry guide: ``ok`` (✓), ``ko`` (✗,
 illicit or blocking) and ``warn`` (!, the authority decides).
 """
 
+import asyncio
 from datetime import date, datetime
 
 from fastapi import HTTPException
@@ -83,16 +84,20 @@ def _expired(value) -> bool:
 
 
 async def _base(kind: str, item_id: int) -> dict:
-    rows = await ministry.inbox_items(kind)
-    for row in rows:
-        if row["id"] == item_id:
-            return row
+    row = await ministry.pending_item(kind, item_id)
+    if row:
+        return row
     raise HTTPException(status_code=404, detail="Dossier introuvable ou déjà traité")
+
+
+#: Documents that end although no text read gives a number of months
+#: (CITES permit: article VI of the convention).
+_ENDS = {"permis_cites_export"}
 
 
 async def _document(item_id: int) -> tuple[list, list, list]:
     d = await db.fetch_one(
-        "SELECT ld.*, dt.label AS type_label, dt.legal_ref, coalesce(b.label, u.label) AS place_label,"
+        "SELECT ld.*, dt.label AS type_label, dt.legal_ref, dt.validity_months, coalesce(b.label, u.label) AS place_label,"
         " t.title_type || ' · ' || coalesce(t.reference, 'n° ' || t.id) AS title_label"
         " FROM legal_documents ld"
         " LEFT JOIN document_types dt ON dt.code = ld.doc_type"
@@ -113,13 +118,13 @@ async def _document(item_id: int) -> tuple[list, list, list]:
         ("Expire le", d.get("expires_at")),
         ("Base légale", d.get("legal_ref")),
     )
-    checks = [
-        _check("ko", "Pièce déjà expirée")
-        if _expired(d.get("expires_at"))
-        else _check("ok", "Validité en cours")
-        if d.get("expires_at")
-        else _check("warn", "Date d'expiration non renseignée"),
-    ]
+    checks = []
+    if _expired(d.get("expires_at")):
+        checks.append(_check("ko", "Pièce déjà expirée"))
+    elif d.get("expires_at"):
+        checks.append(_check("ok", "Validité en cours"))
+    elif d.get("validity_months") or d["doc_type"] in _ENDS:
+        checks.append(_check("warn", "Date d'expiration non renseignée"))
     return facts, checks, []
 
 
@@ -409,6 +414,78 @@ _VERIFIED = {
 }
 
 
+#: The same tax reaches the Ministry as a legal document and as a receipt.
+_TAX_OF_DOCUMENT = {
+    "quittance_taxe_superficie": "superficie",
+    "quittance_redevance_surveillance": "surveillance",
+    "quittance_taxe_abattage_export": "abattage",
+}
+
+
+async def related(kind: str, item_id: int) -> list[dict]:
+    """Files of the same tax still waiting in the other queue: shown, never merged."""
+    if kind == "documents":
+        row = await db.fetch_one(
+            "SELECT ld.doc_type, x.org_id FROM legal_documents ld"
+            " JOIN v_document_owner x ON x.document_id = ld.id WHERE ld.id = $1",
+            item_id,
+        )
+        tax = _TAX_OF_DOCUMENT.get(row["doc_type"]) if row else None
+        if not tax:
+            return []
+        rows = await db.fetch_all(
+            "SELECT id, tax_type, period_year, receipt_ref AS reference FROM tax_receipts"
+            " WHERE org_id = $1 AND tax_type = $2 AND status = 'a_verifier' ORDER BY created_at",
+            row["org_id"],
+            tax,
+        )
+        return [
+            {
+                "type": "taxes",
+                "id": r["id"],
+                "label": f"{fr_format.TAX_TYPE_LABEL[r['tax_type']]} {r['period_year'] or ''}".strip(),
+                "reference": r["reference"],
+            }
+            for r in rows
+        ]
+    if kind == "taxes":
+        row = await db.fetch_one("SELECT tax_type, org_id FROM tax_receipts WHERE id = $1", item_id)
+        codes = [c for c, tax in _TAX_OF_DOCUMENT.items() if row and tax == row["tax_type"]]
+        if not codes:
+            return []
+        rows = await db.fetch_all(
+            "SELECT ld.id, dt.label, ld.reference FROM legal_documents ld"
+            " JOIN v_document_owner x ON x.document_id = ld.id"
+            " JOIN document_types dt ON dt.code = ld.doc_type"
+            " WHERE x.org_id = $1 AND ld.doc_type = ANY($2::text[]) AND ld.status = 'soumis'"
+            " ORDER BY ld.created_at",
+            row["org_id"],
+            codes,
+        )
+        return [{"type": "documents", **dict(r)} for r in rows]
+    return []
+
+
+#: Files read at the same time: the pool holds five connections.
+_AT_ONCE = 3
+
+
+async def with_points(items: list[dict]) -> list[dict]:
+    """Adds to each pending file the number of points its page will show."""
+    gate = asyncio.Semaphore(_AT_ONCE)
+
+    async def read(item: dict) -> dict:
+        async with gate:
+            try:
+                checks = (await detail(item["type"], item["id"]))["checks"]
+            except HTTPException:
+                return {**item, "points": None}
+        levels = [c["level"] for c in checks]
+        return {**item, "points": {"ko": levels.count("ko"), "warn": levels.count("warn")}}
+
+    return list(await asyncio.gather(*(read(i) for i in items)))
+
+
 async def detail(kind: str, item_id: int) -> dict:
     if kind not in _DETAIL:
         raise HTTPException(status_code=404, detail="Type de dossier inconnu")
@@ -459,6 +536,7 @@ async def detail(kind: str, item_id: int) -> dict:
         "checks": checks,
         "items": items,
         "fields": fields,
+        "related": [] if decided else await related(kind, item_id),
         "approve_label": APPROVE_LABEL[kind],
         "can_complement": kind == "documents",
         "blocking": not decided and any(c["level"] == "ko" for c in checks),

@@ -180,3 +180,57 @@ def test_le_ministere_ne_joint_pas_de_document(world):
     """Les documents sont joints par l'entreprise : le Ministère les vérifie, il n'en ajoute pas (403)."""
     rows = world.p.get("hob.dg", "/api/documents/mine")["documents"]
     world.p.attach("mef.dp2", "document", rows[0]["id"], expect=403)
+
+
+def test_a_traiter_annonce_les_points_de_chaque_dossier(world):
+    """La liste « À traiter » annonce les points que la page de chaque dossier montrera, sans en oublier un."""
+    items = world.p.get("admin", "/api/admin/inbox/items?points=true")
+    counts = {q["key"]: q["count"] for q in world.p.get("admin", "/api/admin/inbox")["queues"]}
+    assert len(items) == sum(counts[k] for k in {i["type"] for i in items})
+    seen = {}
+    for item in items:
+        seen.setdefault(item["type"], item)
+    for kind, item in seen.items():
+        page = world.p.get("admin", f"/api/admin/inbox/{kind}/{item['id']}")
+        levels = [c["level"] for c in page["checks"]]
+        assert item["points"] == {"ko": levels.count("ko"), "warn": levels.count("warn")}
+
+
+def test_expiration_demandee_seulement_si_la_piece_expire(world):
+    """La date d'expiration n'est réclamée que pour une pièce qui expire."""
+    types = {d["code"]: d["validity_months"] for d in world.p.get("admin", "/api/documents/types")}
+    items = world.p.get("admin", "/api/admin/inbox/items?type=documents")
+    pages = [world.p.get("admin", f"/api/admin/inbox/documents/{i['id']}") for i in items]
+    labels = {d["label"]: d["code"] for d in world.p.get("admin", "/api/documents/types")}
+    asked = [
+        labels[p["label"]]
+        for p in pages
+        if any(c["label"] == "Date d'expiration non renseignée" for c in p["checks"])
+    ]
+    assert pages and all(types[code] or code == "permis_cites_export" for code in asked)
+
+
+def test_la_meme_taxe_dans_les_deux_files_se_voit(world):
+    """Une quittance déposée comme pièce et comme taxe renvoie d'un dossier à l'autre, sans les confondre."""
+    org = world.p.get("cfn.dg", "/api/company/space")["organization"]["id"]
+    sent = {
+        "doc_type": "quittance_taxe_superficie",
+        "scope_type": "company",
+        "scope_id": org,
+        "reference": "E2E-MEME-TAXE-PIECE",
+    }
+    doc = world.p.call("cfn.dg", "POST", "/api/documents/upload", json=sent, expect=200)
+    body = {
+        "tax_type": "superficie",
+        "period_year": 2026,
+        "amount_fcfa": 1000,
+        "paid_at": "2026-12-01",
+        "receipt_ref": "E2E-MEME-TAXE",
+    }
+    world.p.call("cfn.dg", "POST", "/api/taxes", json=body, expect=201)
+    page = world.p.get("admin", f"/api/admin/inbox/documents/{doc['id']}")
+    twin = next(r for r in page["related"] if r["reference"] == "E2E-MEME-TAXE")
+    back = world.p.get("admin", f"/api/admin/inbox/taxes/{twin['id']}")["related"]
+    assert {"type": "documents", "id": doc["id"]}.items() <= next(
+        r for r in back if r["id"] == doc["id"]
+    ).items()

@@ -34,6 +34,7 @@ TAX_TYPE_LABEL = {
     "superficie": "Taxe de superficie",
     "abattage": "Taxe d'abattage",
     "surveillance": "Redevance de surveillance",
+    "transformation": "Taxe de transformation",
 }
 
 
