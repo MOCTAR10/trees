@@ -70,7 +70,7 @@ import CustodyScreen from './src/screens/CustodyScreen';
 import { DocumentFilters, NO_DOCUMENT_FILTER } from './src/screens/ministry/DocumentsScreen';
 import { CertificationFilters, NO_CERTIFICATION_FILTER } from './src/screens/ministry/CertificationsScreen';
 import type { FiscalTab } from './src/screens/ministry/FiscalScreen';
-import type { DomainKey } from './src/screens/ministry/shared';
+import type { DomainFilter, DomainKey } from './src/screens/ministry/shared';
 import { applySession, clearSession, loadSession, saveSession, Session } from './src/storage/session';
 import { clearScans, deleteScan, loadScans, newScanId, saveScan, StoredScan, updateScanValorization } from './src/storage/history';
 import { flushFellings, loadFellings } from './src/storage/fellings';
@@ -156,6 +156,8 @@ export default function App() {
   const [inboxKey, setInboxKey] = useState(0);
   const [orgProvince, setOrgProvince] = useState<string | null>(null);
   const [domainKey, setDomainKey] = useState<DomainKey>("titres");
+  const [domainFilter, setDomainFilter] = useState<DomainFilter>({});
+  const [inboxSoon, setInboxSoon] = useState(false);
   const [documentFilters, setDocumentFilters] = useState<DocumentFilters>(NO_DOCUMENT_FILTER);
   const [fiscalTab, setFiscalTab] = useState<FiscalTab>("dues");
   const [certificationFilters, setCertificationFilters] = useState<CertificationFilters>(NO_CERTIFICATION_FILTER);
@@ -630,6 +632,9 @@ export default function App() {
 
   const handleTabChange = useCallback((key: string) => {
     setScanTree(null);
+    setInboxType(null);
+    setInboxSoon(false);
+    setOrgProvince(null);
     if (key === "identify") {
       startTransition(() => setPhase("capture"));
       return;
@@ -722,9 +727,10 @@ export default function App() {
         }))
       : undefined;
 
-  const openDomain = (key: DomainKey, from: Phase, documents = NO_DOCUMENT_FILTER) => {
+  const openDomain = (key: DomainKey, from: Phase, filter: DomainFilter = {}) => {
     setDomainKey(key);
-    setDocumentFilters(documents);
+    setDomainFilter(filter);
+    setDocumentFilters(filter.documents ?? NO_DOCUMENT_FILTER);
     setCertificationFilters(NO_CERTIFICATION_FILTER);
     setFiscalTab("dues");
     setDomainReturn(from);
@@ -800,15 +806,16 @@ export default function App() {
         return (
           <MinistryHomeScreen
             firstName={user.first_name}
-            onOpenInbox={(type) => {
+            onOpenInbox={(type, soon) => {
               setInboxType(type ?? null);
+              setInboxSoon(!!soon);
               requestPhase("inbox");
             }}
             onOpenOrgs={(province) => {
               setOrgProvince(province ?? null);
               requestPhase("orgs");
             }}
-            onOpenDomain={(key, documents) => openDomain(key, "home", documents)}
+            onOpenDomain={(key, filter) => openDomain(key, "home", filter)}
           />
         );
     }
@@ -899,6 +906,7 @@ export default function App() {
         <InboxScreen
           key={inboxKey}
           initialType={inboxType}
+          initialSoon={inboxSoon}
           onOpenDomain={(key) => openDomain(key, "inbox")}
           onOpenItem={(type, id) => {
             setDecisionItem({ type, id });
@@ -940,6 +948,7 @@ export default function App() {
       {phase === "domain" && (
         <DomainScreen
           domain={domainKey}
+          filter={domainFilter}
           onBack={() => requestPhase(domainReturn)}
           onOpenOrganisation={(id) => openOrganisation(id, "domain")}
           onOpenTitle={(id) => openTitle(id, "domain")}

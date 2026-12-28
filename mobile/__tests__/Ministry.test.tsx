@@ -108,15 +108,17 @@ describe("Ministry space", () => {
     expect(onOpenInbox).toHaveBeenCalledWith("pao");
     expect(view.queryByTestId("queue-anomalies")).toBeNull();
     fireEvent.press(view.getByTestId("alert-anomalies_hard"));
-    expect(onOpenDomain).toHaveBeenCalledWith("anomalies");
+    expect(onOpenDomain).toHaveBeenCalledWith("anomalies", { anomalies: { severity: "hard", review: "ouverte" } });
     fireEvent.press(view.getByTestId("alert-taxes_overdue"));
     fireEvent.press(view.getByTestId("alert-statements_overdue"));
-    expect(onOpenDomain).toHaveBeenCalledWith("anomalies");
+    expect(onOpenDomain).toHaveBeenCalledWith("anomalies", { anomalies: { type: "etat_annuel_non_transmis" } });
     expect(view.getByTestId("alert-statements_overdue")).toHaveTextContent(/2États annuels dus.*31 mars/);
     expect(view.getByTestId("alert-taxes_overdue")).toHaveTextContent(/3,5 M FCFA dus/);
-    expect(onOpenDomain).toHaveBeenCalledWith("fiscal");
+    expect(onOpenDomain).toHaveBeenCalledWith("fiscal", { dues: "en_retard" });
     fireEvent.press(view.getByTestId("province-GA-6"));
     expect(onOpenOrgs).toHaveBeenCalledWith("GA-6");
+    expect(view.queryByTestId("province-GA-1")).toBeNull();
+    fireEvent.press(view.getByTestId("provinces-quiet"));
     expect(view.getByTestId("province-GA-1")).toHaveTextContent("Estuaire––");
     fireEvent.press(view.getByTestId("ministry-report"));
     await flush();
@@ -131,17 +133,15 @@ describe("Ministry space", () => {
     await flush();
     expect(view.getAllByTestId(/^home-tab-/).map((n) => n.props.testID)).toEqual([
       "home-tab-overview",
-      "home-tab-figures",
-      "home-tab-exploitation",
-      "home-tab-registry",
-      "home-tab-compliance",
-      "home-tab-finances",
+      "home-tab-wood",
+      "home-tab-state",
+      "home-tab-territory",
     ]);
     expect(view.getByTestId("home-tab-overview").props.accessibilityState).toEqual({ selected: true });
     expect(view.getByTestId("home-page-overview")).toHaveTextContent(/Bonjour, Awa/);
-    expect(view.getByTestId("home-page-finances")).toHaveTextContent(/Taux de recouvrement/);
-    fireEvent.press(view.getByTestId("home-tab-finances"));
-    expect(view.getByTestId("home-tab-finances").props.accessibilityState).toEqual({ selected: true });
+    expect(view.getByTestId("home-page-state")).toHaveTextContent(/Taux de recouvrement/);
+    fireEvent.press(view.getByTestId("home-tab-state"));
+    expect(view.getByTestId("home-tab-state").props.accessibilityState).toEqual({ selected: true });
     expect(view.getByTestId("home-tab-overview").props.accessibilityState).toEqual({ selected: false });
   });
 

@@ -28,13 +28,15 @@ function waitOf(days: number | null): Wait {
 
 interface Props {
   initialType?: InboxQueueKey | null;
+  /** Only the files whose legal answer is due soon. */
+  initialSoon?: boolean;
   onOpenDomain: (key: DomainKey) => void;
   onOpenItem?: (type: InboxQueueKey, id: number) => void;
   now?: Date;
 }
 
 /** Every file waiting for a Ministry decision, filterable by waiting time, type and province. */
-export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now }: Props) {
+export default function InboxScreen({ initialType, initialSoon = false, onOpenDomain, onOpenItem, now }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
@@ -48,12 +50,14 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   const [type, setType] = useState<InboxQueueKey | null>(initialType ?? null);
   const [picked, setPicked] = useState<string[]>([]);
   const [wait, setWait] = useState<Wait | null>(null);
+  const [soon, setSoon] = useState(initialSoon);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     setType(initialType ?? null);
-  }, [initialType]);
+    setSoon(initialSoon);
+  }, [initialType, initialSoon]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,8 +78,12 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   }, [load]);
 
   const rows = useMemo(
-    () => items.map((item) => ({ item, days: daysSince(item.created_at, now) })).sort((a, b) => (b.days ?? -1) - (a.days ?? -1)),
-    [items, now],
+    () =>
+      items
+        .filter((item) => !soon || item.answer_soon)
+        .map((item) => ({ item, days: daysSince(item.created_at, now) }))
+        .sort((a, b) => (b.days ?? -1) - (a.days ?? -1)),
+    [items, now, soon],
   );
   type Row = (typeof rows)[number];
   const isType = (r: Row) => !type || r.item.type === type;
@@ -87,7 +95,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
   const forWait = rows.filter((r) => isType(r) && isProvince(r));
 
   const ready = items.length > 0 || (!loading && !error);
-  const filtered = !!(type || picked.length || wait);
+  const filtered = !!(type || picked.length || wait || soon);
   const typeName = (key: InboxQueueKey) => t.types[key] ?? key;
   const open = ({ item }: Row) =>
     onOpenItem && DECIDABLE.includes(item.type) ? onOpenItem(item.type, item.id) : onOpenDomain(QUEUE_DOMAIN[item.type]);
@@ -176,6 +184,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
     setType(null);
     setPicked([]);
     setWait(null);
+    setSoon(false);
   };
 
   const status =
@@ -211,6 +220,7 @@ export default function InboxScreen({ initialType, onOpenDomain, onOpenItem, now
       .filter((p) => picked.includes(p.code))
       .map((p): ActiveChoice => [`province-${p.code}`, p.name, pick({ picked: toggle(picked, p.code) })]),
     ["wait", wait && t.inbox.waits[wait], pick({ wait: null })],
+    ["soon", soon && t.alertItems.answers_due.title, () => setSoon(false)],
   );
 
   if (desktop) {

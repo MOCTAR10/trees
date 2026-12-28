@@ -2780,10 +2780,29 @@ export interface StatusRollup {
   possibility_m3?: number;
 }
 
+/** One month of activity, by the real date of each act. */
+export interface MonthActivity {
+  /** « 2026-09 » */
+  month: string;
+  felled: number;
+  felled_m3: number;
+  moved: number;
+  moved_m3: number;
+  transformed: number;
+  transformed_m3: number;
+  receipts: number;
+  receipts_fcfa: number;
+  scans: number;
+  co2e_kg: number;
+}
+
 export interface DashboardOverview {
   generated_at: string;
+  /** The last twelve months, the current one last. */
+  activity?: MonthActivity[];
   harvest: {
     registry_stems: number;
+    stems_standing?: number;
     stems_felled: number;
     estimated_volume_m3: number;
     by_species: { species: string; common_name?: string | null; stems: number; volume_m3: number }[];
@@ -2893,6 +2912,8 @@ export interface InboxItem extends Partial<Competence> {
   /** Legal deadline of the answer, and its article. */
   answer_due?: string | null;
   answer_ref?: string | null;
+  /** The legal deadline of the answer is near or past. */
+  answer_soon?: boolean;
 }
 
 export interface ProvinceSummary {

@@ -107,10 +107,10 @@ async function allDues(): Promise<TaxDue[]> {
   return [...(dues ?? []), ...alone];
 }
 
-function Dues() {
+function Dues({ initialStatus = null }: { initialStatus?: DueStatus | null }) {
   const theme = useTheme();
   const { all, ...state } = useRows<TaxDue>(allDues);
-  const [status, setStatus] = useState<DueStatus | null>(null);
+  const [status, setStatus] = useState<DueStatus | null>(initialStatus);
   const [type, setType] = useState<TaxType | null>(null);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
@@ -605,6 +605,7 @@ function DiligenceSheet({ diligence: d, onClose }: { diligence: EudrDiligence; o
 
 interface Props {
   initialTab?: FiscalTab;
+  initialDues?: DueStatus | null;
   onTab?: (tab: FiscalTab) => void;
   certificationFilters?: CertificationFilters;
   onCertificationFilters?: (filters: CertificationFilters) => void;
@@ -612,7 +613,7 @@ interface Props {
 }
 
 /** Tax dues, optional certificates (they set the area tax rate), agreements with the communities and EUDR diligence. */
-export default function FiscalScreen({ initialTab = "dues", onTab, certificationFilters, onCertificationFilters, onOpenCertification }: Props) {
+export default function FiscalScreen({ initialTab = "dues", initialDues, onTab, certificationFilters, onCertificationFilters, onOpenCertification }: Props) {
   const s = useStyles();
   const [tab, setOwnTab] = useState<FiscalTab>(initialTab);
   const setTab = (next: FiscalTab) => {
@@ -628,7 +629,7 @@ export default function FiscalScreen({ initialTab = "dues", onTab, certification
         </View>
       )}
       {tab === "dues" ? (
-        <Dues />
+        <Dues initialStatus={initialDues} />
       ) : tab === "certs" ? (
         <CertificationsScreen initialFilters={certificationFilters} onFilters={onCertificationFilters} onOpen={(id) => onOpenCertification?.(id)} />
       ) : tab === "ccc" ? (

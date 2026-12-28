@@ -23,12 +23,12 @@ const typeOf = (i: AdminAnomaly) => u.type[i.type] ?? i.label;
 const says = (i: AdminAnomaly) => (i.detail.startsWith(i.subject) ? i.detail : `${i.subject} — ${i.detail}`);
 const place = (i: AdminAnomaly) => [i.title_ref, i.aac_label].filter(Boolean).join(" · ") || null;
 
-interface Filters {
+export interface AnomalyFilters {
   severity: AnomalySeverity | null;
   type: string | null;
   review: AnomalyReviewStatus | null;
 }
-const NONE: Filters = { severity: null, type: null, review: null };
+const NONE: AnomalyFilters = { severity: null, type: null, review: null };
 
 function AnomalySheet({ item, onClose, onDone }: { item: AdminAnomaly; onClose: () => void; onDone: () => void }) {
   const [dismissing, setDismissing] = useState(false);
@@ -99,10 +99,10 @@ function AnomalySheet({ item, onClose, onDone }: { item: AdminAnomaly; onClose: 
 }
 
 /** Register of what the rules found: what to examine first, then the decision on each. */
-export default function AnomaliesScreen() {
+export default function AnomaliesScreen({ initialFilters }: { initialFilters?: Partial<AnomalyFilters> }) {
   const theme = useTheme();
   const [items, setItems] = useState<AdminAnomaly[] | null>(null);
-  const [filters, setFilters] = useState<Filters>(NONE);
+  const [filters, setFilters] = useState<AnomalyFilters>({ ...NONE, ...initialFilters });
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -128,10 +128,10 @@ export default function AnomaliesScreen() {
   const all = items ?? [];
   const q = query.trim().toLowerCase();
   const found = q ? all.filter((i) => [typeOf(i), i.subject, i.detail, i.org_name, place(i)].some((v) => v?.toLowerCase().includes(q))) : all;
-  const match = (i: AdminAnomaly, f: Filters) =>
+  const match = (i: AdminAnomaly, f: AnomalyFilters) =>
     (!f.severity || i.severity === f.severity) && (!f.type || i.type === f.type) && (!f.review || i.review_status === f.review);
-  const count = (next: Partial<Filters>) => found.filter((i) => match(i, { ...filters, ...next })).length;
-  const pick = (next: Partial<Filters>) => () => {
+  const count = (next: Partial<AnomalyFilters>) => found.filter((i) => match(i, { ...filters, ...next })).length;
+  const pick = (next: Partial<AnomalyFilters>) => () => {
     haptic("select");
     setFilters({ ...filters, ...next });
   };

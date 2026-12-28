@@ -12,6 +12,7 @@ import AccountsScreen from "./AccountsScreen";
 import AnomaliesScreen from "./AnomaliesScreen";
 import { CertificationFilters } from "./CertificationsScreen";
 import FiscalScreen, { FiscalTab } from "./FiscalScreen";
+import { DomainFilter } from "./shared";
 import DocumentsScreen, { DocumentFilters } from "./DocumentsScreen";
 import { DomainKey } from "./shared";
 import SntbgScreen from "./SntbgScreen";
@@ -22,6 +23,8 @@ const t = fr.ministry;
 
 interface Props {
   domain: DomainKey;
+  /** What the Accueil asked to see in this domain. */
+  filter?: DomainFilter;
   onBack: () => void;
   onOpenOrganisation?: (id: number) => void;
   onOpenTitle?: (id: number) => void;
@@ -49,6 +52,7 @@ function Species() {
 /** A Ministry domain opened from the Menu, the Accueil or À traiter; on the desktop the top bar carries its title. */
 export default function DomainScreen({
   domain,
+  filter,
   onBack,
   onOpenOrganisation,
   onOpenTitle,
@@ -72,13 +76,14 @@ export default function DomainScreen({
       case "documents":
         return <DocumentsScreen initialFilters={documentFilters} onFilters={onDocumentFilters} onOpen={(id) => onOpenDocument?.(id)} />;
       case "anomalies":
-        return <AnomaliesScreen />;
+        return <AnomaliesScreen initialFilters={filter?.anomalies} />;
       case "tracabilite":
-        return <TimberScreen />;
+        return <TimberScreen initialStage={filter?.stage} />;
       case "fiscal":
         return (
           <FiscalScreen
             initialTab={fiscalTab}
+            initialDues={filter?.dues}
             onTab={onFiscalTab}
             certificationFilters={certificationFilters}
             onCertificationFilters={onCertificationFilters}

@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 
-import DashboardPanels from "../src/screens/ministry/DashboardPanels";
+import { SpeciesPanel } from "../src/screens/ministry/DashboardPanels";
 import MinistryHomeScreen from "../src/screens/ministry/MinistryHomeScreen";
 
 jest.mock("../src/web/DesktopFrame", () => ({
@@ -26,12 +26,15 @@ jest.mock("../src/api/client", () => ({
   ),
 }));
 
-it("keeps the same registers whatever the data: every queue and province", async () => {
+it("keeps every queue and every point watched, and folds the provinces without title", async () => {
   const view = render(<MinistryHomeScreen onOpenInbox={jest.fn()} onOpenOrgs={jest.fn()} onOpenDomain={jest.fn()} />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(view.getAllByTestId(/^queue-/)).toHaveLength(8);
+  expect(view.getAllByTestId(/^province-GA/)).toHaveLength(1);
+  expect(view.getByTestId("provinces-quiet")).toHaveTextContent(/^8 provinces sans titre ni organisation/);
+  fireEvent.press(view.getByTestId("provinces-quiet"));
   expect(view.getAllByTestId(/^province-GA/)).toHaveLength(9);
   expect(view.getAllByTestId(/^alert-/)).toHaveLength(6);
   expect(view.getByTestId("queue-titles")).toHaveTextContent(/À jour0$/);
@@ -42,10 +45,10 @@ it("keeps the same registers whatever the data: every queue and province", async
 
 it("scrolls the full list of species inside its card instead of stretching the page", () => {
   const by_species = Array.from({ length: 30 }, (_, i) => ({ species: `Essence ${i + 1}`, stems: 1, volume_m3: 30 - i }));
-  const view = render(<DashboardPanels overview={{ harvest: { by_species } } as any} />);
-  expect(view.getAllByTestId(/^bars-species-item-/)).toHaveLength(8);
+  const view = render(<SpeciesPanel overview={{ harvest: { by_species } } as any} />);
+  expect(view.getAllByTestId(/^bars-species-item-/)).toHaveLength(6);
   expect(view.queryByTestId("bars-species-scroll")).toBeNull();
   fireEvent.press(view.getByTestId("bars-species-more"));
   expect(view.getAllByTestId(/^bars-species-item-/)).toHaveLength(30);
-  expect(view.getByTestId("bars-species-scroll").props.style).toEqual({ height: 320 });
+  expect(view.getByTestId("bars-species-scroll").props.style).toEqual({ height: 240 });
 });

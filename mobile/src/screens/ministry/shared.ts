@@ -1,4 +1,6 @@
-import { AdminInbox, InboxQueueKey } from "../../api/client";
+import { AdminInbox, DueStatus, InboxQueueKey, RegistryStatus } from "../../api/client";
+import type { AnomalyFilters } from "./AnomaliesScreen";
+import type { DocumentFilters } from "./DocumentsScreen";
 
 export type DomainKey =
   | "titres"
@@ -10,6 +12,14 @@ export type DomainKey =
   | "fiscal"
   | "especes"
   | "sntbg";
+
+/** Filter a domain opens with: exactly what the pressed figure counts. */
+export interface DomainFilter {
+  documents?: DocumentFilters;
+  anomalies?: Partial<AnomalyFilters>;
+  dues?: DueStatus;
+  stage?: RegistryStatus;
+}
 
 /** Where a pending file of each queue is decided. */
 export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 
+import { RegistryStatus } from "../../api/client";
 import { makeStyles } from "../../design/ThemeProvider";
 import { SlimTabs } from "../../design/ui";
 import { fr } from "../../i18n/fr";
@@ -15,7 +16,7 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 /** The wood followed by the Ministry: the trees with their latest movement, then the volumes by period. */
-export default function TimberScreen() {
+export default function TimberScreen({ initialStage }: { initialStage?: RegistryStatus }) {
   const s = useStyles();
   const [tab, setTab] = useState<Tab>("register");
   const inTopBar = useDesktopTopTabs(TABS.map((x) => ({ ...x, active: x.key === tab, onPress: () => setTab(x.key) })));
@@ -26,7 +27,7 @@ export default function TimberScreen() {
           <SlimTabs testID="timber-tab" options={TABS} value={tab} onChange={setTab} />
         </View>
       )}
-      {tab === "register" ? <TimberRegister /> : <TimberStatements />}
+      {tab === "register" ? <TimberRegister initialStage={initialStage} /> : <TimberStatements />}
     </View>
   );
 }

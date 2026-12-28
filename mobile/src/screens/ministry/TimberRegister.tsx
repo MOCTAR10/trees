@@ -2,7 +2,7 @@ import { FileDown } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { getProvinces, getTimberRegister, ProvinceSummary, TimberFilters, TimberFlag, TimberGroup, TimberRegister as Register, TimberTree } from "../../api/client";
+import { getProvinces, getTimberRegister, ProvinceSummary, TimberFilters, TimberFlag, TimberGroup, TimberRegister as Register, TimberTree, RegistryStatus } from "../../api/client";
 import { dec } from "../../design/format";
 import { useDesktop } from "../../design/layout";
 import { useTheme } from "../../design/ThemeProvider";
@@ -40,12 +40,12 @@ interface Choice {
 }
 
 /** National register of the trees: where each one stands between the inventory and the mill. */
-export default function TimberRegister() {
+export default function TimberRegister({ initialStage }: { initialStage?: RegistryStatus }) {
   const theme = useTheme();
   const desktop = useDesktop();
   const [data, setData] = useState<Register | null>(null);
   const [areas, setAreas] = useState<ProvinceSummary[]>([]);
-  const [filters, setFilters] = useState<Filters>(NONE);
+  const [filters, setFilters] = useState<Filters>({ ...NONE, stage: initialStage ?? null });
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);

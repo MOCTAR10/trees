@@ -1,5 +1,7 @@
 import {
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   FileDown,
   FileText,
 } from "lucide-react-native";
@@ -24,7 +26,9 @@ import {
   getAdminInbox,
   getProvinces,
   InboxQueueKey,
+  MonthActivity,
   ProvinceSummary,
+  RegistryStatus,
 } from "../../api/client";
 import { short } from "../../design/format";
 import { useDesktop, useDesktopBleed } from "../../design/layout";
@@ -33,45 +37,41 @@ import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { exportDashboardPdf, sharePdf } from "../../pdf";
 import { haptic } from "../../utils/haptics";
-import DashboardPanels, { GRANTED, PanelKey, sumOf } from "./DashboardPanels";
+import { GRANTED, RatesPanel, RegistryPanel, SpeciesPanel, sumOf } from "./DashboardPanels";
+import { HomeActivity, HomePath } from "./HomeWood";
 import { CONTENT_MAX_WIDTH } from "../../web/DesktopFrame";
 import ProvinceMap from "./ProvinceMap";
 import { QUEUE_ICON } from "./queueIcons";
 import SectionHead, { BAND_LIGHT, BAND_RULE } from "./SectionHead";
-import type { DocumentFilters } from "./DocumentsScreen";
-import { daysSince, DECIDABLE, DomainKey, pendingFiles, QUEUE_DOMAIN } from "./shared";
+import { daysSince, DECIDABLE, DomainFilter, DomainKey, pendingFiles, QUEUE_DOMAIN } from "./shared";
 
 const t = fr.ministry;
 
 type PageKey = keyof typeof t.homePages;
 
 /** Phone pages of the Accueil: one theme per page instead of one endless scroll. */
-const PAGES: { key: PageKey; panels?: PanelKey[] }[] = [
-  { key: "overview" },
-  { key: "figures" },
-  { key: "exploitation", panels: ["exploitation", "carbon"] },
-  { key: "registry", panels: ["registry"] },
-  { key: "compliance", panels: ["compliance"] },
-  { key: "finances", panels: ["fiscal", "social"] },
-];
+const PAGES: PageKey[] = ["overview", "wood", "state", "territory"];
+
+type Period = "month" | "year" | "all";
+const PERIODS: Period[] = ["month", "year", "all"];
 
 interface Props {
   firstName?: string | null;
-  onOpenInbox: (type?: InboxQueueKey) => void;
+  onOpenInbox: (type?: InboxQueueKey, soon?: boolean) => void;
   onOpenOrgs: (province?: string) => void;
-  onOpenDomain: (key: DomainKey, documents?: DocumentFilters) => void;
+  onOpenDomain: (key: DomainKey, filter?: DomainFilter) => void;
   now?: Date;
 }
 
 type AlertKind = AdminInbox["alerts"][number]["kind"];
 
-/** The controls watched on the Accueil, always in this order. */
-const ALERTS: { kind: AlertKind; domain?: DomainKey; documents?: DocumentFilters }[] = [
-  { kind: "anomalies_hard", domain: "anomalies" },
-  { kind: "documents_expired", domain: "documents", documents: { scope: null, state: "expire" } },
-  { kind: "taxes_overdue", domain: "fiscal" },
-  { kind: "statements_overdue", domain: "anomalies" },
-  { kind: "aac_open_too_long", domain: "anomalies" },
+/** The points watched on the Accueil, always in this order; each opens the very files it counts. */
+const ALERTS: { kind: AlertKind; domain?: DomainKey; filter?: DomainFilter }[] = [
+  { kind: "anomalies_hard", domain: "anomalies", filter: { anomalies: { severity: "hard", review: "ouverte" } } },
+  { kind: "documents_expired", domain: "documents", filter: { documents: { scope: null, state: "expire" } } },
+  { kind: "taxes_overdue", domain: "fiscal", filter: { dues: "en_retard" } },
+  { kind: "statements_overdue", domain: "anomalies", filter: { anomalies: { type: "etat_annuel_non_transmis" } } },
+  { kind: "aac_open_too_long", domain: "anomalies", filter: { anomalies: { type: "aac_ouverture_depassee" } } },
   { kind: "answers_due" },
 ];
 
@@ -128,6 +128,8 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
   const [focus, setFocus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [period, setPeriod] = useState<Period>("year");
+  const [allProvinces, setAllProvinces] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [reportFailed, setReportFailed] = useState(false);
 
@@ -212,41 +214,75 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
     <ActivityIndicator color={theme.c.goldBright} style={s.spinner} />
   ) : null;
 
-  const figure = (value: number | undefined, show: (n: number) => string = short) => (overview ? show(value ?? 0) : "–");
+  const months = overview?.activity;
+  const current = months?.[months.length - 1]?.month;
+  const inPeriod = (months ?? []).filter((m) => (period === "month" ? m.month === current : m.month.slice(0, 4) === current?.slice(0, 4)));
+  /** A figure of the chosen period; the totals of the register for « depuis le début ». */
+  const over = (key: Exclude<keyof MonthActivity, "month">, total: number | null | undefined) =>
+    period === "all" || !months ? total : inPeriod.reduce((sum, m) => sum + m[key], 0);
+  const figure = (value: number | null | undefined) => (overview ? short(value ?? 0) : "–");
+  const hint = (count: number | null | undefined, say: (n: number) => string) => (overview && count != null ? say(count) : undefined);
+  const periods = months ? (
+    <View style={s.periods} accessibilityRole="tablist" accessibilityLabel={t.period.label} testID="home-period">
+      {PERIODS.map((key) => {
+        const on = key === period;
+        return (
+          <Pressable
+            key={key}
+            testID={`home-period-${key}`}
+            onPress={() => {
+              haptic("select");
+              setPeriod(key);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={(state) => [s.period, (state as Hover).hovered && s.periodHover, on && s.periodOn]}
+          >
+            <Txt variant="small" bold={on} numberOfLines={1} style={on ? s.periodTextOn : s.onBandMuted}>
+              {t.period[key]}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  ) : null;
   const kpis = (
-    <View style={desktop ? s.kpiGrid : s.strip} testID={overview ? "ministry-kpis" : "ministry-kpis-loading"}>
-      <Kpi
-        testID="kpi-volume"
-        value={figure(overview?.harvest?.estimated_volume_m3)}
-        unit="m³"
-        label={t.kpiVolume}
-        hint={overview?.harvest?.stems_felled != null ? t.kpiVolumeHint(overview.harvest.stems_felled) : undefined}
-      />
-      <Kpi
-        right
-        testID="kpi-moved"
-        value={figure(overview?.transport?.volume_m3)}
-        unit="m³"
-        label={t.kpiMoved}
-        hint={overview?.transport?.documents != null ? t.kpiMovedHint(overview.transport.documents) : undefined}
-      />
-      <Kpi
-        lower
-        testID="kpi-revenue"
-        value={figure(overview?.taxes?.receipts_amount_fcfa)}
-        unit="FCFA"
-        label={t.kpiRevenue}
-        hint={overview?.taxes?.receipts != null ? t.kpiRevenueHint(overview.taxes.receipts) : undefined}
-      />
-      <Kpi
-        right
-        lower
-        testID="kpi-carbon"
-        value={figure((overview?.carbon?.co2e_kg ?? 0) / 1000)}
-        unit="t"
-        label={t.kpiCarbon}
-        hint={overview?.carbon?.scans != null ? t.kpiCarbonHint(overview.carbon.scans) : undefined}
-      />
+    <View style={s.figures}>
+      {periods}
+      <View style={desktop ? s.kpiGrid : s.strip} testID={overview ? "ministry-kpis" : "ministry-kpis-loading"}>
+        <Kpi
+          testID="kpi-volume"
+          value={figure(over("felled_m3", overview?.harvest?.estimated_volume_m3))}
+          unit="m³"
+          label={t.kpiVolume}
+          hint={hint(over("felled", overview?.harvest?.stems_felled), t.kpiVolumeHint)}
+        />
+        <Kpi
+          right
+          testID="kpi-moved"
+          value={figure(over("moved_m3", overview?.transport?.volume_m3))}
+          unit="m³"
+          label={t.kpiMoved}
+          hint={hint(over("moved", overview?.transport?.documents), t.kpiMovedHint)}
+        />
+        <Kpi
+          lower
+          testID="kpi-revenue"
+          value={figure(over("receipts_fcfa", overview?.taxes?.receipts_amount_fcfa))}
+          unit="FCFA"
+          label={t.kpiRevenue}
+          hint={hint(over("receipts", overview?.taxes?.receipts), t.kpiRevenueHint)}
+        />
+        <Kpi
+          right
+          lower
+          testID="kpi-carbon"
+          value={figure((over("co2e_kg", overview?.carbon?.co2e_kg) ?? 0) / 1000)}
+          unit="t"
+          label={t.kpiCarbon}
+          hint={hint(over("scans", overview?.carbon?.scans), t.kpiCarbonHint)}
+        />
+      </View>
     </View>
   );
 
@@ -265,7 +301,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
 
   const queuesCard = inbox ? (
     <View style={[s.block, wide && s.colMain]}>
-      <SectionHead title={t.queuesTitle} action={t.allTypes} onAction={() => onOpenInbox()} />
+      {desktop ? null : <SectionHead title={t.queuesTitle} action={t.allTypes} onAction={() => onOpenInbox()} />}
       <Card style={s.register}>
         {desktop ? (
           <View style={s.colHead}>
@@ -345,10 +381,17 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
   const watched = ALERTS.map((a) => ({ ...a, alert: inbox?.alerts.find((x) => x.kind === a.kind) })).filter((a) => desktop || a.alert);
   const alertsCard =
     inbox && watched.length ? (
-      <View style={s.block} testID="ministry-alerts">
-        <SectionHead title={t.watchTitle} />
-        <Card style={[s.register, desktop && s.alertCells]}>
-          {watched.map(({ kind, domain, documents, alert }, i) => {
+      <View style={[s.block, wide && s.colSide]} testID="ministry-alerts">
+        {desktop ? null : <SectionHead title={t.watchTitle} />}
+        <Card style={s.register}>
+          {desktop ? (
+            <View style={s.colHead}>
+              <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.flex]}>
+                {t.watchTitle}
+              </Txt>
+            </View>
+          ) : null}
+          {watched.map(({ kind, domain, filter, alert }, i) => {
             const count = alert?.count ?? 0;
             const item = t.alertItems[kind];
             const detail =
@@ -364,15 +407,15 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
               <Pressable
                 key={kind}
                 testID={`alert-${kind}`}
-                onPress={() => (!domain ? onOpenInbox() : documents ? onOpenDomain(domain, documents) : onOpenDomain(domain))}
+                onPress={() => (domain ? onOpenDomain(domain, filter) : onOpenInbox(undefined, true))}
                 accessibilityRole="button"
                 accessibilityLabel={`${count} ${item.title}, ${detail}`}
-                style={(state) => [desktop ? s.alertCell : s.row, i > 0 && (desktop ? s.alertCellRule : s.rowRule), ...hoverStyle(state)]}
+                style={(state) => [s.row, i > 0 && s.rowRule, ...hoverStyle(state)]}
               >
-                <Txt variant={desktop ? "hero" : "title"} numeric tone={tone} style={desktop ? s.alertFigure : s.alertCount}>
+                <Txt variant="title" numeric tone={tone} style={s.alertCount}>
                   {String(count)}
                 </Txt>
-                <View style={desktop ? null : s.flex}>
+                <View style={s.flex}>
                   <Txt variant="small" bold numberOfLines={1}>
                     {item.title}
                   </Txt>
@@ -380,9 +423,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
                     {detail}
                   </Txt>
                 </View>
-                <View style={desktop ? s.alertGo : null}>
-                  <ChevronRight size={16} color={theme.c.muted} />
-                </View>
+                <ChevronRight size={16} color={theme.c.muted} />
               </Pressable>
             );
           })}
@@ -401,9 +442,11 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
       : []),
     { key: "surface", style: s.surfaceCol, ...cell(p.surface_ha || 0, t.hectares(short(p.surface_ha || 0))) },
   ];
+  const busy = provinces.filter((p) => p.organisations > 0 || p.titles > 0 || (p.aac ?? 0) > 0);
+  const quiet = provinces.length - busy.length;
   const provincesCard = provinces.length ? (
-    <View style={[s.block, wide && s.colSide]} testID="ministry-provinces">
-      <SectionHead title={t.provincesTitle} action={t.seeOrgs} onAction={() => onOpenOrgs()} />
+    <View style={[s.block, wide && s.colProvinces]} testID="ministry-provinces">
+      {desktop ? null : <SectionHead title={t.provincesTitle} action={t.seeOrgs} onAction={() => onOpenOrgs()} />}
       <Card style={s.register}>
         <View style={s.colHead}>
           <Txt variant="caption" bold numberOfLines={1} style={[s.onBand, s.flex]}>
@@ -415,7 +458,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
             </Txt>
           ))}
         </View>
-        {provinces.map((p, i) => (
+        {(allProvinces ? [...busy, ...provinces.filter((p) => !busy.includes(p))] : busy).map((p, i) => (
           <Pressable
             key={p.code}
             testID={`province-${p.code}`}
@@ -438,8 +481,43 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
             ))}
           </Pressable>
         ))}
+        {quiet ? (
+          <Pressable
+            testID="provinces-quiet"
+            onPress={() => {
+              haptic("select");
+              setAllProvinces((v) => !v);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: allProvinces }}
+            style={(state) => [s.row, s.quiet, busy.length > 0 && s.rowRule, ...hoverStyle(state)]}
+          >
+            <Txt variant="small" tone="muted" numberOfLines={1} style={s.flex}>
+              {t.quietProvinces(quiet)}
+            </Txt>
+            <Txt variant="small" bold tone="olive">
+              {allProvinces ? t.quietHide : t.quietShow}
+            </Txt>
+            {allProvinces ? <ChevronUp size={16} color={theme.c.olive} /> : <ChevronDown size={16} color={theme.c.olive} />}
+          </Pressable>
+        ) : null}
       </Card>
     </View>
+  ) : null;
+
+  const openStage = (stage?: RegistryStatus) => onOpenDomain("tracabilite", stage ? { stage } : undefined);
+  const wood = overview ? (
+    <>
+      <HomePath overview={overview} onOpen={openStage} />
+      <View style={desktop ? s.woodRow : s.stack}>
+        {months ? (
+          <View style={desktop ? s.woodMain : null}>
+            <HomeActivity months={months} />
+          </View>
+        ) : null}
+        <SpeciesPanel overview={overview} />
+      </View>
+    </>
   ) : null;
 
   if (desktop) {
@@ -463,29 +541,51 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         <View style={BAND_RULE} />
         <View style={s.body}>
           {failure}
-          {alertsCard}
-          <View style={wide ? s.twoCol : s.oneCol}>
-            {queuesCard}
-            {provincesCard}
-          </View>
+          {inbox ? (
+            <View style={s.block}>
+              <SectionHead title={t.todoTitle} action={t.allTypes} onAction={() => onOpenInbox()} />
+              <View style={wide ? s.twoCol : s.stack}>
+                {queuesCard}
+                {alertsCard}
+              </View>
+            </View>
+          ) : null}
+          {wood ? (
+            <View style={s.block}>
+              <SectionHead title={t.woodTitle} action={t.register} onAction={() => openStage()} />
+              {wood}
+            </View>
+          ) : null}
           {overview ? (
             <View style={s.block}>
               <SectionHead
-                title={t.indicatorsTitle}
+                title={t.stateTitle}
                 action={exporting ? t.reportBusy : t.report}
                 onAction={() => void exportReport()}
                 testID="ministry-report"
               />
               {reportError}
-              <DashboardPanels overview={overview} />
+              <RatesPanel overview={overview} />
+              <View style={wide ? s.woodRow : s.stack}>
+                {provincesCard}
+                {wide ? (
+                  <RegistryPanel overview={overview} apart />
+                ) : (
+                  <View style={s.woodRow}>
+                    <RegistryPanel overview={overview} apart />
+                  </View>
+                )}
+              </View>
             </View>
-          ) : null}
+          ) : (
+            provincesCard
+          )}
         </View>
       </ScrollView>
     );
   }
 
-  const pageBody = (key: PageKey, panels?: PanelKey[]) => {
+  const pageBody = (key: PageKey) => {
     if (key === "overview") {
       return (
         <>
@@ -516,7 +616,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         </>
       );
     }
-    if (key === "figures") {
+    if (key === "territory") {
       return (
         <>
           {provinces.length ? (
@@ -525,14 +625,12 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
             </View>
           ) : null}
           {provincesCard}
+          {overview ? <RegistryPanel overview={overview} /> : null}
         </>
       );
     }
-    return overview ? (
-      <DashboardPanels overview={overview} panels={panels} />
-    ) : (
-      (failure ?? <ActivityIndicator color={theme.c.olive} />)
-    );
+    if (!overview) return failure ?? <ActivityIndicator color={theme.c.olive} />;
+    return key === "wood" ? wood : <RatesPanel overview={overview} />;
   };
 
   return (
@@ -552,8 +650,8 @@ function HomePager({
   renderPage,
   refresh,
 }: {
-  pages: { key: PageKey; panels?: PanelKey[] }[];
-  renderPage: (key: PageKey, panels?: PanelKey[]) => React.ReactNode;
+  pages: PageKey[];
+  renderPage: (key: PageKey) => React.ReactNode;
   refresh: React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
 }) {
   const s = useStyles();
@@ -606,10 +704,10 @@ function HomePager({
           accessibilityRole="tablist"
           testID="home-tabs"
         >
-          {pages.map((p, i) => (
+          {pages.map((key, i) => (
             <Pressable
-              key={p.key}
-              testID={`home-tab-${p.key}`}
+              key={key}
+              testID={`home-tab-${key}`}
               onPress={() => go(i)}
               onLayout={(e) => {
                 tabX.current[i] = e.nativeEvent.layout.x;
@@ -619,14 +717,14 @@ function HomePager({
               style={[s.tab, i === index && s.tabOn]}
             >
               <Txt variant="small" bold={i === index} style={i === index ? s.tabTextOn : s.tabText}>
-                {t.homePages[p.key]}
+                {t.homePages[key]}
               </Txt>
             </Pressable>
           ))}
         </ScrollView>
         <View style={s.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {pages.map((p, i) => (
-            <View key={p.key} style={[s.dot, i === index && s.dotOn]} />
+          {pages.map((key, i) => (
+            <View key={key} style={[s.dot, i === index && s.dotOn]} />
           ))}
         </View>
       </View>
@@ -640,16 +738,16 @@ function HomePager({
         style={s.flex}
         testID="home-pager"
       >
-        {pages.map((p) => (
+        {pages.map((key) => (
           <ScrollView
-            key={p.key}
+            key={key}
             style={{ width }}
             contentContainerStyle={s.content}
             refreshControl={refresh}
             nestedScrollEnabled
-            testID={`home-page-${p.key}`}
+            testID={`home-page-${key}`}
           >
-            {renderPage(p.key, p.panels)}
+            {renderPage(key)}
           </ScrollView>
         ))}
       </ScrollView>
@@ -706,6 +804,12 @@ const useStyles = makeStyles((th) => ({
     borderRadius: th.radius.md,
     overflow: "hidden",
   },
+  figures: { gap: th.space.sm },
+  periods: { flexDirection: "row", gap: 2, alignSelf: "flex-start", maxWidth: "100%", padding: 3, borderRadius: th.radius.md, backgroundColor: "rgba(255,255,255,0.08)" },
+  period: { minHeight: 34, justifyContent: "center", paddingHorizontal: th.space.md, borderRadius: th.radius.sm + 1 },
+  periodHover: { backgroundColor: "rgba(255,255,255,0.08)" },
+  periodOn: { backgroundColor: th.c.goldBright },
+  periodTextOn: { color: "#12301C" },
   kpi: { gap: 2 },
   kpiHalf: { width: "50%", paddingTop: th.space.md, paddingRight: th.space.sm },
   kpiCell: {
@@ -726,8 +830,12 @@ const useStyles = makeStyles((th) => ({
     gap: th.space.xxl,
   },
   twoCol: { flexDirection: "row", gap: th.space.xl, alignItems: "stretch" },
-  oneCol: { gap: th.space.xxl },
+  stack: { gap: th.space.lg },
+  woodRow: { flexDirection: "row", gap: th.space.lg, alignItems: "stretch" },
+  woodMain: { flex: 3, minWidth: 0 },
+  quiet: { flexGrow: 0 },
   colMain: { flex: 29, minWidth: 0 },
+  colProvinces: { flex: 5, minWidth: 0 },
   colSide: { flex: 20, minWidth: 0 },
   block: { gap: th.space.md },
   register: {
@@ -756,18 +864,13 @@ const useStyles = makeStyles((th) => ({
   orgCol: { width: 82, textAlign: "right" },
   smallCol: { width: 38, textAlign: "right" },
   surfaceCol: { width: 72, textAlign: "right" },
-  alertCells: { flexDirection: "row" },
-  alertCell: { flex: 1, minWidth: 0, gap: 2, paddingHorizontal: th.space.lg, paddingVertical: th.space.lg },
-  alertCellRule: { borderLeftWidth: 1, borderLeftColor: th.c.line },
-  alertFigure: { fontSize: 38, lineHeight: 44 },
   alertCount: { width: 36, textAlign: "center" },
-  alertGo: { position: "absolute", top: th.space.lg, right: th.space.md },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: th.space.md,
     flexGrow: 1,
-    minHeight: 46,
+    minHeight: 42,
     paddingHorizontal: th.space.lg,
     paddingVertical: 6,
   },
