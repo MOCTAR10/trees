@@ -9,7 +9,7 @@ export const ABOUT_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Ce que fait l'application",
-    body: "Scan intelligent des arbres et reconnaissance des plantes, suivi des abattages, équipes par AAC, projets ouverts, bordereaux de transport, titres et taxes, contrôles terrain, anomalies détectées automatiquement, carte du territoire et fiches de suivi en PDF. Elle ne délivre aucun document officiel : l'entreprise téléverse ceux qu'elle a reçus, le Ministère les vérifie.",
+    body: "Scan intelligent des arbres et reconnaissance des plantes, suivi des abattages, équipes par AAC, projets ouverts, bordereaux de transport, titres et taxes, anomalies détectées automatiquement, carte du territoire et fiches de suivi en PDF. Elle ne délivre aucun document officiel : l'entreprise téléverse ceux qu'elle a reçus, le Ministère les vérifie.",
   },
   {
     title: "Vos données",
@@ -27,7 +27,7 @@ export const SNTBG_SYNERGY = {
     "Foresterie Numérique est la tour de contrôle du Ministère. Elle suit ce qui se fait au SNTBG (Système National de Traçabilité du Bois du Gabon, arrêté n° 001/MEFPECCHF/CAB-M du 3 octobre 2023) et le vérifie au regard de la loi.",
   sides: [
     { label: "Le SNTBG", body: "Les opérateurs y saisissent inventaire, abattage, carnet de chantier, transformation, transport, stocks, colisage, empotage et contrôle." },
-    { label: "Foresterie Numérique", body: "Le Ministère y instruit, décide et contrôle : titres et autorisations, taxes, contrôles de terrain, anomalies, RDUE, mesure des arbres." },
+    { label: "Foresterie Numérique", body: "Le Ministère y instruit, décide et contrôle : titres et autorisations, taxes, anomalies, RDUE, mesure des arbres." },
   ],
   bridge:
     "Chaque module du SNTBG est suivi avec la règle de loi qui s'y applique. Un abattage sans référence SNTBG ou un écart est signalé au Ministère, qui décide de la suite.",

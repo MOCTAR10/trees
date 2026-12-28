@@ -823,7 +823,7 @@
  "admin GET /api/admin/inbox": {
   "status": 200,
   "body": {
-   "total": 18,
+   "total": 17,
    "queues": [
     {
      "key": "documents",
@@ -931,17 +931,6 @@
      "oldest_at": "2026-12-27T23:26:36.719328+00:00"
     },
     {
-     "key": "followups",
-     "label": "Contestations de suites de contrôle",
-     "authority": "Selon le contrôle",
-     "acting_authority": "Ministère des Eaux et Forêts",
-     "competent_codes": [],
-     "competent_names": [],
-     "competence_note": "Autorité compétente : Selon le contrôle. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
-     "count": 0,
-     "oldest_at": null
-    },
-    {
      "key": "titles",
      "label": "Titres forestiers",
      "authority": "DGF",
@@ -960,7 +949,7 @@
      "key": "anomalies",
      "label": "Anomalies ouvertes",
      "authority": "DGF / Direction Provinciale",
-     "count": 6,
+     "count": 5,
      "oldest_at": null
     },
     {
@@ -975,7 +964,7 @@
     {
      "level": "risk",
      "kind": "anomalies_hard",
-     "count": 3
+     "count": 2
     },
     {
      "level": "warn",
@@ -3724,24 +3713,6 @@
     "reviewed_at": "2026-12-27T23:26:36.897459+00:00"
    },
    {
-    "type": "controle_non_conforme",
-    "severity": "hard",
-    "label": "Contrôle terrain non conforme",
-    "subject_key": "control-430",
-    "subject": "Arbre n° 16",
-    "detail": "Contrôle du marquage — Empreinte du marteau absente sur la tige",
-    "org_id": 261,
-    "org_name": "Bois du Haut-Ogooué",
-    "title_id": null,
-    "title_ref": null,
-    "aac_id": 337,
-    "aac_label": "PILOTE-AAC 2026-1",
-    "detected_at": "2026-12-27T23:26:36.793603+00:00",
-    "review_status": "ouverte",
-    "review_motif": null,
-    "reviewed_at": null
-   },
-   {
     "type": "aac_ouverture_depassee",
     "severity": "hard",
     "label": "AAC ouverte au-delà de 3 ans (loi 016/01, art. 48)",
@@ -3812,159 +3783,10 @@
    "matricule": "MEF-DP2-01"
   }
  },
- "admin GET /api/controls": {
-  "status": 200,
-  "body": [
-   {
-    "id": 432,
-    "control_type": "transformation",
-    "result": "reserve",
-    "tree_code": null,
-    "painted_number": null,
-    "transport_document_id": null,
-    "aac_id": null,
-    "aac_label": null,
-    "org_id": 263,
-    "org_name": "Scierie de Lambaréné",
-    "notes": "Registre d'entrées incomplet pour mars",
-    "pv_reference": "PILOTE-PV-T-004",
-    "findings": "[]",
-    "controlled_at": "2026-12-27T23:26:36.810364+00:00",
-    "controlled_by_name": "Aline Kombila",
-    "latitude": null,
-    "longitude": null,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DGICBVPF"
-    ],
-    "competent_names": [
-     "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers"
-    ],
-    "competence_note": "Autorité compétente : DGICBVPF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-   },
-   {
-    "id": 431,
-    "control_type": "visa_df10",
-    "result": "conforme",
-    "tree_code": null,
-    "painted_number": null,
-    "transport_document_id": null,
-    "aac_id": 337,
-    "aac_label": "PILOTE-AAC 2026-1",
-    "org_id": 261,
-    "org_name": "Bois du Haut-Ogooué",
-    "notes": "Carnet à jour",
-    "pv_reference": "PILOTE-PV-V-003",
-    "findings": "[]",
-    "controlled_at": "2026-12-27T23:26:36.803094+00:00",
-    "controlled_by_name": "Paul Nguema",
-    "latitude": null,
-    "longitude": null,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DP"
-    ],
-    "competent_names": [
-     "Directions Provinciales des Eaux et Forêts"
-    ],
-    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-   },
-   {
-    "id": 430,
-    "control_type": "marquage",
-    "result": "non_conforme",
-    "tree_code": "GA-PILOTE-0016",
-    "painted_number": "16",
-    "transport_document_id": null,
-    "aac_id": 337,
-    "aac_label": "PILOTE-AAC 2026-1",
-    "org_id": 261,
-    "org_name": "Bois du Haut-Ogooué",
-    "notes": "Empreinte du marteau absente sur la tige",
-    "pv_reference": "PILOTE-PV-M-002",
-    "findings": "[{\"label\": \"Arbre inscrit au registre\", \"level\": \"ok\"}, {\"label\": \"AAC autorisée (art. 14)\", \"level\": \"ok\"}, {\"label\": \"Empreinte du marteau non saisie\", \"level\": \"warn\"}]",
-    "controlled_at": "2026-12-27T23:26:36.793603+00:00",
-    "controlled_by_name": "Paul Nguema",
-    "latitude": null,
-    "longitude": null,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DP"
-    ],
-    "competent_names": [
-     "Directions Provinciales des Eaux et Forêts"
-    ],
-    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-   },
-   {
-    "id": 429,
-    "control_type": "route",
-    "result": "conforme",
-    "tree_code": "GA-PILOTE-0004",
-    "painted_number": "4",
-    "transport_document_id": 461,
-    "aac_id": 337,
-    "aac_label": "PILOTE-AAC 2026-1",
-    "org_id": 261,
-    "org_name": "Bois du Haut-Ogooué",
-    "notes": null,
-    "pv_reference": "PILOTE-PV-R-001",
-    "findings": "[{\"label\": \"Arbre inscrit au registre\", \"level\": \"ok\"}, {\"label\": \"AAC autorisée (art. 14)\", \"level\": \"ok\"}, {\"label\": \"Empreinte du marteau non saisie\", \"level\": \"warn\"}, {\"label\": \"Référence SNTBG de l'abattage jointe\", \"level\": \"ok\"}, {\"label\": \"Couvert par le bordereau PILOTE-BDR-002\", \"level\": \"ok\"}]",
-    "controlled_at": "2026-12-27T23:26:36.771760+00:00",
-    "controlled_by_name": "Aline Kombila",
-    "latitude": -0.71,
-    "longitude": 13.1,
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DGF"
-    ],
-    "competent_names": [
-     "Direction Générale des Forêts"
-    ],
-    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-   }
-  ]
- },
- "admin GET /api/controls/followups": {
-  "status": 200,
-  "body": [
-   {
-    "id": 249,
-    "control_id": 430,
-    "action_type": "mise_en_demeure",
-    "amount_fcfa": null,
-    "reference": null,
-    "due_at": "2027-01-11",
-    "status": "notifie",
-    "notes": "Marquer la tige",
-    "reply": null,
-    "replied_at": null,
-    "decision_motif": null,
-    "close_motif": null,
-    "closed_at": null,
-    "created_at": "2026-12-27T23:26:37.297280+00:00",
-    "org_id": 261,
-    "pv_reference": "PILOTE-PV-M-002",
-    "control_type": "marquage",
-    "org_name": "Bois du Haut-Ogooué",
-    "display_status": "notifie",
-    "label": "Mise en demeure",
-    "status_label": "Notifiée",
-    "acting_authority": "Ministère des Eaux et Forêts",
-    "competent_codes": [
-     "DP"
-    ],
-    "competent_names": [
-     "Directions Provinciales des Eaux et Forêts"
-    ],
-    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-   }
-  ]
- },
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-28T13:22:31.123914+00:00",
+   "generated_at": "2026-12-28T14:21:23.131658+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_felled": 10,
@@ -35872,30 +35694,6 @@
     ],
     "obligations": "{\"ccc\": false, \"eie\": true, \"fdl\": false, \"ppf\": false, \"pi_pdi\": true}",
     "description": "Unité de transformation sans concession (achat de grumes)."
-   }
-  ]
- },
- "admin GET /api/projects": {
-  "status": 200,
-  "body": [
-   {
-    "id": 246,
-    "title": "Cartographie du Moabi",
-    "description": "Projet participatif national [PILOTE]",
-    "target_type": "species",
-    "target_value": "Baillonella toxisperma",
-    "objective": "cartographie",
-    "latitude": null,
-    "longitude": null,
-    "radius_km": null,
-    "status": "open",
-    "created_by": 1,
-    "created_at": "2026-12-27T23:26:36.980054+00:00",
-    "kind": "participatif",
-    "participation": "open",
-    "participant_count": 2,
-    "scan_count": 1,
-    "my_status": null
    }
   ]
  },
@@ -88597,14 +88395,6 @@
    },
    "todo": [
     {
-     "kind": "control_followup",
-     "level": "risk",
-     "label": "Mise en demeure avant le 11/01/2027",
-     "target": "accueil",
-     "followup_id": 249,
-     "can_contest": true
-    },
-    {
      "kind": "slip_draft",
      "level": "warn",
      "label": "1 bordereau(x) en brouillon à émettre",
@@ -89037,109 +88827,9 @@
      "review_status": "ouverte",
      "review_motif": null,
      "reviewed_at": null
-    },
-    {
-     "type": "controle_non_conforme",
-     "severity": "hard",
-     "label": "Contrôle terrain non conforme",
-     "subject_key": "control-430",
-     "subject": "Arbre n° 16",
-     "detail": "Contrôle du marquage — Empreinte du marteau absente sur la tige",
-     "org_id": 261,
-     "org_name": "Bois du Haut-Ogooué",
-     "title_id": null,
-     "title_ref": null,
-     "aac_id": 337,
-     "aac_label": "PILOTE-AAC 2026-1",
-     "detected_at": "2026-12-27T23:26:36.793603+00:00",
-     "review_status": "ouverte",
-     "review_motif": null,
-     "reviewed_at": null
     }
    ],
-   "controls": [
-    {
-     "id": 431,
-     "control_type": "visa_df10",
-     "result": "conforme",
-     "tree_code": null,
-     "painted_number": null,
-     "transport_document_id": null,
-     "aac_id": 337,
-     "aac_label": "PILOTE-AAC 2026-1",
-     "org_id": 261,
-     "org_name": "Bois du Haut-Ogooué",
-     "notes": "Carnet à jour",
-     "pv_reference": "PILOTE-PV-V-003",
-     "findings": "[]",
-     "controlled_at": "2026-12-27T23:26:36.803094+00:00",
-     "controlled_by_name": "Paul Nguema",
-     "latitude": null,
-     "longitude": null,
-     "acting_authority": "Ministère des Eaux et Forêts",
-     "competent_codes": [
-      "DP"
-     ],
-     "competent_names": [
-      "Directions Provinciales des Eaux et Forêts"
-     ],
-     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-    },
-    {
-     "id": 430,
-     "control_type": "marquage",
-     "result": "non_conforme",
-     "tree_code": "GA-PILOTE-0016",
-     "painted_number": "16",
-     "transport_document_id": null,
-     "aac_id": 337,
-     "aac_label": "PILOTE-AAC 2026-1",
-     "org_id": 261,
-     "org_name": "Bois du Haut-Ogooué",
-     "notes": "Empreinte du marteau absente sur la tige",
-     "pv_reference": "PILOTE-PV-M-002",
-     "findings": "[{\"label\": \"Arbre inscrit au registre\", \"level\": \"ok\"}, {\"label\": \"AAC autorisée (art. 14)\", \"level\": \"ok\"}, {\"label\": \"Empreinte du marteau non saisie\", \"level\": \"warn\"}]",
-     "controlled_at": "2026-12-27T23:26:36.793603+00:00",
-     "controlled_by_name": "Paul Nguema",
-     "latitude": null,
-     "longitude": null,
-     "acting_authority": "Ministère des Eaux et Forêts",
-     "competent_codes": [
-      "DP"
-     ],
-     "competent_names": [
-      "Directions Provinciales des Eaux et Forêts"
-     ],
-     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-    },
-    {
-     "id": 429,
-     "control_type": "route",
-     "result": "conforme",
-     "tree_code": "GA-PILOTE-0004",
-     "painted_number": "4",
-     "transport_document_id": 461,
-     "aac_id": 337,
-     "aac_label": "PILOTE-AAC 2026-1",
-     "org_id": 261,
-     "org_name": "Bois du Haut-Ogooué",
-     "notes": null,
-     "pv_reference": "PILOTE-PV-R-001",
-     "findings": "[{\"label\": \"Arbre inscrit au registre\", \"level\": \"ok\"}, {\"label\": \"AAC autorisée (art. 14)\", \"level\": \"ok\"}, {\"label\": \"Empreinte du marteau non saisie\", \"level\": \"warn\"}, {\"label\": \"Référence SNTBG de l'abattage jointe\", \"level\": \"ok\"}, {\"label\": \"Couvert par le bordereau PILOTE-BDR-002\", \"level\": \"ok\"}]",
-     "controlled_at": "2026-12-27T23:26:36.771760+00:00",
-     "controlled_by_name": "Aline Kombila",
-     "latitude": -0.71,
-     "longitude": 13.1,
-     "acting_authority": "Ministère des Eaux et Forêts",
-     "competent_codes": [
-      "DGF"
-     ],
-     "competent_names": [
-      "Direction Générale des Forêts"
-     ],
-     "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-    }
-   ],
+   "controls": [],
    "acting_authority": "Ministère des Eaux et Forêts"
   }
  },
@@ -94883,31 +94573,6 @@
    }
   ]
  },
- "company GET /api/proofs/control/429": {
-  "status": 200,
-  "body": []
- },
- "company GET /api/proofs/control/430": {
-  "status": 200,
-  "body": [
-   {
-    "id": 3688,
-    "record_type": "control",
-    "record_id": 430,
-    "org_id": 261,
-    "file_name": "control-430.pdf",
-    "mime_type": "application/pdf",
-    "size_bytes": 69,
-    "sha256": "cfa3181c1ee36e8bce5e39f84959f4558ea7ba32c0e4539a8ab3c8ce8c716ec6",
-    "created_at": "2026-12-27T23:26:36.921905+00:00",
-    "superseded_at": null
-   }
-  ]
- },
- "company GET /api/proofs/control/431": {
-  "status": 200,
-  "body": []
- },
  "company GET /api/proofs/document/2264": {
   "status": 200,
   "body": [
@@ -96014,35 +95679,7 @@
      "reviewed_at": null
     }
    ],
-   "controls": [
-    {
-     "id": 432,
-     "control_type": "transformation",
-     "result": "reserve",
-     "tree_code": null,
-     "painted_number": null,
-     "transport_document_id": null,
-     "aac_id": null,
-     "aac_label": null,
-     "org_id": 263,
-     "org_name": "Scierie de Lambaréné",
-     "notes": "Registre d'entrées incomplet pour mars",
-     "pv_reference": "PILOTE-PV-T-004",
-     "findings": "[]",
-     "controlled_at": "2026-12-27T23:26:36.810364+00:00",
-     "controlled_by_name": "Aline Kombila",
-     "latitude": null,
-     "longitude": null,
-     "acting_authority": "Ministère des Eaux et Forêts",
-     "competent_codes": [
-      "DGICBVPF"
-     ],
-     "competent_names": [
-      "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers"
-     ],
-     "competence_note": "Autorité compétente : DGICBVPF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-    }
-   ],
+   "controls": [],
    "acting_authority": "Ministère des Eaux et Forêts"
   }
  },
@@ -100367,10 +100004,6 @@
     "superseded_at": null
    }
   ]
- },
- "sawmill GET /api/proofs/control/432": {
-  "status": 200,
-  "body": []
  },
  "sawmill GET /api/proofs/document/2273": {
   "status": 200,

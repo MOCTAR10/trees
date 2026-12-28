@@ -38,7 +38,7 @@ describe("SntbgScreen", () => {
     expect(v.getByText("Données simulées")).toBeTruthy();
     expect(v.getByTestId("sntbg-module-abattage")).toHaveTextContent(/Règle abattage \(Loi 016\/01, art. 14\)1 coupe sans autorisation3 références manquantes/);
     expect(v.getByTestId("sntbg-module-transport")).toHaveTextContent(/Références fournies/);
-    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Aucune donnée reçue/);
+    expect(v.getByTestId("sntbg-module-stocks")).toHaveTextContent(/Échange à convenir avec le SNTBG/);
     expect(v.getAllByTestId(/^sntbg-module-/).map((n) => n.props.testID)[0]).toBe("sntbg-module-abattage");
     expect(v.queryByText(/Envoyer|Mettre à jour/)).toBeNull();
     fireEvent.press(v.getByTestId("sntbg-module-abattage"));

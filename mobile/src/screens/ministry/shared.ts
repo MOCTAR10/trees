@@ -6,7 +6,6 @@ export type DomainKey =
   | "documents"
   | "anomalies"
   | "tracabilite"
-  | "controles"
   | "autorites"
   | "fiscal"
   | "especes"
@@ -24,7 +23,6 @@ export const QUEUE_DOMAIN: Record<InboxQueueKey, DomainKey> = {
   titles: "titres",
   anomalies: "anomalies",
   orphans: "comptes",
-  followups: "controles",
 };
 
 /** Queues whose files open on the unified decision page. */
@@ -37,7 +35,6 @@ export const DECIDABLE: InboxQueueKey[] = [
   "taxes",
   "agreements",
   "titles",
-  "followups",
 ];
 
 /** Files waiting for a decision: anomalies and unlinked accounts are not files. */

@@ -13,7 +13,6 @@ import { openProofFile } from "../../pdf";
 import { treeLabel } from "../../utils/trees";
 
 const u = fr.timber;
-const RESULT_TONE = { conforme: "ok", reserve: "warn", non_conforme: "risk" } as const;
 
 const moment = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -145,17 +144,6 @@ function Body({ tree }: { tree: TimberSheet }) {
             title={line(d.reference, fr.traceability.docTypeLabel[d.doc_type])}
             detail={line(d.org_name && d.destination && u.route(d.org_name, d.destination), d.issued_at && frDate(d.issued_at))}
             end={<Pill label={fr.traceability.transportStatus[d.status] ?? d.status} tone={d.status === "receptionne" ? "ok" : "info"} />}
-          />
-        ))}
-      </Section>
-      <Section title={u.controls} empty={u.noControls} testID="tree-controls">
-        {tree.controls.map((c) => (
-          <Entry
-            key={c.id}
-            title={fr.ministry.controlTypes[c.control_type] ?? c.control_type}
-            detail={line(frDate(c.controlled_at), c.inspector, c.pv_reference && u.pv(c.pv_reference))}
-            note={c.notes}
-            end={<Pill label={fr.ministry.results[c.result] ?? c.result} tone={RESULT_TONE[c.result as keyof typeof RESULT_TONE] ?? "neutral"} />}
           />
         ))}
       </Section>

@@ -63,15 +63,12 @@ jest.mock("../src/api/client", () => ({
     anomalies: [
       { type: "below_dme", severity: "hard", label: "Arbre abattu sous le diamètre minimum (DME)", subject: "GA-DEMO-001", detail: "55 cm < 70 cm", aac_label: null, detected_at: null },
     ],
-    controls: [
-      { id: 2, control_type: "route", result: "non_conforme", tree_code: "GA-DEMO-009", transport_document_id: null, aac_id: 29, aac_label: null, org_id: 10, org_name: "SFD", notes: "Grume sans bordereau", pv_reference: "PV-DEMO-002", controlled_by_name: "Admin", controlled_at: "2026-10-13T08:00:00Z" },
-    ],
   })),
   getAuthorityCompass: jest.fn(async () => ({
     acting_authority: "Ministère des Eaux et Forêts",
     authorities: [
-      { code: "DGF", name: "Direction Générale des Forêts", mission: "Titres", actions: ["Instruire les titres"], controls: ["route"], pending: 2, documents: [{ code: "x", label: "Permis CITES", legal_ref: "CITES annexe II", validity_months: null }], acting_authority: "Ministère des Eaux et Forêts" },
-      { code: "ANPN", name: "Agence Nationale des Parcs Nationaux", mission: "Parcs", actions: ["Avis"], controls: [], pending: 0, documents: [{ code: "x", label: "Permis CITES", legal_ref: "CITES annexe II", validity_months: null }], acting_authority: "Ministère des Eaux et Forêts" },
+      { code: "DGF", name: "Direction Générale des Forêts", mission: "Titres", actions: ["Instruire les titres"], pending: 2, documents: [{ code: "x", label: "Permis CITES", legal_ref: "CITES annexe II", validity_months: null }], acting_authority: "Ministère des Eaux et Forêts" },
+      { code: "ANPN", name: "Agence Nationale des Parcs Nationaux", mission: "Parcs", actions: ["Avis"], pending: 0, documents: [{ code: "x", label: "Permis CITES", legal_ref: "CITES annexe II", validity_months: null }], acting_authority: "Ministère des Eaux et Forêts" },
     ],
   })),
 }));
@@ -87,7 +84,7 @@ const flush = () =>
   });
 
 describe("Company space and authority compass", () => {
-  it("lists actions due, decisions with their reason, anomalies and controls", async () => {
+  it("lists actions due, decisions with their reason, and anomalies", async () => {
     const onOpen = jest.fn();
     const view = render(<CompanyHomeScreen onOpen={onOpen} />);
     await flush();
@@ -101,9 +98,6 @@ describe("Company space and authority compass", () => {
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/À compléter/);
     expect(view.getByTestId("decision-documents-22")).toHaveTextContent(/Motif : Page 2 absente/);
     expect(view.getByTestId("company-anomalies")).toHaveTextContent(/GA-DEMO-001/);
-    expect(view.getByTestId("company-control-2")).toHaveTextContent(/PV PV-DEMO-002/);
-    expect(client.listProofFiles).toHaveBeenCalledWith("control", 2);
-    expect(view.queryByTestId("proof-attach-control-2")).toBeNull();
   });
 
   it("transmits the annual statement from the to-do list", async () => {
@@ -144,7 +138,6 @@ describe("Company space and authority compass", () => {
     await flush();
     expect(view.getByTestId("authorities-screen")).toHaveTextContent(/le Ministère les vérifie et les suit ici/);
     expect(view.getByTestId("authority-DGF")).toHaveTextContent(/2 à vérifier/);
-    expect(view.getByTestId("authority-DGF")).toHaveTextContent(/Contrôle en route/);
     expect(view.getByTestId("authority-ANPN")).toHaveTextContent(/Permis CITES/);
   });
 });

@@ -84,7 +84,6 @@ const SHEET: client.TimberSheet = {
     },
   ],
   transports: [],
-  controls: [{ id: 1, control_type: "marquage", result: "non_conforme", notes: "Numéro illisible", pv_reference: "PV-1", controlled_at: "2026-12-22", inspector: "Paul" }],
   anomalies: [{ type: "below_dme", severity: "hard", label: "Sous le DME", detail: "DBH 60 cm", review_status: "ouverte" }],
 };
 
@@ -178,7 +177,6 @@ describe("Traçabilité du bois", () => {
     fireEvent.press(view.getByTestId("tree-photo-open"));
     expect(mockedPdf.openProofFile).toHaveBeenCalledWith(expect.objectContaining({ id: 77, mime_type: "image/jpeg" }));
     expect(view.getByTestId("tree-anomalies")).toHaveTextContent(/Sous le DME/);
-    expect(view.getByTestId("tree-controls")).toHaveTextContent(/Marquage.*Non conforme/);
     fireEvent.press(view.getByTestId("tree-close"));
     expect(view.queryByTestId("tree-sheet")).toBeNull();
   });

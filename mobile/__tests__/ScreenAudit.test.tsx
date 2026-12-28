@@ -322,7 +322,7 @@ describe("Audit des écrans avec données réelles", () => {
     }
     await audit("Ministère · Menu", wrap(<Menu onOpen={noop} onLogout={noop} />));
     for (const key of ["titres", "comptes", "documents",
-      "anomalies", "tracabilite", "controles", "autorites", "fiscal", "especes"]) {
+      "anomalies", "tracabilite", "autorites", "fiscal", "especes"]) {
       await audit(`Ministère · Domaine ${key}`, wrap(<Domain domain={key} onBack={noop} />));
     }
     await audit("Ministère · Carte", wrap(<MapScreen />));

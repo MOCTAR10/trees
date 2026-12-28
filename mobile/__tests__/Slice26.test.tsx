@@ -6,26 +6,6 @@ jest.mock("../src/pdf", () => ({
   sharePdf: jest.fn(async () => undefined),
 }));
 
-const followup = {
-  id: 7,
-  control_id: 2,
-  action_type: "amende",
-  label: "Amende",
-  amount_fcfa: 500000,
-  reference: "AM-1",
-  due_at: "2026-11-30",
-  status: "notifie",
-  display_status: "notifie",
-  status_label: "Notifiée",
-  notes: null,
-  reply: null,
-  decision_motif: null,
-  close_motif: null,
-  org_id: 10,
-  org_name: "SFD",
-  pv_reference: "PV-2",
-};
-
 jest.mock("../src/api/client", () => ({
   listMyAgents: jest.fn(async () => [
     { id: 30, email: "nze@x", display_name: "Nzé Obiang", first_name: "Nzé", last_name: "Obiang", matricule: "AGT-1", is_active: true, created_at: "2026-10-01", last_scan_at: "2026-10-14T09:00:00Z" },
@@ -44,27 +24,12 @@ jest.mock("../src/api/client", () => ({
     totals: { input_m3: 24.5, output_m3: 26.5, yield_pct: 108.2, max_yield_pct: 100, alert: true, logs_received: 2, logs_in_stock: 1 },
   })),
   recordMillOutput: jest.fn(async () => ({ id: 2, transformed: ["L-1"] })),
-  addControlFollowup: jest.fn(async () => followup),
-  setFollowupStatus: jest.fn(async () => ({ ...followup, status: "execute" })),
-  contestFollowup: jest.fn(async () => ({ ...followup, status: "conteste" })),
-  getCompanySpace: jest.fn(async () => ({
-    organization: { id: 10, name: "SFD", org_type: "entreprise", profile_code: "integre" },
-    todo: [
-      { kind: "control_followup", level: "risk", label: "Amende de 500 000 FCFA avant le 30/11/2026", target: "accueil", followup_id: 7, can_contest: true },
-    ],
-    decisions: [],
-    anomalies: [],
-    controls: [],
-  })),
-  fileStatement: jest.fn(),
 }));
 
 import * as client from "../src/api/client";
 import CompanyAgents from "../src/components/CompanyAgents";
 import MillRegister from "../src/components/MillRegister";
 import * as pdf from "../src/pdf";
-import CompanyHomeScreen from "../src/screens/CompanyHomeScreen";
-import ControlFollowups from "../src/screens/ministry/ControlFollowups";
 
 const flush = () =>
   act(async () => {
@@ -125,38 +90,5 @@ describe("Slice 26 — team, transformation register, control follow-ups", () =>
     await flush();
     expect(client.getMillRegister).toHaveBeenLastCalledWith(20);
     expect(view.queryByTestId("mill-form")).toBeNull();
-  });
-
-  it("the Ministry notifies a follow-up, then marks it executed", async () => {
-    const onChanged = jest.fn();
-    const view = render(<ControlFollowups controlId={2} followups={[]} onChanged={onChanged} />);
-    fireEvent.press(view.getByTestId("followup-add-2"));
-    fireEvent.press(view.getByTestId("followup-type-amende"));
-    fireEvent.changeText(view.getByTestId("followup-amount"), "500 000");
-    fireEvent.changeText(view.getByTestId("followup-due"), "2026-11-30");
-    fireEvent.press(view.getByTestId("followup-save-2"));
-    await flush();
-    expect(client.addControlFollowup).toHaveBeenCalledWith(2, {
-      action_type: "amende", amount_fcfa: 500000, due_at: "2026-11-30", reference: null, notes: null,
-    });
-    expect(onChanged).toHaveBeenCalled();
-    view.rerender(<ControlFollowups controlId={2} followups={[followup as never]} onChanged={onChanged} />);
-    expect(view.getByTestId("followup-7")).toHaveTextContent(/échéance 30\/11\/2026/);
-    fireEvent.press(view.getByTestId("followup-execute-7"));
-    await flush();
-    expect(client.setFollowupStatus).toHaveBeenCalledWith(7, "execute");
-  });
-
-  it("the organisation contests a follow-up from its to-do list", async () => {
-    const view = render(<CompanyHomeScreen onOpen={jest.fn()} />);
-    await flush();
-    fireEvent.press(view.getByTestId("contest-7"));
-    fireEvent.press(view.getByTestId("contest-send-7"));
-    expect(view.getByTestId("company-notice")).toHaveTextContent(/Indiquez le motif/);
-    fireEvent.changeText(view.getByTestId("contest-reply-7"), "Bordereau BR-12 présenté");
-    fireEvent.press(view.getByTestId("contest-send-7"));
-    await flush();
-    expect(client.contestFollowup).toHaveBeenCalledWith(7, "Bordereau BR-12 présenté");
-    expect(view.getByTestId("company-notice")).toHaveTextContent(/le Ministère statuera/);
   });
 });

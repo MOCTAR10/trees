@@ -10,7 +10,6 @@ import SpeciesDetailScreen from "../SpeciesDetailScreen";
 import SpeciesScreen from "../SpeciesScreen";
 import AccountsScreen from "./AccountsScreen";
 import AnomaliesScreen from "./AnomaliesScreen";
-import ControlsScreen from "./ControlsScreen";
 import { CertificationFilters } from "./CertificationsScreen";
 import FiscalScreen, { FiscalTab } from "./FiscalScreen";
 import DocumentsScreen, { DocumentFilters } from "./DocumentsScreen";
@@ -88,8 +87,6 @@ export default function DomainScreen({
         );
       case "especes":
         return <Species />;
-      case "controles":
-        return <ControlsScreen />;
       case "sntbg":
         return <SntbgScreen />;
       case "autorites":

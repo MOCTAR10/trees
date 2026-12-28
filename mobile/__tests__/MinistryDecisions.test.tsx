@@ -22,9 +22,6 @@ jest.mock("../src/pdf", () => ({
 
 jest.mock("../src/api/client", () => ({
   listProofFiles: jest.fn(async () => []),
-  nearbyTrees: jest.fn(async () => [
-    { tree_code: "GA-DEMO-009", painted_number: "9", species_scientific_name: "Aucoumea klaineana", measured_dbh_cm: 90, status: "abattu", aac_label: "AAC 2026", org_name: "SFD", distance_m: 12 },
-  ]),
   getInboxDetail: jest.fn(async () => ({
     id: 41,
     type: "pao",
@@ -44,60 +41,9 @@ jest.mock("../src/api/client", () => ({
     blocking: true,
   })),
   decideInbox: jest.fn(async () => ({ id: 41, status: "rejetee" })),
-  listOpenFollowups: jest.fn(async () => []),
-  listFieldControls: jest.fn(async () => [
-    {
-      id: 1,
-      control_type: "route",
-      result: "non_conforme",
-      tree_code: "GA-DEMO-009",
-      transport_document_id: null,
-      aac_id: 29,
-      aac_label: "AAC 2026",
-      org_id: 10,
-      org_name: "SFD",
-      notes: "Grume sans bordereau",
-      pv_reference: "PV-DEMO-002",
-      controlled_by_name: "Admin",
-      controlled_at: "2026-10-13T08:00:00Z",
-    },
-    {
-      id: 2,
-      control_type: "marquage",
-      result: "conforme",
-      tree_code: "GA-DEMO-001",
-      transport_document_id: null,
-      aac_id: 29,
-      aac_label: "AAC 2026",
-      org_id: 10,
-      org_name: "SFD",
-      notes: null,
-      pv_reference: "PV-DEMO-001",
-      controlled_by_name: "Admin",
-      controlled_at: "2026-10-12T08:00:00Z",
-    },
-  ]),
-  lookupControlCode: jest.fn(async (code: string) => ({
-    kind: "tree",
-    code,
-    tree: {
-      tree_code: code,
-      status: "transporte",
-      species_scientific_name: "Aucoumea klaineana",
-      hammer_mark: null,
-      aac_id: 29,
-      aac_label: "AAC 2026",
-      org_id: 10,
-      org_name: "SFD",
-    },
-    transport: null,
-    checks: [{ level: "ko", label: "En transport sans bordereau / feuille de route" }],
-  })),
-  createFieldControl: jest.fn(async () => ({ id: 3 })),
 }));
 
 import * as client from "../src/api/client";
-import ControlsScreen from "../src/screens/ministry/ControlsScreen";
 import DecisionScreen from "../src/screens/ministry/DecisionScreen";
 
 const mocked = client as jest.Mocked<typeof client>;
@@ -107,7 +53,7 @@ const flush = () =>
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
-describe("Ministry decisions and field controls", () => {
+describe("Ministry decisions", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("shows the file, its checks and requires a reason to reject", async () => {
@@ -204,57 +150,5 @@ describe("Ministry decisions and field controls", () => {
     expect(mocked.decideInbox).toHaveBeenCalledWith("pao", 41, true, null, false);
     expect(view.getByTestId("decision-error")).toHaveTextContent("Autorisation manquante");
     expect(onDecided).not.toHaveBeenCalled();
-  });
-
-  it("lists field controls and filters them by result", async () => {
-    const view = render(<ControlsScreen />);
-    await flush();
-    expect(view.getByTestId("control-1")).toHaveTextContent(/GA-DEMO-009/);
-    expect(view.getByTestId("control-2")).toBeTruthy();
-    fireEvent.press(view.getByTestId("control-result-non_conforme"));
-    expect(view.queryByTestId("control-2")).toBeNull();
-    expect(view.getByTestId("control-1")).toBeTruthy();
-    fireEvent.press(view.getByTestId("control-1"));
-    await flush();
-    expect(view.getByTestId("control-report-1")).toHaveTextContent(/signé hors de l'application/);
-    expect(view.getByTestId("proof-attach-control-1")).toBeTruthy();
-  });
-
-  it("records a control from a looked-up code with findings and GPS", async () => {
-    const view = render(<ControlsScreen />);
-    await flush();
-    fireEvent.press(view.getByTestId("control-new"));
-    await flush();
-    fireEvent.press(view.getByTestId("control-submit"));
-    expect(mocked.createFieldControl).not.toHaveBeenCalled();
-    expect(view.getByTestId("control-error")).toBeTruthy();
-
-    expect(view.getByTestId("tree-GA-DEMO-009")).toHaveTextContent(/n° 9.*SFD.*12 m/);
-    fireEvent.press(view.getByTestId("tree-GA-DEMO-009"));
-    await flush();
-    expect(mocked.lookupControlCode).toHaveBeenCalledWith("GA-DEMO-009");
-    expect(view.getByTestId("control-lookup")).toHaveTextContent(/sans bordereau/);
-
-    fireEvent.press(view.getByTestId("control-submit"));
-    expect(mocked.createFieldControl).not.toHaveBeenCalled();
-
-    fireEvent.changeText(view.getByTestId("control-notes"), "Grume sans bordereau");
-    fireEvent.changeText(view.getByTestId("control-pv"), "PV-12");
-    fireEvent.press(view.getByTestId("control-submit"));
-    await flush();
-    expect(mocked.createFieldControl).toHaveBeenCalledWith(
-      expect.objectContaining({
-        control_type: "route",
-        result: "non_conforme",
-        tree_code: "GA-DEMO-009",
-        aac_id: 29,
-        org_id: 10,
-        notes: "Grume sans bordereau",
-        pv_reference: "PV-12",
-        latitude: -0.5,
-        longitude: 11.2,
-      }),
-    );
-    expect(mocked.listFieldControls).toHaveBeenCalledTimes(2);
   });
 });

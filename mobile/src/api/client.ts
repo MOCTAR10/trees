@@ -1644,7 +1644,7 @@ export async function uploadDocument(input: UploadDocumentInput): Promise<LegalD
   return resp.json();
 }
 
-export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log" | "control" | "tax_receipt" | "agreement";
+export type ProofRecordType = "document" | "authorization" | "pao" | "study" | "certification" | "title" | "aac_felling_log" | "tax_receipt" | "agreement";
 
 /** A file the company uploaded; `superseded_at` marks a version replaced since. */
 export interface ProofFile {
@@ -2849,7 +2849,6 @@ export async function dashboardOverview(): Promise<DashboardOverview> {
 // ---------------------------------------------------------------------------
 
 export type InboxQueueKey =
-  | "followups"
   | "documents"
   | "authorizations"
   | "pao"
@@ -3255,71 +3254,6 @@ export function decideInbox(
   );
 }
 
-export type ControlType = "marquage" | "visa_df10" | "route" | "transformation";
-export type ControlResult = "conforme" | "reserve" | "non_conforme";
-
-export interface ControlLookup {
-  kind: "tree" | "transport" | "unknown";
-  code: string;
-  tree?: {
-    tree_code: string;
-    painted_number?: string | null;
-    status: string;
-    species_scientific_name: string | null;
-    hammer_mark: string | null;
-    aac_id: number | null;
-    aac_label: string | null;
-    org_id: number | null;
-    org_name: string | null;
-  };
-  transport?: { id: number; reference: string; status: string; tree_codes?: string[]; org_id?: number | null; aac_id?: number | null } | null;
-  checks: { level: CheckLevel; label: string }[];
-}
-
-export interface FieldControl extends Partial<Competence> {
-  id: number;
-  control_type: ControlType;
-  result: ControlResult;
-  tree_code: string | null;
-  painted_number?: string | null;
-  transport_document_id: number | null;
-  aac_id: number | null;
-  aac_label: string | null;
-  org_id: number | null;
-  org_name: string | null;
-  notes: string | null;
-  pv_reference: string | null;
-  controlled_at: string;
-  controlled_by_name: string | null;
-  latitude: number | null;
-  longitude: number | null;
-}
-
-export const lookupControlCode = (code: string) =>
-  getLabeled<ControlLookup>(`/api/controls/lookup?code=${encodeURIComponent(code)}`, "Lookup");
-
-export function listFieldControls(type?: ControlType | null, result?: ControlResult | null): Promise<FieldControl[]> {
-  const params = new URLSearchParams();
-  if (type) params.set("type", type);
-  if (result) params.set("result", result);
-  const q = params.toString();
-  return getLabeled<FieldControl[]>(`/api/controls${q ? `?${q}` : ""}`, "Controls");
-}
-
-export function createFieldControl(input: {
-  control_type: ControlType;
-  result: ControlResult;
-  tree_code?: string | null;
-  transport_document_id?: number | null;
-  aac_id?: number | null;
-  org_id?: number | null;
-  notes?: string | null;
-  pv_reference?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-}): Promise<{ id: number }> {
-  return postJson("/api/controls", input, "Create control");
-}
 
 export interface Competence {
   acting_authority: string;
@@ -3336,8 +3270,6 @@ export interface CompanyTodo {
   count?: number;
   year?: number;
   quarter?: number;
-  followup_id?: number;
-  can_contest?: boolean;
 }
 
 export interface CompanyDecision extends Competence {
@@ -3365,7 +3297,6 @@ export interface CompanySpace {
   todo: CompanyTodo[];
   decisions: CompanyDecision[];
   anomalies: CompanyAnomaly[];
-  controls: (FieldControl & Partial<Competence>)[];
   acting_authority?: string;
 }
 
@@ -3376,7 +3307,6 @@ export interface AuthorityEntry {
   name: string;
   mission: string;
   actions: string[];
-  controls: string[];
   pending: number;
   documents: { code: string; label: string; legal_ref: string | null; validity_months: number | null }[];
   acting_authority: string;
@@ -3557,42 +3487,6 @@ export const recordMillOutput = (input: {
   destination?: "local" | "export" | null;
 }) => postJson<MillOutput & { transformed: string[] }>("/api/mill/outputs", input, "Mill output");
 
-export type FollowupType = "mise_en_demeure" | "amende" | "transaction" | "saisie" | "suspension" | "poursuite";
-
-export interface ControlFollowup extends Partial<Competence> {
-  id: number;
-  control_id: number;
-  action_type: FollowupType;
-  label: string;
-  amount_fcfa: number | null;
-  reference: string | null;
-  due_at: string | null;
-  status: "notifie" | "conteste" | "execute" | "annule";
-  display_status: "notifie" | "en_retard" | "conteste" | "execute" | "annule";
-  status_label: string;
-  notes: string | null;
-  reply: string | null;
-  decision_motif: string | null;
-  close_motif: string | null;
-  org_id: number | null;
-  org_name: string | null;
-  pv_reference: string | null;
-}
-
-export const listOpenFollowups = () => getLabeled<ControlFollowup[]>("/api/controls/followups", "Followups");
-
-export const addControlFollowup = (
-  controlId: number,
-  input: { action_type: FollowupType; amount_fcfa?: number | null; due_at?: string | null; reference?: string | null; notes?: string | null },
-) => postJson<ControlFollowup>(`/api/controls/${controlId}/followups`, input, "Followup");
-
-export const setFollowupStatus = (id: number, status: "execute" | "annule" | "notifie", motif?: string | null) =>
-  postJson<ControlFollowup>(`/api/controls/followups/${id}/status`, { status, motif: motif ?? null }, "Followup");
-
-export const contestFollowup = (id: number, reply: string) =>
-  postJson<ControlFollowup>(`/api/controls/followups/${id}/contest`, { reply }, "Contest");
-
-
 export interface ClientLogEntry {
   kind: string;
   message: string;
@@ -3766,7 +3660,6 @@ export interface TimberSheet extends TimberTree {
     issued_at: string | null;
     received_at: string | null;
   }[];
-  controls: { id: number; control_type: string; result: string; notes: string | null; pv_reference: string | null; controlled_at: string; inspector: string | null }[];
   anomalies: { type: string; severity: string; label: string; detail: string; review_status: string }[];
 }
 

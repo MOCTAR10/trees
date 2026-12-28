@@ -247,7 +247,7 @@ describe("Ministry space", () => {
     const keys = MENU_GROUPS.flatMap((g) => g.items.map((item) => item.key));
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual([
-      "anomalies", "autorites", "comptes", "controles", "documents", "especes", "fiscal", "sntbg", "titres", "tracabilite",
+      "anomalies", "autorites", "comptes", "documents", "especes", "fiscal", "sntbg", "titres", "tracabilite",
     ]);
     for (const key of keys) {
       fireEvent.press(view.getByTestId(`menu-${key}`));

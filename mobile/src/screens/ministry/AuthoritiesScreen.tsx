@@ -87,11 +87,6 @@ export default function AuthoritiesScreen() {
           {a.actions.map((x) => (
             <Bullet key={x}>{x}</Bullet>
           ))}
-          {a.controls.length ? (
-            <Txt variant="caption" tone="muted">
-              {`${t.controls} : ${a.controls.map((c) => fr.ministry.controlTypes[c as keyof typeof fr.ministry.controlTypes] ?? c).join(", ")}`}
-            </Txt>
-          ) : null}
         </Card>
       ))}
       </CardGrid>

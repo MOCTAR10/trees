@@ -4,7 +4,6 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import {
   CheckedPapersIcon,
-  FieldCheckIcon,
   WatchTowerIcon,
   ForestAlertIcon,
   ForestCoinsIcon,
@@ -43,7 +42,6 @@ export const MENU_GROUPS: { key: string; items: { key: DomainKey; icon: Icon }[]
   {
     key: "controle",
     items: [
-      { key: "controles", icon: FieldCheckIcon },
       { key: "anomalies", icon: ForestAlertIcon },
       { key: "fiscal", icon: ForestCoinsIcon },
     ],
