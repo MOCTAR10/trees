@@ -326,7 +326,7 @@ export default function MinistryHomeScreen({ firstName, onOpenInbox, onOpenOrgs,
         ) : null}
         {queues.map((q, i) => {
           const days = q.count > 0 ? daysSince(q.oldest_at, now) : null;
-          const signal = days == null || days < 3 ? theme.c.ok : days >= 7 ? theme.c.risk : theme.c.gold;
+          const signal = days == null ? theme.c.ok : theme.c.gold;
           const Icon = QUEUE_ICON[q.key] ?? FileText;
           const name = t.queueNames[q.key] ?? q.label;
           const wait = q.count === 0 ? t.upToDate : days != null ? t.waitDays(days) : "–";

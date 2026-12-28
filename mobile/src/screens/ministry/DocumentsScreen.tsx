@@ -224,7 +224,7 @@ export default function DocumentsScreen({ onOpen, initialFilters = NO_DOCUMENT_F
   const waitLine = (e: DocumentEntry) => {
     const days = wait(e);
     return days == null ? null : (
-      <Txt variant="caption" tone={days >= 7 ? "risk" : "muted"}>
+      <Txt variant="caption" tone="muted">
         {t.waitDays(days)}
       </Txt>
     );

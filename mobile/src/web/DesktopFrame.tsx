@@ -58,6 +58,16 @@ export function motion(property: string, ms = 220): ViewStyle | null {
   return css({ transitionProperty: property, transitionDuration: `${ms}ms`, transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" });
 }
 
+/** Browser: what appears comes in softly, unless the user asked for no motion. */
+export function enter(ms = 260): ViewStyle | null {
+  if (!motion("opacity", ms)) return null;
+  return css({
+    animationKeyframes: [{ from: { opacity: 0, transform: "translateY(8px)" }, to: { opacity: 1, transform: "translateY(0px)" } }],
+    animationDuration: `${ms}ms`,
+    animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+  });
+}
+
 /** A thin, discreet scrollbar for the side menu (the browser default is wide and grey). */
 const SIDE_SCROLL_CSS = [
   "[data-sidescroll]{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.2) transparent}",

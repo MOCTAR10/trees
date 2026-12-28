@@ -23,7 +23,7 @@ import { EmptyState } from './src/design/ui';
 import { fr } from './src/i18n/fr';
 import { colors, spacing, type } from './src/theme';
 import { sharePdf, exportPlanPdf, exportReportPdf } from './src/pdf';
-import { acceptProjectInvitation, AuthUser, companyProfile, declineProjectInvitation, getHomeSummary, getMe, HomeSummary, InboxQueueKey, joinProject, pingGateway, processScanV1, processScanV2, ScanTarget, setUnauthorizedHandler, V1Report, V2Response } from './src/api/client';
+import { acceptProjectInvitation, AuthUser, companyProfile, declineProjectInvitation, getHomeSummary, getMe, HomeSummary, InboxItem, InboxQueueKey, joinProject, pingGateway, processScanV1, processScanV2, ScanTarget, setUnauthorizedHandler, V1Report, V2Response } from './src/api/client';
 import type { CaptureResult } from './src/screens/CaptureScreen';
 import CompanyScreen from './src/screens/CompanyScreen';
 import GlossaryScreen from './src/screens/GlossaryScreen';
@@ -58,14 +58,14 @@ import CreateProjectScreen from './src/screens/CreateProjectScreen';
 import ProjetsScreen from './src/screens/ProjetsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import MinistryHomeScreen from './src/screens/ministry/MinistryHomeScreen';
-import InboxScreen from './src/screens/ministry/InboxScreen';
+import InboxScreen, { InboxView } from './src/screens/ministry/InboxScreen';
 import OrganisationsScreen from './src/screens/ministry/OrganisationsScreen';
 import OrganisationScreen from './src/screens/ministry/OrganisationScreen';
 import { useInboxBadges } from './src/web/useInboxBadges';
 import MenuScreen, { MENU_GROUPS } from './src/screens/ministry/MenuScreen';
 import TitleScreen from './src/screens/ministry/TitleScreen';
 import DomainScreen from './src/screens/ministry/DomainScreen';
-import DecisionScreen from './src/screens/ministry/DecisionScreen';
+import DecisionFlow from './src/screens/ministry/DecisionFlow';
 import CustodyScreen from './src/screens/CustodyScreen';
 import { DocumentFilters, NO_DOCUMENT_FILTER } from './src/screens/ministry/DocumentsScreen';
 import { CertificationFilters, NO_CERTIFICATION_FILTER } from './src/screens/ministry/CertificationsScreen';
@@ -153,7 +153,8 @@ export default function App() {
   const [projectReturn, setProjectReturn] = useState<Phase>("home");
   const [inboxType, setInboxType] = useState<InboxQueueKey | null>(null);
   const [decisionItem, setDecisionItem] = useState<{ type: InboxQueueKey; id: number } | null>(null);
-  const [inboxKey, setInboxKey] = useState(0);
+  const [decisionQueue, setDecisionQueue] = useState<InboxItem[]>([]);
+  const inboxView = useRef<InboxView | null>(null);
   const [orgProvince, setOrgProvince] = useState<string | null>(null);
   const [domainKey, setDomainKey] = useState<DomainKey>("titres");
   const [domainFilter, setDomainFilter] = useState<DomainFilter>({});
@@ -329,6 +330,7 @@ export default function App() {
     setUser(null);
     setOrgName(null);
     setSummary(null);
+    inboxView.current = null;
     setPhase("home");
   }, []);
 
@@ -634,6 +636,7 @@ export default function App() {
     setScanTree(null);
     setInboxType(null);
     setInboxSoon(false);
+    inboxView.current = null;
     setOrgProvince(null);
     if (key === "identify") {
       startTransition(() => setPhase("capture"));
@@ -807,6 +810,7 @@ export default function App() {
           <MinistryHomeScreen
             firstName={user.first_name}
             onOpenInbox={(type, soon) => {
+              inboxView.current = null;
               setInboxType(type ?? null);
               setInboxSoon(!!soon);
               requestPhase("inbox");
@@ -904,14 +908,15 @@ export default function App() {
       </View>
       {phase === "inbox" && (
         <InboxScreen
-          key={inboxKey}
+          view={inboxView}
           initialType={inboxType}
           initialSoon={inboxSoon}
           onOpenDomain={(key) => openDomain(key, "inbox")}
-          onOpenItem={(type, id) => {
+          onOpenItem={(type, id, queue) => {
             setDecisionItem({ type, id });
+            setDecisionQueue(queue);
             setDecisionReturn("inbox");
-            requestPhase("decision");
+            setPhase("decision");
           }}
         />
       )}
@@ -935,13 +940,13 @@ export default function App() {
         />
       )}
       {phase === "decision" && decisionItem && (
-        <DecisionScreen
-          type={decisionItem.type}
-          id={decisionItem.id}
-          onBack={() => requestPhase(decisionReturn)}
-          onDecided={() => {
-            setInboxKey((k) => k + 1);
-            requestPhase(decisionReturn);
+        <DecisionFlow
+          start={decisionItem}
+          queue={decisionQueue}
+          onBack={() => (decisionReturn === 'inbox' ? setPhase('inbox') : requestPhase(decisionReturn))}
+          onDecided={(done) => {
+            const view = inboxView.current;
+            if (view) inboxView.current = { ...view, items: view.items.filter((i) => i.type !== done.type || i.id !== done.id) };
           }}
         />
       )}
@@ -956,6 +961,7 @@ export default function App() {
           onDocumentFilters={setDocumentFilters}
           onOpenDocument={(id) => {
             setDecisionItem({ type: "documents", id });
+            setDecisionQueue([]);
             setDecisionReturn("domain");
             requestPhase("decision");
           }}
@@ -965,6 +971,7 @@ export default function App() {
           onCertificationFilters={setCertificationFilters}
           onOpenCertification={(id) => {
             setDecisionItem({ type: "certifications", id });
+            setDecisionQueue([]);
             setDecisionReturn("domain");
             requestPhase("decision");
           }}
@@ -976,6 +983,7 @@ export default function App() {
           onBack={() => requestPhase(titleReturn)}
           onOpenItem={(type, id) => {
             setDecisionItem({ type, id });
+            setDecisionQueue([]);
             setDecisionReturn("title");
             requestPhase("decision");
           }}

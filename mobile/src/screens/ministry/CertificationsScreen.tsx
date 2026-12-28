@@ -219,7 +219,7 @@ export default function CertificationsScreen({ onOpen, initialFilters = NO_CERTI
           </Txt>
         </View>
         {days != null ? (
-          <Txt variant="caption" tone={days >= 7 ? "risk" : "muted"}>
+          <Txt variant="caption" tone="muted">
             {t.waitDays(days)}
           </Txt>
         ) : null}

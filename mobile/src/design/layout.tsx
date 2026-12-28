@@ -136,8 +136,10 @@ export function DataTable<T>({
   rows,
   rowKey,
   onRowPress,
+  onRowOpen,
   rowTestID,
   initialSort,
+  onSort,
   empty,
   official,
   pinHead,
@@ -147,8 +149,11 @@ export function DataTable<T>({
   rows: T[];
   rowKey: (row: T) => string;
   onRowPress?: (row: T) => void;
+  /** Same as `onRowPress`, with every row in the order shown. */
+  onRowOpen?: (row: T, shown: T[]) => void;
   rowTestID?: (row: T) => string;
   initialSort?: { key: string; dir?: 1 | -1 };
+  onSort?: (sort: { key: string; dir: 1 | -1 }) => void;
   empty?: string;
   /** Register of the Ministry: forest header, gold mark on the row under the mouse. */
   official?: boolean;
@@ -158,6 +163,7 @@ export function DataTable<T>({
 }) {
   const t = useTheme();
   const s = useStyles();
+  const pressable = !!(onRowPress || onRowOpen);
   const [sort, setSort] = React.useState<SortState>(initialSort ? { key: initialSort.key, dir: initialSort.dir ?? 1 } : null);
   const sorted = React.useMemo(() => {
     const col = sort ? columns.find((c) => c.key === sort.key) : undefined;
@@ -198,7 +204,11 @@ export function DataTable<T>({
               key={c.key}
               testID={`${testID ?? "table"}-sort-${c.key}`}
               accessibilityRole="button"
-              onPress={() => setSort(on ? { key: c.key, dir: sort?.dir === 1 ? -1 : 1 } : { key: c.key, dir: 1 })}
+              onPress={() => {
+                const next = { key: c.key, dir: on && sort?.dir === 1 ? (-1 as const) : (1 as const) };
+                setSort(next);
+                onSort?.(next);
+              }}
               style={[cellStyle(c), s.sortable]}
             >
               <View style={s.sortInner}>
@@ -212,7 +222,7 @@ export function DataTable<T>({
             </View>
           );
         })}
-        {onRowPress ? <View style={s.chevCell} /> : null}
+        {pressable ? <View style={s.chevCell} /> : null}
       </View>
       {sorted.length === 0 && empty ? (
         <View style={s.empty}>
@@ -227,7 +237,7 @@ export function DataTable<T>({
                 {c.render(row)}
               </View>
             ))}
-            {onRowPress ? (
+            {pressable ? (
               <View style={s.chevCell}>
                 <ChevronRight size={16} color={t.c.muted} />
               </View>
@@ -235,12 +245,12 @@ export function DataTable<T>({
           </>
         );
         const last = i === sorted.length - 1;
-        return onRowPress ? (
+        return pressable ? (
           <Pressable
             key={rowKey(row)}
             testID={rowTestID?.(row)}
             accessibilityRole="button"
-            onPress={() => onRowPress(row)}
+            onPress={() => (onRowOpen ? onRowOpen(row, sorted) : onRowPress?.(row))}
             style={(state) => [
               s.row,
               official && s.rowOfficial,

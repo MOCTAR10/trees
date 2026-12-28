@@ -1,8 +1,8 @@
-import { Check, ChevronLeft, CircleAlert, ExternalLink, FilePlus2, FileText, LucideIcon, X } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, CircleAlert, ExternalLink, FilePlus2, FileText, LucideIcon, X } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
-import { CheckLevel, decideInbox, getInboxDetail, InboxDetail, InboxQueueKey } from "../../api/client";
+import { CheckLevel, decideInbox, getInboxDetail, InboxDetail, InboxItem, InboxQueueKey } from "../../api/client";
 import LinkedDocuments from "../../components/LinkedDocuments";
 import ProofFiles from "../../components/ProofFiles";
 import ProofPreview from "../../components/ProofPreview";
@@ -13,12 +13,11 @@ import { Button, Card, EmptyState, Pill, PillTone, ScreenHeader, Txt } from "../
 import { fr } from "../../i18n/fr";
 import { openProofFile } from "../../pdf";
 import { haptic } from "../../utils/haptics";
-import { motion } from "../../web/DesktopFrame";
-import { CONTENT_MAX_WIDTH } from "../../web/DesktopFrame";
+import { CONTENT_MAX_WIDTH, enter, motion } from "../../web/DesktopFrame";
 import CertificateActions from "./CertificateActions";
 import Panel from "./Panel";
 import { QUEUE_ICON } from "./queueIcons";
-import { daysSince } from "./shared";
+import { daysSince, dueOf } from "./shared";
 import { ActFieldsForm, readFields } from "./TitleForms";
 import StickyBand, { THIN_SCROLL, useBandFold, usePinnedColumn } from "./StickyBand";
 
@@ -29,8 +28,25 @@ interface Props {
   type: InboxQueueKey;
   id: number;
   onBack: () => void;
-  onDecided: () => void;
+  onDecided: (outcome: string, label: string) => void;
+  /** The row it was opened from: its title shows before the file is read. */
+  preview?: InboxItem;
+  /** Its place in the list it was opened from. */
+  place?: { at: number; total: number; onPrev?: () => void; onNext?: () => void };
+  /** The result just recorded on the file before this one. */
+  last?: { outcome: string; label: string } | null;
+  onOpenItem?: (type: InboxQueueKey, id: number) => void;
   now?: Date;
+}
+
+const ahead = new Map<string, Promise<InboxDetail>>();
+
+/** Reads the next file while this one is being decided. */
+export function prefetchDetail(type: InboxQueueKey, id: number) {
+  const reading = getInboxDetail(type, id);
+  reading.catch(() => undefined);
+  ahead.clear();
+  ahead.set(`${type}-${id}`, reading);
 }
 
 export function CheckRow({ level, label }: { level: CheckLevel; label: string }) {
@@ -59,12 +75,15 @@ function OutcomeChoice({
   label,
   on,
   disabled,
+  compact,
   onPress,
 }: {
   outcome: Outcome;
   label: string;
   on: boolean;
   disabled: boolean;
+  /** Phone: icon over its word, side by side. */
+  compact?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -82,6 +101,7 @@ function OutcomeChoice({
       accessibilityState={{ checked: on, disabled }}
       style={(state) => [
         s.outcome,
+        compact && s.outcomeCompact,
         motion("background-color, border-color", 160),
         (state as { hovered?: boolean }).hovered && !disabled && { borderColor: color },
         on && { borderColor: color, backgroundColor: soft },
@@ -91,13 +111,21 @@ function OutcomeChoice({
       <View style={[s.outcomeIcon, { backgroundColor: on ? color : soft }]}>
         <Icon size={18} color={on ? theme.c.surface : color} strokeWidth={2.2} />
       </View>
-      <View style={s.flex}>
-        <Txt bold>{label}</Txt>
-        <Txt variant="caption" tone="muted">
-          {t.outcomeHints[outcome]}
+      {compact ? (
+        <Txt variant="small" bold numberOfLines={1}>
+          {label}
         </Txt>
-      </View>
-      <View style={[s.radio, on && { borderColor: color }]}>{on ? <View style={[s.radioOn, { backgroundColor: color }]} /> : null}</View>
+      ) : (
+        <>
+          <View style={s.flex}>
+            <Txt bold>{label}</Txt>
+            <Txt variant="caption" tone="muted">
+              {t.outcomeHints[outcome]}
+            </Txt>
+          </View>
+          <View style={[s.radio, on && { borderColor: color }]}>{on ? <View style={[s.radioOn, { backgroundColor: color }]} /> : null}</View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -139,8 +167,38 @@ function ResultPanel({ result: r, type, id, onChanged }: { result: NonNullable<I
   );
 }
 
+/** Moves to the file before or after, in the order of the list. */
+function Place({ place, onBand }: { place: NonNullable<Props["place"]>; onBand?: boolean }) {
+  const theme = useTheme();
+  const s = useStyles();
+  const color = onBand ? theme.c.onForest : theme.c.olive;
+  const step = (Icon: LucideIcon, label: string, testID: string, onPress?: () => void) => (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !onPress }}
+      hitSlop={6}
+      style={(state) => [s.step, onBand && s.stepOnBand, (state as { hovered?: boolean }).hovered && !!onPress && (onBand ? s.backHover : s.stepHover), !onPress && s.outcomeOff]}
+    >
+      <Icon size={18} color={color} />
+    </Pressable>
+  );
+  return (
+    <View style={s.place} testID="decision-place">
+      {step(ChevronLeft, t.prevFile, "decision-prev", place.onPrev)}
+      <Txt variant="small" bold numeric tone={onBand ? "onForest" : "ink"} style={s.placeText}>
+        {t.place(place.at + 1, place.total)}
+      </Txt>
+      {step(ChevronRight, t.nextFile, "decision-next", place.onNext)}
+    </View>
+  );
+}
+
 /** One file, every queue: facts, automatic checks, items, then the decision. */
-export default function DecisionScreen({ type, id, onBack, onDecided, now }: Props) {
+export default function DecisionScreen({ type, id, onBack, onDecided, preview, place, last, onOpenItem, now }: Props) {
   const desktop = useDesktop();
   const { width, height } = useWindowDimensions();
   useDesktopBleed();
@@ -162,9 +220,14 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
+    const key = `${type}-${id}`;
+    const early = ahead.get(key);
+    ahead.delete(key);
     try {
+      if (early) setData(await early.catch(() => null));
       setData(await getInboxDetail(type, id));
     } catch {
+      if (early) setData(null);
       setError(true);
     } finally {
       setLoading(false);
@@ -189,10 +252,9 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
     setDecideError(null);
     try {
       await decideInbox(type, id, approve, motif.trim() || null, complement, ...(act ? [act] : []));
-      onDecided();
+      onDecided(complement ? fr.docs.complement : approve ? (data?.approve_label ?? "") : t.reject, data?.label ?? typeName);
     } catch (err) {
       setDecideError(err instanceof Error && err.message ? err.message : t.decideError);
-    } finally {
       setBusy(null);
     }
   };
@@ -202,7 +264,8 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
   ) : null;
   const Icon = QUEUE_ICON[type] ?? FileText;
   const typeName = t.types[type] ?? type;
-  const days = data ? daysSince(data.created_at, now) : null;
+  const head = data ?? preview;
+  const days = head ? daysSince(head.created_at, now) : null;
   const header = desktop ? (
     <StickyBand folded={folded}>
           <Pressable
@@ -221,25 +284,25 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
               {t.decisionEyebrow(typeName)}
             </Txt>
             <Txt variant={folded ? "heading" : "title"} tone="onForest" accessibilityRole="header" numberOfLines={folded ? 1 : 2}>
-              {data?.label ?? typeName}
+              {head?.label ?? typeName}
             </Txt>
-            {data?.org_name ? (
+            {head?.org_name ? (
               <Txt variant={folded ? "caption" : "small"} style={s.soft} numberOfLines={1}>
-                {[data.org_name, data.province_name].filter(Boolean).join(" · ")}
+                {[head.org_name, head.province_name].filter(Boolean).join(" · ")}
               </Txt>
             ) : null}
           </View>
-          {data ? (
+          {head ? (
             <View style={s.cells}>
               <View style={[s.cell, folded && s.cellFolded]}>
                 <Txt variant="caption" style={s.soft}>
                   {t.queueCols.authority}
                 </Txt>
                 <Txt bold tone="onForest" numberOfLines={2}>
-                  {data.authority}
+                  {head.authority}
                 </Txt>
               </View>
-              {data.result?.verified_at ? (
+              {data?.result?.verified_at ? (
                 <View style={[s.cell, s.cellRule, folded && s.cellFolded]}>
                   <Txt variant="caption" style={s.soft}>
                     {d.verified}
@@ -248,34 +311,73 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
                     {frDate(data.result.verified_at)}
                   </Txt>
                 </View>
-              ) : days != null && !data.result ? (
+              ) : head.answer_due && !data?.result ? (
+                <View style={[s.cell, s.cellRule, folded && s.cellFolded]}>
+                  <Txt variant="caption" style={s.soft}>
+                    {t.answerLimit}
+                  </Txt>
+                  <Txt bold style={{ color: dueOf(head) === "soon" ? theme.c.riskOnForest : theme.c.goldBright }}>
+                    {frDate(head.answer_due)}
+                  </Txt>
+                </View>
+              ) : days != null && !data?.result ? (
                 <View style={[s.cell, s.cellRule, folded && s.cellFolded]}>
                   <Txt variant="caption" style={s.soft}>
                     {t.inbox.wait}
                   </Txt>
-                  <Txt bold style={{ color: days >= 7 ? theme.c.riskOnForest : days >= 3 ? theme.c.goldBright : theme.c.onForest }}>
+                  <Txt bold tone="onForest">
                     {t.waitDays(days)}
                   </Txt>
                 </View>
               ) : null}
             </View>
           ) : null}
+          {place ? <Place place={place} onBand /> : null}
     </StickyBand>
   ) : (
-    <ScreenHeader
-      eyebrow={t.decisionEyebrow(typeName)}
-      title={data?.label ?? typeName}
-      onBack={onBack}
-      backLabel={fr.history.back}
-    />
+    <>
+      <ScreenHeader eyebrow={t.decisionEyebrow(typeName)} title={head?.label ?? typeName} onBack={onBack} backLabel={fr.history.back} />
+      {place ? (
+        <View style={s.placeBar}>
+          <Place place={place} />
+        </View>
+      ) : null}
+    </>
   );
+  const recorded = last ? (
+    <View style={[s.recorded, enter()]} accessibilityLiveRegion="polite" testID="decision-last">
+      <Check size={16} color={theme.c.ok} strokeWidth={2.6} />
+      <View style={s.flex}>
+        <Txt variant="small" bold>
+          {t.lastRecorded(last.outcome)}
+        </Txt>
+        <Txt variant="caption" tone="muted" numberOfLines={1}>
+          {last.label}
+        </Txt>
+      </View>
+    </View>
+  ) : null;
 
   if (!data) {
     return (
       <View style={s.screen}>
         {header}
         {loading ? (
-          <ActivityIndicator style={s.loader} color={theme.c.olive} />
+          desktop ? (
+            <View style={s.desk} testID="decision-loading">
+              <View style={[s.flex, s.column]}>
+                <View style={[s.ghost, { height: 96 }]} />
+                <View style={[s.ghost, { height: Math.max(440, height - 400) }]}>
+                  <ActivityIndicator color={theme.c.olive} />
+                </View>
+              </View>
+              <View style={[s.side, width >= 1240 && s.sideWide]}>
+                <View style={[s.ghost, { height: 420 }]} />
+              </View>
+            </View>
+          ) : (
+            <ActivityIndicator style={s.loader} color={theme.c.olive} testID="decision-loading" />
+          )
         ) : error ? (
           <EmptyState message={fr.admin.error} tone="risk" action={{ label: fr.common.retry, onPress: () => void load() }} />
         ) : null}
@@ -285,16 +387,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
 
   const current = data.proof?.files.find((file) => !file.superseded_at);
   const missingFile = !!data.proof && !current;
-  const approve = (
-    <Button
-      testID="decision-approve"
-      label={data.approve_label}
-      icon={<Check size={18} color={theme.c.onOlive} strokeWidth={2.5} />}
-      loading={busy === "approve"}
-      disabled={busy != null || missingFile}
-      onPress={() => void decide(true)}
-    />
-  );
   const reason = (
     <View style={s.reason}>
       {desktop ? (
@@ -311,7 +403,7 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
           setMotif(v);
           setMotifError(false);
         }}
-        placeholder={desktop ? undefined : t.motifPlaceholder}
+        placeholder={desktop ? undefined : outcome === "approve" ? t.noteAsk : t.motifAsk}
         placeholderTextColor={theme.c.muted}
         multiline
       />
@@ -331,32 +423,6 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
         <ActFieldsForm fields={data.fields} values={typed} onChange={setTyped} testID="decision" />
       </View>
     ) : null;
-  const others = (
-    <View style={s.actions}>
-      <Button
-        testID="decision-reject"
-        label={t.reject}
-        icon={<X size={17} color={theme.c.olive} strokeWidth={2.2} />}
-        variant="secondary"
-        loading={busy === "reject"}
-        disabled={busy != null}
-        onPress={() => void decide(false)}
-        style={s.action}
-      />
-      {data.can_complement ? (
-        <Button
-          testID="decision-complement"
-          label={fr.docs.complement}
-          icon={<FilePlus2 size={17} color={theme.c.olive} strokeWidth={1.8} />}
-          variant="secondary"
-          loading={busy === "complement"}
-          disabled={busy != null}
-          onPress={() => void decide(false, true)}
-          style={s.action}
-        />
-      ) : null}
-    </View>
-  );
   const notes = (
     <>
       {data.blocking ? (
@@ -387,10 +453,11 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
           ...(data.org_name ? [{ label: t.organisation, value: data.org_name }] : []),
           ...(data.province_name ? [{ label: t.province, value: data.province_name }] : []),
           { label: t.authority, value: data.authority },
-          ...(days != null ? [{ label: t.submitted, value: t.age(days) }] : []),
         ]),
-    ...(data.answer_due && !data.result ? [{ label: t.answerLimit, value: `${frDate(data.answer_due)}${data.answer_ref ? ` · ${data.answer_ref}` : ""}` }] : []),
-    ...data.facts.filter((fact) => !desktop || fact.value !== data.label),
+    ...(days != null && !data.result && (!desktop || data.answer_due) ? [{ label: t.submitted, value: t.age(days) }] : []),
+    ...(data.answer_due && !data.result && desktop && data.answer_ref ? [{ label: t.answerBasis, value: data.answer_ref }] : []),
+    ...(data.answer_due && !data.result && !desktop ? [{ label: t.answerLimit, value: `${frDate(data.answer_due)}${data.answer_ref ? ` · ${data.answer_ref}` : ""}` }] : []),
+    ...data.facts.filter((fact) => fact.value !== data.label),
   ];
   const openLarge = async () => {
     if (!current) return;
@@ -446,7 +513,20 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       <ProofFiles type={data.proof.record_type} id={data.proof.record_id} files={data.proof.files} />
     </Panel>
   );
-  const factsCard = facts.length ? (
+  const factsCard = facts.length && desktop ? (
+    <Card style={s.sheet} testID="decision-facts">
+      {facts.map((fact) => (
+        <View key={fact.label} style={s.sheetCell}>
+          <Txt variant="caption" tone="muted">
+            {fact.label}
+          </Txt>
+          <Txt variant="small" bold>
+            {fact.value}
+          </Txt>
+        </View>
+      ))}
+    </Card>
+  ) : facts.length ? (
     <Panel title={t.factsTitle} padded={false}>
       {facts.map((fact, i) => (
         <View key={fact.label} style={[s.fact, i > 0 && s.rule]}>
@@ -460,7 +540,40 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       ))}
     </Panel>
   ) : null;
-  const checks = data.checks.map((c, i) => <CheckRow key={`${c.label}-${i}`} level={c.level} label={c.label} />);
+  const rank: Record<CheckLevel, number> = { ko: 0, warn: 1, ok: 2 };
+  const warned = data.checks.filter((c) => c.level === "warn").length;
+  const blocked = data.checks.some((c) => c.level === "ko");
+  const verdict = data.result ? null : (
+    <Pill tone={blocked ? "risk" : warned ? "warn" : "ok"} label={blocked ? t.inbox.blocked : warned ? t.inbox.points(warned) : t.inbox.ready} />
+  );
+  const relatedCard = data.related?.length ? (
+    <View style={s.related} testID="decision-related">
+      <Txt variant="caption" bold tone="muted">
+        {t.relatedTitle}
+      </Txt>
+      {data.related.map((r) => (
+        <Pressable
+          key={`${r.type}-${r.id}`}
+          testID={`related-${r.type}-${r.id}`}
+          onPress={() => onOpenItem?.(r.type, r.id)}
+          disabled={!onOpenItem}
+          accessibilityRole="link"
+          style={(state) => [s.relatedRow, (state as { hovered?: boolean }).hovered && s.stepHover]}
+        >
+          <View style={s.flex}>
+            <Txt variant="small" bold>
+              {r.label}
+            </Txt>
+            <Txt variant="caption" tone="muted">
+              {[t.types[r.type], r.reference].filter(Boolean).join(" · ")}
+            </Txt>
+          </View>
+          <ChevronRight size={16} color={theme.c.muted} />
+        </Pressable>
+      ))}
+    </View>
+  ) : null;
+  const checks = [...data.checks].sort((a, b) => rank[a.level] - rank[b.level]).map((c, i) => <CheckRow key={`${c.label}-${i}`} level={c.level} label={c.label} />);
   const linksCard =
     data.links && (data.links.requires.length || data.links.required_by.length) ? (
       <Card style={s.links} testID="decision-links">
@@ -486,62 +599,73 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
     </Panel>
   ) : null;
 
+  const outcomes: { key: Outcome; label: string }[] = [
+    { key: "approve", label: data.approve_label },
+    ...(data.can_complement ? [{ key: "complement" as const, label: fr.docs.complement }] : []),
+    { key: "reject", label: t.reject },
+  ];
+  const chosen = outcomes.find((o) => o.key === outcome);
+  const choices = outcomes.map((o) => (
+    <OutcomeChoice
+      key={o.key}
+      outcome={o.key}
+      label={o.label}
+      on={outcome === o.key}
+      compact={!desktop}
+      disabled={busy != null || (o.key === "approve" && missingFile)}
+      onPress={() => {
+        haptic("select");
+        setOutcome(o.key);
+        setMotifError(false);
+        setDecideError(null);
+      }}
+    />
+  ));
+  const confirm = (
+    <Button
+      testID="decision-confirm"
+      label={chosen ? t.outcomeConfirm(chosen.label) : t.outcomeChoose}
+      loading={busy != null}
+      disabled={!chosen || busy != null}
+      onPress={() => void decide(outcome === "approve", outcome === "complement")}
+      style={s.confirm}
+    />
+  );
+
   if (desktop) {
-    const outcomes: { key: Outcome; label: string }[] = [
-      { key: "approve", label: data.approve_label },
-      ...(data.can_complement ? [{ key: "complement" as const, label: fr.docs.complement }] : []),
-      { key: "reject", label: t.reject },
-    ];
-    const chosen = outcomes.find((o) => o.key === outcome);
     return (
       <ScrollView style={[s.screen, THIN_SCROLL]} onScroll={onScroll} scrollEventThrottle={16} testID="decision-screen">
         {header}
-        <View style={s.desk}>
+        <View style={[s.desk, enter()]}>
           <View style={[s.flex, s.column]}>
-            {proofCard}
             {factsCard}
+            {proofCard}
             {itemsCard}
             {linksCard}
           </View>
           <View style={[s.side, width >= 1240 && s.sideWide, pinned.style]} onLayout={pinned.onLayout} testID="decision-side">
+            {recorded}
             {resultPanel ?? (
               <Panel official title={t.decisionPanel}>
                 {checks.length ? (
                   <View style={s.checks} testID="decision-checks">
-                    <Txt variant="label" tone="muted">
-                      {t.checksTitle}
-                    </Txt>
+                    <View style={s.checksHead}>
+                      <Txt variant="label" tone="muted" style={s.flex}>
+                        {t.checksTitle}
+                      </Txt>
+                      {verdict}
+                    </View>
                     {checks}
+                    {relatedCard}
                   </View>
                 ) : null}
                 {notes}
                 <View style={s.outcomes} accessibilityRole="radiogroup" accessibilityLabel={t.decisionPanel}>
-                  {outcomes.map((o) => (
-                    <OutcomeChoice
-                      key={o.key}
-                      outcome={o.key}
-                      label={o.label}
-                      on={outcome === o.key}
-                      disabled={busy != null || (o.key === "approve" && missingFile)}
-                      onPress={() => {
-                        haptic("select");
-                        setOutcome(o.key);
-                        setMotifError(false);
-                        setDecideError(null);
-                      }}
-                    />
-                  ))}
+                  {choices}
                 </View>
                 {outcome === "approve" ? actForm : null}
                 {chosen ? reason : null}
-                <Button
-                  testID="decision-confirm"
-                  label={chosen ? t.outcomeConfirm(chosen.label) : t.outcomeChoose}
-                  loading={busy != null}
-                  disabled={!chosen || busy != null}
-                  onPress={() => void decide(outcome === "approve", outcome === "complement")}
-                  style={s.confirm}
-                />
+                {confirm}
               </Panel>
             )}
           </View>
@@ -554,11 +678,13 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : undefined} testID="decision-screen">
       {header}
       <ScrollView style={s.flex} contentContainerStyle={s.content}>
+        {recorded}
         {resultPanel}
         {proofCard}
         {data.result ? null : (
-          <Panel title={t.checksTitle} testID="decision-checks">
+          <Panel title={t.checksTitle} testID="decision-checks" action={<View style={s.verdict}>{verdict}</View>}>
             {checks}
+            {relatedCard}
           </Panel>
         )}
         {factsCard}
@@ -568,10 +694,12 @@ export default function DecisionScreen({ type, id, onBack, onDecided, now }: Pro
       {data.result ? null : (
         <View style={s.bar}>
           {notes}
-          {actForm}
-          {reason}
-          {approve}
-          {others}
+          <View style={s.choices} accessibilityRole="radiogroup" accessibilityLabel={t.decisionPanel}>
+            {choices}
+          </View>
+          {outcome === "approve" ? actForm : null}
+          {chosen ? reason : null}
+          {confirm}
         </View>
       )}
     </KeyboardAvoidingView>
@@ -663,6 +791,46 @@ const useStyles = makeStyles((th) => ({
     borderRadius: th.radius.pill,
   },
   outcomes: { gap: th.space.sm },
+  choices: { flexDirection: "row", gap: th.space.sm },
+  outcomeCompact: { flex: 1, minWidth: 0, flexDirection: "column", gap: 4, paddingHorizontal: 4 },
+  place: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
+  placeText: { minWidth: 60, textAlign: "center" },
+  placeBar: { alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: th.c.line, backgroundColor: th.c.surface },
+  step: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: th.c.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepOnBand: { borderColor: ON_BAND_LINE },
+  stepHover: { backgroundColor: th.c.surface2 },
+  recorded: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.sm,
+    padding: th.space.md,
+    marginBottom: th.space.md,
+    borderRadius: th.radius.md,
+    backgroundColor: th.c.okSoft,
+  },
+  ghost: { borderRadius: th.radius.md, backgroundColor: th.c.surface2, alignItems: "center", justifyContent: "center" },
+  sheet: { flexDirection: "row", flexWrap: "wrap", columnGap: th.space.lg, rowGap: th.space.md, padding: th.space.lg, borderRadius: th.radius.md },
+  sheetCell: { width: "22.5%", minWidth: 150, gap: 2 },
+  checksHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm, marginBottom: 4 },
+  verdict: { alignSelf: "center" },
+  related: { gap: 4, marginTop: th.space.sm },
+  relatedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.sm,
+    padding: th.space.sm + 2,
+    borderWidth: 1,
+    borderColor: th.c.line,
+    borderRadius: th.radius.sm,
+  },
   result: { alignItems: "flex-start", gap: th.space.md },
   motif: { alignSelf: "stretch", gap: 2, paddingLeft: th.space.md, borderLeftWidth: 3, borderLeftColor: th.c.gold },
   outcome: {
@@ -723,6 +891,4 @@ const useStyles = makeStyles((th) => ({
   },
   inputDesktop: { minHeight: 72 },
   inputError: { borderColor: th.c.risk },
-  actions: { flexDirection: "row", gap: th.space.sm },
-  action: { flex: 1, paddingHorizontal: th.space.sm },
 }));

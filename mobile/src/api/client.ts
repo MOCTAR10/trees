@@ -2914,6 +2914,10 @@ export interface InboxItem extends Partial<Competence> {
   answer_ref?: string | null;
   /** The legal deadline of the answer is near or past. */
   answer_soon?: boolean;
+  reference?: string | null;
+  title_ref?: string | null;
+  /** What the automatic checks found, when asked for. */
+  points?: { ko: number; warn: number } | null;
 }
 
 export interface ProvinceSummary {
@@ -3001,10 +3005,11 @@ async function postJson<T>(path: string, body: unknown, label: string): Promise<
 
 export const getAdminInbox = () => getLabeled<AdminInbox>("/api/admin/inbox", "Inbox");
 
-export function getInboxItems(type?: InboxQueueKey | null, province?: string | null): Promise<InboxItem[]> {
+export function getInboxItems(type?: InboxQueueKey | null, province?: string | null, points = false): Promise<InboxItem[]> {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (province) params.set("province", province);
+  if (points) params.set("points", "true");
   const q = params.toString();
   return getLabeled<InboxItem[]>(`/api/admin/inbox/items${q ? `?${q}` : ""}`, "Inbox items");
 }
@@ -3244,6 +3249,8 @@ export interface InboxDetail extends InboxItem {
   /** What to read on the act before a favourable conclusion. */
   fields?: { key: keyof ActFields; label: string; type: "text" | "date" }[];
   can_complement?: boolean;
+  /** The same tax still waiting in the other queue. */
+  related?: { type: InboxQueueKey; id: number; label: string; reference: string | null }[];
   blocking: boolean;
   links?: DocumentLinks | null;
   proof?: { record_type: ProofRecordType; record_id: number; files: ProofFile[] } | null;

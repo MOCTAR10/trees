@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from "react-native";
 import type { ProofFile } from "../api/client";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Txt } from "../design/ui";
+import { enter } from "../web/DesktopFrame";
 import { fr } from "../i18n/fr";
 import { loadProofFile } from "../pdf";
 
@@ -40,8 +41,11 @@ export default function ProofPreview({ file, height }: { file: Pick<ProofFile, "
 
   return (
     <View style={[s.frame, { height }]} testID="proof-preview">
+      {uri ? null : failed ? null : <View style={s.paper} />}
       {uri && mime_type === "application/pdf" ? (
-        <iframe title={file_name} src={`${uri}#toolbar=0&navpanes=0&view=FitH`} style={{ border: 0, width: "100%", height: "100%" }} />
+        <View style={[s.fill, enter(320)]}>
+          <iframe title={file_name} src={`${uri}#toolbar=0&navpanes=0&view=FitH`} style={{ border: 0, width: "100%", height: "100%" }} />
+        </View>
       ) : uri ? (
         <img alt={file_name} src={uri} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
       ) : failed ? (
@@ -56,7 +60,10 @@ export default function ProofPreview({ file, height }: { file: Pick<ProofFile, "
 }
 
 const useStyles = makeStyles((th) => ({
+  fill: { width: "100%", height: "100%" },
+  paper: { position: "absolute", top: th.space.xl, bottom: 0, width: "72%", backgroundColor: th.c.surface, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   frame: {
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: th.c.surface2,

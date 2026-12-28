@@ -44,6 +44,7 @@ jest.mock("../src/api/client", () => ({
 }));
 
 import * as client from "../src/api/client";
+import DecisionFlow from "../src/screens/ministry/DecisionFlow";
 import DecisionScreen from "../src/screens/ministry/DecisionScreen";
 
 const mocked = client as jest.Mocked<typeof client>;
@@ -68,11 +69,13 @@ describe("Ministry decisions", () => {
     expect(view.getByTestId("decision-blocking")).toBeTruthy();
 
     fireEvent.press(view.getByTestId("decision-reject"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).not.toHaveBeenCalled();
 
     fireEvent.changeText(view.getByTestId("decision-motif"), "Tiges sous le DME");
     fireEvent.press(view.getByTestId("decision-reject"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).toHaveBeenCalledWith("pao", 41, false, "Tiges sous le DME", false);
     expect(onDecided).toHaveBeenCalled();
@@ -98,11 +101,13 @@ describe("Ministry decisions", () => {
     await flush();
 
     fireEvent.press(view.getByTestId("decision-complement"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).not.toHaveBeenCalled();
 
     fireEvent.changeText(view.getByTestId("decision-motif"), "Scan illisible");
     fireEvent.press(view.getByTestId("decision-complement"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).toHaveBeenCalledWith("documents", 5, false, "Scan illisible", true);
   });
@@ -128,13 +133,16 @@ describe("Ministry decisions", () => {
     } as never);
     const view = render(<DecisionScreen type="titles" id={9} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
     await flush();
+    fireEvent.press(view.getByTestId("decision-approve"));
     fireEvent.changeText(view.getByTestId("decision-valid_from"), "01/02/2026");
     fireEvent.press(view.getByTestId("decision-approve"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).not.toHaveBeenCalled();
     expect(view.getByTestId("decision-error")).toHaveTextContent(/fin de l'exploration/);
     fireEvent.changeText(view.getByTestId("decision-valid_to"), "31/01/2027");
     fireEvent.press(view.getByTestId("decision-approve"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).toHaveBeenCalledWith("titles", 9, true, null, false, { valid_from: "2026-02-01", valid_to: "2027-01-31" });
   });
@@ -146,9 +154,64 @@ describe("Ministry decisions", () => {
     await flush();
     expect(view.getByTestId("decision-approve")).toHaveTextContent("Approuver");
     fireEvent.press(view.getByTestId("decision-approve"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
     await flush();
     expect(mocked.decideInbox).toHaveBeenCalledWith("pao", 41, true, null, false);
     expect(view.getByTestId("decision-error")).toHaveTextContent("Autorisation manquante");
     expect(onDecided).not.toHaveBeenCalled();
+  });
+
+  it("records nothing on the first press: a result is chosen, then confirmed", async () => {
+    const view = render(<DecisionScreen type="pao" id={41} onBack={jest.fn()} onDecided={jest.fn()} now={NOW} />);
+    await flush();
+    expect(view.getByTestId("decision-confirm")).toBeDisabled();
+    fireEvent.press(view.getByTestId("decision-approve"));
+    await flush();
+    expect(mocked.decideInbox).not.toHaveBeenCalled();
+    expect(view.getByTestId("decision-confirm")).toHaveTextContent("Enregistrer : Approuver");
+  });
+
+  it("goes from file to file, and back to the list after the last one", async () => {
+    const row = (id: number) => ({ id, type: "pao" as const, label: `PAO ${id}`, org_name: "SFD", created_at: null, authority: "DGF", province_code: null, province_name: null });
+    const base = await mocked.getInboxDetail("pao", 41);
+    mocked.getInboxDetail.mockImplementation(async (_type, id) => ({ ...base, id, label: `PAO ${id}` }));
+    const onDecided = jest.fn();
+    const onBack = jest.fn();
+    const view = render(<DecisionFlow start={{ type: "pao", id: 41 }} queue={[row(40), row(41), row(42)]} onBack={onBack} onDecided={onDecided} now={NOW} />);
+    await flush();
+    expect(view.getByTestId("decision-place")).toHaveTextContent("2 sur 3");
+    fireEvent.press(view.getByTestId("decision-next"));
+    await flush();
+    expect(view.getByTestId("decision-next")).toBeDisabled();
+    fireEvent.press(view.getByTestId("decision-prev"));
+    await flush();
+
+    fireEvent.press(view.getByTestId("decision-approve"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
+    await flush();
+    expect(onDecided).toHaveBeenLastCalledWith({ type: "pao", id: 41 });
+    expect(view.getByText("PAO 42")).toBeTruthy();
+    expect(view.getByTestId("decision-last")).toHaveTextContent(/Enregistré : Approuver.*PAO 41/);
+    expect(view.getByTestId("decision-place")).toHaveTextContent("2 sur 2");
+    expect(view.getByTestId("decision-confirm")).toBeDisabled();
+    expect(onBack).not.toHaveBeenCalled();
+
+    fireEvent.press(view.getByTestId("decision-approve"));
+    fireEvent.press(view.getByTestId("decision-confirm"));
+    await flush();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByTestId("decision-confirm"));
+    await flush();
+    expect(mocked.decideInbox).toHaveBeenCalledTimes(2);
+  });
+
+  it("points to the same tax waiting in the other queue", async () => {
+    const base = await mocked.getInboxDetail("pao", 41);
+    mocked.getInboxDetail.mockResolvedValueOnce({ ...base, related: [{ type: "taxes", id: 9, label: "Taxe de superficie 2026", reference: "Q-9" }] });
+    const onOpenItem = jest.fn();
+    const view = render(<DecisionScreen type="documents" id={5} onBack={jest.fn()} onDecided={jest.fn()} onOpenItem={onOpenItem} now={NOW} />);
+    await flush();
+    fireEvent.press(view.getByTestId("related-taxes-9"));
+    expect(onOpenItem).toHaveBeenCalledWith("taxes", 9);
   });
 });

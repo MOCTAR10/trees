@@ -1,4 +1,4 @@
-import { AdminInbox, DueStatus, InboxQueueKey, RegistryStatus } from "../../api/client";
+import { AdminInbox, DueStatus, InboxItem, InboxQueueKey, RegistryStatus } from "../../api/client";
 import type { AnomalyFilters } from "./AnomaliesScreen";
 import type { DocumentFilters } from "./DocumentsScreen";
 
@@ -50,6 +50,17 @@ export const DECIDABLE: InboxQueueKey[] = [
 /** Files waiting for a decision: anomalies and unlinked accounts are not files. */
 export function pendingFiles(inbox: AdminInbox): number {
   return inbox.queues.filter((q) => DECIDABLE.includes(q.key)).reduce((sum, q) => sum + q.count, 0);
+}
+
+/** What the law says of the answer: near or past its deadline, set by a text, or free. */
+export type Due = "soon" | "legal" | "free";
+export const dueOf = (item: Pick<InboxItem, "answer_due" | "answer_soon">): Due => (item.answer_soon ? "soon" : item.answer_due ? "legal" : "free");
+
+/** Order of the work: answers owed by law first, the nearest one on top, then the oldest files. */
+export function workOrder(item: Pick<InboxItem, "answer_due" | "created_at">): number {
+  const after = 1e14;
+  if (item.answer_due) return Date.parse(item.answer_due);
+  return item.created_at ? after + Date.parse(item.created_at) : 2 * after;
 }
 
 /** Whole days since an ISO date (0 = today), or null. */

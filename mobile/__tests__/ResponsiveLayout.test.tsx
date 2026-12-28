@@ -172,19 +172,19 @@ describe("Ministry screens on the desktop", () => {
     await act(async () => {});
     expect(view.getByTestId("inbox-table")).toBeTruthy();
     expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-pao-41", "inbox-item-studies-3"]);
-    expect(view.getByText("10 jours")).toBeTruthy();
-    fireEvent.press(view.getByTestId("inbox-wait-recent"));
+    expect(view.getByText("reçu il y a 10 jours")).toBeTruthy();
+    fireEvent.press(view.getByTestId("inbox-type-studies"));
     expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-studies-3"]);
     expect(view.queryByTestId("inbox-clear")).toBeNull();
-    fireEvent.press(view.getByTestId("inbox-type-pao"));
+    fireEvent.press(view.getByTestId("inbox-due-soon"));
     expect(view.getByTestId("inbox-empty")).toBeTruthy();
-    fireEvent.press(view.getByTestId("active-wait"));
-    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-pao-41"]);
-    fireEvent.press(view.getByTestId("inbox-wait-recent"));
+    fireEvent.press(view.getByTestId("active-due"));
+    expect(view.getAllByTestId(/^inbox-item-/)).toHaveLength(1);
+    fireEvent.press(view.getByTestId("inbox-due-free"));
     fireEvent.press(view.getByTestId("inbox-clear"));
     expect(view.getAllByTestId(/^inbox-item-/)).toHaveLength(2);
     fireEvent.press(view.getByTestId("inbox-item-studies-3"));
-    expect(onOpenItem).toHaveBeenCalledWith("studies", 3);
+    expect(onOpenItem).toHaveBeenCalledWith("studies", 3, [expect.objectContaining({ id: 41 }), expect.objectContaining({ id: 3 })]);
   });
 
   it("shows the organisations directory as a table", async () => {

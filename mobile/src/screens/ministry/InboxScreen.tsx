@@ -1,12 +1,12 @@
-import { ChevronRight, FileText } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
+import { ChevronRight, FileText, Search } from "lucide-react-native";
+import React, { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import { getInboxItems, getProvinces, InboxItem, InboxQueueKey, ProvinceSummary } from "../../api/client";
 import { frDate } from "../../design/format";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { Button, Card, EmptyState, Txt } from "../../design/ui";
+import { Button, Card, EmptyState, Pill, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
@@ -14,16 +14,26 @@ import FilterPanel, { ActiveChoice, ActiveFilters, activeFilters } from "./Filte
 import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT, toggle } from "./filters";
 import { QUEUE_ICON } from "./queueIcons";
 import SectionHead from "./SectionHead";
-import { daysSince, DECIDABLE, DomainKey, QUEUE_DOMAIN } from "./shared";
+import { daysSince, DECIDABLE, DomainKey, Due, dueOf, QUEUE_DOMAIN, workOrder } from "./shared";
 import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 const t = fr.ministry;
 
-type Wait = "late" | "soon" | "recent";
-const WAITS: Wait[] = ["late", "soon", "recent"];
+const DUES: Due[] = ["soon", "legal", "free"];
+/** Files of an organisation that no title places in a province. */
+const NO_PROVINCE = "none";
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-function waitOf(days: number | null): Wait {
-  return days == null || days < 3 ? "recent" : days >= 7 ? "late" : "soon";
+/** What the list showed when a file was opened, found again on the way back. */
+export interface InboxView {
+  items: InboxItem[];
+  provinces: ProvinceSummary[];
+  type: InboxQueueKey | null;
+  picked: string[];
+  due: Due | null;
+  query: string;
+  sort: { key: string; dir: 1 | -1 };
+  y: number;
 }
 
 interface Props {
@@ -31,12 +41,14 @@ interface Props {
   /** Only the files whose legal answer is due soon. */
   initialSoon?: boolean;
   onOpenDomain: (key: DomainKey) => void;
-  onOpenItem?: (type: InboxQueueKey, id: number) => void;
+  /** `queue`: the files shown, in their order. */
+  onOpenItem?: (type: InboxQueueKey, id: number, queue: InboxItem[]) => void;
+  view?: MutableRefObject<InboxView | null>;
   now?: Date;
 }
 
 /** Every file waiting for a Ministry decision, filterable by waiting time, type and province. */
-export default function InboxScreen({ initialType, initialSoon = false, onOpenDomain, onOpenItem, now }: Props) {
+export default function InboxScreen({ initialType, initialSoon = false, onOpenDomain, onOpenItem, view, now }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
@@ -45,27 +57,34 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
   const page = useRef<ScrollView>(null);
   const wide = width >= 1240;
   useDesktopBleed();
-  const [items, setItems] = useState<InboxItem[]>([]);
-  const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
-  const [type, setType] = useState<InboxQueueKey | null>(initialType ?? null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [wait, setWait] = useState<Wait | null>(null);
-  const [soon, setSoon] = useState(initialSoon);
+  const [before] = useState(() => view?.current ?? null);
+  const [items, setItems] = useState<InboxItem[]>(before?.items ?? []);
+  const [provinces, setProvinces] = useState<ProvinceSummary[]>(before?.provinces ?? []);
+  const [type, setType] = useState<InboxQueueKey | null>(before ? before.type : (initialType ?? null));
+  const [picked, setPicked] = useState<string[]>(before?.picked ?? []);
+  const [due, setDue] = useState<Due | null>(before ? before.due : initialSoon ? "soon" : null);
+  const [query, setQuery] = useState(before?.query ?? "");
+  const [sort, setSort] = useState<InboxView["sort"]>(before?.sort ?? { key: "due", dir: 1 });
+  const y = useRef(before?.y ?? 0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    setType(initialType ?? null);
-    setSoon(initialSoon);
-  }, [initialType, initialSoon]);
+    if (!before?.y) return;
+    const frame = requestAnimationFrame(() => page.current?.scrollTo({ y: before.y, animated: false }));
+    return () => cancelAnimationFrame(frame);
+  }, [before]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
     try {
       const [rows, provs] = await Promise.all([getInboxItems(), getProvinces().catch(() => [])]);
-      setItems(rows);
+      setItems((held) => rows.map((r) => ({ ...r, points: held.find((h) => h.id === r.id && h.type === r.type)?.points })));
       setProvinces(provs);
+      getInboxItems(null, null, true)
+        .then(setItems)
+        .catch(() => undefined);
     } catch {
       setError(true);
     } finally {
@@ -80,32 +99,49 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
   const rows = useMemo(
     () =>
       items
-        .filter((item) => !soon || item.answer_soon)
         .map((item) => ({ item, days: daysSince(item.created_at, now) }))
-        .sort((a, b) => (b.days ?? -1) - (a.days ?? -1)),
-    [items, now, soon],
+        .sort((a, b) => workOrder(a.item) - workOrder(b.item)),
+    [items, now],
   );
   type Row = (typeof rows)[number];
   const isType = (r: Row) => !type || r.item.type === type;
-  const isProvince = (r: Row) => !picked.length || (r.item.province_code != null && picked.includes(r.item.province_code));
-  const isWait = (r: Row) => !wait || waitOf(r.days) === wait;
-  const shown = rows.filter((r) => isType(r) && isProvince(r) && isWait(r));
-  const forType = rows.filter((r) => isProvince(r) && isWait(r));
-  const forProvince = rows.filter((r) => isType(r) && isWait(r));
-  const forWait = rows.filter((r) => isType(r) && isProvince(r));
+  const isProvince = (r: Row) => !picked.length || picked.includes(r.item.province_code ?? NO_PROVINCE);
+  const isDue = (r: Row) => !due || dueOf(r.item) === due;
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const isNamed = ({ item }: Row) => {
+    if (!words.length) return true;
+    const text = plain([item.label, item.org_name, item.reference, item.title_ref, item.province_name, typeName(item.type)].filter(Boolean).join(" "));
+    return words.every((w) => text.includes(w));
+  };
+  const typeName = (key: InboxQueueKey) => t.types[key] ?? key;
+  const named = rows.filter(isNamed);
+  const shown = named.filter((r) => isType(r) && isProvince(r) && isDue(r));
+  const forType = named.filter((r) => isProvince(r) && isDue(r));
+  const forProvince = named.filter((r) => isType(r) && isDue(r));
+  const forDue = named.filter((r) => isType(r) && isProvince(r));
+  const oldest = Math.max(-1, ...rows.map((r) => r.days ?? -1));
 
   const ready = items.length > 0 || (!loading && !error);
-  const filtered = !!(type || picked.length || wait || soon);
-  const typeName = (key: InboxQueueKey) => t.types[key] ?? key;
-  const open = ({ item }: Row) =>
-    onOpenItem && DECIDABLE.includes(item.type) ? onOpenItem(item.type, item.id) : onOpenDomain(QUEUE_DOMAIN[item.type]);
+  const filtered = !!(type || picked.length || due || words.length);
+  const open = ({ item }: Row, order: Row[]) => {
+    if (!onOpenItem || !DECIDABLE.includes(item.type)) {
+      onOpenDomain(QUEUE_DOMAIN[item.type]);
+      return;
+    }
+    if (view) view.current = { items, provinces, type, picked, due, query, sort, y: y.current };
+    onOpenItem(
+      item.type,
+      item.id,
+      order.map((r) => r.item).filter((i) => DECIDABLE.includes(i.type)),
+    );
+  };
   /** Applies one filter with those already in use: a choice never takes another one away. */
-  const pick = (next: { type?: InboxQueueKey | null; picked?: string[]; wait?: Wait | null }) => () => {
+  const pick = (next: { type?: InboxQueueKey | null; picked?: string[]; due?: Due | null }) => () => {
     haptic("select");
-    const kept = { type, picked, wait, ...next };
+    const kept = { type, picked, due, ...next };
     setType(kept.type);
     setPicked(kept.picked);
-    setWait(kept.wait);
+    setDue(kept.due);
     if (desktop && folded) page.current?.scrollTo({ y: CONTENT_TOP, animated: true });
   };
 
@@ -135,13 +171,68 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
         on: picked.includes(p.code),
         onPress: pick({ picked: toggle(picked, p.code) }),
       })),
+    ...(picked.includes(NO_PROVINCE) || items.some((i) => !i.province_code)
+      ? [
+          {
+            key: NO_PROVINCE,
+            testID: "inbox-province-none",
+            label: t.inbox.noProvince,
+            count: forProvince.filter((r) => !r.item.province_code).length,
+            on: picked.includes(NO_PROVINCE),
+            onPress: pick({ picked: toggle(picked, NO_PROVINCE) }),
+          },
+        ]
+      : []),
   ];
 
   const pinProvinces = provinceOptions.length > 1;
 
-  const signal: Record<Wait, string> = { late: theme.c.risk, soon: theme.c.gold, recent: theme.c.ok };
-  const onBand: Record<Wait, string> = { late: theme.c.riskOnForest, soon: theme.c.goldBright, recent: theme.c.okOnForest };
-  const waitCounts = WAITS.map((key) => ({ key, count: forWait.filter((r) => waitOf(r.days) === key).length }));
+  const signal: Record<Due, string> = { soon: theme.c.risk, legal: theme.c.gold, free: theme.c.line };
+  const onBand: Record<Due, string> = { soon: theme.c.riskOnForest, legal: theme.c.goldBright, free: theme.c.okOnForest };
+  const today = (now ?? new Date()).toISOString().slice(0, 10);
+
+  /** What the law asks for this file, then how long it has been here. */
+  const answer = ({ item, days }: Row) => {
+    const key = dueOf(item);
+    return (
+      <View>
+        {item.answer_due ? (
+          <View style={s.waitLabel}>
+            <View style={[s.dot, { backgroundColor: signal[key] }]} />
+            <Txt variant="small" bold tone={key === "soon" ? "risk" : "ink"}>
+              {(item.answer_due < today ? t.inbox.duePast : t.inbox.dueOn)(frDate(item.answer_due))}
+            </Txt>
+          </View>
+        ) : null}
+        {days != null ? (
+          <Txt variant={item.answer_due || !desktop ? "caption" : "small"} tone="muted">
+            {t.inbox.received(days)}
+          </Txt>
+        ) : null}
+      </View>
+    );
+  };
+  const state = ({ points }: InboxItem) => {
+    if (!points) return null;
+    const tone = points.ko ? "risk" : points.warn ? "warn" : "ok";
+    return <Pill tone={tone} label={points.ko ? t.inbox.blocked : points.warn ? t.inbox.points(points.warn) : t.inbox.ready} />;
+  };
+  const search = (
+    <View style={s.search}>
+      <Search size={18} color={theme.c.muted} strokeWidth={1.8} />
+      <TextInput
+        testID="inbox-search"
+        style={s.searchInput}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t.inbox.search}
+        accessibilityLabel={t.inbox.search}
+        placeholderTextColor={theme.c.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+    </View>
+  );
 
   const summary = (
     <View style={desktop ? s.flex : null}>
@@ -153,9 +244,9 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
           <Txt variant={desktop && !folded ? "title" : "heading"} tone="onForest" accessibilityRole="header">
             {t.briefing(items.length)}
           </Txt>
-          {!folded && rows.length && rows[0].days != null ? (
+          {!folded && oldest >= 0 ? (
             <Txt variant="small" style={s.soft}>
-              {t.inbox.oldest(rows[0].days)}
+              {t.inbox.oldest(oldest)}
             </Txt>
           ) : null}
         </View>
@@ -163,18 +254,18 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
     </View>
   );
 
-  const waits = (
+  const dues = (
     <BandCells
-      title={t.inbox.wait}
+      title={t.inbox.due}
       folded={folded}
       ready={ready}
-      selected={wait}
-      onSelect={(key) => pick({ wait: wait === key ? null : key })()}
-      cells={waitCounts.map(({ key, count }) => ({
+      selected={due}
+      onSelect={(key) => pick({ due: due === key ? null : key })()}
+      cells={DUES.map((key) => ({
         key,
-        testID: `inbox-wait-${key}`,
-        label: desktop ? t.inbox.waits[key] : t.inbox.waits[key].replace("jours", "j"),
-        count,
+        testID: `inbox-due-${key}`,
+        label: (desktop ? t.inbox.dues : t.inbox.duesShort)[key],
+        count: forDue.filter((r) => dueOf(r.item) === key).length,
         color: onBand[key],
       }))}
     />
@@ -183,8 +274,8 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
   const clear = () => {
     setType(null);
     setPicked([]);
-    setWait(null);
-    setSoon(false);
+    setDue(null);
+    setQuery("");
   };
 
   const status =
@@ -219,8 +310,8 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
     ...provinces
       .filter((p) => picked.includes(p.code))
       .map((p): ActiveChoice => [`province-${p.code}`, p.name, pick({ picked: toggle(picked, p.code) })]),
-    ["wait", wait && t.inbox.waits[wait], pick({ wait: null })],
-    ["soon", soon && t.alertItems.answers_due.title, () => setSoon(false)],
+    ["none", picked.includes(NO_PROVINCE) && t.inbox.noProvince, pick({ picked: toggle(picked, NO_PROVINCE) })],
+    ["due", due && t.inbox.dues[due], pick({ due: null })],
   );
 
   if (desktop) {
@@ -262,38 +353,34 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
           </>
         ),
       },
+      ...(wide
+        ? [
+            {
+              key: "authority",
+              title: t.queueCols.authority,
+              width: 130,
+              sortValue: ({ item }: Row) => item.authority,
+              render: ({ item }: Row) => (
+                <Txt variant="small" tone="muted" numberOfLines={2}>
+                  {item.authority}
+                </Txt>
+              ),
+            },
+          ]
+        : []),
       {
-        key: "authority",
-        title: t.queueCols.authority,
-        width: wide ? 170 : 130,
-        sortValue: ({ item }) => item.authority,
-        render: ({ item }) => (
-          <Txt variant="small" tone="muted" numberOfLines={2}>
-            {item.authority}
-          </Txt>
-        ),
+        key: "state",
+        title: t.inbox.state,
+        width: 138,
+        sortValue: ({ item }) => (item.points ? item.points.ko * 1000 + item.points.warn : null),
+        render: ({ item }) => state(item),
       },
       {
-        key: "age",
-        title: t.inbox.wait,
-        width: 104,
-        sortValue: ({ days }) => days,
-        render: ({ item, days }) =>
-          days != null ? (
-            <View>
-              <View style={s.waitLabel}>
-                <View style={[s.dot, { backgroundColor: signal[waitOf(days)] }]} />
-                <Txt variant="small" bold={days >= 3} tone={days >= 7 ? "risk" : "ink"} numberOfLines={1}>
-                  {t.waitDays(days)}
-                </Txt>
-              </View>
-              {item.answer_due ? (
-                <Txt variant="caption" tone="muted">
-                  {t.answerBy(frDate(item.answer_due))}
-                </Txt>
-              ) : null}
-            </View>
-          ) : null,
+        key: "due",
+        title: t.inbox.due,
+        width: wide ? 158 : 146,
+        sortValue: ({ item }) => workOrder(item),
+        render: answer,
       },
     ];
     return (
@@ -302,13 +389,16 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
         style={[s.screen, THIN_SCROLL]}
         contentContainerStyle={s.page}
         refreshControl={refresh}
-        onScroll={onScroll}
+        onScroll={(e) => {
+          y.current = e.nativeEvent.contentOffset.y;
+          onScroll(e);
+        }}
         scrollEventThrottle={16}
         testID="inbox-screen"
       >
         <StickyBand folded={folded}>
           {summary}
-          {waits}
+          {dues}
         </StickyBand>
         <View style={s.body}>
           <FilterPanel sections={[{ title: t.inbox.kind, options: typeOptions }]} />
@@ -321,6 +411,7 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
               >
                 {active.length ? <ActiveFilters filters={active} /> : null}
               </SectionHead>
+            {search}
             {pinProvinces ? <FilterStrip title={t.cols.province} options={provinceOptions} stuck={folded} testID="inbox-provinces" /> : null}
             {status}
             {shown.length ? (
@@ -331,8 +422,9 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
                 rows={shown}
                 rowKey={({ item }) => `${item.type}-${item.id}`}
                 rowTestID={({ item }) => `inbox-item-${item.type}-${item.id}`}
-                onRowPress={open}
-                initialSort={{ key: "age", dir: -1 }}
+                onRowOpen={open}
+                initialSort={sort}
+                onSort={setSort}
                 columns={columns}
               />
             ) : null}
@@ -344,28 +436,35 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
 
   return (
     <ScrollView
+      ref={page}
+      onScroll={(e) => {
+        y.current = e.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={32}
+      keyboardShouldPersistTaps="handled"
       style={s.screen}
       contentContainerStyle={s.content}
       refreshControl={refresh}
-      stickyHeaderIndices={items.length ? [1] : undefined}
+      stickyHeaderIndices={items.length ? [2] : undefined}
       testID="inbox-screen"
     >
       <View style={s.bandCard}>
         {summary}
-        {waits}
+        {dues}
       </View>
+      {search}
       {items.length ? <ChipStrip options={typeOptions} /> : null}
       {items.length && provinceOptions.length > 1 ? <ChipStrip options={provinceOptions} /> : null}
       {status}
       {shown.length ? (
         <Card style={s.register}>
           {shown.map((r, i) => {
-            const { item, days } = r;
+            const { item } = r;
             return (
               <Pressable
                 key={`${item.type}-${item.id}`}
                 testID={`inbox-item-${item.type}-${item.id}`}
-                onPress={() => open(r)}
+                onPress={() => open(r, shown)}
                 accessibilityRole="button"
                 style={({ pressed }) => [s.row, i > 0 && s.rule, pressed && s.pressed]}
               >
@@ -377,19 +476,8 @@ export default function InboxScreen({ initialType, initialSoon = false, onOpenDo
                   <Txt variant="caption" tone="muted">
                     {[item.org_name, item.province_name, t.authorityLine(item.authority)].filter(Boolean).join(" · ")}
                   </Txt>
-                  {days != null ? (
-                    <View style={s.waitLabel}>
-                      <View style={[s.dot, { backgroundColor: signal[waitOf(days)] }]} />
-                      <Txt variant="caption" bold={days >= 3} tone={days >= 7 ? "risk" : "ink"}>
-                        {t.age(days)}
-                      </Txt>
-                    </View>
-                  ) : null}
-                  {item.answer_due ? (
-                    <Txt variant="caption" tone="muted">
-                      {t.answerBy(frDate(item.answer_due))}
-                    </Txt>
-                  ) : null}
+                  {answer(r)}
+                  {state(item)}
                 </View>
                 <ChevronRight size={16} color={theme.c.muted} />
               </Pressable>
@@ -415,6 +503,18 @@ const useStyles = makeStyles((th) => ({
   figureFolded: { fontSize: 32, lineHeight: 38 },
   waitLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.sm,
+    minHeight: 46,
+    paddingHorizontal: th.space.md,
+    borderWidth: 1,
+    borderColor: th.c.line,
+    borderRadius: th.radius.md,
+    backgroundColor: th.c.surface,
+  },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 44, color: th.c.ink, fontFamily: th.fonts.body, fontSize: 15 },
   body: {
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH + 2 * th.space.xl,

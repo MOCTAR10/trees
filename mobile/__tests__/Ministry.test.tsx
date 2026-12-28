@@ -60,7 +60,7 @@ jest.mock("../src/api/client", () => ({
 import * as client from "../src/api/client";
 import { exportDashboardPdf, sharePdf } from "../src/pdf";
 import { tabsForRole } from "../src/navigation/tabs";
-import InboxScreen from "../src/screens/ministry/InboxScreen";
+import InboxScreen, { InboxView } from "../src/screens/ministry/InboxScreen";
 import MenuScreen, { MENU_GROUPS } from "../src/screens/ministry/MenuScreen";
 import MinistryHomeScreen from "../src/screens/ministry/MinistryHomeScreen";
 import OrganisationScreen from "../src/screens/ministry/OrganisationScreen";
@@ -162,7 +162,39 @@ describe("Ministry space", () => {
     const onOpenItem = jest.fn();
     view.rerender(<InboxScreen onOpenDomain={onOpenDomain} onOpenItem={onOpenItem} now={NOW} />);
     fireEvent.press(view.getByTestId("inbox-item-pao-41"));
-    expect(onOpenItem).toHaveBeenCalledWith("pao", 41);
+    expect(onOpenItem).toHaveBeenCalledWith("pao", 41, [expect.objectContaining({ id: 41 })]);
+  });
+
+  it("À traiter searches by company and reference, and keeps its filters on the way back", async () => {
+    const memory: React.MutableRefObject<InboxView | null> = { current: null };
+    const list = () => <InboxScreen onOpenDomain={jest.fn()} onOpenItem={jest.fn()} view={memory} now={NOW} />;
+    const view = render(list());
+    await flush();
+    fireEvent.changeText(view.getByTestId("inbox-search"), "zzz");
+    expect(view.getByTestId("inbox-empty")).toBeTruthy();
+    fireEvent.changeText(view.getByTestId("inbox-search"), "sfd pao");
+    fireEvent.press(view.getByTestId("inbox-province-GA-6"));
+    fireEvent.press(view.getByTestId("inbox-item-pao-41"));
+    view.unmount();
+    const back = render(list());
+    expect(back.getByTestId("inbox-search").props.value).toBe("sfd pao");
+    expect(back.getByTestId("inbox-item-pao-41")).toBeTruthy();
+    expect(back.queryByTestId("inbox-item-studies-3")).toBeNull();
+    expect(back.getByTestId("inbox-province-GA-6").props.accessibilityState).toEqual({ selected: true });
+    await flush();
+  });
+
+  it("À traiter puts the answers owed by law first and counts the files without province", async () => {
+    const row = (id: number, more: object) => ({ id, type: "documents" as const, label: `Pièce ${id}`, org_name: "SFD", created_at: "2026-08-01T08:00:00Z", authority: "DGF", province_code: null, province_name: null, ...more });
+    const rows = [row(1, {}), row(2, { answer_due: "2027-03-16" }), row(3, { answer_due: "2026-10-20", answer_soon: true, province_code: "GA-6" })];
+    client.getInboxItems.mockResolvedValueOnce(rows).mockResolvedValueOnce(rows.map((r) => ({ ...r, points: { ko: 0, warn: r.id === 1 ? 2 : 0 } })));
+    const view = render(<InboxScreen onOpenDomain={jest.fn()} now={NOW} />);
+    await flush();
+    expect(view.getAllByTestId(/^inbox-item-/).map((n) => n.props.testID)).toEqual(["inbox-item-documents-3", "inbox-item-documents-2", "inbox-item-documents-1"]);
+    expect(view.getByTestId("inbox-item-documents-1")).toHaveTextContent(/2 points à voir/);
+    fireEvent.press(view.getByTestId("inbox-province-none"));
+    expect(view.queryByTestId("inbox-item-documents-3")).toBeNull();
+    expect(view.getAllByTestId(/^inbox-item-/)).toHaveLength(2);
   });
 
   it("opens À traiter already filtered on a queue", async () => {

@@ -998,8 +998,10 @@
    "org_name": "Compagnie Forestière de la Nyanga",
    "created_at": "2026-12-28T15:22:06.503521+00:00",
    "title_id": 601,
+   "reference": "PILOTE-CCC-CFN",
    "province_code": "GA-5",
    "province_name": "Nyanga",
+   "title_ref": "PILOTE-CFAD-NY-07",
    "type": "agreements",
    "authority": "DGF",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1070,6 +1072,7 @@
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -1083,8 +1086,10 @@
    "org_name": "Compagnie Forestière de la Nyanga",
    "created_at": "2026-12-28T15:22:05.276007+00:00",
    "title_id": 601,
+   "reference": "PILOTE-CVC-cfn1",
    "province_code": "GA-5",
    "province_name": "Nyanga",
+   "title_ref": "PILOTE-CFAD-NY-07",
    "type": "authorizations",
    "authority": "Direction Provinciale / DGF",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1161,6 +1166,7 @@
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -1174,8 +1180,10 @@
    "org_name": "Scierie de Lambaréné",
    "created_at": "2026-12-28T15:22:06.358801+00:00",
    "title_id": null,
+   "reference": "PILOTE-LS-12",
    "province_code": null,
    "province_name": null,
+   "title_ref": null,
    "type": "certifications",
    "authority": "DGF",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1238,6 +1246,7 @@
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -1251,9 +1260,11 @@
    "org_name": "Scierie de Lambaréné",
    "created_at": "2026-11-23T15:22:07.531203+00:00",
    "title_id": null,
+   "reference": "PILOTE-SDL-agrement_vente",
    "authority": "DGICBVPF",
    "province_code": null,
    "province_name": null,
+   "title_ref": null,
    "type": "documents",
    "acting_authority": "Ministère des Eaux et Forêts",
    "competent_codes": [
@@ -1311,14 +1322,11 @@
     {
      "level": "ok",
      "label": "Document joint"
-    },
-    {
-     "level": "warn",
-     "label": "Date d'expiration non renseignée"
     }
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": true,
    "blocking": false
@@ -1333,9 +1341,11 @@
     "org_name": "Scierie de Lambaréné",
     "created_at": "2026-11-23T15:22:07.531203+00:00",
     "title_id": null,
+    "reference": "PILOTE-SDL-agrement_vente",
     "authority": "DGICBVPF",
     "province_code": null,
     "province_name": null,
+    "title_ref": null,
     "type": "documents",
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [
@@ -1355,9 +1365,11 @@
     "org_name": "Compagnie Forestière de la Nyanga",
     "created_at": "2026-12-16T15:22:07.530233+00:00",
     "title_id": 601,
+    "reference": "PILOTE-CFN-plan_gestion",
     "authority": "DGF",
     "province_code": "GA-5",
     "province_name": "Nyanga",
+    "title_ref": "PILOTE-CFAD-NY-07",
     "type": "documents",
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [
@@ -1377,9 +1389,11 @@
     "org_name": "Gabon Timber Export",
     "created_at": "2026-12-21T15:22:07.532017+00:00",
     "title_id": null,
+    "reference": "PILOTE-GTE-quittance_taxe_superficie",
     "authority": "DGI",
     "province_code": null,
     "province_name": null,
+    "title_ref": null,
     "type": "documents",
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [
@@ -1399,9 +1413,11 @@
     "org_name": "Bois du Haut-Ogooué",
     "created_at": "2026-12-24T15:22:07.527983+00:00",
     "title_id": null,
+    "reference": "PILOTE-HOB-pv_consultation_parties_prenantes",
     "authority": "Selon la pièce",
     "province_code": null,
     "province_name": null,
+    "title_ref": null,
     "type": "documents",
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [],
@@ -1417,8 +1433,10 @@
     "org_name": "Compagnie Forestière de la Nyanga",
     "created_at": "2026-12-28T15:22:04.920469+00:00",
     "title_id": 604,
+    "reference": "PILOTE-PGG-NY-01",
     "province_code": null,
     "province_name": null,
+    "title_ref": "PILOTE-PGG-NY-01",
     "type": "titles",
     "authority": "DGF",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1439,8 +1457,10 @@
     "org_name": "Bois du Haut-Ogooué",
     "created_at": "2026-12-28T15:22:05.213569+00:00",
     "title_id": 600,
+    "reference": "PILOTE-PAO-hob2",
     "province_code": "GA-2",
     "province_name": "Haut-Ogooué",
+    "title_ref": "PILOTE-CFAD-HO-01",
     "type": "pao",
     "authority": "Direction Provinciale",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1461,8 +1481,10 @@
     "org_name": "Compagnie Forestière de la Nyanga",
     "created_at": "2026-12-28T15:22:05.276007+00:00",
     "title_id": 601,
+    "reference": "PILOTE-CVC-cfn1",
     "province_code": "GA-5",
     "province_name": "Nyanga",
+    "title_ref": "PILOTE-CFAD-NY-07",
     "type": "authorizations",
     "authority": "Direction Provinciale / DGF",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1485,9 +1507,11 @@
     "org_name": "Compagnie Forestière de la Nyanga",
     "created_at": "2026-12-28T15:22:05.485032+00:00",
     "title_id": null,
+    "reference": "PILOTE-DOC-CFN-2",
     "authority": "DGI",
     "province_code": null,
     "province_name": null,
+    "title_ref": null,
     "type": "documents",
     "acting_authority": "Ministère des Eaux et Forêts",
     "competent_codes": [
@@ -1507,8 +1531,10 @@
     "org_name": "Scierie de Lambaréné",
     "created_at": "2026-12-28T15:22:06.283105+00:00",
     "title_id": null,
+    "reference": "PILOTE-Q-TRF-2026",
     "province_code": null,
     "province_name": null,
+    "title_ref": null,
     "type": "taxes",
     "authority": "DGI",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1529,8 +1555,10 @@
     "org_name": "Scierie de Lambaréné",
     "created_at": "2026-12-28T15:22:06.358801+00:00",
     "title_id": null,
+    "reference": "PILOTE-LS-12",
     "province_code": null,
     "province_name": null,
+    "title_ref": null,
     "type": "certifications",
     "authority": "DGF",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1551,8 +1579,10 @@
     "org_name": "Bois du Haut-Ogooué",
     "created_at": "2026-12-28T15:22:06.419694+00:00",
     "title_id": 600,
+    "reference": "PILOTE-EIE-2026",
     "province_code": "GA-2",
     "province_name": "Haut-Ogooué",
+    "title_ref": "PILOTE-CFAD-HO-01",
     "type": "studies",
     "authority": "DGFAP / DGE",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1575,8 +1605,10 @@
     "org_name": "Compagnie Forestière de la Nyanga",
     "created_at": "2026-12-28T15:22:06.503521+00:00",
     "title_id": 601,
+    "reference": "PILOTE-CCC-CFN",
     "province_code": "GA-5",
     "province_name": "Nyanga",
+    "title_ref": "PILOTE-CFAD-NY-07",
     "type": "agreements",
     "authority": "DGF",
     "acting_authority": "Ministère des Eaux et Forêts",
@@ -1593,6 +1625,347 @@
    }
   ]
  },
+ "admin GET /api/admin/inbox/items?points=true": {
+  "status": 200,
+  "body": [
+   {
+    "id": 3049,
+    "label": "Agrément professionnel — vente de produits transformés",
+    "org_name": "Scierie de Lambaréné",
+    "created_at": "2026-11-23T15:22:07.531203+00:00",
+    "title_id": null,
+    "reference": "PILOTE-SDL-agrement_vente",
+    "authority": "DGICBVPF",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": null,
+    "type": "documents",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGICBVPF"
+    ],
+    "competent_names": [
+     "Direction Générale des Industries, du Commerce du Bois et de la Valorisation des Produits Forestiers"
+    ],
+    "competence_note": "Autorité compétente : DGICBVPF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 3048,
+    "label": "Plan de Gestion",
+    "org_name": "Compagnie Forestière de la Nyanga",
+    "created_at": "2026-12-16T15:22:07.530233+00:00",
+    "title_id": 601,
+    "reference": "PILOTE-CFN-plan_gestion",
+    "authority": "DGF",
+    "province_code": "GA-5",
+    "province_name": "Nyanga",
+    "title_ref": "PILOTE-CFAD-NY-07",
+    "type": "documents",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": "2027-03-16",
+    "answer_ref": "Loi 016/01 art. 44",
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 1
+    }
+   },
+   {
+    "id": 3050,
+    "label": "Quittance de la taxe de superficie",
+    "org_name": "Gabon Timber Export",
+    "created_at": "2026-12-21T15:22:07.532017+00:00",
+    "title_id": null,
+    "reference": "PILOTE-GTE-quittance_taxe_superficie",
+    "authority": "DGI",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": null,
+    "type": "documents",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGI"
+    ],
+    "competent_names": [
+     "Direction Générale des Impôts"
+    ],
+    "competence_note": "Autorité compétente : DGI. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 3045,
+    "label": "PV de consultation des parties prenantes",
+    "org_name": "Bois du Haut-Ogooué",
+    "created_at": "2026-12-24T15:22:07.527983+00:00",
+    "title_id": null,
+    "reference": "PILOTE-HOB-pv_consultation_parties_prenantes",
+    "authority": "Selon la pièce",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": null,
+    "type": "documents",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [],
+    "competent_names": [],
+    "competence_note": "Autorité compétente : Selon la pièce. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 604,
+    "label": "PGG · PILOTE-PGG-NY-01",
+    "org_name": "Compagnie Forestière de la Nyanga",
+    "created_at": "2026-12-28T15:22:04.920469+00:00",
+    "title_id": 604,
+    "reference": "PILOTE-PGG-NY-01",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": "PILOTE-PGG-NY-01",
+    "type": "titles",
+    "authority": "DGF",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 4
+    }
+   },
+   {
+    "id": 485,
+    "label": "PAO · PILOTE-AAC 2026-2",
+    "org_name": "Bois du Haut-Ogooué",
+    "created_at": "2026-12-28T15:22:05.213569+00:00",
+    "title_id": 600,
+    "reference": "PILOTE-PAO-hob2",
+    "province_code": "GA-2",
+    "province_name": "Haut-Ogooué",
+    "title_ref": "PILOTE-CFAD-HO-01",
+    "type": "pao",
+    "authority": "Direction Provinciale",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DP"
+    ],
+    "competent_names": [
+     "Directions Provinciales des Eaux et Forêts"
+    ],
+    "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": "2027-02-28",
+    "answer_ref": "Loi 016/01 art. 52",
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 432,
+    "label": "Certificat de vente de coupe · PILOTE-AAC CPAET 2026",
+    "org_name": "Compagnie Forestière de la Nyanga",
+    "created_at": "2026-12-28T15:22:05.276007+00:00",
+    "title_id": 601,
+    "reference": "PILOTE-CVC-cfn1",
+    "province_code": "GA-5",
+    "province_name": "Nyanga",
+    "title_ref": "PILOTE-CFAD-NY-07",
+    "type": "authorizations",
+    "authority": "Direction Provinciale / DGF",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF",
+     "DP"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts",
+     "Directions Provinciales des Eaux et Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF / DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 3
+    }
+   },
+   {
+    "id": 3023,
+    "label": "Quittance de la taxe de superficie",
+    "org_name": "Compagnie Forestière de la Nyanga",
+    "created_at": "2026-12-28T15:22:05.485032+00:00",
+    "title_id": null,
+    "reference": "PILOTE-DOC-CFN-2",
+    "authority": "DGI",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": null,
+    "type": "documents",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGI"
+    ],
+    "competent_names": [
+     "Direction Générale des Impôts"
+    ],
+    "competence_note": "Autorité compétente : DGI. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 237,
+    "label": "Taxe de transformation 2026 · PILOTE-Q-TRF-2026",
+    "org_name": "Scierie de Lambaréné",
+    "created_at": "2026-12-28T15:22:06.283105+00:00",
+    "title_id": null,
+    "reference": "PILOTE-Q-TRF-2026",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": null,
+    "type": "taxes",
+    "authority": "DGI",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGI"
+    ],
+    "competent_names": [
+     "Direction Générale des Impôts"
+    ],
+    "competence_note": "Autorité compétente : DGI. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 1
+    }
+   },
+   {
+    "id": 252,
+    "label": "LS · PILOTE-LS-12",
+    "org_name": "Scierie de Lambaréné",
+    "created_at": "2026-12-28T15:22:06.358801+00:00",
+    "title_id": null,
+    "reference": "PILOTE-LS-12",
+    "province_code": null,
+    "province_name": null,
+    "title_ref": null,
+    "type": "certifications",
+    "authority": "DGF",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 256,
+    "label": "EIE · PILOTE-CFAD-HO-01",
+    "org_name": "Bois du Haut-Ogooué",
+    "created_at": "2026-12-28T15:22:06.419694+00:00",
+    "title_id": 600,
+    "reference": "PILOTE-EIE-2026",
+    "province_code": "GA-2",
+    "province_name": "Haut-Ogooué",
+    "title_ref": "PILOTE-CFAD-HO-01",
+    "type": "studies",
+    "authority": "DGFAP / DGE",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGFAP",
+     "DGE"
+    ],
+    "competent_names": [
+     "Direction Générale de la Faune et des Aires Protégées",
+     "Direction Générale de l'Environnement"
+    ],
+    "competence_note": "Autorité compétente : DGFAP / DGE. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 0
+    }
+   },
+   {
+    "id": 114,
+    "label": "Convention · Communauté de Massaha · PILOTE-CCC-CFN",
+    "org_name": "Compagnie Forestière de la Nyanga",
+    "created_at": "2026-12-28T15:22:06.503521+00:00",
+    "title_id": 601,
+    "reference": "PILOTE-CCC-CFN",
+    "province_code": "GA-5",
+    "province_name": "Nyanga",
+    "title_ref": "PILOTE-CFAD-NY-07",
+    "type": "agreements",
+    "authority": "DGF",
+    "acting_authority": "Ministère des Eaux et Forêts",
+    "competent_codes": [
+     "DGF"
+    ],
+    "competent_names": [
+     "Direction Générale des Forêts"
+    ],
+    "competence_note": "Autorité compétente : DGF. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes.",
+    "answer_due": null,
+    "answer_ref": null,
+    "answer_soon": false,
+    "points": {
+     "ko": 0,
+     "warn": 1
+    }
+   }
+  ]
+ },
  "admin GET /api/admin/inbox/pao/485": {
   "status": 200,
   "body": {
@@ -1601,8 +1974,10 @@
    "org_name": "Bois du Haut-Ogooué",
    "created_at": "2026-12-28T15:22:05.213569+00:00",
    "title_id": 600,
+   "reference": "PILOTE-PAO-hob2",
    "province_code": "GA-2",
    "province_name": "Haut-Ogooué",
+   "title_ref": "PILOTE-CFAD-HO-01",
    "type": "pao",
    "authority": "Direction Provinciale",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1722,6 +2097,7 @@
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -1735,8 +2111,10 @@
    "org_name": "Bois du Haut-Ogooué",
    "created_at": "2026-12-28T15:22:06.419694+00:00",
    "title_id": 600,
+   "reference": "PILOTE-EIE-2026",
    "province_code": "GA-2",
    "province_name": "Haut-Ogooué",
+   "title_ref": "PILOTE-CFAD-HO-01",
    "type": "studies",
    "authority": "DGFAP / DGE",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1816,6 +2194,7 @@
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -1829,8 +2208,10 @@
    "org_name": "Scierie de Lambaréné",
    "created_at": "2026-12-28T15:22:06.283105+00:00",
    "title_id": null,
+   "reference": "PILOTE-Q-TRF-2026",
    "province_code": null,
    "province_name": null,
+   "title_ref": null,
    "type": "taxes",
    "authority": "DGI",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -1866,7 +2247,7 @@
    "facts": [
     {
      "label": "Taxe",
-     "value": "transformation"
+     "value": "Taxe de transformation"
     },
     {
      "label": "Année",
@@ -1901,6 +2282,7 @@
    ],
    "items": [],
    "fields": [],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -1914,8 +2296,10 @@
    "org_name": "Compagnie Forestière de la Nyanga",
    "created_at": "2026-12-28T15:22:04.920469+00:00",
    "title_id": 604,
+   "reference": "PILOTE-PGG-NY-01",
    "province_code": null,
    "province_name": null,
+   "title_ref": "PILOTE-PGG-NY-01",
    "type": "titles",
    "authority": "DGF",
    "acting_authority": "Ministère des Eaux et Forêts",
@@ -2005,6 +2389,7 @@
      "type": "date"
     }
    ],
+   "related": [],
    "approve_label": "Conforme",
    "can_complement": false,
    "blocking": false
@@ -3806,7 +4191,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-28T15:29:23.808281+00:00",
+   "generated_at": "2026-12-28T15:59:21.567628+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_standing": 20,
