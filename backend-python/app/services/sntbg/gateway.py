@@ -132,6 +132,14 @@ async def overview() -> dict:
                 f" count(*) FILTER (WHERE {_unlawful(m)}) AS unlawful FROM ({m.query}) q"
             )
             followed, with_ref, unlawful = count["n"], count["with_ref"], count["unlawful"]
+        lots = None
+        if m.lots is not None:
+            lots = dict(
+                await db.fetch_one(
+                    "SELECT count(*) AS n, coalesce(sum(volume_m3), 0) AS volume_m3"
+                    f" FROM mill_outputs WHERE {m.lots}"
+                )
+            )
         got = {"recu": 0, "rapproche": 0, "ecart": 0, "inconnu": 0}
         own = [r for r in rows if r["module"] == m.code]
         for r in own:
@@ -149,6 +157,7 @@ async def overview() -> dict:
                 "referenced": m.referenced,
                 "sntbg_only": m.query is None,
                 "unlawful": unlawful,
+                "lots": lots,
                 "gaps": got["ecart"] + got["inconnu"],
                 "last_at": max((r["last_at"] for r in own), default=None),
             }

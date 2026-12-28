@@ -26,7 +26,6 @@ def test_the_nine_modules_of_the_order_are_there():
         "controle",
     ]
     assert {m.code for m in modules.MODULES if m.query is None} == {
-        "stocks",
         "colisage",
         "empotage",
         "controle",
@@ -36,6 +35,10 @@ def test_the_nine_modules_of_the_order_are_there():
 def test_every_module_states_its_rule_and_its_article():
     assert all(m.rule and "art." in m.legal_ref for m in modules.MODULES)
     assert {m.code for m in modules.MODULES if m.referenced} == {"abattage", "transport"}
+
+
+def test_packages_and_containers_have_lots_to_be_compared_with():
+    assert {m.code for m in modules.MODULES if m.lots} == {"colisage", "empotage"}
 
 
 def test_nothing_can_be_sent():

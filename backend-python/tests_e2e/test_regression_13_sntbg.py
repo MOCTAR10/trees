@@ -60,6 +60,16 @@ def test_une_coupe_hors_autorisation_est_signalee(world, felled):
         sql([(move, (felled[0], done["felled_at"]))])
 
 
+def test_le_stock_suit_les_grumes_abattues_pas_encore_transformees(world, felled):
+    """Le module « Gestion des stocks » compte chaque grume abattue ou reçue, avec son détenteur."""
+    rows = world.p.get("admin", "/api/sntbg/modules/stocks")
+    found = {r["record_key"]: r["payload"] for r in rows}
+    assert set(felled) <= set(found)
+    assert all(found[c]["place"] == "abattu" and found[c]["stock_holder"] for c in felled)
+    lots = {c: _count(world, c)["lots"] for c in ("colisage", "empotage", "controle")}
+    assert lots["controle"] is None and lots["colisage"]["n"] >= lots["empotage"]["n"]
+
+
 def test_le_sntbg_lit_les_api_avec_sa_cle(world, felled, monkeypatch):
     """Rien n'est envoyé au SNTBG : il lit nos API, page par page, avec la clé donnée par le Ministère."""
     if not isinstance(world.p.http, TestClient):

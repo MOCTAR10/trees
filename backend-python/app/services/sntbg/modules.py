@@ -21,6 +21,8 @@ class Module:
     referenced: bool = False
     #: The query also gives ``unlawful``: the record breaks the rule of the module.
     checked: bool = False
+    #: Lots of our register a record received will be compared with (``mill_outputs`` filter).
+    lots: str | None = None
 
 
 _PLACE = """
@@ -144,9 +146,18 @@ MODULES: tuple[Module, ...] = (
     Module(
         "stocks",
         "Gestion des stocks",
-        "Stocks de grumes et de produits",
+        "Grumes abattues ou reçues, pas encore transformées",
         "Stocks enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
+        f"""
+        SELECT r.tree_code AS key, NULL::text AS sntbg_ref, jsonb_build_object(
+                 'tree_code', r.tree_code, 'painted_number', r.painted_number,
+                 'species', r.species_scientific_name, 'dbh_cm', r.measured_dbh_cm,
+                 'felled_at', r.felled_at, 'place', r.status, 'stock_holder', h.name,
+                 {_PLACE_FIELDS}) AS payload
+        FROM tree_registry r {_PLACE} LEFT JOIN organizations h ON h.id = r.custodian_org_id
+        WHERE r.status IN ('abattu', 'receptionne') AND r.abandon_code IS NULL
+        """,
     ),
     Module(
         "colisage",
@@ -154,6 +165,7 @@ MODULES: tuple[Module, ...] = (
         "Colis constitués à partir des produits",
         "Colis enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
+        lots="TRUE",
     ),
     Module(
         "empotage",
@@ -161,6 +173,7 @@ MODULES: tuple[Module, ...] = (
         "Conteneurs chargés pour l'export",
         "Conteneurs enregistrés dans le SNTBG",
         "Arrêté n° 001/2023, art. 6",
+        lots="destination = 'export'",
     ),
     Module(
         "controle",
