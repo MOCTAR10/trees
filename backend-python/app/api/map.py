@@ -51,6 +51,9 @@ PRECISION = 5
 #: ~2 km detail, a parcel view ~20 m. Keeps payloads at a few hundred KB.
 TOLERANCES = ((6, 0.02), (8, 0.008), (10, 0.002), (12, 0.0007), (99, 0.0002))
 
+#: A cutting block is small: coarser, a square one is drawn as a triangle and its trees fall outside.
+AAC_TOLERANCE = 0.0005
+
 #: Short label shown under a feature's name, per layer.
 SUBTITLE_SQL = {
     "protected_areas": "coalesce(attrs->>'desig', '')",
@@ -105,7 +108,7 @@ async def _aac_features(bbox, tol: float) -> list[dict]:
         f"""
         SELECT a.id, a.label AS name, a.status AS subtitle, ft.reference AS title_ref,
                o.name AS holder, a.campaign_year, mu.id AS ufa_id, mu.label AS ufa,
-               ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, {tol}), {PRECISION}) AS geojson
+               ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, {min(tol, AAC_TOLERANCE)}), {PRECISION}) AS geojson
         FROM annual_cut_blocks a
         JOIN management_units mu ON mu.id = a.ufa_id
         JOIN forest_titles ft ON ft.id = mu.title_id
