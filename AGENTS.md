@@ -613,6 +613,8 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   (`docker exec -e GFW_API_KEY= -e GROQ_API_KEY= -e PLANTNET_API_KEY= -e AI_MODELS_ENABLED=false …`).
   With the live `.env` keys, external services answer and a test can pass locally yet
   fail on GitHub (e.g. `/api/map/point-check` is 503 without a GFW key — by design).
+- The workflow and Régression jobs set `HF_HUB_OFFLINE=1`: the first scan loads the embedding model, and a slow Hugging Face blocked the
+  end-to-end suite for minutes (28 Dec 2026). Scans work without it (no indexed texts in their report).
 - Accounts created by the Ministry from an organisation sheet
   (`POST /api/organizations/{id}/accounts`) get the legacy links many screens still use:
   an `operator` gets `company_id` = the organisation's company account (agents created
