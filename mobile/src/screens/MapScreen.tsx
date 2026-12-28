@@ -900,8 +900,10 @@ export default function MapScreen({
           value={filterTab}
           onPick={(key) => setFilterTab(key as "org" | "species")}
         />
+        <View style={styles.keptRow}>
+          <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
+        </View>
         <ToggleList key={filterTab} id={filterTab} items={choices[filterTab]} chosen={pick[filterTab]} onToggle={(value) => toggle(filterTab, value)} />
-        <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
       </>
     );
   const openFilters = () => {
@@ -1441,6 +1443,7 @@ const useStyles = makeStyles((th) => ({
   toolOn: { backgroundColor: "#E3C66A" },
   /** The search has moved into the sheet: its place is kept, or the map would jump. */
   searchGap: { height: 36 },
+  keptRow: { marginTop: -8, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: th.c.line },
   searchTall: { height: 42 },
   searchDesktop: { position: "absolute", left: 16, top: 12, width: 348, gap: 4 },
   backPill: { position: "absolute", left: 12, top: 12, flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: "#E3C66A" },
