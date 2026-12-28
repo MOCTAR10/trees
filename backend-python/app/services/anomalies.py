@@ -12,7 +12,6 @@ from datetime import UTC, date, datetime
 from app.core import fr_format
 from app.services import (
     compliance,
-    controls,
     db,
     deadlines,
     felling_rules,
@@ -39,7 +38,6 @@ TYPES: dict[str, str] = {
     "taxes_impayees": WARNING,
     "cites_sans_permis": WARNING,
     "transport_sans_bordereau": WARNING,
-    "controle_non_conforme": HARD,
     "aac_ouverture_depassee": HARD,
     "convention_provisoire_echue": HARD,
     "aire_protegee": HARD,
@@ -52,7 +50,6 @@ TYPES: dict[str, str] = {
     "etat_trimestriel_non_transmis": WARNING,
     "carnet_non_joint": WARNING,
     "rendement_matiere_anormal": WARNING,
-    "suite_controle_en_retard": HARD,
 }
 
 LABELS: dict[str, str] = {
@@ -67,7 +64,6 @@ LABELS: dict[str, str] = {
     "taxes_impayees": "Échéance fiscale impayée",
     "cites_sans_permis": "Essence CITES exportée sans permis",
     "transport_sans_bordereau": "Transport sans bordereau / feuille de route",
-    "controle_non_conforme": "Contrôle terrain non conforme",
     "aac_ouverture_depassee": "AAC ouverte au-delà de 3 ans (loi 016/01, art. 48)",
     "convention_provisoire_echue": "Convention provisoire arrivée à son terme (art. 109)",
     "aire_protegee": "Abattage dans une aire protégée (art. 70)",
@@ -80,7 +76,6 @@ LABELS: dict[str, str] = {
     "carnet_non_joint": "Carnet de chantier de l'année non joint au 31 janvier (art. 133)",
     "etat_annuel_non_transmis": "État annuel non transmis au 31 mars (art. 50 et 137)",
     "rendement_matiere_anormal": "Sorties d'usine supérieures aux grumes reçues",
-    "suite_controle_en_retard": "Suite d'un contrôle non exécutée à l'échéance",
 }
 
 REVIEW_STATUSES = ("ouverte", "traitee", "ecartee")
@@ -397,37 +392,6 @@ async def _transport_sans_bordereau() -> list[dict]:
     ]
 
 
-async def _controle_non_conforme() -> list[dict]:
-    rows = await db.fetch_all(
-        """
-        SELECT c.id, c.control_type, c.tree_code, tr.painted_number, c.notes, c.controlled_at,
-               c.org_id, o.name AS org_name, c.aac_id, b.label AS aac_label
-        FROM field_controls c
-        LEFT JOIN tree_registry tr ON tr.tree_code = c.tree_code
-        LEFT JOIN organizations o ON o.id = c.org_id
-        LEFT JOIN annual_cut_blocks b ON b.id = c.aac_id
-        WHERE c.result = 'non_conforme'
-        ORDER BY c.controlled_at DESC LIMIT 200
-        """
-    )
-    return [
-        _item(
-            "controle_non_conforme",
-            f"control-{r['id']}",
-            (_tree(r) if r.get("tree_code") else None)
-            or r.get("aac_label")
-            or f"Contrôle {r['id']}",
-            f"{fr_format.CONTROL_TYPE_LABEL.get(r['control_type'], r['control_type'])} — {r.get('notes') or 'non conforme'}",
-            org_id=r.get("org_id"),
-            org_name=r.get("org_name"),
-            aac_id=r.get("aac_id"),
-            aac_label=r.get("aac_label"),
-            detected_at=r.get("controlled_at"),
-        )
-        for r in rows
-    ]
-
-
 async def _aac_ouverture_depassee() -> list[dict]:
     return [
         _item(
@@ -695,24 +659,6 @@ async def _rendement_matiere_anormal() -> list[dict]:
     return items
 
 
-async def _suite_controle_en_retard() -> list[dict]:
-    return [
-        _item(
-            "suite_controle_en_retard",
-            f"suite:{f['id']}",
-            f"{f['label']}"
-            + (f" · {fr_format.pv_label(f['pv_reference'])}" if f.get("pv_reference") else ""),
-            f"Échéance {fr_format.fr_date(f['due_at'])}"
-            + (f" — {fr_format.fr_num(f['amount_fcfa'])} FCFA" if f.get("amount_fcfa") else ""),
-            org_id=f["org_id"],
-            org_name=f["org_name"],
-            detected_at=f["due_at"],
-        )
-        for f in await controls.open_followups()
-        if f["display_status"] == "en_retard"
-    ]
-
-
 _DETECTORS = (
     _felled_trees,
     _scan_sous_dme,
@@ -720,7 +666,6 @@ _DETECTORS = (
     _pieces_non_verifiees,
     _taxes_impayees,
     _transport_sans_bordereau,
-    _controle_non_conforme,
     _aac_ouverture_depassee,
     _convention_provisoire_echue,
     _aires_protegees,
@@ -731,7 +676,6 @@ _DETECTORS = (
     _carnet_non_joint,
     _etat_annuel_non_transmis,
     _rendement_matiere_anormal,
-    _suite_controle_en_retard,
 )
 
 

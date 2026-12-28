@@ -6,7 +6,6 @@ ADMIN_ONLY = [
     ("GET", "/api/admin/inbox"),
     ("GET", "/api/admin/authorities"),
     ("GET", "/api/anomalies"),
-    ("GET", "/api/controls"),
     ("GET", "/api/organizations/directory"),
 ]
 

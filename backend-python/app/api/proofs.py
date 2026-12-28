@@ -1,7 +1,4 @@
-"""Files proving a record: uploaded by the company, opened by the Ministry.
-
-The report of a field control goes the other way: attached by the Ministry, read by the company.
-"""
+"""Files proving a record: uploaded by the company, opened by the Ministry."""
 
 from typing import Literal
 from urllib.parse import quote
@@ -21,7 +18,6 @@ RecordType = Literal[
     "certification",
     "title",
     "aac_felling_log",
-    "control",
     "tax_receipt",
     "agreement",
 ]

@@ -2,7 +2,7 @@
 
 A tree is known by its inventory number (Guide technique national, 4.4.1) within its annual cut
 block. The register only reads what was recorded: the inventory, the agent's scan, the felling
-and its SNTBG reference, the transport documents, the field controls.
+and its SNTBG reference, the transport documents.
 """
 
 from app.core import df10, species_data
@@ -210,7 +210,7 @@ async def pdf(
 
 
 async def sheet(code: str, user: dict) -> dict | None:
-    """One tree from the inventory to the mill, with its scans, documents, controls and anomalies."""
+    """One tree from the inventory to the mill, with its scans, documents and anomalies."""
     row = await db.fetch_one(f"SELECT * FROM ({_TREES}) x WHERE tree_code = $1", code)
     if row is None:
         return None
@@ -243,17 +243,7 @@ async def sheet(code: str, user: dict) -> dict | None:
         """,
         code,
     )
-    controls = await db.fetch_all(
-        """
-        SELECT c.id, c.control_type, c.result, c.notes, c.pv_reference, c.controlled_at,
-               u.display_name AS inspector
-        FROM field_controls c LEFT JOIN users u ON u.id = c.controlled_by
-        WHERE c.tree_code = $1 ORDER BY c.controlled_at DESC
-        """,
-        code,
-    )
-    keys = {code, *(f"control-{c['id']}" for c in controls)}
-    found = [i for i in await anomalies.collect() if i["subject_key"] in keys]
+    found = [i for i in await anomalies.collect() if i["subject_key"] == code]
     return {
         **dict(row),
         "species_common": common_name(row["species_scientific_name"]),
@@ -264,7 +254,7 @@ async def sheet(code: str, user: dict) -> dict | None:
         "history": trail["history"],
         "scans": [dict(s) for s in scans],
         "transports": [dict(d) for d in transports],
-        "controls": [dict(c) for c in controls],
+        "controls": [],
         "anomalies": [
             {k: i[k] for k in ("type", "severity", "label", "detail", "review_status")}
             for i in found

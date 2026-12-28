@@ -164,11 +164,9 @@ SEEDED_ANOMALY_TYPES = frozenset(
         "taxes_impayees",
         "cites_sans_permis",
         "transport_sans_bordereau",
-        "controle_non_conforme",
         "aac_ouverture_depassee",
         "etat_annuel_non_transmis",
         "rendement_matiere_anormal",
-        "suite_controle_en_retard",
     }
 )
 #: Families left out of this dataset on purpose: each has its own test in ``tests_e2e``.
@@ -185,7 +183,6 @@ FAMILIES_ELSEWHERE = frozenset(
         "carnet_non_joint",
     }
 )
-PV_PREFIX = "PV-DEMO-"
 LOT_PREFIX = "LOT-DEMO-"
 
 #: (tree_code suffix, scientific name, DBH cm, registry status) for the demo
@@ -234,7 +231,6 @@ async def _reset(company_id: int, org_ids: list[int]) -> None:
     ]
 
     await db.execute("DELETE FROM anomaly_reviews WHERE subject_key LIKE $1", f"{TREE_PREFIX}%")
-    await db.execute("DELETE FROM field_controls WHERE pv_reference LIKE $1", f"{PV_PREFIX}%")
     await db.execute("DELETE FROM mill_outputs WHERE lot_reference LIKE $1", f"{LOT_PREFIX}%")
     await db.execute(
         "DELETE FROM declaration_lines WHERE declaration_id IN"
@@ -326,42 +322,8 @@ async def _company_user(org_id: int) -> int:
     return row["id"]
 
 
-async def _demo_controls(admin_id: int, org_id: int, aac_id: int) -> None:
-    """Ministry field controls: a compliant marking check and a non-compliant
-    roadside check on the log that travels without a slip."""
-    rows = [
-        ("marquage", "conforme", _code("001"), None, f"{PV_PREFIX}001"),
-        (
-            "route",
-            "non_conforme",
-            _code("009"),
-            "Grume en circulation sans bordereau de roulage",
-            f"{PV_PREFIX}002",
-        ),
-        ("visa_df10", "conforme", None, "Carnet DF10 visé, entrées à jour", f"{PV_PREFIX}003"),
-    ]
-    for kind, result, code, notes, pv in rows:
-        await db.execute(
-            "INSERT INTO field_controls"
-            " (control_type, result, tree_code, aac_id, org_id, notes, pv_reference, controlled_by)"
-            " VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-            kind,
-            result,
-            code,
-            aac_id,
-            org_id,
-            notes,
-            pv,
-            admin_id,
-        )
-    await db.execute(
-        "INSERT INTO control_followups"
-        " (control_id, action_type, amount_fcfa, reference, due_at, notes, decided_by)"
-        " SELECT id, 'amende', 500000, 'AM-DEMO-001', CURRENT_DATE - 10,"
-        " 'Transport sans bordereau (art. 135)', $2 FROM field_controls WHERE pv_reference = $1",
-        f"{PV_PREFIX}002",
-        admin_id,
-    )
+async def _demo_mill(admin_id: int, org_id: int) -> None:
+    """A lot of the mill larger than the logs it received."""
     await db.execute(
         "INSERT INTO mill_outputs"
         " (org_id, product_type, species_scientific_name, volume_m3, tree_codes, lot_reference,"
@@ -919,7 +881,7 @@ async def seed() -> None:
 
     agent_id = await _agent_user(company_id)
     await _demo_projects(company_id, admin_id, agent_id, aac_open)
-    await _demo_controls(admin_id, company_org, aac_open)
+    await _demo_mill(admin_id, company_org)
 
     print("Demo dataset seeded.")
     print(f"  company login : {COMPANY_EMAIL} / {COMPANY_PASSWORD}")

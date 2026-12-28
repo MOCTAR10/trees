@@ -110,24 +110,6 @@ def received_logs(world, n: int = 1) -> list[str]:
     return codes
 
 
-def non_compliant_control(world, org: str = "hob") -> int:
-    """A non-compliant marking control on a fresh HOB log."""
-    code = felled_trees(world)[0]
-    out = world.p.post(
-        "mef.dp2",
-        "/api/controls",
-        {
-            "control_type": "marquage",
-            "result": "non_conforme",
-            "tree_code": code,
-            "notes": "Marque du marteau absente",
-            "pv_reference": world.ref(f"PV-{world.code()}"),
-        },
-        expect=201,
-    )
-    return out["id"]
-
-
 def detail(response) -> str:
     """Error detail of a refused call, whatever its shape."""
     d = response.get("detail") if isinstance(response, dict) else response

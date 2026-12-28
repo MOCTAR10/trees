@@ -3,7 +3,7 @@
 Everything is derived at read time from the domain tables (no inbox table):
 actions due (documents, taxes, art. 14 start-up notice, logs to fell / ship /
 receive, expiring certifications), the Ministry's recent decisions on the
-organization's files with their reasons, its anomalies and the field controls
+organization's files with their reasons, its anomalies
 that concern it (right of reply).
 """
 
@@ -14,7 +14,6 @@ from app.services import (
     anomalies,
     authorities,
     compliance,
-    controls,
     db,
     deadlines,
     mill,
@@ -269,20 +268,6 @@ async def todo(org_id: int, company_user_id: int | None) -> list[dict]:
                 document_id=d["id"],
             )
         )
-    for f in await controls.open_followups(org_id):
-        amount = f" de {fr_format.fr_num(f['amount_fcfa'])} FCFA" if f.get("amount_fcfa") else ""
-        due = f" avant le {fr_format.fr_date(f['due_at'])}" if f.get("due_at") else ""
-        state = {"en_retard": " — en retard", "conteste": " — contestée, en attente du Ministère"}
-        items.append(
-            _todo(
-                "control_followup",
-                "risk" if f["display_status"] in ("en_retard", "notifie") else "warn",
-                f"{f['label']}{amount}{due}{state.get(f['display_status'], '')}",
-                "accueil",
-                followup_id=f["id"],
-                can_contest=f["status"] == "notifie" and not f.get("reply"),
-            )
-        )
     for alert in await mill.yield_alerts():
         if alert["org_id"] == org_id:
             items.append(
@@ -410,6 +395,6 @@ async def space(user: dict) -> dict:
         "todo": await todo(org_id, company_user),
         "decisions": await decisions(org_id),
         "anomalies": await org_anomalies(org_id),
-        "controls": await controls.list_controls(org_id=org_id),
+        "controls": [],
         "acting_authority": authorities.ACTING,
     }

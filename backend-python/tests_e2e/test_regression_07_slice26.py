@@ -1,7 +1,6 @@
 """Régression · inventaire par scan, équipe, registre de transformation, suites des contrôles."""
 
 import io
-from datetime import date, timedelta
 
 from PIL import Image
 
@@ -10,7 +9,6 @@ from tests_e2e.helpers import (
     fell,
     inventoried,
     line,
-    non_compliant_control,
     received_logs,
 )
 from tools import seed_pilot
@@ -125,110 +123,6 @@ def test_des_sorties_superieures_aux_entrees_levent_une_anomalie(world):
     )
     items = world.p.get("admin", "/api/anomalies?type=rendement_matiere_anormal")
     assert any(a["org_id"] == world.org["sdl"] for a in items)
-
-
-def test_pas_de_suite_sans_non_conformite_ni_d_amende_sans_montant(world):
-    """Un contrôle conforme n'appelle pas de suite ; une amende exige son montant."""
-    ok = world.p.post(
-        "mef.dp2",
-        "/api/controls",
-        {
-            "control_type": "visa_df10",
-            "result": "conforme",
-            "aac_id": world.aac["hob1"],
-            "notes": "RAS",
-        },
-        expect=201,
-    )
-    world.p.call(
-        "admin",
-        "POST",
-        f"/api/controls/{ok['id']}/followups",
-        json={"action_type": "mise_en_demeure"},
-        expect=409,
-    )
-    control = non_compliant_control(world)
-    world.p.call(
-        "admin",
-        "POST",
-        f"/api/controls/{control}/followups",
-        json={"action_type": "amende"},
-        expect=422,
-    )
-
-
-def test_une_suite_echue_devient_une_anomalie_grave(world):
-    """Une suite notifiée et non exécutée à l'échéance devient une anomalie grave."""
-    control = non_compliant_control(world)
-    past = (date.today() - timedelta(days=2)).isoformat()
-    fu = world.p.post(
-        "admin",
-        f"/api/controls/{control}/followups",
-        {"action_type": "amende", "amount_fcfa": 50000, "due_at": past},
-        expect=201,
-    )
-    assert fu["display_status"] == "en_retard"
-    items = world.p.get("admin", "/api/anomalies?type=suite_controle_en_retard")
-    hit = [a for a in items if a["subject_key"] == f"suite:{fu['id']}"]
-    assert hit and hit[0]["severity"] == "hard"
-
-
-def test_une_contestation_passe_par_a_traiter(world):
-    """Une contestation arrive dans « À traiter » : acceptée elle annule la suite, rejetée elle la maintient."""
-    control = non_compliant_control(world)
-    p = world.p
-    kept, dropped = (
-        p.post("admin", f"/api/controls/{control}/followups", {"action_type": a}, expect=201)
-        for a in ("saisie", "suspension")
-    )
-    for fu in (kept, dropped):
-        p.post("hob.dg", f"/api/controls/followups/{fu['id']}/contest", {"reply": "Contesté"})
-    queue = {i["id"] for i in p.get("admin", "/api/admin/inbox/items?type=followups")}
-    assert {kept["id"], dropped["id"]} <= queue
-    p.post(
-        "admin",
-        f"/api/admin/inbox/followups/{kept['id']}/decision",
-        {"approve": False, "motif": "Faits établis"},
-    )
-    p.post("admin", f"/api/admin/inbox/followups/{dropped['id']}/decision", {"approve": True})
-    mine = {f["id"]: f for f in p.get("hob.dg", "/api/controls/followups")}
-    assert mine[kept["id"]]["status"] == "notifie"
-    assert mine[kept["id"]]["decision_motif"] == "Faits établis"
-    assert dropped["id"] not in mine
-
-
-def test_une_suite_contestee_attend_la_decision_et_ne_se_conteste_qu_une_fois(world):
-    """Une suite contestée ne s'exécute qu'après décision, et ne se conteste qu'une fois."""
-    control = non_compliant_control(world)
-    p = world.p
-    fu = p.post("admin", f"/api/controls/{control}/followups", {"action_type": "saisie"})
-    p.call(
-        "sdl.dg",
-        "POST",
-        f"/api/controls/followups/{fu['id']}/contest",
-        json={"reply": "x"},
-        expect=403,
-    )
-    p.post("hob.dg", f"/api/controls/followups/{fu['id']}/contest", {"reply": "Contesté"})
-    p.call(
-        "admin",
-        "POST",
-        f"/api/controls/followups/{fu['id']}/status",
-        json={"status": "execute"},
-        expect=409,
-    )
-    p.post(
-        "admin",
-        f"/api/admin/inbox/followups/{fu['id']}/decision",
-        {"approve": False, "motif": "Maintenue"},
-    )
-    p.call(
-        "hob.dg",
-        "POST",
-        f"/api/controls/followups/{fu['id']}/contest",
-        json={"reply": "encore"},
-        expect=409,
-    )
 
 
 def test_un_agent_suspendu_ne_peut_plus_agir(world):

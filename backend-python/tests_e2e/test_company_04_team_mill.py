@@ -1,6 +1,6 @@
 """Régression Entreprise · équipe de terrain, registre de transformation, suites de contrôle."""
 
-from tests_e2e.helpers import non_compliant_control, received_logs
+from tests_e2e.helpers import received_logs
 
 
 def test_l_entreprise_ouvre_liste_et_suspend_ses_agents(world):
@@ -35,23 +35,3 @@ def test_la_scierie_enregistre_un_lot_et_consulte_son_registre(world):
     assert sorted(lot["transformed"]) == sorted(codes)
     pdf = world.p.call("sdl.dg", "GET", "/api/mill/register/pdf", expect=200)
     assert bytes(pdf).startswith(b"%PDF")
-
-
-def test_l_entreprise_voit_et_conteste_une_suite(world):
-    """L'entreprise voit les suites qui la visent et peut en contester une."""
-    control = non_compliant_control(world)
-    fu = world.p.post(
-        "admin",
-        f"/api/controls/{control}/followups",
-        {"action_type": "saisie"},
-        expect=201,
-    )
-    mine = world.p.get("hob.dg", "/api/controls/followups")
-    assert any(f["id"] == fu["id"] for f in mine)
-    out = world.p.post(
-        "hob.dg",
-        f"/api/controls/followups/{fu['id']}/contest",
-        {"reply": "Produits déjà déclarés"},
-        expect=200,
-    )
-    assert out["status"] == "conteste"

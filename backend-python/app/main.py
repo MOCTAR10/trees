@@ -13,7 +13,6 @@ from app.api import (
     certifications,
     community,
     company,
-    controls,
     dashboard,
     diagnostics,
     docs_ui,
@@ -65,7 +64,7 @@ async def lifespan(app: FastAPI):
 
 API_DESCRIPTION = """
 API de **Foresterie Numérique** (Loi 016/01, RDUE) : mesure des arbres, traçabilité des grumes,
-titres et autorisations, fiscalité, certifications, contrôles, anomalies, registres d'usine.
+titres et autorisations, fiscalité, certifications, anomalies, registres d'usine.
 
 **S'authentifier pour essayer un appel** (bouton *Authorize*) :
 
@@ -144,7 +143,6 @@ app.include_router(group.router, prefix="/api/group", tags=["group"])
 app.include_router(diagnostics.router, prefix="/api/diagnostics", tags=["diagnostics"])
 app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
 app.include_router(home.router, prefix="/api/home", tags=["home"])
-app.include_router(controls.router, prefix="/api/controls", tags=["controls"])
 app.include_router(mill.router, prefix="/api/mill", tags=["mill"])
 app.include_router(inventory.router, prefix="/api/inventory", tags=["inventory"])
 app.include_router(sntbg.router, prefix="/api/sntbg", tags=["sntbg"])

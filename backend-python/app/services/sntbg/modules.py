@@ -165,20 +165,9 @@ MODULES: tuple[Module, ...] = (
     Module(
         "controle",
         "Contrôle",
-        "Contrôles de terrain du Ministère et leur résultat",
+        "Contrôles faits sur le terrain et leur résultat",
         "Contrôles enregistrés",
         "Arrêté n° 001/2023, art. 6",
-        """
-        SELECT 'CTL-' || c.id AS key, NULL::text AS sntbg_ref, jsonb_build_object(
-                 'type', c.control_type, 'result', c.result, 'pv', c.pv_reference,
-                 'tree_code', c.tree_code, 'painted_number', r.painted_number,
-                 'aac', coalesce(b.label, r.aac_label), 'operator', o.name, 'controlled_at', c.controlled_at,
-                 'latitude', ST_Y(c.geom), 'longitude', ST_X(c.geom)) AS payload
-        FROM field_controls c
-        LEFT JOIN organizations o ON o.id = c.org_id
-        LEFT JOIN tree_registry r ON r.tree_code = c.tree_code
-        LEFT JOIN annual_cut_blocks b ON b.id = r.aac_id
-        """,
     ),
 )
 

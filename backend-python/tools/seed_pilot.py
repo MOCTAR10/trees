@@ -5,7 +5,7 @@ provisional convention, sawmill, exporter, forest community), their
 managers and field agents, two Ministry inspectors, and the full chain:
 titles → units/AAC → PAO → art. 14 authorisations → documents → inventory by scan
 (compliant, blocked, rejected, pending) → felling → bordereaux → reception →
-processing → taxes → certifications → PPF/EIE → EUDR → CCC → field controls →
+processing → taxes → certifications → PPF/EIE → EUDR → CCC →
 anomaly reviews → team of an AAC and open project → field scans.
 
 Every step goes through the HTTP API with its expected status, so the build is
@@ -188,11 +188,6 @@ def reset(ns: str) -> None:
     ]
     sql(
         [
-            (
-                "DELETE FROM field_controls WHERE org_id = ANY($1::int[])"
-                " OR controlled_by = ANY($2::int[]) OR tree_code LIKE $3",
-                (orgs, users, pfx),
-            ),
             ("DELETE FROM sntbg_exchanges WHERE record_key LIKE $1", (pfx,)),
             (
                 "DELETE FROM custody_events WHERE tree_code LIKE $1 OR actor_id = ANY($2::int[])"
@@ -1322,73 +1317,9 @@ def finances_and_compliance(ctx: Ctx) -> None:
     )
 
 
-# --- 8. Ministry field controls and anomaly reviews ---------------------------
-def controls(ctx: Ctx) -> None:
+# --- 8. Anomaly reviews -------------------------------------------------------
+def anomaly_reviews(ctx: Ctx) -> None:
     p = ctx.p
-    d1 = ctx.trees["d1"]
-    look = p.get("mef.brigade", f"/api/controls/lookup?code={d1[3]}")
-    assert look["kind"] == "tree", look
-    p.post(
-        "mef.brigade",
-        "/api/controls",
-        {
-            "control_type": "route",
-            "result": "conforme",
-            "tree_code": d1[3],
-            "transport_document_id": ctx.slip["t2"],
-            "pv_reference": ctx.ref("PV-R-001"),
-            "latitude": -0.71,
-            "longitude": 13.1,
-        },
-        expect=201,
-    )
-    p.refused(
-        "mef.brigade",
-        "POST",
-        "/api/controls",
-        {"control_type": "marquage", "result": "non_conforme", "tree_code": ctx.trees["d4"][0]},
-        400,
-        "constat obligatoire",
-    )
-    ctx.slip["pv_marquage"] = p.post(
-        "mef.dp2",
-        "/api/controls",
-        {
-            "control_type": "marquage",
-            "result": "non_conforme",
-            "tree_code": ctx.trees["d4"][0],
-            "notes": "Empreinte du marteau absente sur la tige",
-            "pv_reference": ctx.ref("PV-M-002"),
-        },
-        expect=201,
-        note="contrôle non conforme → anomalie grave",
-    )
-    ctx.slip["pv_visa"] = p.post(
-        "mef.dp2",
-        "/api/controls",
-        {
-            "control_type": "visa_df10",
-            "result": "conforme",
-            "aac_id": ctx.aac["hob1"],
-            "notes": "Carnet à jour",
-            "pv_reference": ctx.ref("PV-V-003"),
-        },
-        expect=201,
-    )
-    p.post(
-        "mef.brigade",
-        "/api/controls",
-        {
-            "control_type": "transformation",
-            "result": "reserve",
-            "org_id": ctx.org["sdl"],
-            "notes": "Registre d'entrées incomplet pour mars",
-            "pv_reference": ctx.ref("PV-T-004"),
-        },
-        expect=201,
-    )
-    p.refused("hob.dg", "GET", "/api/controls", None, 403, "contrôles réservés au Ministère")
-
     items = p.get("admin", "/api/anomalies")
     mine = [
         a
@@ -1417,9 +1348,7 @@ def controls(ctx: Ctx) -> None:
             expect=201,
         )
         reviewed += 1
-    ctx.note(
-        f"contrôles : 4 PV (conforme, non conforme, carnet, réserve) ; {reviewed} anomalies revues"
-    )
+    ctx.note(f"{reviewed} anomalies revues")
 
 
 # --- 9. Team of an AAC, open project, field scans ---------------------------
@@ -1511,7 +1440,7 @@ def projects(ctx: Ctx) -> None:
 
 
 def deadlines_and_reports(ctx: Ctx) -> None:
-    """Annual statement (31 March, art. 244), AAC 3-year limit (art. 121), signed control report."""
+    """Annual statement (31 March, art. 244), AAC 3-year limit (art. 121)."""
     p = ctx.p
     last = TODAY.year - 1
     p.refused(
@@ -1538,19 +1467,13 @@ def deadlines_and_reports(ctx: Ctx) -> None:
         409,
         "état annuel déjà transmis",
     )
-    pv = ctx.slip["pv_marquage"]["id"]
-    p.attach("mef.dp2", "control", pv)
-    assert len(p.get("hob.dg", f"/api/proofs/control/{pv}")) == 1, "PV signé non joint"
-    p.refused(
-        "sdl.dg", "GET", f"/api/proofs/control/{pv}", None, 403, "PV d'une autre organisation"
-    )
     ctx.note(
-        f"échéances : état annuel {last} transmis (HOB), FC en retard ; AAC FC ouverte > 3 ans ; PV signé joint"
+        f"échéances : état annuel {last} transmis (HOB), FC en retard ; AAC FC ouverte > 3 ans"
     )
 
 
-# --- 11. Team, transformation register, control follow-ups (Slice 26) -------
-def team_mill_followups(ctx: Ctx) -> None:
+# --- 11. Team and transformation register (Slice 26) -------------------------
+def team_mill(ctx: Ctx) -> None:
     p = ctx.p
     agent = p.post(
         "hob.dg",
@@ -1652,67 +1575,7 @@ def team_mill_followups(ctx: Ctx) -> None:
         assert bytes(pdf).startswith(b"%PDF"), "registre non PDF"
     p.get("admin", "/api/mill/alerts")
 
-    pv = ctx.slip["pv_marquage"]["id"]
-    p.refused(
-        "admin",
-        "POST",
-        f"/api/controls/{ctx.slip['pv_visa']['id']}/followups",
-        {"action_type": "mise_en_demeure"},
-        409,
-        "pas de suite à un contrôle conforme",
-    )
-    notice = p.post(
-        "mef.dp2",
-        f"/api/controls/{pv}/followups",
-        {"action_type": "mise_en_demeure", "due_at": _d(15), "notes": "Marquer la tige"},
-        expect=201,
-        note="mise en demeure notifiée",
-    )
-    fine = p.post(
-        "mef.dp2",
-        f"/api/controls/{pv}/followups",
-        {"action_type": "amende", "amount_fcfa": 250000, "due_at": _d(30)},
-        expect=201,
-        note="amende notifiée",
-    )
-    mine = p.get("hob.dg", "/api/controls/followups")
-    assert {notice["id"], fine["id"]} <= {f["id"] for f in mine}
-    p.post(
-        "hob.dg",
-        f"/api/controls/followups/{fine['id']}/contest",
-        {"reply": "Le marteau a été apposé, photo jointe au dossier"},
-        expect=200,
-        note="l'entreprise conteste l'amende",
-    )
-    queue = p.get("admin", "/api/admin/inbox/items?type=followups")
-    assert any(i["id"] == fine["id"] for i in queue), "contestation absente de « À traiter »"
-    p.get("admin", f"/api/admin/inbox/followups/{fine['id']}")
-    p.post(
-        "admin",
-        f"/api/admin/inbox/followups/{fine['id']}/decision",
-        {"approve": False, "motif": "Photo postérieure au contrôle"},
-        expect=200,
-        note="contestation rejetée : amende maintenue",
-    )
-    p.refused(
-        "hob.dg",
-        "POST",
-        f"/api/controls/followups/{fine['id']}/contest",
-        {"reply": "encore"},
-        409,
-        "une suite ne se conteste qu'une fois",
-    )
-    p.post(
-        "admin",
-        f"/api/controls/followups/{fine['id']}/status",
-        {"status": "execute"},
-        expect=200,
-        note="amende réglée",
-    )
-    ctx.note(
-        "équipe : agent ouvert puis suspendu par HOB ; usine : lot de la scierie ;"
-        " suites : mise en demeure + amende contestée, maintenue, réglée"
-    )
+    ctx.note("équipe : agent ouvert puis suspendu par HOB ; usine : lot de la scierie")
 
 
 def _inventory_csv(ctx: Ctx, rows: list[tuple]) -> bytes:
@@ -1889,10 +1752,10 @@ STAGES = [
     inventory_by_scan,
     custody,
     finances_and_compliance,
-    controls,
+    anomaly_reviews,
     deadlines_and_reports,
     projects,
-    team_mill_followups,
+    team_mill,
     inventory_import,
     verification_pipeline,
 ]

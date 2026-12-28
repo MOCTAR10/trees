@@ -1,64 +1,6 @@
-"""Régression · contrôles terrain et PV, échéances, vues du Ministère et des entreprises."""
+"""Régression · échéances, vues du Ministère et des entreprises."""
 
 from datetime import date
-
-from tests_e2e.helpers import felled_trees
-
-
-def test_controle_non_conforme_exige_un_constat(world):
-    """Un contrôle non conforme ou avec réserves exige un constat écrit."""
-    code = felled_trees(world)[0]
-    world.p.call(
-        "mef.brigade",
-        "POST",
-        "/api/controls",
-        json={"control_type": "marquage", "result": "reserve", "tree_code": code},
-        expect=400,
-    )
-
-
-def test_controle_exige_son_objet(world):
-    """Chaque type de contrôle exige son objet (arbre, AAC, organisation)."""
-    for body in (
-        {"control_type": "marquage", "result": "conforme"},
-        {"control_type": "visa_df10", "result": "conforme"},
-        {"control_type": "transformation", "result": "conforme"},
-    ):
-        world.p.call("mef.brigade", "POST", "/api/controls", json=body, expect=422)
-
-
-def test_controle_releve_les_verifications_et_garde_le_pv_signe(world):
-    """Le contrôle relève les vérifications automatiques ; le PV signé, fait hors de l'application, est joint par le Ministère."""
-    code = felled_trees(world)[0]
-    look = world.p.get("mef.brigade", f"/api/controls/lookup?code={code}")
-    assert look["kind"] == "tree" and look["checks"]
-    ctl = world.p.post(
-        "mef.brigade",
-        "/api/controls",
-        {
-            "control_type": "marquage",
-            "result": "conforme",
-            "tree_code": code,
-            "pv_reference": world.ref("PV-REG"),
-        },
-        expect=201,
-    )
-    path = f"/api/proofs/control/{ctl['id']}"
-    world.p.refused("hob.dg", "POST", path, None, 422, "aucun fichier envoyé")
-    world.p.attach("hob.dg", "control", ctl["id"], expect=403)
-    world.p.attach("mef.brigade", "control", ctl["id"])
-    files = world.p.get("hob.dg", path)
-    assert len(files) == 1
-    pdf = world.p.call("hob.dg", "GET", f"/api/proofs/content/{files[0]['id']}", expect=200)
-    assert bytes(pdf).startswith(b"%PDF")
-    world.p.call("cfn.dg", "GET", path, expect=403)
-    world.p.call("mef.brigade", "GET", f"/api/controls/{ctl['id']}/pdf", expect=404)
-
-
-def test_code_inconnu_signale(world):
-    """Un code inconnu du registre et des bordereaux est signalé en rouge."""
-    look = world.p.get("mef.brigade", "/api/controls/lookup?code=INCONNU-0000")
-    assert look["kind"] == "unknown" and look["checks"][0]["level"] == "ko"
 
 
 def test_etat_annuel_une_seule_fois_et_annee_close(world):
@@ -83,7 +25,7 @@ def test_etat_annuel_une_seule_fois_et_annee_close(world):
 
 
 def test_registre_des_anomalies_couvre_les_familles_du_pilote(world):
-    """Le registre relève les irrégularités du pilote (contrôle, fiscalité, pièces, échéances)."""
+    """Le registre relève les irrégularités du pilote (fiscalité, pièces, échéances)."""
     tag = f"[{world.ns}]"
     types = {
         a["type"]
@@ -91,7 +33,6 @@ def test_registre_des_anomalies_couvre_les_familles_du_pilote(world):
         if tag in (a.get("org_name") or "")
     }
     assert {
-        "controle_non_conforme",
         "taxes_impayees",
         "documents_expires",
         "etat_annuel_non_transmis",
@@ -188,3 +129,18 @@ def test_recovery_rate_is_measured_in_amounts(world):
     taxes = world.p.get("admin", "/api/dashboard")["taxes"]
     assert 0 < taxes["settled_amount_fcfa"] <= taxes["dues_amount_fcfa"]
     assert taxes["settled_amount_fcfa"] + taxes["overdue_amount_fcfa"] <= taxes["dues_amount_fcfa"]
+
+
+def test_pas_de_controle_de_terrain_dans_l_application(world):
+    """L'application ne tient pas de contrôles de terrain : le module « Contrôle » du SNTBG n'affiche que ce qui en est reçu."""
+    world.p.call("admin", "GET", "/api/controls", expect=404)
+    module = next(
+        m for m in world.p.get("admin", "/api/sntbg")["modules"] if m["code"] == "controle"
+    )
+    assert module["followed"] == 0
+
+
+def test_le_ministere_ne_joint_pas_de_document(world):
+    """Les documents sont joints par l'entreprise : le Ministère les vérifie, il n'en ajoute pas (403)."""
+    rows = world.p.get("hob.dg", "/api/documents/mine")["documents"]
+    world.p.attach("mef.dp2", "document", rows[0]["id"], expect=403)

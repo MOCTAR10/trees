@@ -379,25 +379,6 @@ async def _title(item_id: int) -> tuple[list, list, list]:
     return facts, checks, []
 
 
-async def _followup(item_id: int) -> tuple[list, list, list]:
-    from app.services import controls
-
-    f = await controls.get_followup(item_id)
-    facts = _facts(
-        ("Suite", f["label"]),
-        ("PV", f.get("pv_reference")),
-        ("Montant (FCFA)", fr_format.fr_num(f["amount_fcfa"]) if f.get("amount_fcfa") else None),
-        ("Échéance", f.get("due_at")),
-        ("Notifiée le", f.get("created_at")),
-        ("Constat", f.get("notes")),
-        ("Contestation", f.get("reply")),
-    )
-    checks = [
-        _check("warn", "L'organisation conteste la suite : accepter l'annule, rejeter la maintient")
-    ]
-    return facts, checks, []
-
-
 _DETAIL = {
     "documents": _document,
     "authorizations": _authorization,
@@ -407,7 +388,6 @@ _DETAIL = {
     "taxes": _tax,
     "agreements": _agreement,
     "titles": _title,
-    "followups": _followup,
 }
 
 #: Text the Ministry verifies each queue against (documents carry their own).
@@ -416,11 +396,10 @@ LEGAL_BASIS = {
     "pao": "Loi 016/01 art. 45 et 121",
     "taxes": "Loi 016/01 art. 283 · loi de finances de l'année",
     "agreements": "Loi 016/01 art. 251",
-    "followups": "Loi 016/01 art. 15",
 }
 
 #: Label of the favourable outcome: a verification, never a delivery.
-APPROVE_LABEL = dict.fromkeys(_DETAIL, "Conforme") | {"followups": "Accepter la contestation"}
+APPROVE_LABEL = dict.fromkeys(_DETAIL, "Conforme")
 
 
 #: Queues whose files keep their page once verified, with the result they received.
@@ -496,7 +475,7 @@ async def decide(
     act: dict | None = None,
 ) -> dict:
     """Apply the decision through the domain endpoint (its rules, its checks)."""
-    from app.api import certifications, community, controls, documents, taxes, titles
+    from app.api import certifications, community, documents, taxes, titles
 
     motif = (motif or "").strip() or None
     if complement and kind != "documents":
@@ -542,10 +521,4 @@ async def decide(
             decision=granted if approve else "rejete", motif=motif, **(act or {})
         )
         return await titles.decide_title(item_id, body, admin=admin)
-    if kind == "followups":
-        body = controls.FollowupStatus(
-            status="annule" if approve else "notifie",
-            motif=motif or "Contestation acceptée par le Ministère",
-        )
-        return await controls.set_followup_status(item_id, body, admin=admin)
     raise HTTPException(status_code=404, detail="Type de dossier inconnu")

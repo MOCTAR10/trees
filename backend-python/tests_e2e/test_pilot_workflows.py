@@ -28,7 +28,6 @@ def test_integrated_company_space(world, p):
         ("certifications", "accord"),
     } <= decisions
     assert space["decisions"][0]["acting_authority"] == "Ministère des Eaux et Forêts"
-    assert any(c["result"] == "non_conforme" for c in space["controls"])
 
 
 def test_sawmill_space_and_custody(world, p):
@@ -37,10 +36,6 @@ def test_sawmill_space_and_custody(world, p):
     todo = {t["kind"]: t for t in space["todo"]}
     assert todo["slip_incoming"]["count"] >= 1
     assert todo["to_process"]["count"] >= 1
-    assert any(
-        c["control_type"] == "transformation" and c["result"] == "reserve"
-        for c in space["controls"]
-    )
     log = p.get("sdl.dg", f"/api/felling/trees/{world.trees['d1'][0]}")
     assert log["status"] == "transforme"
     assert [h["event"] for h in log["history"]] == [
@@ -118,7 +113,7 @@ def test_anomaly_register_covers_the_pilot_irregularities(world, p):
     """Le registre des anomalies relève les irrégularités du pilote et leurs revues."""
     rows = _mine(world, p.get("admin", "/api/anomalies"))
     types = {a["type"] for a in rows}
-    assert {"controle_non_conforme", "taxes_impayees", "documents_expires"} <= types
+    assert {"taxes_impayees", "documents_expires"} <= types
     reviewed = {a["review_status"] for a in rows}
     assert reviewed & {"traitee", "ecartee"}
 

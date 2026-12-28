@@ -60,15 +60,6 @@ def test_fiche_grume_pour_le_ministere(world):
     assert tree["history"] and tree["next_event"] is None
 
 
-def test_liste_des_controles_filtrable(world):
-    """Le Ministère filtre ses contrôles par type et par résultat ; chacun porte sa compétence."""
-    rows = world.p.get("admin", "/api/controls?type=marquage&result=non_conforme")
-    assert rows and all(
-        r["control_type"] == "marquage" and r["result"] == "non_conforme" for r in rows
-    )
-    assert all(r.get("competence_note") for r in rows)
-
-
 def test_registre_des_anomalies_synthese_et_pdf(world):
     """Le registre des anomalies a sa synthèse par famille et son PDF."""
     summary = world.p.get("admin", "/api/anomalies/summary")
@@ -80,8 +71,8 @@ def test_filtres_du_registre_des_anomalies(world):
     """Le registre se filtre par famille et par gravité."""
     hard = world.p.get("admin", "/api/anomalies?severity=hard")
     assert hard and all(a["severity"] == "hard" for a in hard)
-    one = world.p.get("admin", "/api/anomalies?type=controle_non_conforme")
-    assert one and all(a["type"] == "controle_non_conforme" for a in one)
+    one = world.p.get("admin", "/api/anomalies?type=taxes_impayees")
+    assert one and all(a["type"] == "taxes_impayees" for a in one)
 
 
 def test_tableau_de_bord_pdf(world):
@@ -127,27 +118,13 @@ def test_registre_du_bois_filtre_et_compte(world):
     assert bytes(pdf).startswith(b"%PDF")
 
 
-def test_fiche_d_un_arbre_montre_le_scan_et_le_controle(world):
-    """La fiche d'un arbre réunit l'inventaire, le scan de l'agent, les documents et les contrôles."""
+def test_fiche_d_un_arbre_montre_le_scan(world):
+    """La fiche d'un arbre réunit l'inventaire, le scan de l'agent et les documents."""
     trees = _timber(world, q=f"[{world.ns}]")["items"]
     code = next(t["tree_code"] for t in trees if t["scan_dbh_cm"] and t["status"] != "inventorie")
     sheet = world.p.get("admin", f"/api/admin/timber/{code}")
     assert sheet["scans"][0]["measured_dbh_cm"] == sheet["scan_dbh_cm"]
     assert sheet["scans"][0]["actor"] and "abattu" in {h["event"] for h in sheet["history"]}
-    world.p.post(
-        "admin",
-        "/api/controls",
-        {
-            "control_type": "marquage",
-            "result": "non_conforme",
-            "tree_code": code,
-            "notes": "Numéro illisible",
-        },
-        expect=(200, 201),
-    )
-    sheet = world.p.get("admin", f"/api/admin/timber/{code}")
-    assert sheet["controls"][0]["result"] == "non_conforme"
-    assert "controle_non_conforme" in {a["type"] for a in sheet["anomalies"]}
 
 
 def test_carte_nationale_place_les_arbres_suivis(world):

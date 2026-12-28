@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import anomalies, authorities, company_space, compliance, controls, db
+from app.services import anomalies, authorities, company_space, compliance, db
 
 BASE = {
     "is_active": True,
@@ -130,14 +130,10 @@ def fake(monkeypatch):
             {"type": "aac_fermee", "org_id": 10, "review_status": "traitee"},
         ]
 
-    async def list_controls(kind=None, result=None, org_id=None):
-        return [{"id": 1, "org_id": org_id, "result": "non_conforme"}]
-
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     monkeypatch.setattr(db, "fetch_all", fetch_all)
     monkeypatch.setattr(compliance, "assess_org_warnings", warnings)
     monkeypatch.setattr(anomalies, "collect", collect)
-    monkeypatch.setattr(controls, "list_controls", list_controls)
 
 
 def test_company_space_orders_actions_and_reports_decisions(client, fake):
@@ -152,7 +148,7 @@ def test_company_space_orders_actions_and_reports_decisions(client, fake):
     assert rejected["outcome"] == "rejet" and rejected["motif"] == "Tiges sous le DME"
     assert rejected["competent_codes"] == ["DGF", "DP"]
     assert d["decisions"][1]["outcome"] == "accord"
-    assert len(d["anomalies"]) == 1 and d["controls"][0]["org_id"] == 10
+    assert len(d["anomalies"]) == 1 and d["controls"] == []
 
 
 def test_company_space_without_organisation_is_empty(client, fake):

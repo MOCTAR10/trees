@@ -15,7 +15,6 @@ AUTHORITIES: dict[str, dict] = {
         "mission": "Concessions attribuées par décret du Premier Ministre (art. 110).",
         "actions": ["Acte signé, au nom de l'organisation et rattaché au bon titre"],
         "queues": [],
-        "controls": [],
     },
     "DGF": {
         "name": "Direction Générale des Forêts",
@@ -26,7 +25,6 @@ AUTHORITIES: dict[str, dict] = {
             "Certificats (facultatifs) : référentiel, surface et validité",
         ],
         "queues": ["titles", "agreements", "certifications"],
-        "controls": ["route"],
     },
     "DP": {
         "name": "Directions Provinciales des Eaux et Forêts",
@@ -37,28 +35,24 @@ AUTHORITIES: dict[str, dict] = {
             "Marquage et carnet DF10 tenus à jour",
         ],
         "queues": ["pao", "authorizations"],
-        "controls": ["marquage", "visa_df10"],
     },
     "DGFAP": {
         "name": "Direction Générale de la Faune et des Aires Protégées",
         "mission": "Plans de protection de la faune (PPF), espèces protégées.",
         "actions": ["PPF en cours de validité et rattaché au bon titre"],
         "queues": ["studies"],
-        "controls": [],
     },
     "DGE": {
         "name": "Direction Générale de l'Environnement",
         "mission": "Études d'impact environnemental (EIE, Loi 007/2014).",
         "actions": ["EIE en cours de validité et rattachée au bon titre"],
         "queues": ["studies"],
-        "controls": [],
     },
     "ANPN": {
         "name": "Agence Nationale des Parcs Nationaux",
         "mission": "Parcs nationaux et leurs zones tampons, permis CITES.",
         "actions": ["Abattages signalés en aire protégée", "Permis CITES à l'exportation"],
         "queues": [],
-        "controls": [],
     },
     "DGICBVPF": {
         "name": "Direction Générale des Industries, du Commerce du Bois"
@@ -66,35 +60,30 @@ AUTHORITIES: dict[str, dict] = {
         "mission": "Agrément professionnel, transformation, commerce du bois.",
         "actions": ["Agrément professionnel adapté à l'activité", "Registre de transformation"],
         "queues": [],
-        "controls": ["transformation"],
     },
     "DGI": {
         "name": "Direction Générale des Impôts",
         "mission": "Fiscalité forestière.",
         "actions": ["Quittances jointes et échéances fiscales de l'année"],
         "queues": ["taxes"],
-        "controls": [],
     },
     "AGEOS": {
         "name": "Agence Gabonaise d'Études et d'Observations Spatiales / Trésor",
         "mission": "Redevance de surveillance.",
         "actions": ["Quittance de l'année jointe"],
         "queues": [],
-        "controls": [],
     },
     "DOUANES": {
         "name": "Direction Générale des Douanes",
         "mission": "Spécifications et taxes à l'exportation.",
         "actions": ["Quittances d'exportation et spécifications"],
         "queues": [],
-        "controls": [],
     },
     "GREFFE": {
         "name": "Greffe du Tribunal",
         "mission": "Enregistrement de l'empreinte des marteaux forestiers (art. 127).",
         "actions": ["Marteau enregistré au nom du titulaire du titre"],
         "queues": [],
-        "controls": [],
     },
 }
 
@@ -175,7 +164,7 @@ def compass(pending: dict[str, int], doc_types: list[dict]) -> list[dict]:
             "name": a["name"],
             "mission": a["mission"],
             "actions": a["actions"],
-            "controls": a.get("controls", []),
+            "controls": [],
             "documents": issued[code],
             "pending": sum(pending.get(q, 0) for q in a.get("queues", [])),
             "acting_authority": ACTING,

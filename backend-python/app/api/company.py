@@ -53,5 +53,5 @@ async def my_residues(company: dict = Depends(require_roles("company"))):
 
 @router.get("/space")
 async def my_space(user: dict = Depends(require_roles("company"))):
-    """Actions due, Ministry decisions received, open anomalies and field controls."""
+    """Actions due, Ministry decisions received and open anomalies."""
     return await company_space.space(user)

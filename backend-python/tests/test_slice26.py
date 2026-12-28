@@ -1,7 +1,7 @@
-"""Slice 26 — transformation register, control follow-ups (DB mocked)."""
+"""Slice 26 — transformation register (DB mocked)."""
 
 import asyncio
-from datetime import date, timedelta
+from datetime import date
 
 import pytest
 from fastapi import HTTPException
@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import controls, db, decisions, mill
+from app.services import db, mill
 
 ADMIN = {
     "id": 1,
@@ -26,8 +26,7 @@ ADMIN = {
     "matricule": None,
 }
 MILL = {**ADMIN, "id": 2, "email": "mill@x", "role": "company", "organization_id": 20}
-OTHER = {**ADMIN, "id": 3, "email": "other@x", "role": "company", "organization_id": 30}
-USERS = {u["id"]: u for u in (ADMIN, MILL, OTHER)}
+USERS = {u["id"]: u for u in (ADMIN, MILL)}
 
 
 def _auth(user: dict) -> dict:
@@ -46,23 +45,8 @@ class Fake:
             "L-9": {"tree_code": "L-9", "status": "receptionne", "custodian_org_id": 30},
         }
         self.executed: list[tuple[str, tuple]] = []
-        self.controls = {
-            5: {"id": 5, "result": "non_conforme", "org_id": 20},
-            6: {"id": 6, "result": "conforme", "org_id": 20},
-        }
-        self.followups: dict[int, dict] = {}
         self.inputs_m3 = 10.0
         self.outputs_m3 = 3.0
-
-    def _followup_row(self, fid):
-        f = self.followups[fid]
-        return {
-            **f,
-            "org_id": self.controls[f["control_id"]]["org_id"],
-            "pv_reference": "PV-5",
-            "control_type": "route",
-            "org_name": "Scierie",
-        }
 
     async def fetch_one(self, sql, *args):
         s = " ".join(sql.split()).lower()
@@ -82,29 +66,6 @@ class Fake:
                 "notes": args[8],
                 "created_at": "now",
             }
-        if "from field_controls where id" in s:
-            return self.controls.get(args[0])
-        if "insert into control_followups" in s:
-            fid = len(self.followups) + 1
-            self.followups[fid] = {
-                "id": fid,
-                "control_id": args[0],
-                "action_type": args[1],
-                "amount_fcfa": args[2],
-                "reference": args[3],
-                "due_at": args[4],
-                "notes": args[5],
-                "status": "notifie",
-                "reply": None,
-                "replied_at": None,
-                "decision_motif": None,
-                "close_motif": None,
-                "closed_at": None,
-                "created_at": date.today(),
-            }
-            return {"id": fid}
-        if "from control_followups f" in s and "where f.id" in s:
-            return self._followup_row(args[0]) if args[0] in self.followups else None
         return None
 
     async def fetch_all(self, sql, *args):
@@ -121,24 +82,11 @@ class Fake:
                     "last_at": date.today(),
                 }
             ]
-        if "from control_followups f" in s:
-            rows = [self._followup_row(fid) for fid in self.followups]
-            if "f.status in ('notifie', 'conteste')" in s:
-                rows = [r for r in rows if r["status"] in ("notifie", "conteste")]
-                if args and args[0] is not None:
-                    rows = [r for r in rows if r["org_id"] == args[0]]
-            return rows
         return []
 
     async def execute(self, sql, *args):
         s = " ".join(sql.split()).lower()
         self.executed.append((s, args))
-        if s.startswith("update control_followups set status = 'conteste'"):
-            self.followups[args[1]].update(status="conteste", reply=args[0])
-        elif s.startswith("update control_followups set status = 'notifie'"):
-            self.followups[args[2]].update(status="notifie", decision_motif=args[0])
-        elif s.startswith("update control_followups set status"):
-            self.followups[args[3]].update(status=args[0], close_motif=args[1])
         return "OK"
 
 
@@ -195,84 +143,3 @@ def test_mill_endpoints_roles(client, fake):
     assert resp.status_code == 403
     resp = client.post("/api/mill/outputs", json=_lot(["L-1"]), headers=_auth(MILL))
     assert resp.status_code == 201, resp.text
-
-
-def test_followup_rules(fake):
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.add_followup(6, {"action_type": "amende", "amount_fcfa": 10}, ADMIN))
-    assert err.value.status_code == 409
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.add_followup(5, {"action_type": "amende"}, ADMIN))
-    assert err.value.status_code == 422
-    notice = asyncio.run(
-        controls.add_followup(5, {"action_type": "mise_en_demeure", "amount_fcfa": 99}, ADMIN)
-    )
-    assert notice["amount_fcfa"] is None and notice["label"] == "Mise en demeure"
-    assert notice["competent_codes"]
-
-
-def test_followup_overdue_is_derived(fake):
-    past = date.today() - timedelta(days=3)
-    asyncio.run(
-        controls.add_followup(
-            5, {"action_type": "amende", "amount_fcfa": 500000, "due_at": past}, ADMIN
-        )
-    )
-    [open_one] = asyncio.run(controls.open_followups(20))
-    assert open_one["display_status"] == "en_retard"
-    assert open_one["status_label"] == "En retard"
-    assert asyncio.run(controls.open_followups(30)) == []
-
-
-def test_contest_then_maintain_then_execute(fake):
-    f = asyncio.run(controls.add_followup(5, {"action_type": "saisie"}, ADMIN))
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.contest_followup(f["id"], "non", OTHER))
-    assert err.value.status_code == 403
-    asyncio.run(controls.contest_followup(f["id"], "Bordereau présenté", MILL))
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.set_followup_status(f["id"], "execute", None, ADMIN))
-    assert err.value.status_code == 409
-    items = asyncio.run(decisions._followup(f["id"]))
-    assert ("Contestation", "Bordereau présenté") in [(x["label"], x["value"]) for x in items[0]]
-    with pytest.raises(HTTPException):
-        asyncio.run(controls.set_followup_status(f["id"], "notifie", None, ADMIN))
-    kept = asyncio.run(controls.set_followup_status(f["id"], "notifie", "Maintenue", ADMIN))
-    assert kept["status"] == "notifie" and kept["decision_motif"] == "Maintenue"
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.contest_followup(f["id"], "encore", MILL))
-    assert err.value.status_code == 409
-    done = asyncio.run(controls.set_followup_status(f["id"], "execute", None, ADMIN))
-    assert done["status"] == "execute"
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.set_followup_status(f["id"], "annule", "x", ADMIN))
-    assert err.value.status_code == 409
-
-
-def test_cancel_needs_a_motif(fake):
-    f = asyncio.run(controls.add_followup(5, {"action_type": "suspension"}, ADMIN))
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(controls.set_followup_status(f["id"], "annule", " ", ADMIN))
-    assert err.value.status_code == 400
-
-
-def test_followup_endpoints_roles(client, fake):
-    body = {"action_type": "amende", "amount_fcfa": 1000}
-    assert (
-        client.post("/api/controls/5/followups", json=body, headers=_auth(MILL)).status_code == 403
-    )
-    created = client.post("/api/controls/5/followups", json=body, headers=_auth(ADMIN))
-    assert created.status_code == 201, created.text
-    fid = created.json()["id"]
-    mine = client.get("/api/controls/followups", headers=_auth(MILL)).json()
-    assert [f["id"] for f in mine] == [fid]
-    assert client.get("/api/controls/followups", headers=_auth(OTHER)).json() == []
-    reply = {"reply": "Contestation"}
-    resp = client.post(f"/api/controls/followups/{fid}/contest", json=reply, headers=_auth(ADMIN))
-    assert resp.status_code == 403
-    resp = client.post(f"/api/controls/followups/{fid}/contest", json=reply, headers=_auth(MILL))
-    assert resp.status_code == 200
-    resp = client.post(
-        f"/api/controls/followups/{fid}/status", json={"status": "annule"}, headers=_auth(MILL)
-    )
-    assert resp.status_code == 403

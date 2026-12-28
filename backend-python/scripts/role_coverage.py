@@ -54,7 +54,6 @@ DOMAIN_OF = [
     ("/api/eudr", "RDUE"),
     ("/api/traceability", "Traçabilité (DF10, états)"),
     ("/api/transport", "Transport"),
-    ("/api/controls", "Contrôles terrain et PV"),
     ("/api/anomalies", "Anomalies"),
     ("/api/dashboard", "Tableau de bord"),
     ("/api/projects", "Projets ouverts"),

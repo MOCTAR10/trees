@@ -61,13 +61,9 @@ _RECORDS = {
         "SELECT a.status <> 'soumis' AS verified, t.holder_org_id AS org_id"
         " FROM community_agreements a JOIN forest_titles t ON t.id = a.title_id WHERE a.id = $1"
     ),
-    "control": "SELECT FALSE AS verified, org_id FROM field_controls WHERE id = $1",
 }
 
 RECORD_TYPES = tuple(_RECORDS)
-
-#: Attached by the Ministry, only read by the company; every other record is the reverse.
-MINISTRY_RECORDS = ("control",)
 
 #: Ministry queue -> record type carrying the file to verify.
 QUEUE_RECORD = {
@@ -148,10 +144,10 @@ async def supersede(record_type: str, record_id: int) -> None:
 
 
 async def attach(record_type: str, record_id: int, name: str, data: bytes, user: dict) -> dict:
-    if (user["role"] == "admin") != (record_type in MINISTRY_RECORDS):
+    if user["role"] == "admin":
         raise HTTPException(
             status_code=403,
-            detail="Le procès-verbal est joint par le Ministère, les autres documents par l'entreprise",
+            detail="Les documents sont joints par l'entreprise, le Ministère les vérifie",
         )
     owner = await record(record_type, record_id, user)
     if not data:

@@ -292,7 +292,7 @@ async def timber_positions(
 
 @router.get("/timber/{code}")
 async def timber_sheet(code: str, admin: dict = Depends(require_roles("admin"))):
-    """One tree: its path, scans, transport documents, controls and anomalies."""
+    """One tree: its path, scans, transport documents and anomalies."""
     sheet = await timber_register.sheet(code, admin)
     if sheet is None:
         raise HTTPException(status_code=404, detail="Arbre inconnu au registre")

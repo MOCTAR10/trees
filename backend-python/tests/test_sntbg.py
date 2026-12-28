@@ -29,6 +29,7 @@ def test_the_nine_modules_of_the_order_are_there():
         "stocks",
         "colisage",
         "empotage",
+        "controle",
     }
 
 
