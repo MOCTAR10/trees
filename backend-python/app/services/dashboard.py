@@ -8,13 +8,55 @@ provisional DBH-based estimator of the regulatory statements.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 
 from app.core.log_volume import merchantable_volume_m3
 from app.core.species_data import resolve_species
 from app.services import db, links
 
 FELLED_STATUSES = ("abattu", "transporte", "receptionne", "transforme")
+GRANTED_TITLES = ("exploration", "provisoire", "actif")
+GABON = timezone(timedelta(hours=1))
+MONTHS = 12
+
+_MONTH = "to_char({at} AT TIME ZONE 'Africa/Libreville', 'YYYY-MM')"
+
+_WOOD_BY_MONTH = f"""
+SELECT e.event, {_MONTH.format(at="e.at")} AS month,
+       t.species_scientific_name, t.measured_dbh_cm, count(*) AS stems
+FROM (
+    SELECT tree_code, event, min(coalesce(happened_at, created_at)) AS at
+    FROM custody_events WHERE event IN ('abattu', 'transforme') GROUP BY 1, 2
+) e
+JOIN tree_registry t ON t.tree_code = e.tree_code
+WHERE (e.at AT TIME ZONE 'Africa/Libreville')::date >= $1
+  AND (t.status = 'transforme' OR (e.event = 'abattu' AND t.status = ANY($2::text[])))
+GROUP BY 1, 2, 3, 4
+"""
+
+_MOVED_BY_MONTH = f"""
+SELECT {_MONTH.format(at="coalesce(issued_at, created_at)")} AS month,
+       count(*) AS moved, coalesce(sum(volume_m3), 0) AS moved_m3
+FROM transport_documents
+WHERE status <> 'brouillon'
+  AND (coalesce(issued_at, created_at) AT TIME ZONE 'Africa/Libreville')::date >= $1
+GROUP BY 1
+"""
+
+_RECEIPTS_BY_MONTH = """
+SELECT to_char(paid_at, 'YYYY-MM') AS month, count(*) AS receipts,
+       coalesce(sum(amount_fcfa), 0) AS receipts_fcfa
+FROM tax_receipts WHERE status = 'paye' AND paid_at >= $1 GROUP BY 1
+"""
+
+_SCANS_BY_MONTH = f"""
+SELECT {_MONTH.format(at="coalesce(scanned_at, created_at)")} AS month,
+       count(*) AS scans, coalesce(sum(co2e_kg), 0) AS co2e_kg
+FROM tree_scans
+WHERE co2e_kg IS NOT NULL
+  AND (coalesce(scanned_at, created_at) AT TIME ZONE 'Africa/Libreville')::date >= $1
+GROUP BY 1
+"""
 
 
 def _rows(result) -> list[dict]:
@@ -90,6 +132,7 @@ async def _harvest() -> dict:
     stems_felled = sum(by_status.values())
     return {
         "registry_stems": sum(_stems(r) for r in rows),
+        "stems_standing": sum(_stems(r) for r in rows if r.get("status") == "inventorie"),
         "stems_felled": stems_felled,
         "estimated_volume_m3": round(volume_total, 3),
         "by_species": sorted(by_species.values(), key=lambda e: e["volume_m3"], reverse=True),
@@ -142,6 +185,57 @@ async def _carbon() -> dict:
             for r in by_aac
         ],
     }
+
+
+def last_months(today: date, count: int = MONTHS) -> list[str]:
+    """The last months up to the current one, oldest first: ``["2026-01", …]``."""
+    last = today.year * 12 + today.month - 1
+    return [f"{m // 12:04d}-{m % 12 + 1:02d}" for m in range(last - count + 1, last + 1)]
+
+
+async def _activity(today: date | None = None) -> list[dict]:
+    """What happened each month, by the real date of each act (Gabon time)."""
+    keys = last_months(today or datetime.now(GABON).date())
+    since = date.fromisoformat(f"{keys[0]}-01")
+    months: dict[str, dict] = {
+        key: {
+            "month": key,
+            "felled": 0,
+            "felled_m3": 0.0,
+            "moved": 0,
+            "moved_m3": 0.0,
+            "transformed": 0,
+            "transformed_m3": 0.0,
+            "receipts": 0,
+            "receipts_fcfa": 0.0,
+            "scans": 0,
+            "co2e_kg": 0.0,
+        }
+        for key in keys
+    }
+    for r in _rows(await db.fetch_all(_WOOD_BY_MONTH, since, list(FELLED_STATUSES))):
+        entry = months.get(r["month"])
+        if entry is None:
+            continue
+        name = "felled" if r["event"] == "abattu" else "transformed"
+        stems = _stems(r)
+        entry[name] += stems
+        entry[f"{name}_m3"] += stems * merchantable_volume_m3(
+            r.get("measured_dbh_cm"), r.get("species_scientific_name")
+        )
+    for query, count, total in (
+        (_MOVED_BY_MONTH, "moved", "moved_m3"),
+        (_RECEIPTS_BY_MONTH, "receipts", "receipts_fcfa"),
+        (_SCANS_BY_MONTH, "scans", "co2e_kg"),
+    ):
+        for r in _rows(await db.fetch_all(query, since)):
+            if r["month"] in months:
+                months[r["month"]][count] = int(r[count] or 0)
+                months[r["month"]][total] = _as_float(r[total])
+    for entry in months.values():
+        for key in ("felled_m3", "moved_m3", "transformed_m3", "co2e_kg"):
+            entry[key] = round(entry[key], 3)
+    return list(months.values())
 
 
 async def overview() -> dict:
@@ -210,12 +304,12 @@ async def overview() -> dict:
         " count(*) FILTER (WHERE status = 'actif') AS active,"
         " coalesce(sum(contribution_fcfa) FILTER (WHERE status = 'actif'), 0) AS contribution_fcfa,"
         " coalesce(sum(annual_volume_m3) FILTER (WHERE status = 'actif'), 0) AS annual_volume_m3,"
-        " coalesce(avg(fdl_rate_fcfa_m3), 0) AS avg_fdl_rate"
+        " coalesce(avg(fdl_rate_fcfa_m3) FILTER (WHERE status = 'actif'), 0) AS avg_fdl_rate"
         " FROM community_agreements"
     )
     transport = await db.fetch_one(
         "SELECT count(*) AS documents, coalesce(sum(volume_m3), 0) AS volume_m3"
-        " FROM transport_documents"
+        " FROM transport_documents WHERE status <> 'brouillon'"
     )
     certs = _by_status(
         _rows(
@@ -229,18 +323,21 @@ async def overview() -> dict:
     cert_schemes = _rows(
         await db.fetch_all(
             "SELECT scheme, count(*) AS count, coalesce(sum(surface_ha), 0) AS surface_ha"
-            " FROM certifications GROUP BY scheme"
+            " FROM certifications WHERE status = 'actif' GROUP BY scheme"
         )
     )
 
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "harvest": harvest,
+        "activity": await _activity(),
         "carbon": carbon,
         "titles": {
             "total": sum(e["count"] for e in titles.values()),
             "by_status": titles,
-            "surface_ha": round(sum(e.get("surface_ha", 0) for e in titles.values()), 3),
+            "surface_ha": round(
+                sum(titles.get(s, {}).get("surface_ha", 0) for s in GRANTED_TITLES), 3
+            ),
         },
         "aac": {
             "total": sum(e["count"] for e in aacs.values()),
@@ -277,6 +374,7 @@ async def overview() -> dict:
         },
         "certifications": {
             "total": sum(e["count"] for e in certs.values()),
+            "active": certs.get("actif", {}).get("count", 0),
             "by_status": certs,
             "by_scheme": [
                 {

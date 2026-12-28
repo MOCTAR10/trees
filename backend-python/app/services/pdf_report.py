@@ -1260,6 +1260,7 @@ def render_dashboard_pdf(data: dict | None = None) -> bytes:
     harvest_status = harvest.get("by_status", {}) or {}
     titles = data.get("titles", {}) or {}
     aac = data.get("aac", {}) or {}
+    open_aac = (aac.get("by_status") or {}).get("ouvert") or {}
     documents = data.get("documents", {}) or {}
     taxes = data.get("taxes", {}) or {}
     community = data.get("community", {}) or {}
@@ -1300,15 +1301,36 @@ def render_dashboard_pdf(data: dict | None = None) -> bytes:
     else:
         story.append(Paragraph("Aucun arbre abattu enregistré.", S_BODY))
 
+    activity = data.get("activity", []) or []
+    if activity:
+        story += [
+            Spacer(1, 4 * mm),
+            Paragraph("Activité des 12 derniers mois", S_H2),
+            _grid_table(
+                ["Mois", "Abattu (m³)", "Transporté (m³)", "Transformé (m³)", "Recettes (FCFA)"],
+                [
+                    [
+                        f"{m['month'][5:]}/{m['month'][:4]}",
+                        _fr_num(m.get("felled_m3"), 1),
+                        _fr_num(m.get("moved_m3"), 1),
+                        _fr_num(m.get("transformed_m3"), 1),
+                        _fr_num(m.get("receipts_fcfa"), 0),
+                    ]
+                    for m in activity
+                ],
+                widths=[22 * mm, None, None, None, None],
+            ),
+        ]
+
     story += [
         Spacer(1, 4 * mm),
         Paragraph("Gouvernance & fiscalité", S_H2),
         _kv_table(
             [
                 ("Titres forestiers", str(titles.get("total", 0))),
-                ("Surface titrée", _fr_num(titles.get("surface_ha"), 0, " ha")),
+                ("Superficie sous titre accordé", _fr_num(titles.get("surface_ha"), 0, " ha")),
                 ("AAC", str(aac.get("total", 0))),
-                ("Possibilité AAC", _fr_num(aac.get("possibility_m3"), 0, " m³")),
+                ("Possibilité des AAC ouvertes", _fr_num(open_aac.get("possibility_m3"), 0, " m³")),
                 ("Documents", str(documents.get("total", 0))),
                 ("Documents expirés", str(documents.get("expired", 0))),
                 ("Documents expirant sous 90 j", str(documents.get("expiring_soon", 0))),
@@ -1323,10 +1345,11 @@ def render_dashboard_pdf(data: dict | None = None) -> bytes:
                 ("Quittances réglées", str(taxes.get("receipts", 0))),
                 ("CCC actifs", str(community.get("active", 0))),
                 ("Contribution FDL", _fr_num(community.get("contribution_fcfa"), 0, " FCFA")),
+                ("Taux FDL moyen", _fr_num(community.get("avg_fdl_rate"), 0, " FCFA/m³")),
                 ("Volume CCC annuel", _fr_num(community.get("annual_volume_m3"), 0, " m³")),
-                ("Documents de transport", str(transport.get("documents", 0))),
+                ("Bordereaux émis", str(transport.get("documents", 0))),
                 ("Volume transporté", _fr_num(transport.get("volume_m3"), 3, " m³")),
-                ("Certifications", str(certs.get("total", 0))),
+                ("Certificats en cours (facultatif)", str(certs.get("active", 0))),
             ]
         ),
     ]

@@ -102,6 +102,42 @@ def test_tableau_de_bord_et_provinces(world):
     assert {"GA-2", "GA-5", "GA-6"} <= provinces
 
 
+def test_un_brouillon_n_est_pas_un_transport(world):
+    """Un bordereau en brouillon ne compte ni dans les bordereaux émis, ni dans le volume transporté."""
+    slips = world.p.get("admin", "/api/transport/documents")
+    sent = [d for d in slips if d["status"] != "brouillon"]
+    assert len(sent) < len(slips)
+    transport = world.p.get("admin", "/api/dashboard")["transport"]
+    assert transport["documents"] == len(sent)
+    assert abs(transport["volume_m3"] - sum(d["volume_m3"] or 0 for d in sent)) < 0.01
+
+
+def test_seuls_les_certificats_en_cours_sont_comptes(world):
+    """Un certificat refusé ou à vérifier ne compte pas parmi les certificats en cours."""
+    certs = world.p.get("admin", "/api/dashboard")["certifications"]
+    assert sum(s["count"] for s in certs["by_scheme"]) == certs["active"] < certs["total"]
+
+
+def test_superficie_des_titres_accordes(world):
+    """La superficie nationale ne compte que les titres accordés, pas les demandes ni les refus."""
+    titles = world.p.get("admin", "/api/dashboard")["titles"]
+    granted = sum(
+        titles["by_status"].get(s, {}).get("surface_ha", 0)
+        for s in ("exploration", "provisoire", "actif")
+    )
+    assert abs(titles["surface_ha"] - granted) < 0.01
+
+
+def test_activite_des_douze_derniers_mois(world):
+    """L'activité mensuelle range chaque acte à sa date réelle et ne dépasse pas les totaux."""
+    dash = world.p.get("admin", "/api/dashboard")
+    months = dash["activity"]
+    assert len(months) == 12 and [m["month"] for m in months] == sorted(m["month"] for m in months)
+    assert 0 < sum(m["felled"] for m in months) <= dash["harvest"]["stems_felled"]
+    assert sum(m["transformed"] for m in months) <= dash["harvest"]["by_status"]["transforme"]
+    assert sum(m["moved"] for m in months) <= dash["transport"]["documents"]
+
+
 def test_aac_par_province(world):
     """Le résumé par province compte les AAC et les AAC ouvertes, sans dépasser le total national."""
     rows = world.p.get("admin", "/api/admin/provinces")

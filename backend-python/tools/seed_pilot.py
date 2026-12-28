@@ -573,7 +573,7 @@ def aacs(ctx: Ctx) -> None:
         409,
         "ouverture d'une AAC sans permis annuel vérifié",
     )
-    permit("hob.dg", "hob1", -25, 340)
+    permit("hob.dg", "hob1", -205, 160)
 
     def move(key: str, action: str, day: int) -> None:
         """The Ministry records the real day the AAC was opened or closed."""
@@ -592,7 +592,7 @@ def aacs(ctx: Ctx) -> None:
         400,
         "ouverture d'une AAC sans sa date réelle",
     )
-    move("hob1", "ouvrir", -20)
+    move("hob1", "ouvrir", -200)
     pao("hob.dg", "hob0")
     p.patch(
         "admin",
@@ -1517,7 +1517,7 @@ def team_mill(ctx: Ctx) -> None:
     )
 
     lines = _lines(ctx, "hob1", [("Aucoumea klaineana", 96), ("Aucoumea klaineana", 101)], 40)
-    lot_logs = _inventory(ctx, "hob.dg", "hob1", lines)
+    lot_logs = ctx.trees["mill"] = _inventory(ctx, "hob.dg", "hob1", lines)
     for i, code in enumerate(lot_logs):
         lon, lat = _point(ctx, "hob1", 40 + i)
         p.post(
@@ -1744,6 +1744,69 @@ def verification_pipeline(ctx: Ctx) -> None:
     ctx.note("vérification : " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
 
 
+#: Days before today: cut, departure, arrival, sawing of each batch of « AAC 2026-1 ».
+CALENDAR = [
+    (("d1", 0), 178, 165, 162, 150),
+    (("d1", 1), 172, 165, 162, 141),
+    (("d1", 2), 168, 165, 162, None),
+    (("mill", 0), 118, 104, 101, 88),
+    (("mill", 1), 112, 104, 101, 88),
+    (("d1", 3), 38, 30, None, None),
+    (("d1", 4), 34, 30, None, None),
+]
+
+
+def calendar(ctx: Ctx) -> None:
+    """Spreads the acts over the last months, as they would be in a real year."""
+    stages = ("abattu", "transporte", "receptionne", "transforme")
+    rows = []
+    for (group, i), *days in CALENDAR:
+        code = ctx.trees[group][i]
+        rows.append(
+            (
+                "UPDATE tree_scans SET scanned_at = now() - make_interval(days => $2)"
+                " WHERE tree_code = $1",
+                (code, days[0] + 1),
+            )
+        )
+        rows.append(
+            (
+                "UPDATE custody_events SET happened_at = now() - make_interval(days => $2)"
+                " WHERE tree_code = $1 AND event = 'avant_coupe'",
+                (code, days[0]),
+            )
+        )
+        rows += [
+            (
+                "UPDATE custody_events SET happened_at = now() - make_interval(days => $2)"
+                " WHERE tree_code = $1 AND event = $3",
+                (code, day, stage),
+            )
+            for stage, day in zip(stages, days, strict=True)
+            if day is not None
+        ]
+    rows.append(
+        (
+            "UPDATE tree_registry t SET felled_at = e.happened_at FROM custody_events e"
+            " WHERE e.tree_code = t.tree_code AND e.event = 'abattu'"
+            " AND t.tree_code = ANY($1::text[])",
+            ([ctx.trees[group][i] for (group, i), *_ in CALENDAR],),
+        )
+    )
+    rows += [
+        (
+            f"UPDATE transport_documents d SET {column} = e.at FROM (SELECT transport_document_id,"
+            " min(happened_at) AS at FROM custody_events WHERE event = $2 GROUP BY 1) e"
+            f" WHERE e.transport_document_id = d.id AND d.org_id = $1 AND d.{column} IS NOT NULL"
+            " AND e.at IS NOT NULL",
+            (ctx.org["hob"], stage),
+        )
+        for column, stage in (("issued_at", "transporte"), ("received_at", "receptionne"))
+    ]
+    sql(rows)
+    ctx.note("calendrier : abattages, transports et transformations étalés sur six mois")
+
+
 STAGES = [
     people,
     titles,
@@ -1758,6 +1821,7 @@ STAGES = [
     team_mill,
     inventory_import,
     verification_pipeline,
+    calendar,
 ]
 
 

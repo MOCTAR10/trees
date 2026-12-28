@@ -1,12 +1,14 @@
 """Slice 8 — Ministry dashboard rollups."""
 
+from datetime import date, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import db
+from app.services import dashboard, db
 
 
 def _pw(password: str) -> str:
@@ -99,6 +101,7 @@ def _setup(monkeypatch):
                 "avg_fdl_rate": 800,
             }
         if "from transport_documents" in s:
+            assert "status <> 'brouillon'" in s
             return {"documents": 3, "volume_m3": 250.5}
         if "from tree_scans where co2e_kg is not null" in s:
             return {"scans": 4, "co2e_kg": 21000.5, "reference_scans": 2, "linked_scans": 1}
@@ -106,6 +109,27 @@ def _setup(monkeypatch):
 
     async def fetch_all(sql, *args):
         s = " ".join(sql.split()).lower()
+        if "from custody_events" in s:
+            assert args[0].day == 1 and "transforme" in args[1]
+            now = dashboard.last_months(datetime.now(dashboard.GABON).date())
+            return [
+                {
+                    "event": event,
+                    "month": month,
+                    "species_scientific_name": "Aucoumea klaineana",
+                    "measured_dbh_cm": 90,
+                    "stems": stems,
+                }
+                for event, month, stems in (
+                    ("abattu", now[-1], 2),
+                    ("transforme", now[-1], 1),
+                    ("abattu", "2001-01", 9),
+                )
+            ]
+        if "from transport_documents" in s:
+            assert "status <> 'brouillon'" in s
+            now = dashboard.last_months(datetime.now(dashboard.GABON).date())
+            return [{"month": now[0], "moved": 3, "moved_m3": 250.5}]
         if "join tree_scans s" in s:
             return [
                 {
@@ -121,7 +145,7 @@ def _setup(monkeypatch):
         if "from forest_titles group by status" in s:
             return [
                 {"status": "actif", "count": 2, "surface_ha": 10000},
-                {"status": "demande", "count": 1, "surface_ha": 0},
+                {"status": "demande", "count": 1, "surface_ha": 5000},
             ]
         if "from annual_cut_blocks group by status" in s:
             return [{"status": "ouvert", "count": 3, "possibility_m3": 15000}]
@@ -129,7 +153,7 @@ def _setup(monkeypatch):
             return [{"status": "valide", "count": 5}, {"status": "expire", "count": 1}]
         if "from certifications group by status" in s:
             return [{"status": "actif", "count": 2, "surface_ha": 20000}]
-        if "from certifications group by scheme" in s:
+        if "from certifications where status = 'actif' group by scheme" in s:
             return [
                 {"scheme": "FSC", "count": 1, "surface_ha": 10000},
                 {"scheme": "PAFC", "count": 1, "surface_ha": 10000},
@@ -191,6 +215,26 @@ def test_overview_rollups(client, monkeypatch):
     assert carbon["reference_scans"] == 2
     assert carbon["by_aac"] == [
         {"aac_id": 21, "aac_label": "AAC-1", "title_ref": "T-1", "scans": 3, "co2e_kg": 16000.0}
+    ]
+
+
+def test_activity_counts_each_act_in_its_month(client, monkeypatch):
+    users, _ = _setup(monkeypatch)
+    resp = client.get("/api/dashboard", headers=_auth(_token(users[1])))
+    months = resp.json()["activity"]
+    assert len(months) == 12
+    assert months[-1]["felled"] == 2 and months[-1]["transformed"] == 1
+    assert months[-1]["felled_m3"] == pytest.approx(2 * months[-1]["transformed_m3"], abs=0.01)
+    assert months[0]["moved"] == 3 and months[0]["moved_m3"] == 250.5
+    assert sum(m["felled"] for m in months) == 2
+
+
+def test_last_months_cross_the_year():
+    assert dashboard.last_months(date(2026, 2, 3), 4) == [
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
     ]
 
 

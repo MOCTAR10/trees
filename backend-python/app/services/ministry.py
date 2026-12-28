@@ -225,8 +225,7 @@ async def inbox() -> dict:
     aac_late = [a for a in await deadlines.aac_open_too_long() if a["overdue"]]
     if aac_late:
         alerts.append({"level": "risk", "kind": "aac_open_too_long", "count": len(aac_late)})
-    near = date.today() + timedelta(days=deadlines.ANSWER_NOTICE_DAYS)
-    due = [i for i in await inbox_items() if i.get("answer_due") and i["answer_due"] <= near]
+    due = [i for i in await inbox_items() if i["answer_soon"]]
     if due:
         alerts.append({"level": "risk", "kind": "answers_due", "count": len(due)})
     return {
@@ -242,6 +241,9 @@ async def inbox_items(kind: str | None = None, province: str | None = None) -> l
     items: list[dict] = []
     for key in keys:
         items.extend(await _queue_rows(key))
+    near = date.today() + timedelta(days=deadlines.ANSWER_NOTICE_DAYS)
+    for item in items:
+        item["answer_soon"] = bool(item.get("answer_due") and item["answer_due"] <= near)
     if province:
         items = [i for i in items if i.get("province_code") == province]
     items.sort(key=lambda i: (i.get("created_at") is None, str(i.get("created_at") or "")))

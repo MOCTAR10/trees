@@ -205,7 +205,7 @@ def test_dates_reelles_d_une_aac(world):
 def test_coupe_jugee_au_jour_de_l_abattage(world):
     """Le droit de couper est jugé le jour de l'abattage : avant l'ouverture de l'AAC, il est refusé."""
     code = authorised_trees(world)[0]
-    fell(world, code, expect=409, happened_at=f"{_day(-60)}T09:00:00+01:00")
+    fell(world, code, expect=409, happened_at=f"{_day(-230)}T09:00:00+01:00")
     fell(world, code, happened_at=f"{_day(-2)}T09:00:00+01:00")
 
 
