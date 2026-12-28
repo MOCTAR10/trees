@@ -1785,7 +1785,7 @@ export const fr = {
     menuGroups: {
       acteurs: "Acteurs",
       titres: "Titres et documents",
-      filiere: "Filière bois",
+      filiere: "Filière bois - SNTBG",
       controle: "Contrôle et recettes",
       reference: "Références",
     } as Record<string, string>,

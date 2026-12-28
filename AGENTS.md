@@ -486,7 +486,7 @@ when a Ministry screen changes (view only on production, no personal data in the
   National rates (`Rate` in `DashboardPanels`): one register, each column with its article, its dial and how it is worked out.
   Recovery is measured in **amounts** (settled / due), transformation in number of logs over the whole registry, no legal target shown
   (art. 227 as amended sets none); valid pieces without a document are counted in the footnote. Never show a rate without its basis.
-  Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
+  Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois - SNTBG / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
   Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (eight queues, nine provinces, five
   controls, zeros shown) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
