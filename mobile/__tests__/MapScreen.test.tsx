@@ -152,10 +152,12 @@ describe("MapScreen (fluid map)", () => {
     const { getAllByTestId, getByTestId, queryAllByTestId } = render(<MapScreen />);
     await settle();
     expect(getAllByTestId("cluster")).toHaveLength(1); // ids 1 + 2 merge at country zoom
-    fireEvent.press(getByTestId("legend-button"));
-    fireEvent.press(getByTestId("verdict-risque_deforestation"));
+    fireEvent.press(getByTestId("verdict-conforme"));
     expect(queryAllByTestId("cluster")).toHaveLength(0);
-    expect(getByTestId("verdict-conforme").props.accessibilityState.checked).toBe(true);
+    expect(getByTestId("verdict-conforme").props.accessibilityState.selected).toBe(true);
+    expect(getByTestId("map-total")).toHaveTextContent("1");
+    fireEvent.press(getByTestId("verdict-conforme"));
+    expect(getAllByTestId("cluster")).toHaveLength(1);
   });
 
   it("opens a feature card on polygon tap and checks the point", async () => {
@@ -190,8 +192,8 @@ describe("MapScreen (fluid map)", () => {
     const { getByTestId, getAllByTestId } = render(<MapScreen />);
     await settle();
     fireEvent.press(getByTestId("legend-button"));
-    fireEvent.press(getByTestId("base-satellite"));
-    expect(mockMapProps.current.mapType).toBe("satellite");
+    fireEvent.press(getByTestId("base-hybrid"));
+    expect(mockMapProps.current.mapType).toBe("hybrid");
     fireEvent.press(getByTestId("layer-tree_cover_loss"));
     expect(getAllByTestId("url-tile")[0].props.urlTemplate).toContain("{z}/{x}/{y}");
   });
@@ -224,6 +226,7 @@ describe("MapScreen (fluid map)", () => {
       mockMapProps.current.onLongPress({ nativeEvent: { coordinate: { latitude: 0, longitude: 10 } } });
     });
     expect(client.checkMapPoint).toHaveBeenCalledWith(0, 10);
+    fireEvent.press(getByTestId("legend-button"));
     fireEvent.press(getByTestId("context-button"));
     await waitFor(() => expect(getByText("Forêt primaire humide 2001")).toBeTruthy());
     expect(getByText("22,7 M ha")).toBeTruthy();
@@ -248,8 +251,7 @@ describe("MapScreen (fluid map)", () => {
     await settle();
     expect(client.listMyTrees).not.toHaveBeenCalled();
     expect(getAllByTestId("stem-cluster")).toHaveLength(1);
-    fireEvent.press(getByTestId("legend-button"));
-    fireEvent.press(getByTestId("stage-abattu"));
+    fireEvent.press(getByTestId("stage-inventorie"));
     expect(queryAllByTestId("stem-cluster")).toHaveLength(0);
     expect(queryByTestId("verdict-conforme")).toBeNull();
     await act(async () => {
@@ -262,43 +264,60 @@ describe("MapScreen (fluid map)", () => {
     expect(client.getTimberSheet).toHaveBeenCalledWith("A1");
   });
 
-  it("keeps search, stages and layers beside the map on the desktop", async () => {
-    mockDesktop = true;
-    const { getByTestId, getByText, queryByTestId } = render(<MapScreen role="admin" />);
-    await settle();
-    expect(getByTestId("map-panel")).toBeTruthy();
-    expect(getByTestId("map-total")).toHaveTextContent("3");
-    expect(getByText("arbres localisés")).toBeTruthy();
-    expect(queryByTestId("legend-button")).toBeNull();
-    fireEvent.press(getByTestId("stage-inventorie"));
-    expect(queryByTestId("stem-A1")).toBeNull();
-    fireEvent.press(getByTestId("section-base"));
-    fireEvent.press(getByTestId("base-satellite"));
-    expect(mockMapProps.current.mapType).toBe("satellite");
-  });
-
-  it("narrows the trees by company, species and instruction, says how many are left, then clears", async () => {
+  it("shows the figure, the stages and one button for the layers on the desktop", async () => {
     mockDesktop = true;
     const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
     await settle();
-    expect(queryByTestId("map-shown")).toBeNull();
-    fireEvent.press(getByTestId("section-species"));
+    expect(getByTestId("map-filters")).toHaveTextContent(/3.*arbres/);
+    expect(getByTestId("trail-next")).toHaveTextContent("Choisissez une province");
+    fireEvent.press(getByTestId("stage-abattu"));
+    expect(queryByTestId("stem-A1")).toBeNull();
+    fireEvent.press(getByTestId("stage-inventorie"));
+    expect(getByTestId("stem-A1")).toBeTruthy(); // stages add up
+    expect(queryByTestId("legend-sheet")).toBeNull();
+    fireEvent.press(getByTestId("legend-button"));
+    fireEvent.press(getByTestId("base-hybrid"));
+    expect(mockMapProps.current.mapType).toBe("hybrid");
+    act(() => mockMapProps.current.onPress());
+    expect(queryByTestId("legend-sheet")).toBeNull();
+  });
+
+  it("filters by company, species and instruction, each filter a tag to take away", async () => {
+    mockDesktop = true;
+    const { getByTestId, queryByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    fireEvent.press(getByTestId("filter-button"));
     fireEvent.press(getByTestId("species-Moabi"));
-    expect(getByTestId("map-shown")).toHaveTextContent("1 sur 3 affichés");
+    expect(getByTestId("map-filters")).toHaveTextContent(/1.*sur 3 arbres/);
+    expect(getByTestId("filters-see")).toHaveTextContent("Voir l'arbre");
     expect(getByTestId("stem-A2")).toBeTruthy();
+    fireEvent.press(getByTestId("filters-see"));
+    expect(queryByTestId("filter-sheet")).toBeNull();
+    fireEvent.press(getByTestId("stage-inventorie"));
+    expect(getByTestId("map-nothing")).toHaveTextContent(/Aucun arbre ne correspond/);
     fireEvent.press(getByTestId("filters-reset"));
-    fireEvent.press(getByTestId("stages-none"));
-    expect(getByTestId("map-shown")).toHaveTextContent("0 sur 3 affichés");
-    fireEvent.press(getByTestId("stages-all"));
-    expect(queryByTestId("map-shown")).toBeNull();
+    expect(queryByTestId("tag-species")).toBeNull();
+    expect(queryByTestId("map-nothing")).toBeNull();
+    expect(getByTestId("map-total")).toHaveTextContent("3");
+  });
+
+  it("offers to go to the trees of a filter when none stands in the view", async () => {
+    mockDesktop = true;
+    const { getByTestId } = render(<MapScreen role="admin" />);
+    await settle();
+    act(() => mockMapProps.current.onRegionChangeComplete({ latitude: 1.2, longitude: 13.1, latitudeDelta: 0.1, longitudeDelta: 0.1 }));
+    await settle();
+    fireEvent.press(getByTestId("stage-abattu"));
+    expect(getByTestId("map-nothing")).toHaveTextContent(/Aucun de ces arbres dans cette vue/);
+    fireEvent.press(getByTestId("map-nothing-action"));
+    expect(mockAnimate.mock.calls.at(-1)[0].latitude).toBeCloseTo(-2.9);
   });
 
   it("says that a layer holds nothing, and shows the loss since a chosen year", async () => {
     mockDesktop = true;
     const { getByTestId, getAllByTestId } = render(<MapScreen role="admin" />);
     await settle();
-    fireEvent.press(getByTestId("section-territory"));
-    fireEvent.press(getByTestId("section-satellite"));
+    fireEvent.press(getByTestId("legend-button"));
     expect(getByTestId("layer-logging_concessions")).toHaveTextContent(/Aucune donnée/);
     expect(getByTestId("layer-logging_concessions").props.accessibilityState.disabled).toBe(true);
     fireEvent.press(getByTestId("layer-tree_cover_loss"));
@@ -389,7 +408,7 @@ describe("MapScreen (fluid map)", () => {
       getByTestId("stem-cluster").props.onPress();
     });
     expect(getByTestId("province-card")).toHaveTextContent(/Abattus 2/);
-    fireEvent.press(getByTestId("stage-abattu"));
+    fireEvent.press(getByTestId("stage-inventorie"));
     expect(getByTestId("province-card")).toHaveTextContent(/Aucun arbre localisé/);
   });
 

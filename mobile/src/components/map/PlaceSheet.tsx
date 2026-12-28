@@ -37,7 +37,8 @@ export function PlaceCard({
   const s = useStyles();
   const desktop = useDesktop();
   return (
-    <View style={[s.card, desktop && s.cardDesktop]} testID={testID}>
+    <View style={desktop ? s.placeDesktop : s.place} pointerEvents="box-none">
+    <View style={s.card} testID={testID}>
       <View style={s.head}>
         <View style={[s.mark, { backgroundColor: color }]} />
         <View style={s.flex}>
@@ -55,6 +56,7 @@ export function PlaceCard({
       <ScrollView style={[s.scroll, THIN_SCROLL]} contentContainerStyle={s.body}>
         {children}
       </ScrollView>
+    </View>
     </View>
   );
 }
@@ -284,12 +286,10 @@ const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
   white: { color: "#FFFFFF" },
   soft: { color: th.c.onForestMuted },
+  place: { position: "absolute", left: th.space.md, right: th.space.md, bottom: th.space.md, height: "54%", justifyContent: "flex-end" },
+  placeDesktop: { position: "absolute", left: 16, top: 66, bottom: 96, width: 348 },
   card: {
-    position: "absolute",
-    left: th.space.md,
-    right: th.space.md,
-    bottom: th.space.md,
-    maxHeight: "54%",
+    maxHeight: "100%",
     borderRadius: 14,
     overflow: "hidden",
     backgroundColor: th.c.surface,
@@ -299,7 +299,6 @@ const useStyles = makeStyles((th) => ({
     shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
-  cardDesktop: { left: 16, right: "auto", bottom: "auto", top: 66, width: 348, maxHeight: "84%" },
   head: { flexDirection: "row", alignItems: "center", gap: th.space.md, padding: th.space.lg, paddingRight: th.space.sm, backgroundColor: th.c.forestDeep, borderBottomWidth: 2, borderBottomColor: th.c.gold },
   close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   scroll: { flexGrow: 0, flexShrink: 1 },

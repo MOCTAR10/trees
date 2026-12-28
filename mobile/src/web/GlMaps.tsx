@@ -80,7 +80,7 @@ const STYLE = `
 .fn-pin, .fn-gather { transition: box-shadow 160ms ease-out; }
 .fn-pin:focus-visible, .fn-gather:focus-visible, .fn-flag:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .maplibregl-popup.fn-tip { pointer-events: none; z-index: 60; }
-.fn-gl .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: 270px; background: rgba(12,34,21,0.8); }
+.fn-gl .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib { max-width: 270px; background: rgba(12,34,21,0.8); }
 .fn-tip .maplibregl-popup-content { background: #12301C; color: #fff; border-radius: 10px; padding: 9px 13px; font: 13px/18px AtkinsonHyperlegible_400Regular, sans-serif; box-shadow: 0 8px 24px rgba(6,18,11,0.45); }
 .fn-tip.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #12301C; }
 .fn-tip.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #12301C; }
@@ -164,7 +164,8 @@ export default function GlMapView(props: Props) {
         });
         map = m;
         const small = box.clientWidth < 700;
-        m.addControl(new engine.AttributionControl({ compact: small }), small ? "top-left" : "bottom-right");
+        m.addControl(new engine.AttributionControl({ compact: small }), small ? "bottom-left" : "bottom-right");
+        if (small) m.once("load", () => box.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
 
         const shapes = new Map<number, Shape>();
         let queued = 0;
@@ -396,10 +397,12 @@ function Readout({ gl }: { gl: Gl }) {
       map.off("moveend", measure);
     };
   }, [map]);
-  if (map.getContainer().clientWidth < 700) return null;
+  const { clientWidth } = map.getContainer();
+  // The bar of the filters stands on the same line.
+  if (clientWidth < 1040) return null;
   return (
     <div className="fn-read">
-      {spot ? <span>{spot}</span> : null}
+      {spot && clientWidth > 1300 ? <span>{spot}</span> : null}
       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
         {scale.label}
         <span className="fn-scale" style={{ width: scale.width }} />

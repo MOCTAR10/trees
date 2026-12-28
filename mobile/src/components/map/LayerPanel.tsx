@@ -1,88 +1,85 @@
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 
-import { makeStyles, useTheme } from "../../design/ThemeProvider";
+import { useDesktop, useSystemInsets } from "../../design/layout";
+import { makeStyles } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { THIN_SCROLL } from "../../screens/ministry/StickyBand";
 
 const t = fr.map.panel;
 type Hover = { pressed: boolean; hovered?: boolean };
 
-/** One group of choices, folded or not, with its shortcut on the right. */
-export function PanelSection({
-  id,
-  title,
-  note,
-  action,
-  start = true,
-  children,
-}: {
-  id: string;
-  title: string;
-  note?: string;
-  action?: { label: string; press: () => void; testID: string } | null;
-  start?: boolean;
-  children: React.ReactNode;
-}) {
-  const th = useTheme();
+/** Choices laid over the map: a card beside their button on a desktop, a sheet from the bottom on a phone. */
+export function MapPanel({ testID, title, side, onClose, foot, children }: { testID: string; title: string; side: "layers" | "filters"; onClose: () => void; foot?: React.ReactNode; children: React.ReactNode }) {
   const s = useStyles();
-  const [open, setOpen] = React.useState(start);
-  const Fold = open ? ChevronUp : ChevronDown;
+  const desktop = useDesktop();
+  const insets = useSystemInsets();
+  const card = (
+    <View style={[s.card, desktop ? s.cardDesktop : s.sheet]} testID={testID}>
+      <View style={s.head}>
+        <Txt variant="heading" tone="onForest" style={s.flex} accessibilityRole="header">
+          {title}
+        </Txt>
+        <Pressable testID={`${testID}-close`} onPress={onClose} accessibilityRole="button" accessibilityLabel={fr.map.close} style={s.close}>
+          <X size={20} color="#FFFFFF" />
+        </Pressable>
+      </View>
+      <ScrollView style={[s.scroll, THIN_SCROLL]} contentContainerStyle={[s.body, desktop || foot ? null : { paddingBottom: 24 + insets.bottom }]}>
+        {children}
+      </ScrollView>
+      {foot ? <View style={[s.foot, desktop ? null : { paddingBottom: 12 + insets.bottom }]}>{foot}</View> : null}
+    </View>
+  );
+  if (desktop) {
+    return (
+      <View style={[s.place, side === "layers" ? s.right : s.above]} pointerEvents="box-none">
+        {card}
+      </View>
+    );
+  }
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <View style={s.backdrop}>
+        <Pressable style={s.flex} onPress={onClose} accessibilityRole="button" accessibilityLabel={fr.map.close} />
+        {card}
+      </View>
+    </Modal>
+  );
+}
+
+export function PanelGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  const s = useStyles();
   return (
     <View style={s.section}>
-      <View style={s.head}>
-        <Pressable
-          testID={`section-${id}`}
-          style={s.title}
-          onPress={() => setOpen((v) => !v)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-        >
-          <Fold size={18} color={th.c.olive} />
-          <Txt variant="heading">{title}</Txt>
-          {note ? (
-            <Txt variant="caption" tone="muted" numberOfLines={1} style={s.flex}>
-              {note}
-            </Txt>
-          ) : null}
-        </Pressable>
-        {action ? (
-          <Pressable testID={action.testID} onPress={action.press} accessibilityRole="button" style={s.action}>
-            <Txt variant="caption" bold tone="olive">
-              {action.label}
-            </Txt>
-          </Pressable>
-        ) : null}
-      </View>
-      {open ? <View style={s.body}>{children}</View> : null}
+      <Txt variant="small" bold tone="muted" style={s.sectionTitle} accessibilityRole="header">
+        {title}
+      </Txt>
+      {children}
     </View>
   );
 }
 
-/** A layer or a stage shown on the map or not. « Seul » keeps it alone. */
+/** A layer shown on the map or not. */
 export function SwitchRow({
   testID,
   color,
-  round,
   label,
   count,
   on,
   empty,
   onPress,
-  onAlone,
 }: {
   testID: string;
   color: string;
-  round?: boolean;
   label: string;
   count?: number;
   on: boolean;
   /** Nothing to draw: said in words instead of a switch without effect. */
   empty?: boolean;
   onPress: () => void;
-  onAlone?: () => void;
 }) {
   const s = useStyles();
   const [over, setOver] = React.useState(false);
@@ -98,17 +95,10 @@ export function SwitchRow({
       accessibilityState={{ checked: on && !empty, disabled: Boolean(empty) }}
       style={[s.row, over && !empty && s.over]}
     >
-      <View style={[s.mark, round && s.round, { backgroundColor: color }, (!on || empty) && s.faded]} />
+      <View style={[s.mark, { backgroundColor: color }, (!on || empty) && s.faded]} />
       <Txt variant="small" tone={on && !empty ? "ink" : "muted"} numberOfLines={2} style={s.flex}>
         {label}
       </Txt>
-      {onAlone && over ? (
-        <Pressable testID={`${testID}-alone`} onPress={onAlone} accessibilityRole="button" style={s.alone}>
-          <Txt variant="caption" bold tone="olive">
-            {t.alone}
-          </Txt>
-        </Pressable>
-      ) : null}
       {empty ? (
         <Txt variant="caption" tone="muted">
           {t.empty}
@@ -176,7 +166,6 @@ export function PickList({ id, items, value, onPick }: { id: string; items: { va
 const LOOKS: Record<string, { sky: string; far: string; near: string; line: string }> = {
   terrain: { sky: "#0E2B2C", far: "#2A5638", near: "#4B7445", line: "#E3C66A" },
   standard: { sky: "#B9D3D4", far: "#DCE4C8", near: "#EDF0E0", line: "#8B9678" },
-  satellite: { sky: "#123A52", far: "#1D3A20", near: "#2E5426", line: "#2E5426" },
   hybrid: { sky: "#123A52", far: "#1D3A20", near: "#2E5426", line: "#FFFFFF" },
 };
 
@@ -215,17 +204,24 @@ export function LookPicker({ looks, value, onPick }: { looks: [string, string][]
 
 const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
-  section: { borderTopWidth: 1, borderTopColor: th.c.line, paddingVertical: th.space.sm },
-  head: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
-  title: { flex: 1, minWidth: 0, minHeight: 40, flexDirection: "row", alignItems: "center", gap: th.space.sm },
-  action: { minHeight: 40, justifyContent: "center", paddingHorizontal: th.space.xs },
-  body: { gap: 2, paddingBottom: th.space.xs },
-  row: { flexDirection: "row", alignItems: "center", gap: th.space.sm, minHeight: 38, paddingHorizontal: th.space.sm, borderRadius: 8 },
+  place: { position: "absolute", width: 340 },
+  right: { right: 68, top: 12, bottom: 96 },
+  above: { left: 380, top: 66, bottom: 92, justifyContent: "flex-end" },
+  card: { backgroundColor: th.c.surface, overflow: "hidden", flexShrink: 1 },
+  cardDesktop: { borderRadius: 14, maxHeight: "100%", shadowColor: th.c.shadow, shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  sheet: { maxHeight: "80%", borderTopLeftRadius: 18, borderTopRightRadius: 18 },
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
+  head: { flexDirection: "row", alignItems: "center", minHeight: 52, paddingLeft: th.space.lg, paddingRight: 6, backgroundColor: th.c.forestDeep, borderBottomWidth: 2, borderBottomColor: th.c.gold },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  body: { padding: th.space.lg, gap: th.space.lg },
+  foot: { flexDirection: "row", alignItems: "center", gap: th.space.sm, padding: th.space.md, borderTopWidth: 1, borderTopColor: th.c.line },
+  section: { gap: 2 },
+  sectionTitle: { marginBottom: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: th.space.sm, minHeight: 42, paddingHorizontal: th.space.sm, borderRadius: 8 },
   over: { backgroundColor: th.c.surface2 },
   mark: { width: 14, height: 14, borderRadius: 4 },
-  round: { borderRadius: 7 },
   faded: { opacity: 0.3 },
-  alone: { minHeight: 32, justifyContent: "center", paddingHorizontal: th.space.xs },
   track: { width: 34, height: 20, borderRadius: 10, backgroundColor: th.c.line, padding: 2, justifyContent: "center" },
   trackOn: { backgroundColor: th.c.olive },
   knob: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#FFFFFF" },
@@ -237,7 +233,7 @@ const useStyles = makeStyles((th) => ({
   gaugeFill: { height: 3, borderRadius: 2, backgroundColor: th.c.olive },
   more: { minHeight: 36, justifyContent: "center", paddingHorizontal: th.space.sm },
   looks: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
-  look: { flexBasis: "46%", flexGrow: 1, borderRadius: 10, borderWidth: 2, borderColor: th.c.line, overflow: "hidden", backgroundColor: th.c.surface },
+  look: { flexBasis: "28%", flexGrow: 1, borderRadius: 10, borderWidth: 2, borderColor: th.c.line, overflow: "hidden", backgroundColor: th.c.surface },
   lookOn: { borderColor: th.c.gold },
   lookName: { textAlign: "center", paddingVertical: 5 },
 }));

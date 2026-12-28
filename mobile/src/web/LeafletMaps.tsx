@@ -97,7 +97,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
     dress();
     const m = L.map(host.current, { zoomControl: false, attributionControl: true });
     m.attributionControl.setPrefix("Leaflet");
-    L.control.zoom({ position: host.current.clientWidth < 700 ? "topleft" : "bottomright", zoomInTitle: "Agrandir", zoomOutTitle: "Réduire" }).addTo(m);
+    if (host.current.clientWidth >= 700) L.control.zoom({ position: "bottomright", zoomInTitle: "Agrandir", zoomOutTitle: "Réduire" }).addTo(m);
     m.setView(toLatLng(start), zoomIn(m, start));
     m.on("click", (e: L.LeafletMouseEvent) => handlers.current.onPress?.({ nativeEvent: { coordinate: fromLatLng(e.latlng) } }));
     m.on("contextmenu", (e: L.LeafletMouseEvent) =>

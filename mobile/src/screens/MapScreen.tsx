@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
-import { ArrowLeft, ChartColumn, Crosshair, Layers, Maximize, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react-native";
+import { ArrowLeft, ChartColumn, Crosshair, Layers, Maximize, Search, X } from "lucide-react-native";
 import React from "react";
 import {
   ActivityIndicator,
@@ -49,9 +49,9 @@ import {
   TimberPositions,
 } from "../api/client";
 import ForestChecksCard, { VERDICT_COLORS } from "../components/ForestChecksCard";
-import { LookPicker, PanelSection, PickList, SwitchRow } from "../components/map/LayerPanel";
+import FilterBar, { FilterTags } from "../components/map/FilterBar";
+import { LookPicker, MapPanel, PanelGroup, PickList, SwitchRow } from "../components/map/LayerPanel";
 import { AacList, Actions, Facts, PLACE_ICONS, PlaceCard, StageSummary, TreeCard, TreeList } from "../components/map/PlaceSheet";
-import StageBar from "../components/map/StageBar";
 import Trail from "../components/map/Trail";
 import { dec } from "../design/format";
 import { fr } from "../i18n/fr";
@@ -62,7 +62,6 @@ import GabonFrame from "../web/GabonFrame";
 import { hasGl } from "../web/glSupport";
 import type { Camera, MapViewHandle } from "../web/mapTypes";
 import TreeStand from "../web/TreeStand";
-import { BAND_LIGHT, BAND_RULE } from "./ministry/SectionHead";
 import { THIN_SCROLL } from "./ministry/StickyBand";
 import TreeSheet from "./ministry/TreeSheet";
 import { byNumber, PROVINCE_NAMES, provinceAt, mainGroup, provinceRegion, regionAround, STAGE_COLORS, stageCounts, STAGES, tally } from "../utils/places";
@@ -77,7 +76,7 @@ type Verdict = "conforme" | "a_verifier" | "risque_deforestation" | "none";
 const t = fr.map;
 
 const GABON: Region = { latitude: -0.8, longitude: 11.6, latitudeDelta: 6.4, longitudeDelta: 6.4 };
-const PREFS_KEY = "forestry:map-prefs-2";
+const PREFS_KEY = "forestry:map-prefs-3";
 /** Trees are written with their number from this span of longitude down. */
 const CLOSE_SPAN = 0.1;
 /** A press never brings the view closer than this (about 2 km). */
@@ -107,8 +106,14 @@ const LOSS_YEARS = [2001, 2011, 2021, 2024];
 const NO_PICK = { org: null as string | null, species: null as string | null, kept: false };
 /** The box itself shows the focus: the ring of the browser would be drawn inside it. */
 const NO_RING = (Platform.OS === "web" ? { outlineStyle: "none" } : null) as TextStyle | null;
+/** Adds or drops one kind; all of them chosen is the same as none. */
+const flip = <T,>(list: T[], v: T, all: number): T[] => {
+  const next = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+  return next.length === all ? [] : next;
+};
 const hectares = (ha: number) => `${Math.round(ha).toLocaleString("fr-FR")} ha`;
 type Past = { region: ViewRegion; camera: Camera | null; place: { feature?: MapFeatureDetail; project?: Project; tree?: TimberPosition; province?: string; gathered?: TimberPosition[] } };
+const speciesOf = (tr: TimberPosition) => tr.species_common ?? tr.species_scientific_name;
 type Block = { id: number; name: string; holder: string | null; province: string | null };
 
 const mapCache = new Map<Mode, MapTree[]>();
@@ -116,16 +121,12 @@ const mapCache = new Map<Mode, MapTree[]>();
 interface Prefs {
   enabled: string[];
   mapType: MapType;
-  verdicts: Verdict[];
-  stages: RegistryStatus[];
   projects: boolean;
 }
 
 const DEFAULT_PREFS: Prefs = {
   enabled: ["aac", "protected_areas"],
   mapType: hasGl() ? "terrain" : "standard",
-  verdicts: [...VERDICTS],
-  stages: [...STAGES],
   projects: true,
 };
 
@@ -190,7 +191,10 @@ export default function MapScreen({
   const [pick, setPick] = React.useState(NO_PICK);
   const [blocks, setBlocks] = React.useState<Record<number, Block>>({});
   const [since, setSince] = React.useState(LOSS_YEARS[0]);
-  const [panel, setPanel] = React.useState(true);
+  /** Kinds kept on the map; none chosen means all of them. Never kept from one visit to the next. */
+  const [stages, setStages] = React.useState<RegistryStatus[]>([]);
+  const [verdicts, setVerdicts] = React.useState<Verdict[]>([]);
+  const [panel, setPanel] = React.useState<"layers" | "filters" | null>(null);
   const [together, setTogether] = React.useState<TimberPosition[] | null>(null);
   /** Views left behind, the last one first to come back. */
   const [past, setPast] = React.useState<Past[]>([]);
@@ -202,7 +206,6 @@ export default function MapScreen({
   const [fetching, setFetching] = React.useState(false);
   const lastFetch = React.useRef<{ box: [number, number, number, number]; zoom: number; key: string } | null>(null);
   const [region, setRegion] = React.useState<Region>(GABON);
-  const [legendOpen, setLegendOpen] = React.useState(false);
   const [typing, setTyping] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<MapSearchResult[] | null>(null);
@@ -534,22 +537,31 @@ export default function MapScreen({
   };
 
   const filtered = React.useMemo(
-    () => trees.filter((tr) => prefs.verdicts.includes(verdictOf(tr))),
-    [trees, prefs.verdicts],
+    () => trees.filter((tr) => !verdicts.length || verdicts.includes(verdictOf(tr))),
+    [trees, verdicts],
   );
 
-  const picked = React.useMemo(
-    () =>
-      (stems?.items ?? []).filter(
-        (tr) =>
-          (!pick.org || tr.org_name === pick.org) &&
-          (!pick.species || (tr.species_common ?? tr.species_scientific_name) === pick.species) &&
-          (!pick.kept || tr.kept),
-      ),
-    [stems, pick],
+  const kept = React.useCallback(
+    (tr: TimberPosition, skip?: "org" | "species" | "stage") =>
+      (skip === "org" || !pick.org || tr.org_name === pick.org) &&
+      (skip === "species" || !pick.species || speciesOf(tr) === pick.species) &&
+      (skip === "stage" || !stages.length || stages.includes(tr.status)) &&
+      (!pick.kept || tr.kept),
+    [pick, stages],
   );
-  const stage = React.useMemo(() => picked.filter((tr) => prefs.stages.includes(tr.status)), [picked, prefs.stages]);
-  const narrowed = national && (Boolean(pick.org || pick.species || pick.kept) || prefs.stages.length < STAGES.length);
+  const stage = React.useMemo(() => (stems?.items ?? []).filter((tr) => kept(tr)), [stems, kept]);
+  /** Each list counts what is left by the other filters: a choice never leads to an empty map. */
+  const choices = React.useMemo(() => {
+    const items = stems?.items ?? [];
+    const withPick = (list: { value: string; n: number }[], value: string | null) =>
+      value && !list.some((i) => i.value === value) ? [...list, { value, n: 0 }] : list;
+    return {
+      stages: stageCounts(items.filter((tr) => kept(tr, "stage"))),
+      org: withPick(tally(items.filter((tr) => kept(tr, "org")).map((tr) => tr.org_name)), pick.org),
+      species: withPick(tally(items.filter((tr) => kept(tr, "species")).map(speciesOf)), pick.species),
+    };
+  }, [stems, kept, pick]);
+  const narrowed = national ? Boolean(pick.org || pick.species || pick.kept || stages.length) : verdicts.length > 0;
   const drawing = React.useMemo(
     () => stage.map((tr) => ({ latitude: tr.latitude, longitude: tr.longitude, color: STAGE_COLORS[tr.status], standing: tr.status === "inventorie" })),
     [stage],
@@ -606,14 +618,6 @@ export default function MapScreen({
       enabled: prefs.enabled.includes(key) ? prefs.enabled.filter((k) => k !== key) : [...prefs.enabled, key],
     });
 
-  const toggleStage = (v: RegistryStatus) =>
-    updatePrefs({ stages: prefs.stages.includes(v) ? prefs.stages.filter((x) => x !== v) : [...prefs.stages, v] });
-
-  const toggleVerdict = (v: Verdict) =>
-    updatePrefs({
-      verdicts: prefs.verdicts.includes(v) ? prefs.verdicts.filter((x) => x !== v) : [...prefs.verdicts, v],
-    });
-
   const openContext = async () => {
     setContextOpen(true);
     if (!context) {
@@ -630,7 +634,7 @@ export default function MapScreen({
 
   const searchBox = (
     <>
-        <View style={[styles.searchBox, typing && styles.searchOn]}>
+        <View style={[styles.searchBox, desktop && styles.searchTall, typing && styles.searchOn]}>
           <Search size={18} color={th.c.muted} />
           <TextInput
             testID="map-search"
@@ -639,13 +643,14 @@ export default function MapScreen({
             onBlur={() => setTyping(false)}
             value={query}
             onChangeText={onQuery}
-            placeholder={desktop ? t.searchShort : t.searchPlaceholder}
+            placeholder={t.searchPlaceholder}
+            onSubmitEditing={() => results?.length && goToResult(results[0])}
             accessibilityLabel={t.searchPlaceholder}
             placeholderTextColor={th.c.muted}
             returnKeyType="search"
           />
           {query ? (
-            <TouchableOpacity testID="map-search-clear" onPress={() => onQuery("")}>
+            <TouchableOpacity testID="map-search-clear" onPress={() => onQuery("")} accessibilityRole="button" accessibilityLabel={fr.map.close}>
               <X size={18} color={th.c.muted} />
             </TouchableOpacity>
           ) : null}
@@ -681,97 +686,38 @@ export default function MapScreen({
     </>
   );
   const modeSwitch = showModes ? (
-        <View style={styles.segment}>
+        <View style={[styles.segment, desktop && styles.segmentNight]}>
           {(role === "company" ? (["group", "mine"] as Mode[]) : (["mine", "group"] as Mode[])).map((m) => (
             <TouchableOpacity
               key={m}
-              style={[styles.segBtn, mode === m && styles.segBtnOn]}
+              testID={`mode-${m}`}
+              style={[styles.segBtn, desktop && styles.segNight, mode === m && (desktop ? styles.segNightOn : styles.segBtnOn)]}
               onPress={() => setMode(m)}
               accessibilityState={{ selected: mode === m }}
             >
-              <Text style={[styles.segText, mode === m && styles.segTextOn]}>
+              <Text style={[styles.segText, mode === m && styles.segTextOn, desktop && styles.segTextNight]}>
                 {m === "mine" ? (role === "company" ? t.mineScans : t.mine) : role === "company" ? t.team : t.group}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
         ) : null;
-  const aloneStage = (v: RegistryStatus) => updatePrefs({ stages: prefs.stages.length === 1 && prefs.stages[0] === v ? [...STAGES] : [v] });
-  const treeChoices = national ? (
-    <>
-      <PanelSection
-        id="stages"
-        title={t.stages}
-        action={
-          prefs.stages.length < STAGES.length
-            ? { testID: "stages-all", label: t.panel.all, press: () => updatePrefs({ stages: [...STAGES] }) }
-            : { testID: "stages-none", label: t.panel.none, press: () => updatePrefs({ stages: [] }) }
-        }
-      >
-        <View style={styles.bar}>
-          <StageBar parts={stageCounts(picked)} height={10} />
-        </View>
-        {STAGES.map((v) => (
-          <SwitchRow
-            key={v}
-            testID={`stage-${v}`}
-            color={STAGE_COLORS[v]}
-            round
-            label={fr.timber.stages[v]}
-            count={stems ? picked.filter((tr) => tr.status === v).length : undefined}
-            on={prefs.stages.includes(v)}
-            onPress={() => toggleStage(v)}
-            onAlone={() => aloneStage(v)}
-          />
-        ))}
-        <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
-      </PanelSection>
-      <PanelSection id="org" title={t.panel.company} note={pick.org ?? t.panel.any} start={false}>
-        <PickList id="org" items={tally((stems?.items ?? []).map((tr) => tr.org_name))} value={pick.org} onPick={(org) => setPick((p) => ({ ...p, org }))} />
-      </PanelSection>
-      <PanelSection id="species" title={t.panel.species} note={pick.species ?? t.panel.any} start={false}>
-        <PickList
-          id="species"
-          items={tally((stems?.items ?? []).map((tr) => tr.species_common ?? tr.species_scientific_name))}
-          value={pick.species}
-          onPick={(species) => setPick((p) => ({ ...p, species }))}
-        />
-      </PanelSection>
-    </>
-  ) : (
-    <PanelSection id="verdicts" title={t.scansFilter}>
-      {VERDICTS.map((v) => (
-        <SwitchRow
-          key={v}
-          testID={`verdict-${v}`}
-          round
-          color={v === "none" ? th.c.olive : VERDICT_COLORS[v]}
-          label={v === "none" ? t.unknownVerdict : t.verdicts[v]}
-          count={verdictCounts[v]}
-          on={prefs.verdicts.includes(v)}
-          onPress={() => toggleVerdict(v)}
-          onAlone={() => updatePrefs({ verdicts: prefs.verdicts.length === 1 && prefs.verdicts[0] === v ? [...VERDICTS] : [v] })}
-        />
-      ))}
-    </PanelSection>
-  );
   const placedProjects = projects.filter((p) => projectPosition(p) != null).length;
+  const hint = Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint;
   const layerChoices = (
     <>
-      {national || desktop ? treeChoices : null}
-      <PanelSection id="base" title={t.baseMap} start={!desktop}>
+      <PanelGroup title={t.baseMap}>
         <LookPicker
           looks={[
             ...(hasGl() ? ([["terrain", t.baseRelief]] as [string, string][]) : []),
             ["standard", t.baseStandard],
-            ["satellite", t.baseSatellite],
-            ["hybrid", t.baseHybrid],
+            ["hybrid", t.baseSatellite],
           ]}
           value={prefs.mapType}
           onPick={(value) => updatePrefs({ mapType: value as MapType })}
         />
-      </PanelSection>
-      <PanelSection id="territory" title={t.vectorLayers} start={!desktop}>
+      </PanelGroup>
+      <PanelGroup title={t.vectorLayers}>
         {VECTOR_KEYS.map((key) => {
           const count = key === "aac" ? Object.keys(blocks).length || undefined : layers?.counts?.[key];
           return (
@@ -795,70 +741,101 @@ export default function MapScreen({
           on={prefs.projects}
           onPress={() => updatePrefs({ projects: !prefs.projects })}
         />
-      </PanelSection>
-      {tiles.length ? (
-        <PanelSection id="satellite" title={t.satellite} start={!desktop}>
-          {tiles.map((tl) => (
-            <SwitchRow
-              key={tl.key}
-              testID={`layer-${tl.key}`}
-              color={tl.key === "radd_alerts" && desktop && hasGl() ? "#E8894A" : "#E46699"}
-              label={tl.label}
-              on={prefs.enabled.includes(tl.key)}
-              onPress={() => toggleLayer(tl.key)}
-            />
-          ))}
-          {prefs.enabled.includes("tree_cover_loss") ? (
-            <View style={styles.years}>
-              <Txt variant="caption" tone="muted">
-                {t.panel.lossSince}
-              </Txt>
-              {LOSS_YEARS.map((year) => (
-                <TouchableOpacity
-                  key={year}
-                  testID={`loss-${year}`}
-                  onPress={() => setSince(year)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: since === year }}
-                  style={[styles.year, since === year && styles.yearOn]}
-                >
-                  <Txt variant="caption" bold tone={since === year ? "onOlive" : "ink"}>
-                    {year}
-                  </Txt>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null}
-          {since === 2021 && prefs.enabled.includes("tree_cover_loss") ? (
-            <Txt variant="caption" tone="muted" style={styles.bar}>
-              {t.panel.cutoff}
+      </PanelGroup>
+      <PanelGroup title={t.satellite}>
+        {tiles.map((tl) => (
+          <SwitchRow
+            key={tl.key}
+            testID={`layer-${tl.key}`}
+            color={tl.key === "radd_alerts" && desktop && hasGl() ? "#E8894A" : "#E46699"}
+            label={tl.label}
+            on={prefs.enabled.includes(tl.key)}
+            onPress={() => toggleLayer(tl.key)}
+          />
+        ))}
+        {prefs.enabled.includes("tree_cover_loss") ? (
+          <View style={styles.years}>
+            <Txt variant="caption" tone="muted">
+              {t.panel.lossSince}
             </Txt>
-          ) : null}
-        </PanelSection>
-      ) : null}
-      {national || desktop ? null : treeChoices}
+            {LOSS_YEARS.map((year) => (
+              <TouchableOpacity
+                key={year}
+                testID={`loss-${year}`}
+                onPress={() => setSince(year)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: since === year }}
+                style={[styles.year, since === year && styles.yearOn]}
+              >
+                <Txt variant="caption" bold tone={since === year ? "onOlive" : "ink"}>
+                  {year}
+                </Txt>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
+        {since === 2021 && prefs.enabled.includes("tree_cover_loss") ? (
+          <Txt variant="caption" tone="muted" style={styles.bar}>
+            {t.panel.cutoff}
+          </Txt>
+        ) : null}
+        <Txt variant="caption" tone="muted" style={styles.bar}>
+          {hint}
+        </Txt>
+      </PanelGroup>
+      <TouchableOpacity
+        testID="context-button"
+        style={styles.panelLink}
+        onPress={() => {
+          setPanel(null);
+          void openContext();
+        }}
+        accessibilityRole="button"
+      >
+        <ChartColumn size={18} color={th.c.olive} />
+        <Txt variant="small" bold tone="olive" style={styles.flex}>
+          {t.contextTitle}
+        </Txt>
+      </TouchableOpacity>
     </>
   );
+  const filterChoices = (
+    <>
+      <PanelGroup title={t.panel.company}>
+        <PickList id="org" items={choices.org} value={pick.org} onPick={(org) => setPick((p) => ({ ...p, org }))} />
+      </PanelGroup>
+      <PanelGroup title={t.panel.species}>
+        <PickList id="species" items={choices.species} value={pick.species} onPick={(species) => setPick((p) => ({ ...p, species }))} />
+      </PanelGroup>
+      <PanelGroup title={t.panel.instruction}>
+        <SwitchRow testID="kept-only" color={th.c.gold} label={t.panel.keptOnly} on={pick.kept} onPress={() => setPick((p) => ({ ...p, kept: !p.kept }))} />
+      </PanelGroup>
+    </>
+  );
+  const tags = [
+    pick.org ? { key: "org", label: pick.org, drop: () => setPick((p) => ({ ...p, org: null })) } : null,
+    pick.species ? { key: "species", label: pick.species, drop: () => setPick((p) => ({ ...p, species: null })) } : null,
+    pick.kept ? { key: "kept", label: t.place.kept, drop: () => setPick((p) => ({ ...p, kept: false })) } : null,
+  ].flatMap((tag) => (tag ? [tag] : []));
+  const inUse = tags.length + stages.length + verdicts.length;
   const resetFilters = () => {
     setPick(NO_PICK);
-    updatePrefs({ stages: [...STAGES] });
+    setStages([]);
+    setVerdicts([]);
   };
   const total = national ? located : trees.length;
-  const organisations = new Set((stems?.items ?? []).map((tr) => tr.org_name).filter(Boolean)).size;
-  const hint = Platform.OS === "web" && !isTouchScreen() ? t.rightClickHint : t.longPressHint;
-
-  const shownNote = narrowed ? (
-              <View style={styles.shown}>
-                <Txt variant="small" bold testID="map-shown" style={styles.flex}>
-                  {t.panel.shown(stage.length, stems?.items.length ?? 0)}
-                </Txt>
-                <TouchableOpacity testID="filters-reset" onPress={resetFilters} accessibilityRole="button">
-                  <Txt variant="small" bold tone="olive">
-                    {t.panel.reset}
-                  </Txt>
-                </TouchableOpacity>
-              </View>
-            ) : null;
+  const shown: { latitude?: number | null; longitude?: number | null }[] = national ? stage : filtered;
+  const inSight = shown.some(
+    (tr) =>
+      Math.abs((tr.latitude as number) - region.latitude) <= region.latitudeDelta / 2 &&
+      Math.abs((tr.longitude as number) - region.longitude) <= region.longitudeDelta / 2,
+  );
+  const nothing =
+    !narrowed || loading || inSight
+      ? null
+      : shown.length
+        ? { text: t.bar.nothingHere, label: t.bar.seeThem, press: () => { remember(); fit(); } }
+        : { text: t.bar.nothing, label: t.bar.clear, press: resetFilters };
   const inBlock = feature?.layer === "aac" ? stage.filter((tr) => tr.aac_id === feature.id) : [];
   const siblings = tree ? stage.filter((tr) => tr.aac_id === tree.aac_id && tr.aac_label === tree.aac_label).sort(byNumber) : [];
   const treeIndex = tree ? siblings.findIndex((tr) => tr.tree_code === tree.tree_code) : -1;
@@ -881,47 +858,77 @@ export default function MapScreen({
   ];
   const describeProvince = (code: string): [string, string] => [PROVINCE_NAMES[code], t.place.treesShort(treesIn(code).length)];
   const close = () => show({});
+  const next = !national
+    ? null
+    : tree
+      ? null
+      : feature
+        ? inBlock.length ? t.place.pickTree : null
+        : placeProvince
+          ? Object.values(blocks).some((b) => b.province === placeProvince) ? t.place.pickBlock : null
+          : t.place.pickProvince;
+  /** What was opened last is put away first. */
+  const putAway = () => {
+    if (panel) setPanel(null);
+    else if (results) setResults(null);
+    else if (tree || feature || province || project || point || together) close();
+  };
+  const away = React.useRef(putAway);
+  away.current = putAway;
+  React.useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return undefined;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && away.current();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const filterFoot = (
+    <>
+      <TouchableOpacity
+        testID="filters-see"
+        disabled={!shown.length}
+        onPress={() => {
+          setPanel(null);
+          if (!inSight) {
+            remember();
+            fit();
+          }
+        }}
+        accessibilityRole="button"
+        style={[styles.see, !shown.length && styles.seeOff]}
+      >
+        <Txt variant="small" bold tone={shown.length ? "onOlive" : "muted"}>
+          {shown.length ? t.bar.see(shown.length) : t.bar.nothing}
+        </Txt>
+      </TouchableOpacity>
+      {inUse ? (
+        <TouchableOpacity testID="filters-clear" onPress={resetFilters} accessibilityRole="button" style={styles.clear}>
+          <Txt variant="small" bold tone="olive">
+            {t.bar.clear}
+          </Txt>
+        </TouchableOpacity>
+      ) : null}
+    </>
+  );
+  const bar = (
+    <FilterBar
+      figure={loading && total === 0 ? "–" : String(narrowed ? shown.length : total)}
+      unit={narrowed ? t.bar.treesOf(national ? (stems?.items.length ?? 0) : trees.length) : t.bar.trees(total)}
+      before={desktop ? modeSwitch : null}
+      chips={
+        national
+          ? choices.stages.map((c) => ({ key: c.stage, testID: `stage-${c.stage}`, color: c.color, label: fr.timber.stages[c.stage], n: stems ? c.n : undefined }))
+          : VERDICTS.map((v) => ({ key: v, testID: `verdict-${v}`, color: v === "none" ? th.c.olive : VERDICT_COLORS[v], label: t.verdictShort[v], n: verdictCounts[v] }))
+      }
+      chosen={national ? stages : verdicts}
+      onToggle={(key) => (national ? setStages((list) => flip(list, key as RegistryStatus, STAGES.length)) : setVerdicts((list) => flip(list, key as Verdict, VERDICTS.length)))}
+      more={national ? { count: tags.length, open: panel === "filters", press: () => setPanel(panel === "filters" ? null : "filters") } : undefined}
+    />
+  );
   const carded = Boolean(tree || feature || province || project || point || together);
 
   return (
-    <View style={[styles.container, desktop && styles.row]}>
-      {desktop && panel ? (
-        <View style={styles.panel} testID="map-panel">
-          <View style={[styles.panelBand, BAND_LIGHT]}>
-            <Txt variant="hero" numeric tone="onForest" style={styles.panelFigure} testID="map-total">
-              {loading && total === 0 ? "–" : String(total)}
-            </Txt>
-            <TouchableOpacity testID="panel-hide" style={styles.panelFold} onPress={() => setPanel(false)} accessibilityRole="button" accessibilityLabel={t.panel.hide}>
-              <PanelLeftClose size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-            <View style={styles.flex}>
-              <Txt variant="heading" tone="onForest" accessibilityRole="header">
-                {national ? t.located(total) : t.scans(total)}
-              </Txt>
-              {national && stems ? (
-                <Txt variant="caption" style={styles.soft}>
-                  {stems.items.length < located ? t.locatedCapped(stems.items.length) : t.locatedNote(organisations)}
-                </Txt>
-              ) : null}
-            </View>
-          </View>
-          <View style={BAND_RULE} />
-          <View style={styles.panelSearch}>
-            {searchBox}
-            {modeSwitch}
-            {shownNote}
-          </View>
-          <ScrollView style={[styles.flex, THIN_SCROLL]} contentContainerStyle={styles.panelBody}>
-            {layerChoices}
-            <TouchableOpacity testID="panel-context" style={styles.panelLink} onPress={() => void openContext()} accessibilityRole="button">
-              <ChartColumn size={18} color={th.c.olive} />
-              <Txt variant="small" bold tone="olive" style={styles.flex}>
-                {t.contextTitle}
-              </Txt>
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
-      ) : desktop ? null : (
+    <View style={styles.container}>
+      {desktop ? null : (
         <View style={styles.top}>
           {searchBox}
           {modeSwitch}
@@ -942,7 +949,7 @@ export default function MapScreen({
             style={styles.flex}
             initialRegion={GABON}
             mapType={prefs.mapType}
-            onPress={() => (carded ? close() : undefined)}
+            onPress={putAway}
             onRegionChangeComplete={setRegion}
             onLongPress={onLongPress}
             showsUserLocation
@@ -1081,28 +1088,41 @@ export default function MapScreen({
             ) : null}
           </MapView>
 
-          {desktop ? <Trail steps={trail} onBack={past.length ? goBack : undefined} /> : null}
-          <View style={[styles.fabs, desktop && styles.tools, desktop && hasGl() && styles.toolsNight]}>
+          {desktop || !carded ? bar : null}
+          {panel !== "filters" && (desktop || !carded) ? (
+            <FilterTags tags={tags} onClear={inUse > 1 ? resetFilters : undefined} hint={nothing} shifted={carded} />
+          ) : null}
+          {desktop ? (
+            <Trail steps={trail} next={next} onBack={past.length ? goBack : undefined} />
+          ) : past.length ? (
+            <TouchableOpacity testID="map-back" style={styles.backPill} onPress={goBack} accessibilityRole="button" accessibilityLabel={t.place.backHint}>
+              <ArrowLeft size={18} color="#12301C" />
+              <Text style={styles.backText}>{t.place.back}</Text>
+            </TouchableOpacity>
+          ) : null}
+          <View style={styles.tools}>
             {(
               [
-                desktop && !panel ? { id: "panel-show", label: t.panel.show, Icon: PanelLeftOpen, press: () => setPanel(true) } : null,
-                !desktop && past.length ? { id: "map-back", label: t.place.backHint, Icon: ArrowLeft, press: goBack } : null,
-                desktop ? null : { id: "legend-button", label: t.layers, Icon: Layers, press: () => setLegendOpen(true) },
+                { id: "legend-button", label: t.layers, Icon: Layers, press: () => setPanel(panel === "layers" ? null : "layers"), on: panel === "layers" },
                 { id: "locate-button", label: t.locate, Icon: Crosshair, press: () => void locate() },
-                { id: "fit-button", label: t.fit, Icon: Maximize, press: fit },
-                desktop ? null : { id: "context-button", label: t.contextTitle, Icon: ChartColumn, press: () => void openContext() },
-              ] as const
+                national
+                  ? desktop
+                    ? null
+                    : { id: "home-button", label: t.home, Icon: Maximize, press: home }
+                  : { id: "fit-button", label: t.fit, Icon: Maximize, press: fit },
+              ] as ({ id: string; label: string; Icon: typeof Layers; press: () => void; on?: boolean } | null)[]
             ).map((tool) =>
               tool ? (
                 <TouchableOpacity
                   key={tool.id}
                   testID={tool.id}
-                  style={desktop ? styles.tool : styles.fab}
+                  style={[styles.tool, !desktop && styles.toolPhone, tool.on && styles.toolOn]}
+                  {...({ title: tool.label } as object)}
                   onPress={tool.press}
                   accessibilityRole="button"
                   accessibilityLabel={tool.label}
                 >
-                  <tool.Icon size={20} color={desktop && !hasGl() ? th.c.forest : desktop ? "#FFFFFF" : th.c.onOlive} />
+                  <tool.Icon size={20} color={tool.on ? "#12301C" : "#FFFFFF"} />
                 </TouchableOpacity>
               ) : null,
             )}
@@ -1211,7 +1231,14 @@ export default function MapScreen({
               <TreeList trees={inBlock} onPick={openTree} />
             </PlaceCard>
           ) : point ? (
-            <View style={[styles.sheet, desktop && styles.sheetDesktop]} testID="point-sheet">
+            <PlaceCard
+              testID="point-sheet"
+              closeID="point-close"
+              color={point.status === "done" ? VERDICT_COLORS[point.checks.verdict] : th.c.muted}
+              kind={`${dec(point.lat, 4)} ; ${dec(point.lon, 4)}`}
+              title={t.pointCheck}
+              onClose={close}
+            >
               {point.status === "loading" ? (
                 <View style={styles.rowCenter}>
                   <ActivityIndicator color={th.c.olive} />
@@ -1222,47 +1249,21 @@ export default function MapScreen({
               ) : (
                 <Text style={styles.dim}>{point.status === "off" ? t.gfwOff : t.checkFailed}</Text>
               )}
-              <TouchableOpacity testID="point-close" onPress={close}>
-                <Text style={styles.link}>{t.close}</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={[styles.hintBadge, desktop && styles.hintDesktop]}>
-              <Text style={styles.hintText}>
-                {desktop ? hint : `${t.shownOf(national ? stage.length : filtered.length, national ? (stems?.items.length ?? 0) : trees.length)} · ${hint}`}
-              </Text>
-            </View>
-          )}
+            </PlaceCard>
+          ) : null}
+
+          {desktop ? <View style={styles.searchDesktop}>{searchBox}</View> : null}
+          {panel === "layers" ? (
+            <MapPanel testID="legend-sheet" title={t.layers} side="layers" onClose={() => setPanel(null)}>
+              {layerChoices}
+            </MapPanel>
+          ) : panel === "filters" ? (
+            <MapPanel testID="filter-sheet" title={t.bar.filter} side="filters" onClose={() => setPanel(null)} foot={filterFoot}>
+              {filterChoices}
+            </MapPanel>
+          ) : null}
         </View>
       )}
-
-      <Modal visible={legendOpen} transparent animationType="slide" onRequestClose={() => setLegendOpen(false)}>
-        <View style={styles.backdrop}>
-          <ScrollView
-            style={styles.legend}
-            contentContainerStyle={[styles.legendContent, { paddingBottom: th.space.xl + insets.bottom }]}
-            testID="legend-sheet"
-          >
-            <Text style={styles.legendTitle}>{t.layers}</Text>
-            {shownNote}
-            {layerChoices}
-
-            <TouchableOpacity
-              testID="legend-context"
-              onPress={() => {
-                setLegendOpen(false);
-                void openContext();
-              }}
-            >
-              <Text style={styles.link}>{`${t.contextTitle} ›`}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity testID="legend-close" onPress={() => setLegendOpen(false)}>
-              <Text style={styles.link}>{t.close}</Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
-      </Modal>
 
       {opened ? <TreeSheet tree={opened} onClose={() => setOpened(null)} /> : null}
 
@@ -1309,21 +1310,6 @@ export default function MapScreen({
 const useStyles = makeStyles((th) => ({
   container: { flex: 1, backgroundColor: th.c.bg },
   flex: { flex: 1, minWidth: 0 },
-  row: { flexDirection: "row" },
-  soft: { color: th.c.onForestMuted },
-  panel: { width: 340, backgroundColor: th.c.surface, borderRightWidth: 1, borderRightColor: th.c.line, zIndex: 20 },
-  panelBand: {
-    minHeight: 112,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.lg,
-    paddingHorizontal: th.space.xl,
-    paddingVertical: th.space.lg,
-    backgroundColor: th.c.forestDeep,
-  },
-  panelFigure: { fontSize: 52, lineHeight: 58 },
-  panelSearch: { padding: th.space.lg, paddingBottom: th.space.sm, gap: th.space.sm, zIndex: 20 },
-  panelBody: { paddingHorizontal: th.space.lg, paddingBottom: th.space.xl, gap: 2 },
   panelLink: {
     flexDirection: "row",
     alignItems: "center",
@@ -1338,17 +1324,22 @@ const useStyles = makeStyles((th) => ({
   years: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingHorizontal: th.space.sm, paddingVertical: 4 },
   year: { minHeight: 30, justifyContent: "center", paddingHorizontal: 9, borderRadius: 8, borderWidth: 1, borderColor: th.c.line },
   yearOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
-  shown: { flexDirection: "row", alignItems: "center", gap: th.space.sm, minHeight: 32 },
-  panelFold: { position: "absolute", right: 6, top: 6, width: 36, height: 36, alignItems: "center", justifyContent: "center", zIndex: 2 },
-  sectionHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm, marginTop: th.space.lg, marginBottom: th.space.xs },
-  sectionMark: { width: 7, height: 7, borderRadius: 1, backgroundColor: th.c.gold, transform: [{ rotate: "45deg" }] },
-  round: { borderRadius: 7 },
   mapWrapDesktop: { marginTop: 0 },
-  tools: { right: 10, top: 10, gap: 0, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: th.c.line, backgroundColor: th.c.surface },
-  toolsNight: { backgroundColor: "rgba(12,34,21,0.94)", borderColor: "rgba(227,198,106,0.38)" },
-  tool: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  sheetDesktop: { right: "auto", width: 400, shadowColor: th.c.shadow, shadowOpacity: 0.2, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
-  hintDesktop: { right: "auto", backgroundColor: "rgba(18,48,28,0.88)", paddingHorizontal: th.space.md },
+  see: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: th.c.olive },
+  seeOff: { backgroundColor: th.c.surface2 },
+  clear: { minHeight: 44, justifyContent: "center", paddingHorizontal: th.space.sm },
+  tools: { position: "absolute", right: 12, top: 12, borderRadius: 14, padding: 4, gap: 4, borderWidth: 1, backgroundColor: "rgba(12,34,21,0.94)", borderColor: "rgba(227,198,106,0.38)" },
+  tool: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  toolPhone: { width: 44, height: 44 },
+  toolOn: { backgroundColor: "#E3C66A" },
+  searchTall: { height: 42 },
+  searchDesktop: { position: "absolute", left: 16, top: 12, width: 348, gap: 4 },
+  backPill: { position: "absolute", left: 12, top: 12, flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: "#E3C66A" },
+  backText: { color: "#12301C", fontSize: 15, fontFamily: th.fonts.bodyBold },
+  segmentNight: { backgroundColor: "transparent", borderWidth: 0, padding: 0, marginRight: 6 },
+  segNight: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 36, justifyContent: "center", paddingHorizontal: 10 },
+  segNightOn: { backgroundColor: "rgba(255,255,255,0.16)" },
+  segTextNight: { color: "#FFFFFF" },
   dim50: { backgroundColor: "rgba(0,0,0,0.5)" },
   modalDesktop: { flexGrow: 0, flexShrink: 1, flexBasis: "auto" },
   top: { paddingHorizontal: th.space.lg, paddingTop: th.space.sm, gap: th.space.xs, zIndex: 20 },
@@ -1387,16 +1378,6 @@ const useStyles = makeStyles((th) => ({
   segText: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.bodyBold },
   segTextOn: { color: th.c.olive, fontFamily: th.fonts.bodyBold },
   mapWrap: { flex: 1, position: "relative", marginTop: th.space.xs },
-  fabs: { position: "absolute", right: th.space.lg, top: th.space.lg, gap: th.space.sm },
-  fab: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: th.c.olive,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 3,
-  },
   cluster: {
     minWidth: 34,
     height: 34,
@@ -1411,7 +1392,7 @@ const useStyles = makeStyles((th) => ({
   clusterText: { color: th.c.onOlive, fontFamily: th.fonts.bodyBold, fontSize: 12 },
   loadingBadge: {
     position: "absolute",
-    top: th.space.lg,
+    top: 64,
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
@@ -1421,77 +1402,16 @@ const useStyles = makeStyles((th) => ({
     paddingVertical: th.space.xs,
     paddingHorizontal: th.space.lg,
   },
-  loadingText: { color: th.c.ink, fontSize: 12, fontFamily: th.fonts.bodyBold },
-  hintBadge: {
-    position: "absolute",
-    bottom: th.space.lg,
-    left: th.space.lg,
-    right: th.space.lg,
-    backgroundColor: "rgba(24,36,32,0.85)",
-    borderRadius: 10,
-    padding: th.space.sm,
-  },
-  hintText: { color: "#F4F3EC", fontSize: 12, fontFamily: th.fonts.body, textAlign: "center" },
-  sheet: {
-    position: "absolute",
-    bottom: th.space.lg,
-    left: th.space.lg,
-    right: th.space.lg,
-    maxWidth: 560,
-    backgroundColor: th.c.surface,
-    borderRadius: 14,
-    padding: th.space.lg,
-    gap: th.space.xs,
-    borderWidth: 1,
-    borderColor: th.c.line,
-  },
-  sheetHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
-  sheetTitle: { color: th.c.ink, fontSize: 19, fontFamily: th.fonts.bodyBold, flex: 1 },
-  sheetActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: th.space.xs },
-  primaryBtn: { backgroundColor: th.c.olive, borderRadius: 10, paddingHorizontal: th.space.lg, paddingVertical: th.space.sm },
-  primaryText: { color: th.c.onOlive, fontFamily: th.fonts.bodyBold, fontSize: 15 },
+  loadingText: { color: "#FFFFFF", fontSize: 12, fontFamily: th.fonts.bodyBold },
   rowCenter: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
-  rowWrap: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
   dim: { color: th.c.muted, fontSize: 15, fontFamily: th.fonts.body },
   dimSmall: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: th.space.lg },
   error: { color: th.c.risk, fontSize: 15, fontFamily: th.fonts.body },
   link: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold, marginTop: th.space.sm },
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
-  legend: {
-    maxHeight: "80%",
-    backgroundColor: th.c.surface,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-  },
-  legendContent: { padding: th.space.xl, gap: th.space.xs },
   legendTitle: { color: th.c.ink, fontSize: 26, fontFamily: th.fonts.bodyBold },
   section: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold, marginTop: th.space.lg },
-  legendRow: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingVertical: th.space.xs },
-  legendLabel: { color: th.c.ink, fontSize: 15, fontFamily: th.fonts.body, flex: 1 },
-  legendOff: { color: th.c.muted },
   swatch: { width: 14, height: 14, borderRadius: 4 },
-  toggle: {
-    width: 38,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: th.c.surface2,
-    padding: 2,
-    justifyContent: "center",
-  },
-  toggleOn: { backgroundColor: th.c.olive },
-  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#FFFFFF" },
-  knobOn: { alignSelf: "flex-end" },
-  chip: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    paddingHorizontal: th.space.lg,
-    paddingVertical: 4,
-  },
-  chipOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
-  chipText: { color: th.c.ink, fontSize: 12, fontFamily: th.fonts.bodyBold },
-  chipTextOn: { color: th.c.onOlive },
   modal: { flex: 1, backgroundColor: th.c.bg },
   modalContent: { padding: th.space.xl, gap: th.space.sm },
   kv: { flexDirection: "row", justifyContent: "space-between", gap: th.space.lg },
