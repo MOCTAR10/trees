@@ -114,7 +114,7 @@ A richer story built **through the API** — five organisations,
 managers, field agents, a sawmill, a community forest and two
 Ministry inspectors — covering titles, AAC, art. 14, documents, declarations
 (approved, rejected, blocked), the full chain of custody, taxes, certifications,
-studies, EUDR, field controls and anomaly reviews:
+studies, EUDR and anomaly reviews:
 
 ```powershell
 docker exec -w /app forestry_fastapi python -m tools.seed_pilot --reset

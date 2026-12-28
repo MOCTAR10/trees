@@ -80,12 +80,12 @@ doc update — as separate logical commits. The full history lives in
 | 18 | DBH par bords confirmés par l'opérateur, calcul hors-ligne sur le téléphone ; IA lourde désactivée par défaut | `023_slice18.sql` | `/api/v1/process-scan` (`edge_left`, `edge_right`) | `EdgeAdjuster`, `utils/dbh.ts`, `CaptureScreen` | pt 18 |
 | 19 | Accueil agent (prénom, activité, groupe), chantiers d'AAC (**retirés le 28 Dec 2026**, voir « No chantier ») et projets participatifs, scan libre ou pour un projet | `024_slice19.sql` | `/api/home/summary`, `/api/home/me`, `/api/projects` (join/accept/decline/invite/aac-options, `/{id}/chantier`), `/api/v1/process-scan` (`project_id`) | `HomeScreen`, `ChantierScreen`, `ProfileScreen`, `CaptureScreen`, `CreateProjectScreen`, `ProjectDetailScreen`, `AdminUsers`, `RoleHeader` (badge en ligne) | pt 19 |
 | 20 | Espace Ministère (Tableau de bord, À traiter, Organisations, Menu), provinces, titre enregistré par le Ministère ; art. 14 bloquant à la déclaration | `025_slice20.sql` | `/api/admin/inbox(/items)`, `/api/admin/provinces`, `/api/organizations/directory`, `/{id}/sheet`, `/{id}/accounts`, `/api/titles/register`, `/api/titles/{id}/province`, `/api/felling/aac-options`, `tools.import_provinces` | `ministry/*` (MinistryHome, Inbox, Organisations, Organisation, Menu, Domain), `AdminDeclarations`, `DeclareScreen` (AAC), admin components restylés | pt 20 |
-| 21 | Espace Ministère (étape B) : page de décision unique par dossier, contrôles terrain (marquage, visa DF10, route + PV, transformation), avertissements carnet non tenu / CITES sans permis | `026_slice21.sql` | `/api/admin/inbox/{type}/{id}` (+ `/decision`), `/api/controls` (`lookup`, création, liste), anomalie `controle_non_conforme` | `ministry/DecisionScreen`, `ministry/ControlsScreen` | pt 21 |
+| 21 | Espace Ministère (étape B) : page de décision unique par dossier, contrôles terrain (**retirés le 28 Dec 2026**, voir « No field controls »), avertissements carnet non tenu / CITES sans permis | `026_slice21.sql` | `/api/admin/inbox/{type}/{id}` (+ `/decision`), `/api/controls` (`lookup`, création, liste), anomalie `controle_non_conforme` | `ministry/DecisionScreen`, `ministry/ControlsScreen` | pt 21 |
 | 22 | Cycle de vie de la grume : AAC + détenteur à la déclaration, abattage / transformation par le détenteur, bordereau ⇒ transport, réception par le destinataire, écran Suivi des grumes | `027_slice22.sql` | `services/custody.py`, `GET /api/felling/trees/{code}`, `POST /api/felling/events`, `/api/transport/destinations`, `/api/transport/documents` (destinataire, réception) | `CustodyScreen`, `QrScanner`, `CompanyTraceability`, `HomeScreen` | pt 22 |
 | 23 | Espace entreprise (À faire, décisions reçues, anomalies, PV), boussole des autorités (Ministère agissant, autorité compétente affichée), jeu pilote par l'API, suite de bout en bout | — | `/api/company/space`, `/api/admin/authorities`, `services/authorities.py`, `services/company_space.py`, `tools.seed_pilot`, `tools.pilot_client`, `tests_e2e/` | `CompanyHomeScreen`, `CompanyNav`, `ministry/AuthoritiesScreen`, `DecisionScreen` (bandeau) | pt 23 |
 | 24 | Échéances légales (AAC 3 ans, état annuel 31 mars, autorisations, pièces), transmission de l'état annuel, PV de contrôle PDF | `028_slice24.sql` | `services/deadlines.py`, `/api/traceability/statements/file`, `/api/traceability/filings`, `/api/controls/{id}/pdf`, anomalies `aac_ouverture_depassee` / `etat_annuel_non_transmis` | `CompanyHomeScreen` (transmettre, PV), `ControlsScreen` (PV), `MinistryHomeScreen` (alertes) | pt 24 |
 | 25 | Régression par rôle (100 % des points d'accès de chaque rôle), comptes créés par le Ministère rattachés (coopérative, employeur) | `029_slice25.sql` | `scripts/role_coverage.py`, `POST /api/organizations/{id}/accounts` | en-tête entreprise | pt 25 |
-| 26 | Inventaire par scan, équipe gérée par l'entreprise, registre de transformation, suites des contrôles, limite de débit par session, affichage français | `030_slice26.sql` | `services/mill.py`, `/api/mill/*`, `/api/organizations/me/agents`, `/api/controls/{id}/followups`, `/api/controls/followups` (`/status`, `/contest`), file `followups`, `core/fr_format.py`, passerelle | `CompanyAgents`, `MillRegister`, `ministry/ControlFollowups`, `CompanyHomeScreen` (contester), `DeclareScreen` (inventaire), `ScreenAudit` | pt 26 |
+| 26 | Inventaire par scan, équipe gérée par l'entreprise, registre de transformation, suites des contrôles (**retirées le 28 Dec 2026**), limite de débit par session, affichage français | `030_slice26.sql` | `services/mill.py`, `/api/mill/*`, `/api/organizations/me/agents`, `/api/controls/{id}/followups`, `/api/controls/followups` (`/status`, `/contest`), file `followups`, `core/fr_format.py`, passerelle | `CompanyAgents`, `MillRegister`, `ministry/ControlFollowups`, `CompanyHomeScreen` (contester), `DeclareScreen` (inventaire), `ScreenAudit` | pt 26 |
 | 27 | Application web du Ministère (même code, `react-native-web`), menu latéral bureau, carte Leaflet, PDF navigateur, hébergement `foresterie-app.greenleaves.ga` | — | — | `src/web/` (DesktopFrame, LeafletMaps, WebFieldNotice), `metro.config.js`, `pdf.ts` | pt 27 |
 | 28 | Espace entreprise sur le système de design (plus de thème sombre imposé), menu latéral « Mon entreprise » sur le web bureau, connexion sans défilement, organisation affichée à la connexion | — | `/api/auth/check-email` (organisation) | `CompanyNav` (`hideGroups`), `CompanyScreen` (onglet piloté), `DesktopFrame` (`sections`), `LoginScreen` | pt 28 |
 | 29 | Mises à jour OTA signées et auto-hébergées, appliquées par l'utilisateur (badge), icône du sceau | — | `/updates/manifest`, `/updates/assets` (`app/api/updates.py`, hors `/api`) | `utils/useAppUpdate.ts`, `RoleHeader` (badge), `app.json` (`updates`, `runtimeVersion`, icônes), `certs/certificate.pem` | pt 29 |
@@ -162,7 +162,7 @@ doc update — as separate logical commits. The full history lives in
   before a tree is felled. Company side: `CompanyFelling` (one card per AAC).
 - **No QR plates (27 Dec 2026)**: a tree is known by its **inventory number, marked on the trunk** (`tree_registry.painted_number`, unique within its
   AAC; UI: « Numéro de l'arbre », never « numéro peint »: Guide technique national 4.4.1 for the number, art. 122 for the marking only, art. 128 for the code after the cut; `numero_arbre` mandatory at import). `GET /api/felling/trees/nearby` proposes the nearest trees or finds a number or an
-  SNTBG reference; `TreePicker` shows them (scan, custody, controls; offline from `storage/fellings.ts`), and the agent **always confirms
+  SNTBG reference; `TreePicker` shows them (scan, custody; offline from `storage/fellings.ts`), and the agent **always confirms
   the number on the trunk** before the cut. A scan of an unknown number sends `tree_number` and enters the tree. Show `treeLabel()` (« n° 12 »),
   never the internal `tree_code`. The QR belongs to the SNTBG (arrêté 001/2023 art. 8, one per record): read optionally, never created.
   Slices 15–31 above mention the plates as they were: do not add them back. Metal plates with the SNTBG QR are an option to offer it.
@@ -191,7 +191,7 @@ doc update — as separate logical commits. The full history lives in
   « chez nous », and never justify the app in front of the SNTBG.
 - **Ministry registers (26 Dec 2026)**: Titres, Documents légaux, Certifications, Comptes are now `ministry/*Screen` with
   `*_register.py` / `accounts.py` services; `AdminUsers`, `AdminTitles`, `AdminDocuments`, `AdminDeclarations`, `AdminCertifications` are gone.
-- **Anomalies, Contrôles de terrain, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `ControlsScreen`, `FiscalScreen` (tabs
+- **Anomalies, Fiscalité (27 Dec 2026)** are registers too: `ministry/AnomaliesScreen`, `FiscalScreen` (tabs
   Taxes, Certificats, Communautés, Diligence EUDR). `AdminAnomalies` and `AdminFiscal` are gone. **A new register uses `RegisterPage`** (forest band, side
   filters, table, phone cards) and **`RecordSheet`** for one record: a row opens its file, the decisions are taken there, never in the list.
 - **Map (27 Dec 2026)**: the Ministry sees the trees of the register, coloured by stage (`GET /api/admin/timber/positions`, 3 000 latest movements,
@@ -211,7 +211,11 @@ doc update — as separate logical commits. The full history lives in
   `web/GabonFrame.web.tsx` draws the provinces and veils the neighbouring countries (`GABON_AND_SEA`; keep the geoBoundaries credit).
   Groups pass their number as `badge` to our two maps (`WebMaps`, `leafletHtml`). Names go into tooltips as text, never as HTML.
 - **Certificates are optional (27 Dec 2026)**: no text read makes FSC / PAFC / legality certification a condition to operate; the finance law ties the **area tax rate** to it (rates not confirmed: never compute them). They live in « Fiscalité » → « Certificats (facultatif) » (`FiscalScreen`, tab `certs`) and, for the company, in Finances (`cert`); no menu entry, no `DomainKey`. Never word them as required, and never as issued by the app or the Ministry.
-- **Field controls (27 Dec 2026)** — migration `048_control_report.sql`: the law gives them to the Ministry (loi 016/01 art. 15, 25, 122, 262 to 267), so the screen stays. The app **writes no procès-verbal** (art. 264: made by sworn agents in a set form, or void): `render_control_pdf` and `/api/controls/{id}/pdf` are gone, do not add them back. The report signed outside the app is attached by the Ministry (`proof_files`, record type `control`, optional) and read by the company controlled. `visa_df10` reads « Carnet de chantier »: the stamp is put on the paper book (art. 132). A follow-up (fine, seizure…) is decided outside and only **noted** here. Any document the Ministry must produce is produced outside the app. The diligence PDF is a follow-up sheet, not the EUDR declaration.
+- **No field controls (28 Dec 2026)** — migration `054_no_controls.sql`: the screen, `/api/controls`, the follow-ups (fine, seizure, contest), their queue and both anomalies are gone;
+  `field_controls` and `control_followups` stay, empty and unused. The law gives the controls to the Ministry (loi 016/01 art. 15, 25, 122, 262 to 267) but its practice is unknown, and the SNTBG has its own
+  module « Contrôle » (arrêté 001/2023 art. 6): « Suivi du SNTBG » shows it, with what is received only. Do not add a screen back before the Ministry says how it works (roadmap §10 point 26).
+  The app writes no procès-verbal (art. 264). The Ministry attaches no file: `proofs.attach` refuses it (403). The API still returns `controls: []` for the phones not yet updated.
+  Any document the Ministry must produce is produced outside the app. The diligence PDF is a follow-up sheet, not the EUDR declaration.
 - **Taxes, communities, EUDR (27 Dec 2026)** — migration `049_verified_payments.sql`: the company uploads, the Ministry verifies, **nothing is computed**. A receipt (`tax_receipts`, reference, date and
   file required) is `a_verifier` until the Ministry concludes `paye` or `non_conforme` (reason mandatory; the due is open again: `receipt_id` NULL, `due_id` kept). Never compute a tax nor the « double droit » (art. 283 is only
   cited). A community agreement is `soumis` until its signed document is verified; no preset rate (art. 251). Queues `taxes` and `agreements`; the queue `eudr` is gone: a diligence is only followed, never validated. Forms: `ReceiptForm`, `AgreementForm`, `FileField`.
@@ -236,7 +240,7 @@ doc update — as separate logical commits. The full history lives in
   Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 621** · **`tests_e2e` 280** · **`jest` 365 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 610** · **`tests_e2e` 268** · **`jest` 361 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -484,7 +488,7 @@ when a Ministry screen changes (view only on production, no personal data in the
   (art. 227 as amended sets none); valid pieces without a document are counted in the footnote. Never show a rate without its basis.
   Side menu (`MENU_GROUPS`): Accueil, À traiter, Carte, then Acteurs / Titres et conformité / Filière bois / Contrôle et fiscalité —
   one entry per screen, never two entries for the same one; profile opens from the header, the PDF report from the Accueil.
-  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (nine queues, nine provinces, five
+  Rules of the page: one figure in one place; one-line labels; fixed registers on desktop (eight queues, nine provinces, five
   controls, zeros shown) so the layout never moves with the data: a card shows a capped list and scrolls inside itself
   (`BarList steady`), proportions are drawn on the rule under each row, statuses as a slim band (`StatusBlock`). « À traiter » counts files to decide (`pendingFiles`), not anomalies.
 - **Ministry space** (`mobile/src/screens/ministry/`): bottom bar Tableau de bord ·
@@ -497,8 +501,7 @@ when a Ministry screen changes (view only on production, no personal data in the
   End-to-end audit by role and log lifecycle (open defects, priorities): `docs/AUDIT_PARCOURS_COMPLET.md`.
   Tapping a pending file opens `DecisionScreen` (one page for every queue, served by
   `services/decisions.py`); decisions **delegate** to each domain's existing endpoint —
-  add new rules there, never in `decisions.py`. Field controls live in `field_controls`
-  (`/api/controls`); a `non_conforme` control raises the HARD anomaly `controle_non_conforme`.
+  add new rules there, never in `decisions.py`.
 - **Scanner** (`CaptureScreen` + `utils/scanFlow.ts`): one guided flow, no
   full/quick modes — Arbre → Écorce → Feuilles → Diamètre → Vérifier, auto-advance
   after each photo, optional extra views (flower, fruit…) from the review. The tree

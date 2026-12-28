@@ -38,7 +38,7 @@ Avant ce travail : **35/92** points d'accès exercés par un compte Ministère (
 | RDUE (diligences, grumes, décision, PDF) | 5/5 |
 | Traçabilité (DF10, états, états transmis) | 5/5 |
 | Transport (bordereaux, régularisation, PDF) | 4/4 |
-| Contrôles terrain et PV | 4/4 |
+| Contrôles terrain et PV | retirés le 28/12/2026 |
 | Anomalies (registre, filtres, revue, synthèse, PDF) | 4/4 |
 | Tableau de bord (+ PDF) | 2/2 |
 | **Total** | **92/92** |
