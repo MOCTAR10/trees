@@ -1488,6 +1488,10 @@ export interface Organization {
   address: string | null;
   profile_code: string | null;
   profile_label?: string | null;
+  /** Types of title the profile permits. */
+  allowed_title_types?: TitleType[] | null;
+  /** null: not given. PFA and PGG are reserved to nationals. */
+  is_national?: boolean | null;
   is_active: boolean;
   created_at: string;
 }
@@ -1576,52 +1580,6 @@ export async function listOrgProfiles(): Promise<OrgProfileDefinition[]> {
 export async function listOrganizations(): Promise<Organization[]> {
   const resp = await timedFetch(`${API_BASE}/api/organizations`, { headers: headers() });
   if (!resp.ok) throw new Error(`Organizations ${resp.status}`);
-  return resp.json();
-}
-
-/** A login still acting as its own legal entity (no ``organization_id``). */
-export interface OrphanAccount {
-  id: number;
-  email: string | null;
-  display_name: string;
-  role: "company";
-  created_at: string;
-}
-
-export interface LegacyOrganization {
-  id: number;
-  org_type: "entreprise";
-  name: string;
-  legacy_user_id: number;
-}
-
-export interface LinkedAccount {
-  id: number;
-  email: string | null;
-  organization_id: number;
-}
-
-export interface OrgBackfillResult {
-  created: LegacyOrganization[];
-  linked: LinkedAccount[];
-  created_count: number;
-  linked_count: number;
-}
-
-/** Legacy accounts (Slice 13): company accounts without an organization. */
-export async function listOrphanAccounts(): Promise<OrphanAccount[]> {
-  const resp = await timedFetch(`${API_BASE}/api/organizations/orphans`, { headers: headers() });
-  if (!resp.ok) throw new Error(`Orphans ${resp.status}`);
-  return resp.json();
-}
-
-/** Create+link one organization per legacy account (idempotent, Ministry). */
-export async function backfillAccounts(): Promise<OrgBackfillResult> {
-  const resp = await timedFetch(`${API_BASE}/api/organizations/backfill`, {
-    method: "POST",
-    headers: headers(),
-  });
-  if (!resp.ok) throw new Error(`Backfill ${resp.status}`);
   return resp.json();
 }
 
@@ -2971,6 +2929,10 @@ export interface OrganisationEntry {
   address?: string | null;
   /** What the profile does: exploitation, transformation, export… */
   activities?: string[] | null;
+  /** Types of title the profile permits. */
+  allowed_title_types?: TitleType[] | null;
+  /** null: not given. PFA and PGG are reserved to nationals. */
+  is_national?: boolean | null;
   titles: number;
   surface_ha: number;
   provinces: string[];
@@ -2988,6 +2950,8 @@ export interface OrganisationSheetFull {
     title_type: string;
     reference: string | null;
     status: string;
+    /** What the texts oppose to this title, or leave to verify about its holder. */
+    findings?: string[];
     zone: string;
     surface_ha: number | null;
     province_code: string | null;
@@ -3091,6 +3055,7 @@ export interface OrganisationInput {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  is_national?: boolean | null;
 }
 
 export function updateOrganisation(id: number, input: OrganisationInput): Promise<unknown> {

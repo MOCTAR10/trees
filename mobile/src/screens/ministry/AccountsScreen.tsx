@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AdminUser, getMe, getOrganisationDirectory, listUsers, OrganisationEntry, Role } from "../../api/client";
-import OrgBackfill from "../../components/OrgBackfill";
 import { frDate } from "../../design/format";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
@@ -204,7 +203,6 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
         ) : null}
       </Card>
     ) : null;
-  const legacy = users.some((a) => a.role === "company" && stateOf(a) === "link") ? <OrgBackfill onBackfilled={() => void load()} /> : null;
 
   const refresh = <RefreshControl refreshing={loading && users.length > 0} onRefresh={() => void load()} />;
   const opened = users.find((a) => a.id === openId);
@@ -320,7 +318,6 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
                 {search}
                 {add}
               </View>
-              {legacy}
               {status}
               {shown.length ? (
                 <DataTable
@@ -352,7 +349,6 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
         </View>
         {search}
         {users.length ? <ChipStrip options={roleOptions} /> : null}
-        {legacy}
         {status}
         {shown.length ? (
           <Card style={s.register}>

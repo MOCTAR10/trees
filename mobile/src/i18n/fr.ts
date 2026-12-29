@@ -355,16 +355,6 @@ export const fr = {
     checklistTitle: "Documents requis",
     complete: (ok: number, total: number) => `${ok}/${total} conformes`,
     allGood: "Tous les documents requis sont validés.",
-    legacyTitle: "Comptes à rattacher",
-    legacyRole: {
-      company: "Entreprise",
-    } as Record<string, string>,
-    legacyAction: "Rattacher les comptes",
-    legacyRunning: "Rattachement…",
-    legacyDone: (created: number, linked: number) =>
-      `${created} organisation(s) créée(s), ${linked} compte(s) rattaché(s).`,
-    legacyNone: "Tous les comptes sont rattachés à une organisation.",
-    legacyError: "Rattachement impossible.",
   },
 
   proofs: {
@@ -528,6 +518,9 @@ export const fr = {
     motifOf: (motif: string) => `Motif : ${motif}`,
     allTitles: "Tous les titres",
     openTitle: "Ouvrir le titre",
+    noTypeAllowed: (profile?: string | null) =>
+      `Le profil ${profile ? `« ${profile} » ` : ""}de votre organisation ne permet pas de demander un titre d'exploitation. Si votre activité est autre, adressez-vous au Ministère.`,
+    typesOf: (profile?: string | null) => `Seuls les titres permis à votre organisation sont proposés${profile ? ` (${profile})` : ""}.`,
     titlesAbout: "Vos titres, leurs conventions, leurs études et leurs assiettes annuelles de coupe (AAC).",
     unitsAndAacs: "UFA et assiettes annuelles (AAC)",
     showDme: "Voir les diamètres minimums (DME)",
@@ -1448,6 +1441,10 @@ export const fr = {
       registration: "N° d'immatriculation (RCCM)",
       legalForm: "Forme juridique",
       legalFormHint: "SA, SARL…",
+      national: "Nationalité gabonaise",
+      yes: "Oui",
+      no: "Non",
+      nationalHint: "Le PFA et le PGG sont réservés aux nationaux (loi 016/01 art. 95, 96 et 99).",
       email: "E-mail de contact",
       phone: "Téléphone",
       address: "Adresse",
@@ -1739,6 +1736,9 @@ export const fr = {
       pending: (n: number) => `${n} dossier${n > 1 ? "s" : ""} à vérifier`,
       open: "Ouvrir le titre",
       holderRequired: "Choisissez le titulaire du titre.",
+      typesOf: (profile?: string | null) => `Titres permis pour cette organisation${profile ? ` (${profile})` : ""}.`,
+      noTypeFor: (profile?: string | null) =>
+        `Aucun titre n'est permis pour ${profile ? `le profil « ${profile} »` : "une organisation sans profil"}. Corrigez d'abord le profil si l'activité est autre.`,
       nameRequired: "Le libellé est obligatoire.",
       planRef: "Référence du plan d'aménagement",
       motifRequired: "Le motif est obligatoire.",

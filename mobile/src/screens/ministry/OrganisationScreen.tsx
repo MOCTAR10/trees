@@ -232,6 +232,11 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle, onOpenItem
               {[t.surface(ti.surface_ha), t.zones[ti.zone] ? `${t.titleZone.toLowerCase()} ${t.zones[ti.zone].toLowerCase()}` : null].filter(Boolean).join(" · ")}
             </Txt>
           ) : null}
+          {(ti.findings ?? []).map((finding) => (
+            <Txt key={finding} variant="caption" tone="warn" testID={`org-title-finding-${ti.id}`}>
+              {finding}
+            </Txt>
+          ))}
           <Pressable
             testID={`org-title-province-${ti.id}`}
             onPress={() => setProvinceFor(ti.id)}
@@ -293,6 +298,7 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle, onOpenItem
         {(
           [
             [t.orgForm.legalForm, e.legal_form],
+            ...(e.org_type === "entreprise" ? [[t.orgForm.national, e.is_national == null ? null : e.is_national ? t.orgForm.yes : t.orgForm.no]] : []),
             [t.orgForm.taxId, e.tax_id],
             [t.orgForm.registration, e.registration_no],
             [t.orgForm.email, e.email],
@@ -440,7 +446,7 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle, onOpenItem
       </Modal>
       <RegisterTitle
         visible={sheet === "title"}
-        orgId={id}
+        holder={data.entry}
         provinces={provinces}
         onClose={() => setSheet(null)}
         onDone={() => void load()}

@@ -137,4 +137,26 @@ describe("CompanyTitles", () => {
     fireEvent.press(view.getByTestId("pao-submit"));
     expect(await view.findByText("Trois AAC sont déjà ouvertes")).toBeTruthy();
   });
+
+  it("offers only the types of title the profile permits", async () => {
+    mocked.listTitles.mockResolvedValue([]);
+    const organization = { profile_label: "Exploitant forestier", allowed_title_types: ["CFAD", "PFA", "PGG"], is_national: false };
+    mocked.myOrganization.mockResolvedValue({ organization, checklist: [] } as never);
+    const view = render(<CompanyTitles />);
+    await waitFor(() => expect(mocked.myOrganization).toHaveBeenCalled());
+    fireEvent.press(await view.findByTestId("new-title"));
+    expect(view.getByText("CFAD")).toBeTruthy();
+    expect(view.queryByText("PFA")).toBeNull();
+    expect(view.queryByText("FC")).toBeNull();
+    expect(view.getByTestId("title-types-note")).toBeTruthy();
+  });
+
+  it("offers no request when the profile permits no title", async () => {
+    mocked.listTitles.mockResolvedValue([]);
+    const organization = { profile_label: "Négoce / Export", allowed_title_types: [], is_national: null };
+    mocked.myOrganization.mockResolvedValue({ organization, checklist: [] } as never);
+    const view = render(<CompanyTitles />);
+    expect(await view.findByText(/ne permet pas de demander un titre/)).toBeTruthy();
+    expect(view.queryByTestId("new-title")).toBeNull();
+  });
 });

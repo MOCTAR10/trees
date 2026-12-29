@@ -6,7 +6,7 @@ import { createOrganisation, listOrgProfiles, OrganisationEntry, OrganisationInp
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
-import { FormField, FormSheet } from "./FormSheet";
+import { Chip, FormField, FormSheet } from "./FormSheet";
 
 const t = fr.ministry;
 const f = t.orgForm;
@@ -37,6 +37,7 @@ export default function OrganisationForm({ visible, org, onClose, onDone }: Prop
   const [profiles, setProfiles] = useState<OrgProfileDefinition[]>([]);
   const [values, setValues] = useState(BLANK);
   const [profile, setProfile] = useState<string | null>(null);
+  const [national, setNational] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,11 +57,14 @@ export default function OrganisationForm({ visible, org, onClose, onDone }: Prop
         : BLANK,
     );
     setProfile(org?.profile_code ?? null);
+    setNational(org?.is_national ?? null);
     setError(null);
     listOrgProfiles()
       .then(setProfiles)
       .catch(() => setError(f.profilesError));
   }, [visible, org]);
+
+  const company = profiles.find((p) => p.code === profile)?.org_type !== "communaute";
 
   const submit = async () => {
     if (!values.name.trim() || !profile) {
@@ -69,7 +73,7 @@ export default function OrganisationForm({ visible, org, onClose, onDone }: Prop
     }
     setBusy(true);
     setError(null);
-    const input: OrganisationInput = { profile_code: profile };
+    const input: OrganisationInput = { profile_code: profile, is_national: company ? national : null };
     (Object.keys(BLANK) as Field[]).forEach((key) => {
       input[key] = values[key].trim() || null;
     });
@@ -137,6 +141,21 @@ export default function OrganisationForm({ visible, org, onClose, onDone }: Prop
           {f.profileNote}
         </Txt>
       ) : null}
+      {company ? (
+        <View style={s.profiles}>
+          <Txt variant="caption" tone="muted">
+            {f.national}
+          </Txt>
+          <View style={s.choices} accessibilityRole="radiogroup" accessibilityLabel={f.national}>
+            <Chip testID="org-form-national-yes" label={f.yes} on={national === true} onPress={() => setNational(true)} />
+            <Chip testID="org-form-national-no" label={f.no} on={national === false} onPress={() => setNational(false)} />
+            <Chip testID="org-form-national-unknown" label={t.orgs.notGiven} on={national === null} onPress={() => setNational(null)} />
+          </View>
+          <Txt variant="caption" tone="muted">
+            {f.nationalHint}
+          </Txt>
+        </View>
+      ) : null}
       <Txt variant="caption" bold style={s.optional}>
         {f.optional}
       </Txt>
@@ -158,6 +177,7 @@ const useStyles = makeStyles((th) => ({
   flex: { flex: 1, minWidth: 0 },
   soft: { color: th.c.onForestMuted },
   profiles: { gap: th.space.xs },
+  choices: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
   profile: {
     flexDirection: "row",
     alignItems: "center",

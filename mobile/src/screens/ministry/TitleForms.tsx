@@ -1,22 +1,22 @@
 import React, { useEffect, useState } from "react";
 import { Modal, View } from "react-native";
 
-import { createAac, createUnit, OrganisationEntry, ProvinceSummary, registerTitle, setTitleProvince } from "../../api/client";
+import { createAac, createUnit, OrganisationEntry, ProvinceSummary, registerTitle, setTitleProvince, TitleType } from "../../api/client";
 import { useDialog } from "../../design/layout";
 import { makeStyles } from "../../design/ThemeProvider";
 import { Button, PillTone, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import DateField from "../../components/DateField";
 import { isoFromFr } from "../../utils/dates";
+import { permittedTypes, TITLE_TYPES } from "../../utils/titleTypes";
 import { serverDetail } from "../../utils/serverDetail";
 import { Chip, FormField, FormSheet } from "./FormSheet";
 import OrgPicker from "./OrgPicker";
 
 const t = fr.ministry;
-const TITLE_TYPES = ["CFAD", "PFA", "PGG", "FC"] as const;
 const STATUSES = ["actif", "provisoire", "exploration", "demande"] as const;
 /** Situations that exist for each type of title: only a CFAD has an exploration, a PFA and a PGG have no convention. */
-const STATUSES_OF: Record<(typeof TITLE_TYPES)[number], readonly (typeof STATUSES)[number][]> = {
+const STATUSES_OF: Record<TitleType, readonly (typeof STATUSES)[number][]> = {
   CFAD: STATUSES,
   FC: ["actif", "provisoire", "demande"],
   PFA: ["actif", "demande"],
@@ -34,17 +34,17 @@ const figure = (text: string): number | null => {
   return n > 0 ? n : null;
 };
 
-/** The Ministry records an existing title; without `orgId` the form asks for the holder. */
+/** The Ministry records an existing title; without `holder` the form asks for the holder. */
 export function RegisterTitle({
   visible,
-  orgId,
+  holder,
   orgs = [],
   provinces,
   onClose,
   onDone,
 }: {
   visible: boolean;
-  orgId?: number;
+  holder?: OrganisationEntry;
   orgs?: OrganisationEntry[];
   provinces: ProvinceSummary[];
   onClose: () => void;
@@ -52,7 +52,7 @@ export function RegisterTitle({
 }) {
   const s = useStyles();
   const [org, setOrg] = useState<number | null>(null);
-  const [type, setType] = useState<(typeof TITLE_TYPES)[number]>("CFAD");
+  const [type, setType] = useState<TitleType>("CFAD");
   const [reference, setReference] = useState("");
   const [surface, setSurface] = useState("");
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("actif");
@@ -71,15 +71,24 @@ export function RegisterTitle({
     setError(null);
   }, [visible]);
 
-  const chooseType = (next: (typeof TITLE_TYPES)[number]) => {
+  const chooseType = (next: TitleType) => {
     setType(next);
     if (!STATUSES_OF[next].includes(status)) setStatus("actif");
   };
 
+  const chosen = holder ?? orgs.find((o) => o.id === org);
+  const types = permittedTypes(chosen);
+  useEffect(() => {
+    if (types.length && !types.includes(type)) chooseType(types[0]);
+  }, [types.join()]);
+
   const submit = async () => {
-    const holder = orgId ?? org;
-    if (holder == null) {
+    if (!chosen) {
       setError(t.titles.holderRequired);
+      return;
+    }
+    if (!types.length) {
+      setError(t.titles.noTypeFor(chosen.profile_label));
       return;
     }
     setBusy(true);
@@ -87,7 +96,7 @@ export function RegisterTitle({
     try {
       const ha = parseFloat(surface.replace(",", "."));
       const created = await registerTitle({
-        holder_org_id: holder,
+        holder_org_id: chosen.id,
         title_type: type,
         reference: reference.trim() || null,
         zone: type === "FC" || type === "PGG" ? "rural" : "permanent",
@@ -106,42 +115,51 @@ export function RegisterTitle({
 
   return (
     <FormSheet visible={visible} title={t.registerTitle} onClose={onClose} onSubmit={() => void submit()} busy={busy} error={error} testID="title-register">
-      {orgId == null ? <OrgPicker orgs={orgs} value={org} onChange={setOrg} /> : null}
+      {!holder ? <OrgPicker orgs={orgs} value={org} onChange={setOrg} /> : null}
       <Txt variant="caption" tone="muted">
         {t.titleType}
       </Txt>
       <View style={s.chips}>
-        {TITLE_TYPES.map((k) => (
+        {types.map((k) => (
           <Chip key={k} testID={`title-register-type-${k}`} label={k} on={type === k} onPress={() => chooseType(k)} />
         ))}
       </View>
-      <Txt variant="caption" tone="muted">
-        {fr.titles.typeLabel[type]}
+      <Txt variant="caption" tone="muted" testID="title-register-types-note">
+        {types.length ? fr.titles.typeLabel[type] : t.titles.noTypeFor(chosen?.profile_label)}
       </Txt>
-      <FormField testID="title-register-ref" label={t.titleRef} value={reference} onChangeText={setReference} />
-      <FormField testID="title-register-surface" label={t.titleSurface} value={surface} onChangeText={setSurface} keyboardType="numeric" />
-      <Txt variant="caption" tone="muted">
-        {t.titleStatus}
-      </Txt>
-      <View style={s.chips}>
-        {STATUSES_OF[type].map((k) => (
-          <Chip key={k} testID={`title-register-status-${k}`} label={t.titleStatuses[k]} on={status === k} onPress={() => setStatus(k)} />
-        ))}
-      </View>
-      <Txt variant="caption" tone="muted">
-        {t.titleProvince}
-      </Txt>
-      <View style={s.chips}>
-        {provinces.map((p) => (
-          <Chip
-            key={p.code}
-            testID={`title-register-province-${p.code}`}
-            label={p.name}
-            on={province === p.code}
-            onPress={() => setProvince(province === p.code ? null : p.code)}
-          />
-        ))}
-      </View>
+      {chosen && types.length && types.length < TITLE_TYPES.length ? (
+        <Txt variant="caption" tone="muted">
+          {t.titles.typesOf(chosen.profile_label)}
+        </Txt>
+      ) : null}
+      {types.length ? (
+        <>
+          <FormField testID="title-register-ref" label={t.titleRef} value={reference} onChangeText={setReference} />
+          <FormField testID="title-register-surface" label={t.titleSurface} value={surface} onChangeText={setSurface} keyboardType="numeric" />
+          <Txt variant="caption" tone="muted">
+            {t.titleStatus}
+          </Txt>
+          <View style={s.chips}>
+            {STATUSES_OF[type].map((k) => (
+              <Chip key={k} testID={`title-register-status-${k}`} label={t.titleStatuses[k]} on={status === k} onPress={() => setStatus(k)} />
+            ))}
+          </View>
+          <Txt variant="caption" tone="muted">
+            {t.titleProvince}
+          </Txt>
+          <View style={s.chips}>
+            {provinces.map((p) => (
+              <Chip
+                key={p.code}
+                testID={`title-register-province-${p.code}`}
+                label={p.name}
+                on={province === p.code}
+                onPress={() => setProvince(province === p.code ? null : p.code)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
     </FormSheet>
   );
 }

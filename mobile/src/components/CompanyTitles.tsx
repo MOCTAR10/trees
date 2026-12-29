@@ -12,6 +12,8 @@ import {
   listTitles,
   listUnits,
   ManagementUnit,
+  myOrganization,
+  Organization,
   requestTitle,
   TitleType,
   TitleZone,
@@ -23,6 +25,7 @@ import { fr } from "../i18n/fr";
 import InventoryImportScreen from "../screens/InventoryImportScreen";
 import { Chip, FormField, FormSheet } from "../screens/ministry/FormSheet";
 import { serverDetail } from "../utils/serverDetail";
+import { permittedTypes, TITLE_TYPES } from "../utils/titleTypes";
 import AacAuthorizations from "./AacAuthorizations";
 import Badge, { aacTone, titleTone } from "./Badge";
 import FileField from "./FileField";
@@ -31,7 +34,6 @@ import TitleConventions from "./TitleConventions";
 import TitleStudies from "./TitleStudies";
 import UfaDme from "./UfaDme";
 
-const TITLE_TYPES: TitleType[] = ["CFAD", "PFA", "PGG", "FC"];
 const TYPE_ZONE: Record<TitleType, TitleZone> = { CFAD: "permanent", PFA: "permanent", PGG: "rural", FC: "rural" };
 
 const fmtSurface = (ha: number | null) =>
@@ -46,6 +48,8 @@ export default function CompanyTitles() {
   const [message, setMessage] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  const [org, setOrg] = useState<Organization | null>(null);
+  const types = permittedTypes(org);
 
   const single = React.useRef(false);
   const load = useCallback(async () => {
@@ -63,6 +67,9 @@ export default function CompanyTitles() {
 
   useEffect(() => {
     void load();
+    Promise.resolve(myOrganization())
+      .then((d) => setOrg(d?.organization ?? null))
+      .catch((err) => console.error("organisation load failed", err));
   }, [load]);
 
   if (error) return <EmptyState tone="risk" message={fr.titles.requestError} action={{ label: fr.common.retry, onPress: () => void load() }} />;
@@ -77,18 +84,20 @@ export default function CompanyTitles() {
         <>
           <View style={s.head}>
             <Txt variant="small" tone="muted" style={s.about}>
-              {fr.titles.titlesAbout}
+              {types.length ? fr.titles.titlesAbout : fr.titles.noTypeAllowed(org?.profile_label)}
             </Txt>
-            <Button
-              testID="new-title"
-              compact
-              label={fr.titles.newTitle}
-              icon={<Plus size={16} color={theme.c.onOlive} />}
-              onPress={() => {
-                setMessage(null);
-                setCreating(true);
-              }}
-            />
+            {types.length ? (
+              <Button
+                testID="new-title"
+                compact
+                label={fr.titles.newTitle}
+                icon={<Plus size={16} color={theme.c.onOlive} />}
+                onPress={() => {
+                  setMessage(null);
+                  setCreating(true);
+                }}
+              />
+            ) : null}
           </View>
           {message ? (
             <Txt variant="small" tone="ok">
@@ -112,6 +121,8 @@ export default function CompanyTitles() {
       )}
       {creating ? (
         <NewTitleForm
+          types={types}
+          profile={org?.profile_label}
           onClose={() => setCreating(false)}
           onCreated={(attached) => {
             setCreating(false);
@@ -307,9 +318,9 @@ function TitleDetail({ title, onBack }: { title: ForestTitle; onBack: () => void
   );
 }
 
-function NewTitleForm({ onClose, onCreated }: { onClose: () => void; onCreated: (attached: boolean) => void }) {
+function NewTitleForm({ types, profile, onClose, onCreated }: { types: TitleType[]; profile?: string | null; onClose: () => void; onCreated: (attached: boolean) => void }) {
   const s = useStyles();
-  const [titleType, setTitleType] = useState<TitleType>("CFAD");
+  const [titleType, setTitleType] = useState<TitleType>(types[0]);
   const [reference, setReference] = useState("");
   const [surface, setSurface] = useState("");
   const [file, setFile] = useState<InventoryFile | null>(null);
@@ -344,13 +355,18 @@ function NewTitleForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
         {fr.titles.titleType}
       </Txt>
       <View style={s.actions}>
-        {TITLE_TYPES.map((x) => (
+        {types.map((x) => (
           <Chip key={x} label={x} on={titleType === x} onPress={() => setTitleType(x)} />
         ))}
       </View>
       <Txt variant="small" bold testID="title-type-name">
         {fr.titles.typeLabel[titleType]}
       </Txt>
+      {types.length < TITLE_TYPES.length ? (
+        <Txt variant="caption" tone="muted" testID="title-types-note">
+          {fr.titles.typesOf(profile)}
+        </Txt>
+      ) : null}
       <Txt variant="caption" tone="muted" testID="title-zone">
         {fr.titles.zoneFromType(fr.titles.zoneLabel[TYPE_ZONE[titleType]])}
       </Txt>
