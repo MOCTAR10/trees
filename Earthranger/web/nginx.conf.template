@@ -66,6 +66,11 @@ server {
         proxy_read_timeout 120s;
     }
 
+    # EarthRanger saves the positions sent to this old address (GSat devices) without any login
+    location ~ ^/api/[^/]+/sensors/gsat(/|$) {
+        return 403;
+    }
+
     location ~ ^/(api|oauth2|admin|dasadmin|accounts|static)(/|$) {
         proxy_pass http://${API_UPSTREAM};
         proxy_read_timeout 120s;

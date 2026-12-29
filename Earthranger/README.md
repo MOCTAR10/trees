@@ -26,6 +26,14 @@ hosted service, and repairs to the published server code.
   Seen by administrators, and by accounts given the permissions of the category « Alertes satellite ».
 - The map loads every event of the chosen filter at once (`fetchMapEvents`), not only those in view, so the numbers on the
   groups stay true while zooming. With many thousands of events, go back to a request by area.
+- Gundi (gundiservice.org, the hub of the EarthRanger team: collars, radios, drones, vehicles, SMART): our site is ready to be
+  a destination. In Gundi: Connection « EarthRanger », address `https://earthranger.greenleaves.ga`, authentication by token.
+  The account `gundi_service_account` sends positions, messages and events (monitoring, logistics, security); it cannot read or
+  delete events, nor log in with a password. SMART or a sharing between two sites needs more: use a separate account.
+  Token, valid 365 days, kept outside the project; `-e NEW_TOKEN=1` after `exec` replaces it and stops the old one:
+  `(umask 077; docker compose exec -T api python manage.py shell < server/gundi_account.py | sed -n 's/^.*TOKEN=//p' > ~/.config/earthranger/gundi-token)`
+  Tested on 29 Dec 2026 with Gundi's own client (`earthranger-client` 1.16.0), not yet with a real Gundi account or device.
+  Gundi cannot be installed here: its gateway (`gundi-kp-dynamic-routing`) and its portal (`gundi-portal`) are not published.
 - Demo animals (`demo/wildlife.py`, service `demo`, started by `COMPOSE_PROFILES=...,demo`): 3 forest elephants, 2 leopards,
   2 gorilla groups with invented positions inside real parks, one more every half hour. Before real collars arrive: take `demo`
   out of `.env`, `docker compose run --rm demo python /demo/wildlife.py --remove`, `docker compose rm -sf demo`.
@@ -75,6 +83,7 @@ hosted service, and repairs to the published server code.
   A new word in the sentences of `nasa/*.py` goes there too.
 - FR/EN button: top bar and login page (`src/LanguageToggle`), for every account; the browser remembers the choice.
 - Security (`web/nginx.conf.template`): protection headers, and 20 password tries at once then 10 a minute per address.
+  The address `sensors/gsat` is closed: EarthRanger accepts positions there without login.
 - Switched off, since they need services of EarthRanger that are not published: alert rules page (`ALERTS_ENABLED`), news,
   support by e-mail, Mapbox satellite map.
 - Changing EarthRanger's code: edit in `src/`, then `git add -N . && git diff HEAD > ../../patches/<server|web>.patch`.
