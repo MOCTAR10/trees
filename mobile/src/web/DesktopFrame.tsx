@@ -25,6 +25,8 @@ export const CONTENT_MAX_WIDTH = 1280;
 const PINNED_KEY = "fn.sidebar.pinned";
 const SIDE_WIDTH = 276;
 const RAIL_WIDTH = 76;
+/** Second line of the EarthRanger entry. */
+const WILDLIFE_EXTRA = 10;
 
 /**
  * Heights of the menu, spread over the window: airy when there is room, tight
@@ -284,7 +286,7 @@ export default function DesktopFrame({
   const eyebrow = sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? tabsTitle ?? roleLabel;
   const shownTabs = showTopTabs && topTabs && topTabs.length > 1 ? topTabs : null;
 
-  const entries = tabs.length + (earthRanger ? 1 : 0) + (sections?.length ?? 0) + (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0);
+  const entries = tabs.length + (earthRanger ? 1.3 : 0) + (sections?.length ?? 0) + (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0);
   const rhythm = menuRhythm(height, entries, 1 + (groups?.length ?? 0) + (sections?.length ? 1 : 0));
   const rowHeight = { height: rhythm.item };
 
@@ -335,7 +337,7 @@ export default function DesktopFrame({
       accessibilityRole="link"
       accessibilityLabel={fr.ministry.earthRanger.open}
       onPress={openEarthRanger}
-      style={[s.item, rowHeight]}
+      style={[s.item, { height: rhythm.item + WILDLIFE_EXTRA }]}
     >
       {(state) => (
         <>
@@ -349,12 +351,17 @@ export default function DesktopFrame({
             ]}
           />
           <View style={s.iconBox}>
-            <EarthRangerMark size={Math.min(26, rhythm.item - 6)} />
+            <EarthRangerMark size={28} />
           </View>
           <View style={[s.itemText, ...fade]}>
-            <Text style={[s.itemLabel, s.itemLabelOn]} numberOfLines={1}>
-              {fr.ministry.earthRanger.label}
-            </Text>
+            <View style={s.wildlifeText}>
+              <Text style={s.wildlifeLabel} numberOfLines={1}>
+                {fr.ministry.earthRanger.label}
+              </Text>
+              <Text style={s.wildlifeAbout} numberOfLines={1}>
+                {fr.ministry.earthRanger.about}
+              </Text>
+            </View>
             <ArrowUpRight size={15} color={t.c.onForest} strokeWidth={1.8} />
           </View>
         </>
@@ -605,6 +612,9 @@ const useStyles = makeStyles((th) => ({
   railDot: { position: "absolute", top: -2, right: 24, width: 6, height: 6, borderRadius: 3, backgroundColor: th.c.goldBright },
   railDotSoft: { backgroundColor: th.c.onForestMuted },
   wildlifePlate: { backgroundColor: "rgba(0,133,134,0.38)", borderWidth: 1, borderColor: "rgba(77,190,190,0.55)" },
+  wildlifeText: { flex: 1, minWidth: 0 },
+  wildlifeLabel: { color: th.c.onForest, fontFamily: th.fonts.body, fontSize: 14.5, lineHeight: 18 },
+  wildlifeAbout: { color: "#A9E0DE", fontFamily: th.fonts.displayMedium, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.4 },
   wildlifeHover: { backgroundColor: "rgba(0,133,134,0.68)" },
   footer: {
     gap: 1,

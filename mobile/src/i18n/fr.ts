@@ -1912,8 +1912,9 @@ export const fr = {
     menuPilot: "Pilotage",
     earthRanger: {
       label: "Faune - EarthRanger",
+      about: "Gestion de la faune",
       hint: "Site d'essai : les animaux affichés sont inventés. Compte EarthRanger à part.",
-      open: "Faune - EarthRanger, site d'essai, s'ouvre dans un nouvel onglet",
+      open: "Faune - EarthRanger, gestion de la faune, site d'essai, s'ouvre dans un nouvel onglet",
     },
     menuGroups: {
       acteurs: "Acteurs",

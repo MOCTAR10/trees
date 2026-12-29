@@ -127,7 +127,7 @@ describe("Web desktop layout", () => {
       </DesktopFrame>
     );
     const view = render(frame(true));
-    expect(view.getByTestId("side-earthranger")).toHaveTextContent("Faune - EarthRanger");
+    expect(view.getByTestId("side-earthranger")).toHaveTextContent("Faune - EarthRangerGestion de la faune");
     fireEvent.press(view.getByTestId("side-earthranger"));
     expect(open).toHaveBeenLastCalledWith("https://earthranger.greenleaves.ga");
     expect(onChange).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@ import { ArrowUpRight, BookOpen, LogOut } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { EARTHRANGER_TEAL, openEarthRanger } from "../../data/earthRanger";
+import { EARTHRANGER_INK, EARTHRANGER_TEAL, openEarthRanger } from "../../data/earthRanger";
 import {
   CheckedPapersIcon,
   WatchTowerIcon,
@@ -79,11 +79,14 @@ export default function MenuScreen({ onOpen, onLogout }: Props) {
             <Txt variant="small" bold>
               {t.earthRanger.label}
             </Txt>
+            <Txt variant="caption" bold style={s.wildlifeAbout}>
+              {t.earthRanger.about}
+            </Txt>
             <Txt variant="caption" tone="muted">
               {t.earthRanger.hint}
             </Txt>
           </View>
-          <ArrowUpRight size={18} color={EARTHRANGER_TEAL} />
+          <ArrowUpRight size={18} color={EARTHRANGER_INK[theme.scheme]} />
         </Pressable>
       </View>
       {MENU_GROUPS.map((g) => (
@@ -156,5 +159,6 @@ const useStyles = makeStyles((th) => ({
     borderColor: EARTHRANGER_TEAL,
     padding: th.space.md,
   },
+  wildlifeAbout: { color: EARTHRANGER_INK[th.scheme] },
   foot: { flexDirection: "row", alignItems: "center", gap: th.space.xs, justifyContent: "center" },
 }));
