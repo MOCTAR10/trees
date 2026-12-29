@@ -12,7 +12,7 @@ AUTHORIZATION_TYPE_LABEL = {
     "certificat_assiette": "Certificat annuel d'assiette de coupe",
     "permis_annuel_operations": "Autorisation de mise en exploitation (AME)",
     "certificat_vente_coupe": "Certificat de vente de coupe",
-    "cae": "Cahier des charges (CAE)",
+    "cae": "Certificat annuel d'exploitation (CAE)",
 }
 
 CERT_SCHEME_LABEL = {

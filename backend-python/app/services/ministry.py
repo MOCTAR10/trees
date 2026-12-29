@@ -272,17 +272,10 @@ async def organisations(province: str | None = None, org_type: str | None = None
                   FROM forest_titles t JOIN v_title_province v ON v.title_id = t.id
                  WHERE t.holder_org_id = o.id) AS provinces,
                (SELECT count(*) FROM users u WHERE u.organization_id = o.id AND u.is_active) AS accounts,
-               (SELECT count(*) FROM legal_documents ld
-                 WHERE ld.scope_type = 'company' AND ld.scope_id = o.id
-                   AND (ld.status IN ('manquant', 'rejete', 'complement', 'expire')
-                        OR (ld.status = 'valide' AND ld.expires_at < CURRENT_DATE)))
-               + (SELECT count(*) FROM unnest(p.doc_required) AS required(code)
-                   WHERE NOT EXISTS (SELECT 1 FROM legal_documents ld
-                     WHERE ld.scope_type = 'company' AND ld.scope_id = o.id
-                       AND ld.doc_type = required.code)) AS documents_missing,
-               (SELECT count(*) FROM legal_documents ld
-                 WHERE ld.scope_type = 'company' AND ld.scope_id = o.id
-                   AND ld.status = 'soumis') AS documents_pending,
+               (SELECT count(*) FROM v_required_piece q WHERE q.org_id = o.id
+                   AND q.status IN ('manquant', 'rejete', 'complement', 'expire')) AS documents_missing,
+               (SELECT count(*) FROM legal_documents ld JOIN v_document_owner x ON x.document_id = ld.id
+                 WHERE x.org_id = o.id AND ld.status = 'soumis') AS documents_pending,
                (SELECT count(*) FROM tax_dues d
                  WHERE d.org_id = o.id AND d.receipt_id IS NULL AND d.due_at < CURRENT_DATE) AS taxes_overdue
         FROM organizations o

@@ -21,7 +21,7 @@ def test_fr_num():
 
 
 def test_authorization_labels():
-    assert fr_format.authorization_label("cae") == "Cahier des charges (CAE)"
+    assert fr_format.authorization_label("cae") == "Certificat annuel d'exploitation (CAE)"
     assert fr_format.authorization_label("autre") == "autre"
     assert (
         fr_format.with_authorization_label("permis_annuel_operations · AAC-1")

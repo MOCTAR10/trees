@@ -1,5 +1,7 @@
 """Slice 23 — company space and authority compass (DB mocked)."""
 
+from datetime import date, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -85,13 +87,44 @@ def fake(monkeypatch):
         if "from organizations where id" in s:
             return {"id": 10, "name": "SFD", "org_type": "entreprise", "profile_code": "integre"}
         if "from tree_registry r" in s:
-            return {"to_fell": 2, "to_ship": 1, "to_process": 0}
+            return {"to_fell": 2, "to_ship": 1, "to_process": 0, "in_stock": 1}
         if "from transport_documents" in s:
             return {"drafts": 0, "incoming": 1}
         return None
 
     async def fetch_all(sql, *args):
         s = " ".join(sql.split()).lower()
+        if "from tax_dues" in s:
+            return [
+                {
+                    "id": 1,
+                    "tax_type": "superficie",
+                    "period_year": 2026,
+                    "due_at": date.today() - timedelta(days=3),
+                    "amount_fcfa": 1000,
+                },
+                {
+                    "id": 2,
+                    "tax_type": "abattage",
+                    "period_year": 2026,
+                    "due_at": date.today() + timedelta(days=20),
+                    "amount_fcfa": 2000,
+                },
+            ]
+        if "as sent_at" in s:
+            return [{"kind": "pao", "id": 5, "label": "AAC 5", "sent_at": None}]
+        if "'agreement', 'ccc'" in s:
+            return [
+                {
+                    "kind": "document",
+                    "target": "documents",
+                    "id": 7,
+                    "doc_type": "plan_amenagement",
+                    "label": "Plan d'Aménagement",
+                    "status": "complement",
+                    "motif": "Carte des séries absente",
+                }
+            ]
         if "union all" in s:
             return [
                 {
@@ -117,10 +150,12 @@ def fake(monkeypatch):
             return []
         return []
 
-    async def warnings(org_id):
+    async def required(org_id):
+        piece = {"scope_type": "company", "record_type": None, "record_id": None}
         return [
-            {"kind": "document", "doc_type": "agrement", "status": "manquant"},
-            {"kind": "tax", "tax_type": "superficie", "period_year": 2026, "amount_fcfa": 1000},
+            piece | {"code": "agrement", "label": "Agrément professionnel", "status": "manquant"},
+            piece | {"code": "quittance", "label": "Quittance", "status": "soumis"},
+            piece | {"code": "psg", "label": "Plan simple de gestion", "status": "valide"},
         ]
 
     async def collect(**_kw):
@@ -128,11 +163,12 @@ def fake(monkeypatch):
             {"type": "below_dme", "org_id": 10, "review_status": "ouverte"},
             {"type": "below_dme", "org_id": 11, "review_status": "ouverte"},
             {"type": "aac_fermee", "org_id": 10, "review_status": "traitee"},
+            {"type": "piece_non_verifiee", "org_id": 10, "review_status": "ouverte"},
         ]
 
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     monkeypatch.setattr(db, "fetch_all", fetch_all)
-    monkeypatch.setattr(compliance, "assess_org_warnings", warnings)
+    monkeypatch.setattr(compliance, "required_pieces", required)
     monkeypatch.setattr(anomalies, "collect", collect)
 
 
@@ -141,9 +177,17 @@ def test_company_space_orders_actions_and_reports_decisions(client, fake):
     assert r.status_code == 200, r.text
     d = r.json()
     kinds = [t["kind"] for t in d["todo"]]
-    assert kinds[:2] == ["document", "tax"]
+    assert kinds[:3] == ["document", "tax", "returned"]
     assert {"to_fell", "to_ship", "slip_incoming"} <= set(kinds)
-    assert d["todo"][0]["label"] == "Agrément professionnel : manquant"
+    assert d["todo"][0]["label"] == "Agrément professionnel : à fournir"
+    labels = " | ".join(t["label"] for t in d["todo"])
+    assert "en retard depuis le" in labels and "à payer avant le" in labels
+    assert "Quittance" not in labels, "a piece at the Ministry is not a task of the company"
+    returned = next(t for t in d["todo"] if t["kind"] == "returned")
+    assert returned["motif"] == "Carte des séries absente"
+    assert [w["label"] for w in d["waiting"]] == ["AAC 5"]
+    assert (d["summary"]["pieces_ok"], d["summary"]["pieces"]) == (1, 3)
+    assert d["areas"] == {"felling": True, "mill": True}
     rejected = d["decisions"][0]
     assert rejected["outcome"] == "rejet" and rejected["motif"] == "Tiges sous le DME"
     assert rejected["competent_codes"] == ["DGF", "DP"]

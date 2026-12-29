@@ -266,7 +266,10 @@ async def overview() -> dict:
         _rows(
             await db.fetch_all(
                 "SELECT status, count(*) AS count FROM legal_documents ld"
-                f" WHERE NOT coalesce({links.FINISHED_STEP_SQL}, FALSE) GROUP BY status"
+                f" WHERE NOT coalesce({links.FINISHED_STEP_SQL}, FALSE)"
+                " AND NOT (ld.status = 'manquant' AND EXISTS (SELECT 1 FROM v_required_piece q"
+                "   WHERE q.org_id = ld.scope_id AND q.code = ld.doc_type AND q.status <> 'manquant'))"
+                " GROUP BY status"
             )
         )
     )

@@ -49,12 +49,19 @@ async def _df10_rows(
     title_id: int | None = None,
     aac_id: int | None = None,
     status: str | None = None,
+    held: bool = False,
 ) -> list[dict]:
+    """Trees the company inventoried; ``held`` adds the logs it received from others."""
     conditions: list[str] = []
     values: list = []
     if user["role"] != "admin":
         values.append(_company_id(user))
-        conditions.append(f"company_id = ${len(values)}")
+        own = f"company_id = ${len(values)}"
+        org_id = user.get("organization_id")
+        if held and org_id is not None:
+            values.append(org_id)
+            own = f"({own} OR custodian_org_id = ${len(values)})"
+        conditions.append(own)
     if title_id is not None:
         values.append(title_id)
         conditions.append(f"title_id = ${len(values)}")
@@ -69,7 +76,8 @@ async def _df10_rows(
         "SELECT tree_code, painted_number, species_scientific_name, measured_dbh_cm, marking_type, status,"
         " hammer_mark, felled_at, abandon_code, df10_notes, permit_number,"
         " COALESCE(aac_label, (SELECT b.label FROM annual_cut_blocks b WHERE b.id = tree_registry.aac_id))"
-        " AS aac_label, title_id, aac_id"
+        " AS aac_label, title_id, aac_id, company_id,"
+        " (SELECT o.name FROM organizations o WHERE o.id = tree_registry.custodian_org_id) AS custodian_name"
         f" FROM tree_registry{where}"
         " ORDER BY felled_at NULLS LAST, tree_code LIMIT 2000",
         *values,
@@ -84,8 +92,10 @@ async def list_df10(
     status: str | None = Query(None),
     user: dict = Depends(require_roles("company", "operator", "admin")),
 ):
-    rows = await _df10_rows(user, title_id, aac_id, status)
+    rows = await _df10_rows(user, title_id, aac_id, status, held=True)
+    company_id = None if user["role"] == "admin" else _company_id(user)
     for row in rows:
+        row["own"] = company_id is not None and row.pop("company_id", None) == company_id
         row["abandon_label"] = df10.abandon_code_label(row.get("abandon_code"))
     return rows
 

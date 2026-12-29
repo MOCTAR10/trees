@@ -171,6 +171,7 @@ def _setup(monkeypatch):
         return re.findall(r"(\w+) = \$(\d+)", s)
 
     def _apply(rows, s, args):
+        s = re.sub(r" or custodian_org_id = \$\d+", "", s)
         for col, idx in _filters(s):
             value = args[int(idx) - 1]
             rows = [r for r in rows if r.get(col) == value]

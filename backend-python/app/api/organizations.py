@@ -405,27 +405,16 @@ async def _org_detail(org_id: int, _user: dict) -> dict:
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Organisation introuvable")
-    docs = await db.fetch_all(
-        f"SELECT id, doc_type, {DOC_STATUS_SQL} AS status FROM legal_documents"
-        " WHERE scope_type = 'company' AND scope_id = $1",
-        org_id,
-    )
-    checklist = {r["doc_type"]: r["status"] for r in docs}
-    ids = {r["doc_type"]: r.get("id") for r in docs}
-    required = []
-    if row["profile_code"]:
-        profile_row = await db.fetch_one(
-            "SELECT doc_required FROM org_profiles WHERE code = $1", row["profile_code"]
-        )
-        codes = list(profile_row["doc_required"] or []) if profile_row is not None else []
-        labels = await _resolve_doc_labels(codes)
-        required = [
-            {
-                "doc_type": code,
-                "label": labels.get(code, code),
-                "status": checklist.get(code, "manquant"),
-                "document_id": ids.get(code) if checklist.get(code) != "manquant" else None,
-            }
-            for code in codes
-        ]
+    required = [
+        {
+            "doc_type": piece["code"],
+            "label": piece["label"] or piece["code"],
+            "scope_type": piece["scope_type"],
+            "status": piece["status"],
+            "record_type": piece["record_type"],
+            "record_id": piece["record_id"],
+            "document_id": piece["record_id"] if piece["record_type"] == "document" else None,
+        }
+        for piece in await compliance.required_pieces(org_id)
+    ]
     return {"organization": dict(row), "checklist": required}

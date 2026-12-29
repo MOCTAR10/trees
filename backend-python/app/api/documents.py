@@ -177,8 +177,10 @@ async def my_documents(user: dict = Depends(require_roles("company"))):
     )
     rows = await db.fetch_all(
         "SELECT d.id, d.scope_type, d.scope_id, d.doc_type, d.reference, d.issued_at, d.expires_at,"
-        " d.status, d.proof_state, d.notes, d.created_at, dt.label, dt.authority, dt.legal_ref"
-        f" FROM (SELECT *, {PROOF_STATE_SQL} AS proof_state FROM legal_documents) d"
+        " d.status, d.proof_state, d.notes, d.created_at, dt.label, dt.authority, dt.legal_ref,"
+        " d.finished, d.expires_at < CURRENT_DATE AS expired"
+        f" FROM (SELECT ld.*, {PROOF_STATE_SQL} AS proof_state,"
+        f" coalesce({links.FINISHED_STEP_SQL}, FALSE) AS finished FROM legal_documents ld) d"
         " LEFT JOIN document_types dt ON dt.code = d.doc_type"
         " JOIN v_document_owner x ON x.document_id = d.id"
         " WHERE d.status <> 'manquant' AND x.org_id = $1"

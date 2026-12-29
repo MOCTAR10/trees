@@ -127,35 +127,31 @@ async def inventory_gate(aac_id: int | None, org_id: int | None) -> str | None:
     return gate if gate in INVENTORY_BLOCKERS else None
 
 
+async def required_pieces(org_id: int) -> list[dict]:
+    """Pieces the profile demands with their best state, whether filed on the organisation,
+    a title, a UFA, an AAC or as a tax receipt."""
+    rows = await db.fetch_all(
+        "SELECT code, label, scope_type, status, record_type, record_id FROM v_required_piece"
+        " WHERE org_id = $1 ORDER BY position",
+        org_id,
+    )
+    return [dict(r) for r in rows]
+
+
 async def assess_org_warnings(org_id: int | None) -> list[dict]:
     """Documents demanded by the org preset + open tax receipts."""
     if org_id is None:
         return []
-    profile = await db.fetch_one(
-        """
-        SELECT p.code, p.doc_required
-        FROM organizations o
-        JOIN org_profiles p ON p.code = o.profile_code
-        WHERE o.id = $1
-        """,
-        org_id,
-    )
-    warnings: list[dict] = []
-    required = profile["doc_required"] if profile is not None and profile["doc_required"] else []
-    if required:
-        held = {
-            row["doc_type"]: row["status"]
-            for row in await db.fetch_all(
-                f"SELECT doc_type, {DOC_STATUS_SQL} AS status FROM legal_documents"
-                " WHERE scope_type = 'company' AND scope_id = $1",
-                org_id,
-            )
+    warnings: list[dict] = [
+        {
+            "kind": "document",
+            "doc_type": piece["code"],
+            "status": piece["status"],
+            "record_type": piece.get("record_type"),
         }
-        for code in required:
-            if held.get(code) != "valide":
-                warnings.append(
-                    {"kind": "document", "doc_type": code, "status": held.get(code, "manquant")}
-                )
+        for piece in await required_pieces(org_id)
+        if piece["status"] != "valide"
+    ]
     overdue_dues = await db.fetch_all(
         "SELECT id, tax_type, period_year, due_at, amount_fcfa FROM tax_dues"
         " WHERE org_id = $1 AND receipt_id IS NULL"

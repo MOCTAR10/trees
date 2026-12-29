@@ -391,6 +391,25 @@ def _setup(monkeypatch):
             return [doc_types[c] for c in codes if c in doc_types]
         if "from management_units where title_id" in s:
             return [dict(u) for u in state["management_units"].values() if u["title_id"] == args[0]]
+        if "from v_required_piece" in s:
+            filed = {
+                d["doc_type"]: d
+                for d in state["legal_documents"].values()
+                if d["scope_type"] == "company" and d["scope_id"] == args[0]
+            }
+            return [
+                {
+                    "code": code,
+                    "label": doc_types[code]["label"],
+                    "scope_type": "company",
+                    "status": filed[code]["status"] if code in filed else "manquant",
+                    "record_type": "document" if code in filed else None,
+                    "record_id": filed[code]["id"] if code in filed else None,
+                }
+                for code in profiles[state["organizations"][args[0]]["profile_code"]][
+                    "doc_required"
+                ]
+            ]
         if "from legal_documents" in s and "where scope_type" in s:
             if isinstance(args[0], str):
                 return [
@@ -493,6 +512,7 @@ def test_company_sees_profile_checklist(client, monkeypatch):
     assert resp.status_code == 200
     body = resp.json()
     assert body["organization"]["name"] == "Bois SA"
+    assert len(body["checklist"]) == 3
     assert all(item["status"] == "manquant" for item in body["checklist"])
 
 
