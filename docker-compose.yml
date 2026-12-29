@@ -65,6 +65,7 @@ services:
       - ./db/migrations/053_aac_team.sql:/docker-entrypoint-initdb.d/53_aac_team.sql:ro
       - ./db/migrations/054_no_controls.sql:/docker-entrypoint-initdb.d/54_no_controls.sql:ro
       - ./db/migrations/055_required_pieces.sql:/docker-entrypoint-initdb.d/55_required_pieces.sql:ro
+      - ./db/migrations/056_accounts.sql:/docker-entrypoint-initdb.d/56_accounts.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forestry} -d ${POSTGRES_DB:-forestry}"]
       interval: 5s
