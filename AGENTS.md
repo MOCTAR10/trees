@@ -254,7 +254,7 @@ doc update — as separate logical commits. The full history lives in
   (an estimated height tends to raise the carbon: no correction factor, one site only was compared). Figures of GFW are context (map of the year 2000), never added to the scans. `tools.import_gabon_context` keeps only the exports at 30 % canopy; tree cover 2000 by province is left out until such an export exists.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 619** · **`tests_e2e` 286** · **`jest` 374 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 622** · **`tests_e2e` 286** · **`jest` 374 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
@@ -656,7 +656,8 @@ https://api.github.com/repos/MOCTAR10/trees/actions/runs?head_sha=<full-sha>
   With the live `.env` keys, external services answer and a test can pass locally yet
   fail on GitHub (e.g. `/api/map/point-check` is 503 without a GFW key — by design).
 - **Pl@ntNet is asked once, 10 s at most** (`plantnet.TIMEOUT_S`); without an answer the scan is recorded without a suggested species. It took 30 s three times: each scan waited 91 s when the service was silent, and the GitHub suites 20 minutes (29 Dec 2026).
-  The workflow and Régression jobs empty `PLANTNET_API_KEY`: the example value of `.env.example` counts as a key.
+  **Groq**: 15 s for the text of a scan (asked before the scan is recorded), 20 s for a circular plan, retries included (`groq_llm.TEXT_TIMEOUT_S`, `PLAN_TIMEOUT_S`); it could take over 4 minutes, more than the phone waits (150 s for a scan, 25 s for a plan).
+  The workflow and Régression jobs empty `PLANTNET_API_KEY` and `GROQ_API_KEY`: the example values of `.env.example` count as keys.
 - The workflow and Régression jobs set `HF_HUB_OFFLINE=1`: the first scan loads the embedding model, and a slow Hugging Face blocked the
   end-to-end suite for minutes (28 Dec 2026). Scans work without it (no indexed texts in their report).
 - Accounts created by the Ministry from an organisation sheet
