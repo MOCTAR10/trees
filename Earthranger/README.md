@@ -55,6 +55,10 @@ hosted service, and repairs to the published server code.
   The browser asks NASA directly, so NASA sees which part of the map is looked at.
 - Map: a click on an empty place lists the areas there (park, concession, province). « Filtres de la carte » sets the same
   filters as EarthRanger's own menus: period, kind (each NASA event type gets a button by itself), level, areas.
+- Small screens (`App.scss`, `Map/Map.scss`, `_map-panel.scss`; checked at 360, 390 and 768 px wide, and 740 × 360 sideways):
+  one panel at a time, and the buttons it would cover leave. A new panel uses `useMapPanel` and `data-map-panel`; a new card on
+  the map is an `article`, or has `data-map-sheet`, to become a sheet at the bottom of a phone. A tool that takes the clicks of
+  the map shows `MapModeBar`: there is no Escape key on a phone.
 - Colours: `$ministry-…` and `$gabon-flag` at the top of `src/das-web-react/src/common/styles/vars/_colors.scss`, taken from
   the Ministry documents in Trees, not from an official charter. `index.scss` repeats the green for Bootstrap as `14, 107, 67`.
   The login page says « Site d'essai » (`login.json`). No Ministry name or seal without its agreement.
