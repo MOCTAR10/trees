@@ -250,9 +250,11 @@ doc update — as separate logical commits. The full history lives in
   Import of several AACs: `blockers` names the AAC that stops the file (closed, no right, several UFAs), the warnings of each AAC are kept, a reference matching several AACs is an error (`ambiguous_aac`), never guessed; the error report takes `aac_id`.
   The import screen accepts a dropped file and shows the rows to review in a table on desktop. An EUDR diligence takes the outline of an AAC (`aac_id`); an unreadable outline is a 422. The mill asks for a second press when more would leave than entered.
   `utils/refusedFile.ts` refuses a wrong file before the record is created (browser). Searches accept the commercial name without accents (`utils/text.normalize`). `dec()` separates the thousands.
+- **Carbon checked (29 Dec 2026)**: one formula in use, Chave et al. 2014 Eq. 4 (measured diameter, height, wood density); the « Phase 2 » form is removed (65 to 80 % too much). The report says « Hauteur mesurée » or « Hauteur estimée », and repeats it beside the carbon when estimated
+  (an estimated height tends to raise the carbon: no correction factor, one site only was compared). Figures of GFW are context (map of the year 2000), never added to the scans. `tools.import_gabon_context` keeps only the exports at 30 % canopy; tree cover 2000 by province is left out until such an export exists.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 616** · **`tests_e2e` 286** · **`jest` 373 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 616** · **`tests_e2e` 286** · **`jest` 374 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

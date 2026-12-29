@@ -637,6 +637,8 @@ Extensions **additives** sur l'existant :
 59. **Second audit de l'espace entreprise (29/12/2026)** — chaque action jouée dans un navigateur. Une autorisation se dépose avec sa référence, ses dates de validité et son fichier, jamais sur une AAC fermée.
     Import de plusieurs AAC : l'AAC qui arrête le fichier est nommée, les avertissements de chaque AAC sont conservés, une référence portée par plusieurs AAC est une erreur, jamais devinée. La diligence EUDR
     reprend le contour d'une AAC. L'usine demande confirmation quand elle sortirait plus de bois qu'elle n'en a reçu. Suites : 616 tests unitaires, 286 de bout en bout, 373 mobiles.
+60. **Carbone vérifié (29/12/2026)** — une seule formule en service, Chave et al. 2014 avec hauteur ; la forme de la « Phase 2 », trop élevée de 65 à 80 %, est retirée. Le rapport distingue la hauteur mesurée de la hauteur estimée et le
+    rappelle à côté du carbone. Les chiffres de Global Forest Watch restent un contexte (carte de l'an 2000), jamais additionnés aux scans.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
