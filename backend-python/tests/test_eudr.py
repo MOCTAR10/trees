@@ -95,6 +95,8 @@ def _setup(monkeypatch):
         if "select holder_org_id from forest_titles" in s:
             t = state["titles"].get(args[0])
             return {"holder_org_id": t["holder_org_id"]} if t else None
+        if "st_geometrytype(g)" in s:
+            return {"ok": True}
         if "count(*) as felled" in s:
             return dict(state["counts"])
         if "insert into eudr_diligence" in s:

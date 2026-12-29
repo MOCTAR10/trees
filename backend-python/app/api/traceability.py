@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from app.core import df10
 from app.core.deps import require_roles
 from app.core.log_volume import merchantable_volume_m3
-from app.services import custody, db, deadlines, pdf_report, possibility
+from app.services import custody, db, deadlines, pdf_report, possibility, timber_register
 
 router = APIRouter()
 
@@ -97,6 +97,7 @@ async def list_df10(
     for row in rows:
         row["own"] = company_id is not None and row.pop("company_id", None) == company_id
         row["abandon_label"] = df10.abandon_code_label(row.get("abandon_code"))
+        row["species_common"] = timber_register.common_name(row["species_scientific_name"])
     return rows
 
 

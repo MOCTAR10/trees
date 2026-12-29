@@ -336,7 +336,16 @@ def test_multi_aac_mixed_ufa_not_confirmable(fake_rules, monkeypatch):
     content = _csv(_line("1"), _line("2", aac="AAC 2026-3"))
     result, _grouped = asyncio.run(inventory_import.analyse_multi(10, "inv.csv", content))
     assert not result["can_confirm"]
-    assert any(i["code"] == "mixed_ufa" for i in result["file_issues"])
+    assert result["blockers"] == ["Plusieurs UFA dans le fichier : une seule UFA par import"]
+
+
+def test_multi_aac_ambiguous_reference_is_never_guessed(fake_rules, monkeypatch):
+    _multi_setup(monkeypatch, [AAC, {**AAC2, "label": "Autre 2026-3"}, {**AAC2, "id": 77}])
+    result, _grouped = asyncio.run(
+        inventory_import.analyse_multi(10, "inv.csv", _csv(_line("1", aac="2026-3")))
+    )
+    assert _codes(result)[0] == ["ambiguous_aac"]
+    assert not result["can_confirm"]
 
 
 def test_multi_aac_unknown_reference_is_row_error(fake_rules, monkeypatch):

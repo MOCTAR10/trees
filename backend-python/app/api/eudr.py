@@ -13,6 +13,7 @@ The Ministry only follows it: no Gabonese text read gives it the validation of a
 diligence, which the operator files outside the application.
 """
 
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
@@ -41,9 +42,44 @@ class DiligenceIn(BaseModel):
     title_id: int | None = None
     parcel_label: str = Field(..., min_length=1)
     parcel_wkt: str | None = None
+    aac_id: int | None = None
     consultation_document_id: int | None = None
     declared_volume_m3: float | None = Field(None, gt=0)
     notes: str | None = None
+
+
+async def _outline(body: DiligenceIn, org_id: int) -> str | None:
+    """Outline of the parcel: the one of an AAC of the company, or the one it typed, checked."""
+    if body.aac_id is not None:
+        aac = await db.fetch_one(
+            "SELECT ST_AsText(b.geom) AS wkt, t.holder_org_id FROM annual_cut_blocks b"
+            " JOIN management_units u ON u.id = b.ufa_id"
+            " JOIN forest_titles t ON t.id = u.title_id WHERE b.id = $1",
+            body.aac_id,
+        )
+        if aac is None or aac["holder_org_id"] != org_id:
+            raise HTTPException(status_code=404, detail="AAC introuvable")
+        if aac["wkt"] is None:
+            raise HTTPException(status_code=409, detail="Cette AAC n'a pas encore de contour")
+        return aac["wkt"]
+    wkt = (body.parcel_wkt or "").strip()
+    if not wkt:
+        return None
+    try:
+        shape = await db.fetch_one(
+            "SELECT ST_GeometryType(g) = 'ST_Polygon' AND ST_IsValid(g)"
+            " AND ST_XMin(g) >= -180 AND ST_XMax(g) <= 180 AND ST_YMin(g) >= -90"
+            " AND ST_YMax(g) <= 90 AS ok FROM (SELECT ST_GeomFromText($1::text, 4326) AS g) p",
+            wkt,
+        )
+    except asyncpg.PostgresError:
+        shape = None
+    if shape is None or not shape["ok"]:
+        raise HTTPException(
+            status_code=422,
+            detail="Contour illisible : un polygone WKT est attendu, longitude puis latitude",
+        )
+    return wkt
 
 
 @router.post("/diligence", status_code=201)
@@ -57,6 +93,7 @@ async def create_diligence(body: DiligenceIn, user: dict = Depends(require_roles
             raise HTTPException(status_code=404, detail="Titre introuvable")
         if title["holder_org_id"] != org_id:
             raise HTTPException(status_code=403, detail="Titre d'une autre organisation")
+    body.parcel_wkt = await _outline(body, org_id)
 
     counts = await db.fetch_one(
         "SELECT COUNT(*) AS felled,"

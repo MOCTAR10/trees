@@ -132,6 +132,7 @@ ISSUE_LABELS = {
     "aac_without_geometry": "AAC sans contour : position non vérifiée",
     "aac_open": "AAC déjà autorisée : l'inventaire doit précéder le PAO (art. 62)",
     "unknown_aac": "Référence d'AAC inconnue des titres de l'entreprise",
+    "ambiguous_aac": "Référence portée par plusieurs AAC : écrivez-la en entier",
     "mixed_ufa": "Plusieurs UFA dans le fichier : une seule UFA par import",
 }
 

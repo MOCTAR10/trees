@@ -144,7 +144,11 @@ async def confirm_import_multi(
         raise HTTPException(
             status_code=422,
             detail={
-                "message": f"Import refusé — {result['summary']['errors']} ligne(s) en erreur",
+                "message": "Import refusé — "
+                + (
+                    " ; ".join(result["blockers"])
+                    or f"{result['summary']['errors']} ligne(s) en erreur"
+                ),
                 "summary": result["summary"],
                 "groups": result["groups"],
                 "rows": [r for r in result["rows"] if r["level"] == "error"][:200],
@@ -158,10 +162,14 @@ async def confirm_import_multi(
 @router.post("/error-report")
 async def error_report(
     file: UploadFile = File(...),
+    aac_id: int | None = Query(None),
     user: dict = Depends(require_roles("company")),
 ):
     """Downloadable workbook of the erroneous rows (line, columns, reason)."""
-    result, _grouped = await _checked_multi(user, file)
+    if aac_id is not None:
+        _aac, result, _rows = await _checked(aac_id, user, file)
+    else:
+        result, _grouped = await _checked_multi(user, file)
     return Response(
         content=inventory_import.error_report_xlsx(result["rows"]),
         media_type=XLSX_TYPE,

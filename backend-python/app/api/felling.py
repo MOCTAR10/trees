@@ -14,7 +14,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from app.core.deps import require_roles
 from app.core.inventory_model import KEPT_DESTINATIONS
-from app.services import compliance, custody, db, proofs
+from app.services import compliance, custody, db, proofs, timber_register
 
 router = APIRouter()
 
@@ -221,7 +221,10 @@ async def list_trees(
             user.get("organization_id"),
             *([status] if status else []),
         )
-    trees = [dict(r) for r in rows]
+    trees = [
+        {**dict(r), "species_common": timber_register.common_name(r["species_scientific_name"])}
+        for r in rows
+    ]
     if status == "inventorie" and user["role"] != "admin":
         await custody.add_refusals(trees)
     return trees

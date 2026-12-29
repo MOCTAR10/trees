@@ -470,14 +470,17 @@ async def analyse_multi(
     grouped: dict[int, tuple[dict, list[Row]]] = {}
     for row in rows:
         reference = row.values.get("reference_aac")
-        match = next((c for c in contexts if same_aac(reference, c["label"])), None)
+        named = [c for c in contexts if same_aac(reference, c["label"])]
+        exact = [c for c in named if normalise(reference) == normalise(c["label"])]
+        match = (exact or named)[0] if len(exact or named) == 1 else None
         if match is None:
-            row.issue("error", "unknown_aac", "reference_aac")
+            row.issue("error", "ambiguous_aac" if named else "unknown_aac", "reference_aac")
         else:
             grouped.setdefault(match["id"], (match, []))[1].append(row)
     file_issues: list[dict] = []
+    blockers: list[str] = []
     if len({c["ufa_id"] for c, _ in grouped.values()}) > 1:
-        file_issues.append(_file_issue("mixed_ufa"))
+        blockers.append(model.ISSUE_LABELS["mixed_ufa"])
     group_previews: list[dict] = []
     grouped_list: list[tuple[dict, list[Row]]] = []
     for aac, grows in grouped.values():
@@ -486,6 +489,13 @@ async def analyse_multi(
         gp["gate"] = await compliance.inventory_gate(aac["id"], org_id)
         if gp["gate"]:
             gp["can_confirm"] = False
+            blockers.append(
+                f"{aac['label']} : {compliance.GATE_LABELS.get(gp['gate'], gp['gate'])}"
+            )
+        file_issues += [
+            issue if issue["code"] == "ignored_column" else {**issue, "detail": aac["label"]}
+            for issue in gp["file_issues"]
+        ]
         group_previews.append(gp)
         grouped_list.append((aac, grows))
     merged_rows = [
@@ -519,11 +529,9 @@ async def analyse_multi(
         "model_version": model.MODEL_VERSION,
         "summary": summary,
         "file_issues": file_issues,
+        "blockers": blockers,
         "groups": group_previews,
-        "can_confirm": bool(grouped_list)
-        and all(gp["can_confirm"] for gp in group_previews)
-        and summary["errors"] == 0
-        and not file_issues,
+        "can_confirm": bool(grouped_list) and summary["errors"] == 0 and not blockers,
         "rows": merged_rows,
     }
     return result, grouped_list

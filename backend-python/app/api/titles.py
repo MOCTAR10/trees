@@ -694,6 +694,8 @@ async def request_authorization(
         raise HTTPException(status_code=404, detail="AAC introuvable")
     if owned[0] != org_id:
         raise HTTPException(status_code=403, detail="AAC d'une autre organisation")
+    if not (body.reference or "").strip():
+        raise HTTPException(status_code=400, detail="La référence de l'autorisation est requise")
     if body.valid_from and body.valid_to and body.valid_to < body.valid_from:
         raise HTTPException(status_code=400, detail="La date de fin précède la date de début")
     row = await db.fetch_one(

@@ -236,7 +236,7 @@ def test_reject_requires_motif(client, monkeypatch):
     # Seed directly: a submitted authorization.
     resp = client.post(
         "/api/titles/aacs/40/authorizations",
-        json={"authorization_type": "certificat_assiette"},
+        json={"authorization_type": "certificat_assiette", "reference": "CAC-1"},
         headers=_auth(_token(users[2])),
     )
     auth_id = resp.json()["id"]
@@ -267,7 +267,7 @@ def test_company_cannot_touch_foreign_aac(client, monkeypatch):
 
     created = client.post(
         "/api/titles/aacs/40/authorizations",
-        json={"authorization_type": "cae"},
+        json={"authorization_type": "cae", "reference": "CAE-1"},
         headers=_auth(other),
     )
     assert created.status_code == 403
@@ -284,7 +284,7 @@ def test_company_without_org_is_conflict(client, monkeypatch):
     noorg = _token(users[5])
     resp = client.post(
         "/api/titles/aacs/40/authorizations",
-        json={"authorization_type": "cae"},
+        json={"authorization_type": "cae", "reference": "CAE-1"},
         headers=_auth(noorg),
     )
     assert resp.status_code == 409
@@ -317,7 +317,7 @@ def test_admin_can_list_any_aac_authorizations(client, monkeypatch):
     admin = _token(users[1])
     client.post(
         "/api/titles/aacs/40/authorizations",
-        json={"authorization_type": "cae"},
+        json={"authorization_type": "cae", "reference": "CAE-1"},
         headers=_auth(co),
     )
     resp = client.get("/api/titles/aacs/40/authorizations", headers=_auth(admin))
