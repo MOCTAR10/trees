@@ -211,6 +211,7 @@ jobs:
             echo "ADMIN_PASSWORD=ci-admin-7f3c91d2"
             echo "AI_MODELS_ENABLED=false"
             echo "GFW_API_KEY="
+            echo "PLANTNET_API_KEY="
             echo "HF_HUB_OFFLINE=1"
           } >> .env
           docker compose up -d --no-build --wait --wait-timeout 240 db api
