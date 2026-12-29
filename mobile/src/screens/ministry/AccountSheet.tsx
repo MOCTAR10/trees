@@ -1,19 +1,23 @@
-import { Building2, ChevronRight, X } from "lucide-react-native";
+import { Building2, ChevronRight, Pencil, X } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 
-import { AdminUser, OrganisationEntry, updateUser } from "../../api/client";
+import { AdminUser, OrganisationEntry, Role, updateUser, UserChanges } from "../../api/client";
 import { frDate } from "../../design/format";
 import { useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, KeyValue, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
-import { FormField } from "./FormSheet";
+import { EMAIL } from "./CreateAccount";
+import { Chip, FormField } from "./FormSheet";
 import OrgPicker from "./OrgPicker";
 import OrgSeal from "./OrgSeal";
 
 const t = fr.ministry;
 const u = t.users;
+
+type Action = "link" | "access" | "password" | "identity";
+type Draft = { first: string; last: string; email: string; matricule: string; role: Role };
 
 interface Props {
   user: AdminUser;
@@ -32,32 +36,72 @@ export default function AccountSheet({ user, self, orgs, onClose, onChanged, onO
   const dialog = useDialog(560, "lg");
   const [org, setOrg] = useState<number | null>(null);
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"link" | "access" | "password" | null>(null);
-  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState<Action | null>(null);
+  const [done, setDone] = useState<"password" | "identity" | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setOrg(null);
     setPassword("");
-    setDone(false);
+    setDone(null);
+    setAsking(false);
+    setDraft(null);
     setError(null);
   }, [user.id]);
 
-  const save = async (kind: "link" | "access" | "password", changes: Parameters<typeof updateUser>[1]) => {
+  const save = async (kind: Action, changes: UserChanges) => {
     setBusy(kind);
     setError(null);
-    setDone(false);
+    setDone(null);
     try {
       await updateUser(user.id, changes);
       if (kind === "password") {
         setPassword("");
-        setDone(true);
-      } else onChanged();
-    } catch {
-      setError(t.saveError);
+        setDone(kind);
+      } else {
+        if (kind === "identity") {
+          setDraft(null);
+          setDone(kind);
+        }
+        setAsking(false);
+        onChanged();
+      }
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t.saveError);
     } finally {
       setBusy(null);
     }
+  };
+
+  const edit = () => {
+    const words = user.display_name.split(" ");
+    setDone(null);
+    setError(null);
+    setDraft({
+      first: user.first_name ?? words[0] ?? "",
+      last: user.last_name ?? words.slice(1).join(" "),
+      email: user.email,
+      matricule: user.matricule ?? "",
+      role: user.role,
+    });
+  };
+  const saveIdentity = (d: Draft) => {
+    const first = d.first.trim();
+    const last = d.last.trim();
+    if (!first || !last || !EMAIL.test(d.email.trim())) {
+      setError(first && last ? u.missing.email : u.missing.name);
+      return;
+    }
+    void save("identity", {
+      first_name: first,
+      last_name: last,
+      display_name: `${first} ${last}`,
+      email: d.email.trim(),
+      matricule: d.matricule.trim(),
+      ...(d.role !== user.role ? { role: d.role } : null),
+    });
   };
 
   const ministry = user.role === "admin";
@@ -82,11 +126,53 @@ export default function AccountSheet({ user, self, orgs, onClose, onChanged, onO
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-            <View>
-              <KeyValue label={u.email} value={user.email} />
-              {user.matricule ? <KeyValue label={u.matricule} value={user.matricule} /> : null}
-              {user.created_at ? <KeyValue label={u.since} value={frDate(user.created_at)} /> : null}
-            </View>
+            {draft ? (
+              <View style={s.block}>
+                <View style={s.pair}>
+                  <View style={s.flex}>
+                    <FormField testID="account-edit-first" label={t.firstName} value={draft.first} onChangeText={(first) => setDraft({ ...draft, first })} autoCapitalize="words" />
+                  </View>
+                  <View style={s.flex}>
+                    <FormField testID="account-edit-last" label={t.lastName} value={draft.last} onChangeText={(last) => setDraft({ ...draft, last })} autoCapitalize="words" />
+                  </View>
+                </View>
+                <FormField
+                  testID="account-edit-email"
+                  label={t.accountEmail}
+                  value={draft.email}
+                  onChangeText={(email) => setDraft({ ...draft, email })}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+                <FormField testID="account-edit-matricule" label={t.matricule} value={draft.matricule} onChangeText={(matricule) => setDraft({ ...draft, matricule })} autoCapitalize="characters" />
+                {ministry || orgId == null ? null : (
+                  <View style={s.chips} accessibilityLabel={t.accountRole}>
+                    {(["operator", "company"] as Role[]).map((role) => (
+                      <Chip key={role} testID={`account-edit-role-${role}`} label={u.roles[role]} on={draft.role === role} onPress={() => setDraft({ ...draft, role })} />
+                    ))}
+                  </View>
+                )}
+                <View style={s.pair}>
+                  <Button label={t.cancel} variant="secondary" compact onPress={() => setDraft(null)} style={s.flex} />
+                  <Button testID="account-edit-save" label={u.save} compact loading={busy === "identity"} onPress={() => saveIdentity(draft)} style={s.flex} />
+                </View>
+              </View>
+            ) : (
+              <View style={s.block}>
+                <View>
+                  <KeyValue label={u.email} value={user.email} />
+                  {user.matricule ? <KeyValue label={u.matricule} value={user.matricule} /> : null}
+                  {user.created_at ? <KeyValue label={u.since} value={frDate(user.created_at)} /> : null}
+                  <KeyValue label={u.lastLogin} value={user.last_login_at ? frDate(user.last_login_at) : u.neverIn} testID="account-last-login" />
+                </View>
+                <Button testID="account-edit" label={u.edit} variant="secondary" compact icon={<Pencil size={16} color={theme.c.olive} />} onPress={edit} style={s.start} />
+                {done === "identity" ? (
+                  <Txt variant="small" tone="ok">
+                    {u.saved}
+                  </Txt>
+                ) : null}
+              </View>
+            )}
             {ministry ? null : orgId != null ? (
               <Pressable
                 testID="account-org"
@@ -131,10 +217,11 @@ export default function AccountSheet({ user, self, orgs, onClose, onChanged, onO
                 value={password}
                 onChangeText={(v) => {
                   setPassword(v);
-                  setDone(false);
+                  setDone(null);
                 }}
-                secureTextEntry
-                autoComplete="new-password"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="off"
               />
               {password ? (
                 <Button
@@ -147,7 +234,7 @@ export default function AccountSheet({ user, self, orgs, onClose, onChanged, onO
                   onPress={() => void save("password", { password })}
                 />
               ) : null}
-              {done ? (
+              {done === "password" ? (
                 <Txt variant="small" tone="ok">
                   {u.passwordDone}
                 </Txt>
@@ -160,11 +247,11 @@ export default function AccountSheet({ user, self, orgs, onClose, onChanged, onO
               {self ? null : (
                 <Button
                   testID="account-access"
-                  label={user.is_active ? u.suspend : u.restore}
-                  variant={user.is_active ? "danger" : "primary"}
+                  label={!user.is_active ? u.restore : asking ? u.suspendAsk : u.suspend}
+                  variant={!user.is_active ? "primary" : asking ? "danger" : "secondary"}
                   compact
                   loading={busy === "access"}
-                  onPress={() => void save("access", { is_active: !user.is_active })}
+                  onPress={() => (user.is_active && !asking ? setAsking(true) : void save("access", { is_active: !user.is_active }))}
                 />
               )}
             </View>
@@ -197,6 +284,9 @@ const useStyles = makeStyles((th) => ({
   close: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   body: { padding: th.space.lg, gap: th.space.lg },
   block: { gap: th.space.sm },
+  pair: { flexDirection: "row", gap: th.space.md },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
+  start: { alignSelf: "flex-start" },
   org: {
     flexDirection: "row",
     alignItems: "center",

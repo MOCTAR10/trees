@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 import * as client from "../src/api/client";
@@ -7,6 +7,7 @@ import ProfileScreen from "../src/screens/ProfileScreen";
 jest.mock("../src/api/client", () => ({
   ...jest.requireActual("../src/api/client"),
   updateMyNames: jest.fn(),
+  changeMyPassword: jest.fn(),
 }));
 
 const mocked = client as jest.Mocked<typeof client>;
@@ -56,5 +57,21 @@ describe("ProfileScreen names", () => {
     expect(onUserUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ first_name: "Nzé", last_name: "Obiang", display_name: "Nzé Obiang" }),
     );
+  });
+
+  it("replaces one's own password after two identical entries", async () => {
+    mocked.changeMyPassword.mockResolvedValue({ access_token: "neuf" });
+    const onNewToken = jest.fn();
+    const view = render(<ProfileScreen user={user} onLogout={jest.fn()} onBack={jest.fn()} onNewToken={onNewToken} />);
+    fireEvent.press(view.getByTestId("password-open"));
+    fireEvent.changeText(view.getByTestId("password-current"), "Ancien123");
+    fireEvent.changeText(view.getByTestId("password-next"), "Nouveau123");
+    fireEvent.changeText(view.getByTestId("password-again"), "Nouveau12");
+    fireEvent.press(view.getByTestId("password-save"));
+    expect(mocked.changeMyPassword).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByTestId("password-again"), "Nouveau123");
+    fireEvent.press(view.getByTestId("password-save"));
+    await waitFor(() => expect(onNewToken).toHaveBeenCalledWith("neuf"));
+    expect(mocked.changeMyPassword).toHaveBeenCalledWith("Ancien123", "Nouveau123");
   });
 });

@@ -446,7 +446,7 @@ export async function checkEmail(email: string): Promise<EmailCheckResponse> {
     headers: headers(true),
     body: JSON.stringify({ email }),
   });
-  if (!resp.ok) throw new Error(`CheckEmail ${resp.status}`);
+  if (!resp.ok) throw Object.assign(new Error(`CheckEmail ${resp.status}`), { status: resp.status });
   return resp.json();
 }
 
@@ -876,6 +876,7 @@ export interface AdminUser {
   organization_id?: number | null;
   organization_name?: string | null;
   created_at?: string;
+  last_login_at?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   matricule?: string | null;
@@ -902,17 +903,25 @@ export function createUser(payload: CreateUserPayload): Promise<AdminUser> {
   return postJson("/api/admin/users", payload, "Create user");
 }
 
-export async function updateUser(
-  userId: number,
-  changes: { is_active?: boolean; organization_id?: number; password?: string },
-): Promise<AdminUser> {
-  const resp = await timedFetch(`${API_BASE}/api/admin/users/${userId}`, {
-    method: "PATCH",
-    headers: headers(true),
-    body: JSON.stringify(changes),
-  });
-  if (!resp.ok) throw new Error(`Update user ${resp.status}`);
-  return resp.json();
+export interface UserChanges {
+  is_active?: boolean;
+  organization_id?: number;
+  password?: string;
+  email?: string;
+  role?: Role;
+  display_name?: string;
+  first_name?: string;
+  last_name?: string;
+  matricule?: string;
+}
+
+export function updateUser(userId: number, changes: UserChanges): Promise<AdminUser> {
+  return postJson(`/api/admin/users/${userId}`, changes, "Update user", "PATCH");
+}
+
+/** Replaces one's own password; the answer carries the new session. */
+export function changeMyPassword(current: string, password: string): Promise<{ access_token: string }> {
+  return postJson("/api/auth/password", { current, password }, "Password");
 }
 
 export interface SpeciesSummary {
@@ -2955,14 +2964,20 @@ export interface OrganisationEntry {
   profile_label: string | null;
   is_active: boolean;
   tax_id: string | null;
+  registration_no?: string | null;
+  legal_form?: string | null;
   email: string | null;
   phone: string | null;
+  address?: string | null;
+  /** What the profile does: exploitation, transformation, export… */
+  activities?: string[] | null;
   titles: number;
   surface_ha: number;
   provinces: string[];
   accounts: number;
   documents_missing: number;
-  documents_pending: number;
+  /** Files of every kind that wait for the Ministry. */
+  files_pending: number;
   taxes_overdue: number;
 }
 
@@ -2988,7 +3003,11 @@ export interface OrganisationSheetFull {
     matricule: string | null;
     role: Role;
     is_active: boolean;
+    created_at?: string;
+    last_login_at?: string | null;
   }[];
+  /** Files that wait for the Ministry, oldest first. */
+  pending: InboxItem[];
   certifications: { id: number; scheme: string; cert_type: string; status: string; valid_to: string | null }[];
   inventoryImports: InventoryImportRecord[];
   warnings: { kind: string; doc_type?: string; status?: string; tax_type?: string; period_year?: number; label?: string }[];
@@ -3000,9 +3019,9 @@ async function getLabeled<T>(path: string, label: string): Promise<T> {
   return resp.json();
 }
 
-async function postJson<T>(path: string, body: unknown, label: string): Promise<T> {
+async function postJson<T>(path: string, body: unknown, label: string, method: "POST" | "PATCH" = "POST"): Promise<T> {
   const resp = await timedFetch(`${API_BASE}${path}`, {
-    method: "POST",
+    method,
     headers: headers(true),
     body: JSON.stringify(body),
   });
@@ -3048,9 +3067,10 @@ export async function getOrganisationSheet(id: number): Promise<OrganisationShee
       certifications: OrganisationSheetFull["certifications"];
       inventory_imports?: InventoryImportRecord[];
       warnings: OrganisationSheetFull["warnings"];
+      pending?: InboxItem[];
     }
   >(`/api/organizations/${id}/sheet`, "Sheet");
-  const { titles, accounts, certifications, inventory_imports, warnings, ...entry } = raw;
+  const { titles, accounts, certifications, inventory_imports, warnings, pending, ...entry } = raw;
   return {
     entry: { ...(entry as unknown as OrganisationEntry), titles: titles.length, accounts: accounts.length },
     titles,
@@ -3058,16 +3078,26 @@ export async function getOrganisationSheet(id: number): Promise<OrganisationShee
     certifications,
     inventoryImports: inventory_imports ?? [],
     warnings,
+    pending: pending ?? [],
   };
 }
 
-export function createOrganisation(input: {
-  name: string;
-  profile_code: string | null;
+export interface OrganisationInput {
+  name?: string | null;
+  profile_code?: string | null;
+  legal_form?: string | null;
   tax_id?: string | null;
+  registration_no?: string | null;
   email?: string | null;
   phone?: string | null;
-}): Promise<{ organization: { id: number; org_type: OrgType; profile_code: string | null } }> {
+  address?: string | null;
+}
+
+export function updateOrganisation(id: number, input: OrganisationInput): Promise<unknown> {
+  return postJson(`/api/organizations/${id}`, input, "Update organisation", "PATCH");
+}
+
+export function createOrganisation(input: OrganisationInput & { name: string }): Promise<{ organization: { id: number; org_type: OrgType; profile_code: string | null } }> {
   return postJson("/api/organizations", input, "Create organisation");
 }
 

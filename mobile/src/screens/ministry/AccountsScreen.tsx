@@ -4,11 +4,13 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, us
 
 import { AdminUser, getMe, getOrganisationDirectory, listUsers, OrganisationEntry, Role } from "../../api/client";
 import OrgBackfill from "../../components/OrgBackfill";
+import { frDate } from "../../design/format";
 import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
+import { normalize } from "../../utils/text";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
 import AccountSheet from "./AccountSheet";
 import CreateAccount from "./CreateAccount";
@@ -77,8 +79,8 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
   const { role, state } = filters;
   const isRole = (a: AdminUser, f: Filters) => !f.role || a.role === f.role;
   const isState = (a: AdminUser, f: Filters) => !f.state || stateOf(a) === f.state;
-  const q = query.trim().toLowerCase();
-  const found = q ? users.filter((a) => [a.display_name, a.email, a.matricule, orgOf(a)].some((v) => v?.toLowerCase().includes(q))) : users;
+  const q = normalize(query.trim());
+  const found = q ? users.filter((a) => [a.display_name, a.email, a.matricule, orgOf(a)].some((v) => v && normalize(v).includes(q))) : users;
   const shown = found.filter((a) => isRole(a, filters) && isState(a, filters));
   const forRole = found.filter((a) => isState(a, filters));
   const forState = found.filter((a) => isRole(a, filters));
@@ -127,7 +129,7 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
         </Txt>
         {!folded && users.length ? (
           <Txt variant="small" style={s.soft}>
-            {u.split(count("operator"), count("company"))}
+            {u.split(count("operator"), count("company"), count("admin"))}
           </Txt>
         ) : null}
       </View>
@@ -273,6 +275,17 @@ export default function AccountsScreen({ onOpenOrganisation }: { onOpenOrganisat
               </Txt>
             ) : null}
           </>
+        ),
+      },
+      {
+        key: "login",
+        title: u.lastLogin,
+        width: wide ? 150 : 120,
+        sortValue: (a) => a.last_login_at ?? null,
+        render: (a) => (
+          <Txt variant="small" numeric={!!a.last_login_at} tone={a.last_login_at ? "ink" : "muted"}>
+            {a.last_login_at ? frDate(a.last_login_at) : u.neverIn}
+          </Txt>
         ),
       },
       { key: "state", title: u.state, width: 120, sortValue: (a) => STATES.indexOf(stateOf(a)), render: stateLine },

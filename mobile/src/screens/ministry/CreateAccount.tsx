@@ -9,6 +9,7 @@ import { Chip, FormField, FormSheet } from "./FormSheet";
 import OrgPicker from "./OrgPicker";
 
 const t = fr.ministry;
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 interface Props {
   visible: boolean;
@@ -47,9 +48,19 @@ export default function CreateAccount({ visible, orgId, orgs = [], onClose, onDo
 
   const submit = async () => {
     const holder = orgId ?? org;
-    const named = first.trim() && last.trim();
-    if (!email.trim() || password.length < 8 || (!named && !(role === "company" && orgId != null)) || (role !== "admin" && holder == null)) {
-      setError(t.required);
+    const m = t.users.missing;
+    const missing =
+      role !== "admin" && holder == null
+        ? m.org
+        : !first.trim() || !last.trim()
+          ? m.name
+          : !EMAIL.test(email.trim())
+            ? m.email
+            : password.length < 8
+              ? m.password
+              : null;
+    if (missing) {
+      setError(missing);
       return;
     }
     setBusy(true);
@@ -109,8 +120,9 @@ export default function CreateAccount({ visible, orgId, orgs = [], onClose, onDo
         label={t.accountPassword}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
-        autoComplete="new-password"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
       />
       <FormField testID="account-create-matricule" label={t.matricule} value={matricule} onChangeText={setMatricule} autoCapitalize="characters" />
     </FormSheet>

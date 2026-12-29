@@ -1,9 +1,11 @@
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Clock, Factory, FileBadge, LucideIcon, MapPin, UserPlus } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Clock, Factory, FileBadge, LucideIcon, MapPin, Pencil, UserPlus } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import {
   getOrganisationSheet,
+  InboxItem,
+  InboxQueueKey,
   getProvinces,
   OrganisationSheetFull,
   ProvinceSummary,
@@ -11,11 +13,13 @@ import {
 import MillRegister from "../../components/MillRegister";
 import { useDesktop, useDesktopBleed, useDialog } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
-import { EmptyState, Pill, ScreenHeader, Txt } from "../../design/ui";
+import { EmptyState, KeyValue, Pill, ScreenHeader, Txt } from "../../design/ui";
 import { frDate } from "../../design/format";
 import { fr } from "../../i18n/fr";
 import { CONTENT_MAX_WIDTH } from "../../web/DesktopFrame";
+import AccountSheet from "./AccountSheet";
 import CreateAccount from "./CreateAccount";
+import OrganisationForm from "./OrganisationForm";
 import OrgSeal from "./OrgSeal";
 import Panel from "./Panel";
 import { ProvincePicker, RegisterTitle, titleTone } from "./TitleForms";
@@ -27,6 +31,7 @@ interface Props {
   id: number;
   onBack: () => void;
   onOpenTitle?: (id: number) => void;
+  onOpenItem?: (type: InboxQueueKey, id: number, queue: InboxItem[]) => void;
 }
 
 /** What one can do from the title bar of a panel. */
@@ -79,7 +84,7 @@ function WarningRow({ warning: w, first }: { warning: Warning; first: boolean })
 }
 
 /** One organisation for the Ministry: titles (with province), compliance, accounts. */
-export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
+export default function OrganisationScreen({ id, onBack, onOpenTitle, onOpenItem }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
@@ -92,7 +97,8 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [sheet, setSheet] = useState<"title" | "account" | "mill" | null>(null);
+  const [sheet, setSheet] = useState<"title" | "account" | "mill" | "identity" | null>(null);
+  const [accountId, setAccountId] = useState<number | null>(null);
   const [provinceFor, setProvinceFor] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -118,7 +124,7 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
   const name = entry?.name ?? t.orgsTitle;
   const placed = [...new Set((data?.titles ?? []).map((ti) => ti.province_name).filter(Boolean))];
   const contact = entry
-    ? [placed.join(", "), entry.email, entry.phone, entry.tax_id ? t.orgs.taxId(entry.tax_id) : null].filter(Boolean).join(" · ")
+    ? [placed.join(", "), entry.tax_id ? t.orgs.taxId(entry.tax_id) : null].filter(Boolean).join(" · ")
     : "";
   const figures = data
     ? [
@@ -186,6 +192,9 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
   }
 
   const company = data.entry.org_type === "entreprise";
+  const transforms = !data.entry.activities || data.entry.activities.includes("transformation");
+  const managed = data.accounts.some((a) => a.role === "company" && a.is_active);
+  const opened = data.accounts.find((a) => a.id === accountId);
   const empty = (text: string) => (
     <View style={s.empty}>
       <Txt variant="small" tone="muted">
@@ -246,6 +255,57 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
     </Panel>
   );
 
+  const pending = (
+    <Panel official padded={false} title={t.orgs.pending} testID="org-pending">
+      {data.pending.length === 0 ? empty(t.orgs.noPending) : null}
+      {data.pending.map((item, i) => (
+        <Pressable
+          key={`${item.type}-${item.id}`}
+          testID={`org-pending-${item.type}-${item.id}`}
+          disabled={!onOpenItem}
+          onPress={() => onOpenItem?.(item.type, item.id, data.pending)}
+          accessibilityRole="button"
+          style={(state) => [s.row, i > 0 && s.rule, (state as { hovered?: boolean }).hovered && s.hover]}
+        >
+          <View style={s.flex}>
+            <Txt variant="small" bold>
+              {item.label}
+            </Txt>
+            <Txt variant="caption" tone="muted">
+              {[item.reference, item.created_at ? t.orgs.received(frDate(item.created_at)) : null].filter(Boolean).join(" · ")}
+            </Txt>
+          </View>
+          <ChevronRight size={16} color={theme.c.muted} />
+        </Pressable>
+      ))}
+    </Panel>
+  );
+
+  const e = data.entry;
+  const identity = (
+    <Panel
+      padded={false}
+      title={t.orgs.identity}
+      testID="org-identity"
+      action={<PanelAction testID="org-edit" label={t.orgs.editIdentity} Icon={Pencil} onPress={() => setSheet("identity")} />}
+    >
+      <View style={s.identity}>
+        {(
+          [
+            [t.orgForm.legalForm, e.legal_form],
+            [t.orgForm.taxId, e.tax_id],
+            [t.orgForm.registration, e.registration_no],
+            [t.orgForm.email, e.email],
+            [t.orgForm.phone, e.phone],
+            [t.orgForm.address, e.address],
+          ] as [string, string | null | undefined][]
+        ).map(([label, value]) => (
+          <KeyValue key={label} label={label} value={value || t.orgs.notGiven} />
+        ))}
+      </View>
+    </Panel>
+  );
+
   const toSettle = data.warnings.filter((w) => w.status !== "soumis").length;
   const compliance = (
     <Panel
@@ -278,8 +338,24 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
       action={<PanelAction testID="org-create-account" label={t.createAccount} Icon={UserPlus} onPress={() => setSheet("account")} />}
     >
       {data.accounts.length === 0 ? empty(t.noAccounts) : null}
+      {managed ? null : (
+        <View style={s.row} testID="org-no-manager">
+          <View style={[s.warnIcon, { backgroundColor: theme.c.riskSoft }]}>
+            <CircleAlert size={16} color={theme.c.risk} strokeWidth={2} />
+          </View>
+          <Txt variant="small" style={s.flex}>
+            {t.orgs.noManager}
+          </Txt>
+        </View>
+      )}
       {data.accounts.map((a, i) => (
-        <View key={a.id} style={[s.row, i > 0 && s.rule]} testID={`org-account-${a.id}`}>
+        <Pressable
+          key={a.id}
+          testID={`org-account-${a.id}`}
+          onPress={() => setAccountId(a.id)}
+          accessibilityRole="button"
+          style={(state) => [s.row, (i > 0 || !managed) && s.rule, (state as { hovered?: boolean }).hovered && s.hover]}
+        >
           <View style={s.flex}>
             <Txt variant="small" bold>
               {[a.first_name, a.last_name].filter(Boolean).join(" ") || a.display_name}
@@ -289,7 +365,8 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
             </Txt>
           </View>
           <Pill tone={a.is_active ? "neutral" : "risk"} label={a.is_active ? (t.accountRoles[a.role] ?? fr.roles[a.role] ?? a.role) : t.orgs.disabled} />
-        </View>
+          <ChevronRight size={16} color={theme.c.muted} />
+        </Pressable>
       ))}
     </Panel>
   );
@@ -331,7 +408,7 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
     </Panel>
   ) : null;
 
-  const mill = company ? (
+  const mill = company && transforms ? (
     <Pressable
       testID="org-mill-register"
       onPress={() => setSheet("mill")}
@@ -368,6 +445,16 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
         onClose={() => setSheet(null)}
         onDone={() => void load()}
       />
+      <OrganisationForm visible={sheet === "identity"} org={data.entry} onClose={() => setSheet(null)} onDone={() => void load()} />
+      {opened ? (
+        <AccountSheet
+          user={{ ...opened, company_id: null, organization_id: id, organization_name: data.entry.name }}
+          self={false}
+          orgs={[]}
+          onClose={() => setAccountId(null)}
+          onChanged={() => void load()}
+        />
+      ) : null}
       <CreateAccount visible={sheet === "account"} orgId={id} onClose={() => setSheet(null)} onDone={() => void load()} />
       <ProvincePicker
         titleId={provinceFor}
@@ -385,6 +472,7 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
           {header}
           <View style={s.desk}>
             <View style={[s.flex, s.column]}>
+              {pending}
               {titles}
               {imports}
               {mill}
@@ -392,6 +480,7 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
             <View style={[s.side, width >= 1240 && s.sideWide, s.column, pinned.style]} onLayout={pinned.onLayout} testID="organisation-side">
               {compliance}
               {accounts}
+              {identity}
               {certifications}
             </View>
           </View>
@@ -410,9 +499,11 @@ export default function OrganisationScreen({ id, onBack, onOpenTitle }: Props) {
             <Kpi key={f.label} value={f.value} label={f.label} />
           ))}
         </View>
+        {pending}
         {compliance}
         {titles}
         {accounts}
+        {identity}
         {certifications}
         {imports}
         {mill}
@@ -457,6 +548,7 @@ const useStyles = makeStyles((th) => ({
   centered: { textAlign: "center" },
   text: { gap: 3 },
   row: { flexDirection: "row", alignItems: "center", gap: th.space.md, minHeight: 56, paddingHorizontal: th.space.lg, paddingVertical: th.space.md },
+  identity: { paddingHorizontal: th.space.lg, paddingVertical: th.space.sm },
   rule: { borderTopWidth: 1, borderTopColor: th.c.line },
   empty: { padding: th.space.lg },
   gold: { color: th.c.goldBright },

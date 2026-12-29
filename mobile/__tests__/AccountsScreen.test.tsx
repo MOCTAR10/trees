@@ -61,11 +61,37 @@ describe("Comptes utilisateurs", () => {
     await flush();
     fireEvent.press(view.getByTestId("account-4"));
     fireEvent.press(view.getByTestId("account-access"));
+    expect(mocked.updateUser).not.toHaveBeenCalled();
+    expect(view.getByText("Confirmer la suspension")).toBeTruthy();
+    fireEvent.press(view.getByTestId("account-access"));
     await flush();
     expect(mocked.updateUser).toHaveBeenCalledWith(4, { is_active: false });
     fireEvent.press(view.getByTestId("account-close"));
     fireEvent.press(view.getByTestId("account-1"));
     expect(view.queryByTestId("account-access")).toBeNull();
+  });
+
+  it("corrects an account and shows why the server refuses", async () => {
+    const view = render(<AccountsScreen />);
+    await flush();
+    fireEvent.press(view.getByTestId("account-4"));
+    expect(view.getByTestId("account-last-login")).toHaveTextContent(/Aucune enregistrée/);
+    fireEvent.press(view.getByTestId("account-edit"));
+    fireEvent.changeText(view.getByTestId("account-edit-first"), "Nzé");
+    fireEvent.changeText(view.getByTestId("account-edit-last"), "Obiang");
+    fireEvent.changeText(view.getByTestId("account-edit-email"), "pas une adresse");
+    fireEvent.press(view.getByTestId("account-edit-save"));
+    expect(mocked.updateUser).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByTestId("account-edit-email"), "nze@x.ga");
+    fireEvent.press(view.getByTestId("account-edit-role-company"));
+    mocked.updateUser.mockRejectedValueOnce(new Error("Cette adresse e-mail est déjà utilisée"));
+    fireEvent.press(view.getByTestId("account-edit-save"));
+    await flush();
+    expect(view.getByText("Cette adresse e-mail est déjà utilisée")).toBeTruthy();
+    expect(mocked.updateUser).toHaveBeenCalledWith(
+      4,
+      expect.objectContaining({ display_name: "Nzé Obiang", email: "nze@x.ga", role: "company" }),
+    );
   });
 
   it("links an account without organisation", async () => {
@@ -79,13 +105,13 @@ describe("Comptes utilisateurs", () => {
   });
 
   it("creates an agent only inside an organisation", async () => {
-    mocked.createOrganisationAccount.mockResolvedValue({ id: 20, email: "agent@x", display_name: "Nzé Obiang" });
+    mocked.createOrganisationAccount.mockResolvedValue({ id: 20, email: "agent@x.ga", display_name: "Nzé Obiang" });
     const view = render(<AccountsScreen />);
     await flush();
     fireEvent.press(view.getByTestId("account-new"));
     fireEvent.changeText(view.getByTestId("account-create-first"), "Nzé");
     fireEvent.changeText(view.getByTestId("account-create-last"), "Obiang");
-    fireEvent.changeText(view.getByTestId("account-create-email"), "agent@x");
+    fireEvent.changeText(view.getByTestId("account-create-email"), "agent@x.ga");
     fireEvent.changeText(view.getByTestId("account-create-password"), "Secret123");
     fireEvent.press(view.getByTestId("account-create-submit"));
     await flush();
@@ -93,6 +119,6 @@ describe("Comptes utilisateurs", () => {
     fireEvent.press(view.getByTestId("org-pick-7"));
     fireEvent.press(view.getByTestId("account-create-submit"));
     await flush();
-    expect(mocked.createOrganisationAccount).toHaveBeenCalledWith(7, expect.objectContaining({ email: "agent@x", role: "operator" }));
+    expect(mocked.createOrganisationAccount).toHaveBeenCalledWith(7, expect.objectContaining({ email: "agent@x.ga", role: "operator" }));
   });
 });

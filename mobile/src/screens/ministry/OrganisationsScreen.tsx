@@ -1,9 +1,8 @@
-import { Building2, ChevronRight, Factory, Layers, LucideIcon, Plus, Search, Ship, TreePine, Trees, Users } from "lucide-react-native";
+import { ChevronRight, Plus, Search } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import {
-  createOrganisation,
   getOrganisationDirectory,
   getProvinces,
   listOrgProfiles,
@@ -11,36 +10,30 @@ import {
   OrgProfileDefinition,
   ProvinceSummary,
 } from "../../api/client";
-import { DataTable, TableColumn, useDesktop, useDesktopBleed, useDialog } from "../../design/layout";
+import { DataTable, TableColumn, useDesktop, useDesktopBleed } from "../../design/layout";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Button, Card, EmptyState, Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
 import { haptic } from "../../utils/haptics";
+import { normalize } from "../../utils/text";
 import { CONTENT_MAX_WIDTH, motion } from "../../web/DesktopFrame";
 import FilterPanel, { ActiveChoice, ActiveFilters, activeFilters } from "./FilterPanel";
 import { BandCells, ChipStrip, FilterStrip, Option, STRIP_HEIGHT, toggle } from "./filters";
+import OrganisationForm from "./OrganisationForm";
 import OrgSeal from "./OrgSeal";
 import SectionHead from "./SectionHead";
 import StickyBand, { CONTENT_TOP, PIN_TOP, THIN_SCROLL, useBandFold } from "./StickyBand";
 
 const t = fr.ministry;
 const NO_PROFILE = "none";
+const NO_PROVINCE = "none";
 
 type State = "fix" | "check" | "ok";
 const STATES: State[] = ["fix", "check", "ok"];
 
 function stateOf(o: OrganisationEntry): State {
-  return o.documents_missing || o.taxes_overdue ? "fix" : o.documents_pending ? "check" : "ok";
+  return o.documents_missing || o.taxes_overdue ? "fix" : o.files_pending ? "check" : "ok";
 }
-
-const PROFILE_ICON: Record<string, LucideIcon> = {
-  exploitant_forestier: TreePine,
-  transformateur: Factory,
-  integre: Trees,
-  negoce_export: Ship,
-  foret_communautaire: Users,
-};
-const profileIcon = (code: string): LucideIcon => PROFILE_ICON[code] ?? Layers;
 
 interface Filters {
   profile: string | null;
@@ -51,10 +44,12 @@ interface Filters {
 interface Props {
   initialProvince?: string | null;
   onOpen: (org: OrganisationEntry) => void;
+  /** A new organisation opens on its file, where its accounts are created. */
+  onCreated: (id: number) => void;
 }
 
 /** Legal entities (companies, communities) by state of compliance, profile and province. */
-export default function OrganisationsScreen({ initialProvince, onOpen }: Props) {
+export default function OrganisationsScreen({ initialProvince, onOpen, onCreated }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const desktop = useDesktop();
@@ -100,16 +95,19 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   }, [load]);
 
   const { profile, provinces: picked, state } = filters;
-  const provinceName = (code: string) => provinces.find((p) => p.code === code)?.name ?? code;
+  const provinceName = (code: string) => (code === NO_PROVINCE ? t.orgs.withoutProvince : provinces.find((p) => p.code === code)?.name) ?? code;
   const profileOf = (o: OrganisationEntry) => o.profile_code ?? NO_PROFILE;
   const profileText = (o: OrganisationEntry) => o.profile_label ?? t.orgTypeOne[o.org_type];
   const provinceText = (o: OrganisationEntry) => (o.provinces.length ? o.provinces.map(provinceName).join(", ") : t.noProvince);
 
+  /** Provinces of the titles held; an organisation without a placed title stands apart. */
+  const placesOf = (o: OrganisationEntry) => (o.provinces.length ? o.provinces : [NO_PROVINCE]);
+
   const isProfile = (o: OrganisationEntry, f: Filters) => !f.profile || profileOf(o) === f.profile;
-  const isProvince = (o: OrganisationEntry, f: Filters) => !f.provinces.length || o.provinces.some((code) => f.provinces.includes(code));
+  const isProvince = (o: OrganisationEntry, f: Filters) => !f.provinces.length || placesOf(o).some((code) => f.provinces.includes(code));
   const isState = (o: OrganisationEntry, f: Filters) => !f.state || stateOf(o) === f.state;
-  const q = query.trim().toLowerCase();
-  const found = q ? orgs.filter((o) => o.name.toLowerCase().includes(q)) : orgs;
+  const q = normalize(query.trim());
+  const found = q ? orgs.filter((o) => [o.name, o.tax_id, o.registration_no, o.email].some((v) => v && normalize(v).includes(q))) : orgs;
   const shown = found.filter((o) => isProfile(o, filters) && isProvince(o, filters) && isState(o, filters));
   const forProfile = found.filter((o) => isProvince(o, filters) && isState(o, filters));
   const forProvince = found.filter((o) => isProfile(o, filters) && isState(o, filters));
@@ -146,13 +144,13 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   ];
   const provinceOptions: Option[] = [
     { key: "all", testID: "org-province-all", label: desktop ? t.inbox.everywhere : t.allProvinces, count: forProvince.length, on: !picked.length, onPress: pick({ provinces: [] }) },
-    ...provinces
-      .filter((p) => desktop || picked.includes(p.code) || orgs.some((o) => o.provinces.includes(p.code)))
+    ...[...provinces, ...(orgs.some((o) => !o.provinces.length) ? [{ code: NO_PROVINCE, name: t.orgs.withoutProvince }] : [])]
+      .filter((p) => desktop || picked.includes(p.code) || orgs.some((o) => placesOf(o).includes(p.code)))
       .map((p) => ({
         key: p.code,
         testID: `org-province-${p.code}`,
         label: p.name,
-        count: forProvince.filter((o) => o.provinces.includes(p.code)).length,
+        count: forProvince.filter((o) => placesOf(o).includes(p.code)).length,
         on: picked.includes(p.code),
         onPress: pick({ provinces: toggle(picked, p.code) }),
       })),
@@ -211,8 +209,8 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
         style={s.searchInput}
         value={query}
         onChangeText={setQuery}
-        placeholder={t.search}
-        accessibilityLabel={t.search}
+        placeholder={t.orgs.searchHint}
+        accessibilityLabel={t.orgs.searchHint}
         placeholderTextColor={theme.c.muted}
       />
     </View>
@@ -232,7 +230,7 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
     const lines: { color: string; text: string; tone: "risk" | "ink" | "ok" }[] = [];
     if (o.taxes_overdue) lines.push({ color: theme.c.risk, text: t.taxesOverdue(o.taxes_overdue), tone: "risk" });
     if (o.documents_missing) lines.push({ color: theme.c.risk, text: t.orgs.docsToFix(o.documents_missing), tone: "risk" });
-    if (o.documents_pending) lines.push({ color: theme.c.gold, text: t.docsPending(o.documents_pending), tone: "ink" });
+    if (o.files_pending) lines.push({ color: theme.c.gold, text: t.orgs.filesPending(o.files_pending), tone: "ink" });
     if (!lines.length) lines.push({ color: theme.c.ok, text: t.upToDate, tone: "ok" });
     return (
       <View style={s.lines}>
@@ -265,13 +263,11 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
     ) : null;
 
   const refresh = <RefreshControl refreshing={loading && orgs.length > 0} onRefresh={() => void load()} />;
-  const dialog = <CreateOrganisation visible={creating} onClose={() => setCreating(false)} onCreated={() => void load()} />;
+  const dialog = <OrganisationForm visible={creating} onClose={() => setCreating(false)} onDone={onCreated} />;
 
   const active = activeFilters(
     ["profile", profile && profileLabels.get(profile), pick({ profile: null })],
-    ...provinces
-      .filter((p) => picked.includes(p.code))
-      .map((p): ActiveChoice => [`province-${p.code}`, p.name, pick({ provinces: toggle(picked, p.code) })]),
+    ...picked.map((code): ActiveChoice => [`province-${code}`, provinceName(code), pick({ provinces: toggle(picked, code) })]),
     ["state", state && t.orgs.states[state], pick({ state: null })],
   );
 
@@ -427,114 +423,6 @@ export default function OrganisationsScreen({ initialProvince, onOpen }: Props) 
   );
 }
 
-function CreateOrganisation({ visible, onClose, onCreated }: { visible: boolean; onClose: () => void; onCreated: () => void }) {
-  const theme = useTheme();
-  const s = useStyles();
-  const dialog = useDialog(640, "lg");
-  const [profiles, setProfiles] = useState<OrgProfileDefinition[]>([]);
-  const [name, setName] = useState("");
-  const [profile, setProfile] = useState<string | null>(null);
-  const [taxId, setTaxId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    setName("");
-    setProfile(null);
-    setTaxId("");
-    setError(null);
-    listOrgProfiles()
-      .then(setProfiles)
-      .catch(() => setProfiles([]));
-  }, [visible]);
-
-  const submit = async () => {
-    if (!name.trim() || !profile) {
-      setError(t.required);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await createOrganisation({
-        name: name.trim(),
-        profile_code: profile,
-        tax_id: taxId.trim() || null,
-      });
-      onCreated();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t.saveError);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[s.backdrop, dialog.backdrop]}>
-        <View style={[s.sheet, dialog.sheet]} testID="org-create">
-          <View style={s.sheetHead}>
-            <Building2 size={18} color={theme.c.olive} />
-            <Txt variant="heading">{t.newOrg}</Txt>
-          </View>
-          <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
-            <Txt variant="caption" tone="muted">
-              {t.orgName}
-            </Txt>
-            <TextInput testID="org-create-name" style={s.input} value={name} onChangeText={setName} placeholderTextColor={theme.c.muted} />
-            <Txt variant="caption" tone="muted">
-              {t.orgProfile}
-            </Txt>
-            <View style={s.profiles} accessibilityRole="radiogroup" accessibilityLabel={t.orgProfile}>
-              {profiles.map((p) => {
-                const on = profile === p.code;
-                const Icon = profileIcon(p.code);
-                return (
-                  <Pressable
-                    key={p.code}
-                    testID={`org-create-profile-${p.code}`}
-                    onPress={() => setProfile(p.code)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    style={(state) => [s.profile, (state as { hovered?: boolean }).hovered && s.profileHover, on && s.profileOn]}
-                  >
-                    <Icon size={20} color={on ? theme.c.goldBright : theme.c.olive} strokeWidth={1.7} />
-                    <View style={s.flex}>
-                      <Txt variant="small" bold tone={on ? "onForest" : "ink"}>
-                        {p.label}
-                      </Txt>
-                      {p.description ? (
-                        <Txt variant="caption" tone="muted" style={on && s.soft}>
-                          {p.description}
-                        </Txt>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Txt variant="caption" tone="muted">
-              {t.taxId}
-            </Txt>
-            <TextInput testID="org-create-tax" style={s.input} value={taxId} onChangeText={setTaxId} placeholderTextColor={theme.c.muted} />
-            {error ? (
-              <Txt variant="small" tone="risk">
-                {error}
-              </Txt>
-            ) : null}
-          </ScrollView>
-          <View style={s.actions}>
-            <Button label={t.cancel} variant="secondary" onPress={onClose} style={s.flex} />
-            <Button testID="org-create-submit" label={t.create} loading={busy} onPress={() => void submit()} style={s.flex} />
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.page },
   content: { padding: th.space.lg, gap: th.space.lg, paddingBottom: th.space.xxl },
@@ -582,42 +470,4 @@ const useStyles = makeStyles((th) => ({
   rowText: { gap: 3 },
   rule: { borderTopWidth: 1, borderTopColor: th.c.line },
   pressed: { opacity: 0.7 },
-  profiles: { gap: th.space.xs },
-  profile: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: th.space.md,
-    minHeight: 52,
-    paddingHorizontal: th.space.md,
-    paddingVertical: th.space.sm,
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface,
-  },
-  profileHover: { borderColor: th.c.gold },
-  profileOn: { backgroundColor: th.c.forest, borderColor: th.c.forest },
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
-  sheet: {
-    maxHeight: "88%",
-    backgroundColor: th.c.bg,
-    borderTopLeftRadius: th.radius.xl,
-    borderTopRightRadius: th.radius.xl,
-    padding: th.space.lg,
-    gap: th.space.md,
-  },
-  sheetHead: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
-  form: { gap: th.space.sm },
-  input: {
-    minHeight: 48,
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface2,
-    color: th.c.ink,
-    fontFamily: th.fonts.body,
-    fontSize: 15,
-    paddingHorizontal: th.space.md,
-  },
-  actions: { flexDirection: "row", gap: th.space.sm },
 }));

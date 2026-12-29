@@ -6,6 +6,7 @@ import { OrganisationEntry } from "../../api/client";
 import { makeStyles, useTheme } from "../../design/ThemeProvider";
 import { Txt } from "../../design/ui";
 import { fr } from "../../i18n/fr";
+import { normalize } from "../../utils/text";
 import { FormField } from "./FormSheet";
 import { THIN_SCROLL } from "./StickyBand";
 
@@ -16,8 +17,8 @@ export default function OrgPicker({ orgs, value, onChange }: { orgs: Organisatio
   const theme = useTheme();
   const s = useStyles();
   const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const found = q ? orgs.filter((o) => o.name.toLowerCase().includes(q)) : orgs;
+  const q = normalize(query.trim());
+  const found = q ? orgs.filter((o) => normalize(o.name).includes(q)) : orgs;
   return (
     <View style={s.picker}>
       <FormField testID="org-pick-search" label={t.users.chooseOrg} placeholder={t.users.searchOrg} value={query} onChangeText={setQuery} />

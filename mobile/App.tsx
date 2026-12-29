@@ -376,6 +376,13 @@ export default function App() {
     if (session) await saveSession({ ...session, user: next });
   }, []);
 
+  const handleNewToken = useCallback(async (token: string) => {
+    const session = await loadSession();
+    if (!session) return;
+    applySession({ ...session, token });
+    await saveSession({ ...session, token });
+  }, []);
+
   const refreshScans = useCallback(async () => {
     setScans(await loadScans());
   }, []);
@@ -689,7 +696,7 @@ export default function App() {
   const isTab = TAB_PHASES.includes(phase);
   const designed = isTab || DESIGNED_PHASES.includes(phase);
   // Desktop web: the side menu stays on sub-pages, with their parent area highlighted.
-  const DESKTOP_PARENT: Partial<Record<Phase, Phase>> = { decision: decisionReturn === 'inbox' ? 'inbox' : 'domain', title: 'domain', organisation: 'orgs', domain: domainReturn, profile: 'menu' };
+  const DESKTOP_PARENT: Partial<Record<Phase, Phase>> = { decision: decisionReturn === 'inbox' ? 'inbox' : decisionReturn === 'organisation' ? 'orgs' : 'domain', title: 'domain', organisation: 'orgs', domain: domainReturn, profile: 'menu' };
   const desktopFrame = desktop && (isTab || phase in DESKTOP_PARENT);
   const onTitle = phase === 'title' || (phase === 'decision' && decisionReturn === 'title');
   const onDocument = phase === 'decision' && decisionReturn === 'domain';
@@ -927,6 +934,7 @@ export default function App() {
           onOpen={(org) => {
             openOrganisation(org.id, "orgs");
           }}
+          onCreated={(id) => openOrganisation(id, "orgs")}
         />
       )}
       {phase === "menu" && <MenuScreen onOpen={(key) => openDomain(key, "menu")} onLogout={handleLogout} />}
@@ -992,7 +1000,17 @@ export default function App() {
         />
       )}
       {phase === "organisation" && orgId != null && (
-        <OrganisationScreen id={orgId} onBack={() => requestPhase(orgReturn)} onOpenTitle={(id) => openTitle(id, "organisation")} />
+        <OrganisationScreen
+          id={orgId}
+          onBack={() => requestPhase(orgReturn)}
+          onOpenTitle={(id) => openTitle(id, "organisation")}
+          onOpenItem={(type, id, queue) => {
+            setDecisionItem({ type, id });
+            setDecisionQueue(queue);
+            setDecisionReturn("organisation");
+            requestPhase("decision");
+          }}
+        />
       )}
       {phase === "map" && (
         <Suspense fallback={<RouteLoader message={fr.common.openingMap} />}>
@@ -1048,6 +1066,7 @@ export default function App() {
           onLogout={handleLogout}
           onBack={goHome}
           onUserUpdate={handleUserUpdate}
+          onNewToken={handleNewToken}
           onOpenGlossary={() => requestPhase("glossary")}
           onOpenAbout={() => requestPhase("about")}
           orgName={user.role === "admin" ? fr.header.ministry : headerOrg}

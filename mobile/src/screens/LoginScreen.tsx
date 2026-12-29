@@ -129,7 +129,8 @@ export default function LoginScreen({ onLogin }: Props) {
       console.error("check-email failed", err);
       setIdentity(null);
       setVerified(false);
-      setError(fr.auth.emailNotFound);
+      const status = (err as { status?: number }).status;
+      setError(status === 404 ? fr.auth.emailNotFound : status === 403 ? fr.auth.suspended : fr.auth.unreachable);
     } finally {
       setChecking(false);
     }

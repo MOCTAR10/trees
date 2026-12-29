@@ -6,6 +6,7 @@ import * as client from "../src/api/client";
 
 jest.mock("../src/api/client");
 
+import { fr } from "../src/i18n/fr";
 import LoginScreen from "../src/screens/LoginScreen";
 
 const mockWindow = { width: 400, height: 860, scale: 1, fontScale: 1 };
@@ -91,8 +92,19 @@ describe("LoginScreen", () => {
     expect(getByText(/Green Leave SARL/)).toBeTruthy();
   });
 
+  it("tells a suspended account and a lost connection from an unknown address", async () => {
+    for (const [status, text] of [[403, fr.auth.suspended], [undefined, fr.auth.unreachable]] as const) {
+      mocked.checkEmail.mockRejectedValueOnce(Object.assign(new Error("x"), { status }));
+      const view = render(<LoginScreen onLogin={jest.fn()} />);
+      fireEvent.changeText(view.getByPlaceholderText("Adresse e-mail"), "a@x.ga");
+      fireEvent.press(view.getByTestId("verify-button"));
+      await waitFor(() => expect(view.getByText(text)).toBeTruthy());
+      view.unmount();
+    }
+  });
+
   it("shows a not-found error when the email is unknown", async () => {
-    mocked.checkEmail.mockRejectedValue(new Error("404"));
+    mocked.checkEmail.mockRejectedValue(Object.assign(new Error("404"), { status: 404 }));
 
     const { getByPlaceholderText, getByTestId, getByText } = render(<LoginScreen onLogin={jest.fn()} />);
     fireEvent.changeText(getByPlaceholderText("Adresse e-mail"), "ghost@x.com");

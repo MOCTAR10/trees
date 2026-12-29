@@ -37,24 +37,26 @@ jest.mock("../src/api/client", () => ({
     { id: 3, type: "studies", label: "EIE · CFAD-12", org_name: "CBG", created_at: "2026-10-13T08:00:00Z", authority: "DGFAP / DGE", province_code: "GA-7", province_name: "Ogooué-Lolo" },
   ]),
   getOrganisationDirectory: jest.fn(async () => [
-    { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_code: "integre", profile_label: "Exploitant intégré", is_active: true, tax_id: null, email: null, phone: null, titles: 2, surface_ha: 64000, provinces: ["GA-6"], accounts: 6, documents_missing: 0, documents_pending: 0, taxes_overdue: 0 },
-    { id: 11, org_type: "communaute", name: "Communauté de Mikongo", profile_code: "foret_communautaire", profile_label: "Forêt communautaire", is_active: true, tax_id: null, email: null, phone: null, titles: 1, surface_ha: 5000, provinces: ["GA-7"], accounts: 0, documents_missing: 0, documents_pending: 0, taxes_overdue: 1 },
-    { id: 13, org_type: "entreprise", name: "Scierie Démo", profile_code: null, profile_label: null, is_active: true, tax_id: null, email: null, phone: null, titles: 0, surface_ha: 0, provinces: [], accounts: 1, documents_missing: 0, documents_pending: 0, taxes_overdue: 0 },
+    { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_code: "integre", profile_label: "Exploitant intégré", is_active: true, tax_id: null, email: null, phone: null, titles: 2, surface_ha: 64000, provinces: ["GA-6"], accounts: 6, documents_missing: 0, files_pending: 0, taxes_overdue: 0 },
+    { id: 11, org_type: "communaute", name: "Communauté de Mikongo", profile_code: "foret_communautaire", profile_label: "Forêt communautaire", is_active: true, tax_id: null, email: null, phone: null, titles: 1, surface_ha: 5000, provinces: ["GA-7"], accounts: 0, documents_missing: 0, files_pending: 0, taxes_overdue: 1 },
+    { id: 13, org_type: "entreprise", name: "Scierie Démo", profile_code: null, profile_label: null, is_active: true, tax_id: null, email: null, phone: null, titles: 0, surface_ha: 0, provinces: [], accounts: 1, documents_missing: 0, files_pending: 0, taxes_overdue: 0 },
   ]),
   listOrgProfiles: jest.fn(async () => [{ code: "integre", label: "Exploitant intégré", org_type: "entreprise" }]),
+  updateOrganisation: jest.fn(async () => ({})),
   createOrganisation: jest.fn(async () => ({ organization: { id: 40, org_type: "entreprise", profile_code: "integre" } })),
   getOrganisationSheet: jest.fn(async () => ({
-    entry: { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_label: "Exploitant intégré", surface_ha: 64000, provinces: ["GA-6"] },
+    entry: { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_code: "integre", profile_label: "Exploitant intégré", surface_ha: 64000, provinces: ["GA-6"] },
     titles: [{ id: 5, title_type: "CFAD", reference: "CFAD-01", status: "actif", zone: "permanent", surface_ha: 64000, province_code: "GA-6", province_source: "geometrie", province_name: "Ogooué-Ivindo" }],
     accounts: [{ id: 14, email: "co@x", display_name: "SFD", first_name: null, last_name: null, matricule: null, role: "company", is_active: true }],
     certifications: [],
+    pending: [],
     inventoryImports: [
       { id: 3, organization_id: 10, organization_name: "Société Forestière Démo", aac_id: 29, aac_label: "AAC 2026-2", title_id: 5, title_reference: "CFAD-01", imported_by: 14, imported_by_name: "SFD", imported_by_email: "co@x", file_name: "inventaire_AAC.csv", file_format: "csv", model_version: "proposition-2026-10", rows_total: 6, stems_created: 6, to_fell_count: 3, kept_count: 3, warnings_count: 0, created_at: "2026-10-18T09:00:00Z" },
     ],
     warnings: [{ kind: "tax", tax_type: "superficie", period_year: 2026, label: "Taxe de superficie", status: "en_retard" }],
   })),
   registerTitle: jest.fn(async () => ({ id: 6, status: "actif", province_code: "GA-7" })),
-  createOrganisationAccount: jest.fn(async () => ({ id: 30, email: "agent@x", display_name: "Nzé Obiang" })),
+  createOrganisationAccount: jest.fn(async () => ({ id: 30, email: "agent@x.ga", display_name: "Nzé Obiang" })),
   setTitleProvince: jest.fn(async () => ({ id: 5, province_code: "GA-4" })),
 }));
 
@@ -207,7 +209,8 @@ describe("Ministry space", () => {
 
   it("Organisations filters by type, province and search, and creates an organisation", async () => {
     const onOpen = jest.fn();
-    const view = render(<OrganisationsScreen onOpen={onOpen} />);
+    const onCreated = jest.fn();
+    const view = render(<OrganisationsScreen onOpen={onOpen} onCreated={onCreated} />);
     await flush();
     expect(view.getByTestId("org-total")).toHaveTextContent("3");
     expect(view.getByTestId("org-state-fix")).toHaveTextContent(/^1/);
@@ -219,6 +222,14 @@ describe("Ministry space", () => {
     fireEvent.press(view.getByTestId("org-province-GA-6"));
     expect(view.queryByTestId("org-11")).toBeNull();
     fireEvent.press(view.getByTestId("org-province-all"));
+    fireEvent.press(view.getByTestId("org-province-none"));
+    expect(view.queryByTestId("org-11")).toBeNull();
+    expect(view.getByTestId("org-13")).toBeTruthy();
+    fireEvent.press(view.getByTestId("org-province-all"));
+    fireEvent.changeText(view.getByTestId("org-search"), "societe demo");
+    expect(view.queryByTestId("org-10")).toBeNull();
+    fireEvent.changeText(view.getByTestId("org-search"), "societe forestiere");
+    expect(view.getByTestId("org-10")).toBeTruthy();
     fireEvent.changeText(view.getByTestId("org-search"), "mikongo");
     expect(view.queryByTestId("org-10")).toBeNull();
     fireEvent.press(view.getByTestId("org-11"));
@@ -226,13 +237,14 @@ describe("Ministry space", () => {
 
     fireEvent.press(view.getByTestId("org-new"));
     await flush();
-    fireEvent.changeText(view.getByTestId("org-create-name"), "Bois de la Ngounié");
-    fireEvent.press(view.getByTestId("org-create-profile-integre"));
-    fireEvent.press(view.getByTestId("org-create-submit"));
+    fireEvent.changeText(view.getByTestId("org-form-name"), "Bois de la Ngounié");
+    fireEvent.press(view.getByTestId("org-form-profile-integre"));
+    fireEvent.press(view.getByTestId("org-form-submit"));
     await flush();
     expect(mocked.createOrganisation).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Bois de la Ngounié", profile_code: "integre" }),
     );
+    expect(onCreated).toHaveBeenCalled();
   });
 
   it("organisation sheet: titles with province, compliance, register a title and create an account", async () => {
@@ -254,16 +266,16 @@ describe("Ministry space", () => {
 
     fireEvent.press(view.getByTestId("org-create-account"));
     fireEvent.press(view.getByTestId("account-create-submit"));
-    expect(view.getByText("Champs obligatoires manquants.")).toBeTruthy();
+    expect(view.getByText("Indiquez le prénom et le nom.")).toBeTruthy();
     fireEvent.changeText(view.getByTestId("account-create-first"), "Nzé");
     fireEvent.changeText(view.getByTestId("account-create-last"), "Obiang");
-    fireEvent.changeText(view.getByTestId("account-create-email"), "agent@x");
+    fireEvent.changeText(view.getByTestId("account-create-email"), "agent@x.ga");
     fireEvent.changeText(view.getByTestId("account-create-password"), "Secret123");
     fireEvent.press(view.getByTestId("account-create-submit"));
     await flush();
     expect(mocked.createOrganisationAccount).toHaveBeenCalledWith(
       10,
-      expect.objectContaining({ role: "operator", first_name: "Nzé", last_name: "Obiang", email: "agent@x" }),
+      expect.objectContaining({ role: "operator", first_name: "Nzé", last_name: "Obiang", email: "agent@x.ga" }),
     );
 
     fireEvent.press(view.getByTestId("org-title-province-5"));
@@ -271,6 +283,34 @@ describe("Ministry space", () => {
     fireEvent.press(view.getByTestId("province-pick-GA-6"));
     await flush();
     expect(mocked.setTitleProvince).toHaveBeenCalledWith(5, "GA-6");
+  });
+
+  it("organisation sheet: waiting files, identity and accounts open from there", async () => {
+    const sheet = await mocked.getOrganisationSheet(10);
+    const file = { id: 41, type: "pao", label: "PAO · AAC 2", reference: "PAO-2", created_at: "2026-10-01" } as client.InboxItem;
+    mocked.getOrganisationSheet.mockResolvedValue({
+      ...sheet,
+      pending: [file],
+      accounts: [{ id: 5, email: "a@x.ga", display_name: "Awa Obame", first_name: "Awa", last_name: "Obame", matricule: null, role: "operator", is_active: true }],
+    });
+    const onOpenItem = jest.fn();
+    const view = render(<OrganisationScreen id={10} onBack={jest.fn()} onOpenItem={onOpenItem} />);
+    await flush();
+    fireEvent.press(view.getByTestId("org-pending-pao-41"));
+    expect(onOpenItem).toHaveBeenCalledWith("pao", 41, [file]);
+    expect(view.getByTestId("org-no-manager")).toBeTruthy();
+    expect(view.getByTestId("org-identity")).toHaveTextContent(/Non renseigné/);
+    fireEvent.press(view.getByTestId("org-account-5"));
+    expect(view.getByTestId("account-sheet")).toHaveTextContent(/Awa Obame/);
+    fireEvent.press(view.getByTestId("account-close"));
+    fireEvent.press(view.getByTestId("org-edit"));
+    await flush();
+    expect(view.getByTestId("org-form-profile-integre").props.accessibilityState).toEqual({ checked: true });
+    fireEvent.changeText(view.getByTestId("org-form-address"), " Franceville ");
+    fireEvent.press(view.getByTestId("org-form-submit"));
+    await flush();
+    expect(mocked.updateOrganisation).toHaveBeenCalledWith(10, expect.objectContaining({ address: "Franceville", phone: null }));
+    mocked.getOrganisationSheet.mockResolvedValue(sheet);
   });
 
   it("Menu groups the remaining domains", () => {

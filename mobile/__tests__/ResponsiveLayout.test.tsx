@@ -18,8 +18,8 @@ jest.mock("../src/api/client", () => ({
     { code: "GA-7", name: "Ogooué-Lolo", organisations: 1, titles: 1, surface_ha: 5000 },
   ]),
   getOrganisationDirectory: jest.fn(async () => [
-    { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_code: "integre", profile_label: "Exploitant intégré", is_active: true, tax_id: null, email: null, phone: null, titles: 2, surface_ha: 64000, provinces: ["GA-6"], accounts: 6, documents_missing: 0, documents_pending: 0, taxes_overdue: 0 },
-    { id: 11, org_type: "communaute", name: "Communauté de Mikongo", profile_code: "foret_communautaire", profile_label: "Forêt communautaire", is_active: true, tax_id: null, email: null, phone: null, titles: 1, surface_ha: 5000, provinces: ["GA-7"], accounts: 0, documents_missing: 0, documents_pending: 0, taxes_overdue: 1 },
+    { id: 10, org_type: "entreprise", name: "Société Forestière Démo", profile_code: "integre", profile_label: "Exploitant intégré", is_active: true, tax_id: null, email: null, phone: null, titles: 2, surface_ha: 64000, provinces: ["GA-6"], accounts: 6, documents_missing: 0, files_pending: 0, taxes_overdue: 0 },
+    { id: 11, org_type: "communaute", name: "Communauté de Mikongo", profile_code: "foret_communautaire", profile_label: "Forêt communautaire", is_active: true, tax_id: null, email: null, phone: null, titles: 1, surface_ha: 5000, provinces: ["GA-7"], accounts: 0, documents_missing: 0, files_pending: 0, taxes_overdue: 1 },
   ]),
   listOrgProfiles: jest.fn(async () => []),
   getInboxDetail: jest.fn(async () => ({
@@ -189,7 +189,7 @@ describe("Ministry screens on the desktop", () => {
 
   it("shows the organisations directory as a table", async () => {
     const onOpen = jest.fn();
-    const view = render(<OrganisationsScreen onOpen={onOpen} />);
+    const view = render(<OrganisationsScreen onOpen={onOpen} onCreated={jest.fn()} />);
     await act(async () => {});
     expect(view.getByTestId("org-table")).toBeTruthy();
     expect(view.getByText("1 taxe en retard")).toBeTruthy();
