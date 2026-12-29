@@ -116,6 +116,15 @@ async def me(user: dict = Depends(get_current_user)):
     return user
 
 
+@router.get("/security")
+async def my_security(user: dict = Depends(get_current_user)):
+    """What the person can check on their own account: last sign-in, last change of password."""
+    row = await db.fetch_one(
+        "SELECT last_login_at, password_changed_at FROM users WHERE id=$1", user["id"]
+    )
+    return dict(row)
+
+
 @router.post("/password")
 async def change_password(body: PasswordChange, user: dict = Depends(get_current_user)):
     """The person replaces their own password; the sessions opened before are closed."""

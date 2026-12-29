@@ -128,6 +128,8 @@ def test_chacun_change_son_mot_de_passe(world, alias):
         headers={"Authorization": f"Bearer {old}"},
     )
     assert refused.status_code == 400
+    before = world.p.get(alias, "/api/auth/security")
+    assert before["last_login_at"]
     time.sleep(1.1)
     out = world.p.call(
         alias, "POST", "/api/auth/password", json={"current": PASSWORD, "password": new}, expect=200
@@ -138,6 +140,10 @@ def test_chacun_change_son_mot_de_passe(world, alias):
 
     assert me(old).status_code == 401 and me(out["access_token"]).status_code == 200
     assert "password_changed_at" not in me(out["access_token"]).json()
+    changed = world.p.http.get(
+        "/api/auth/security", headers={"Authorization": f"Bearer {out['access_token']}"}
+    ).json()["password_changed_at"]
+    assert changed and changed != before["password_changed_at"]
     assert _login(world, email).status_code == 401
     world.p.patch("admin", f"/api/admin/users/{world.user[alias]}", {"password": PASSWORD})
     world.p.login(alias, email, PASSWORD)
