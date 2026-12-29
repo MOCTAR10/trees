@@ -259,9 +259,14 @@ doc update — as separate logical commits. The full history lives in
   Everyone changes their own password in « Mon profil » (`POST /api/auth/password`, `PasswordCard`). A suspended account reads that it is suspended. The last sign-in is known since this date only: write « Aucune enregistrée », never « jamais connecté ».
   Organisations: `OrganisationForm` registers and corrects (`PATCH /api/organizations/{id}`); same NIF or registration number refused, same name too unless a number tells them apart; a new profile renews the pieces asked for, never company ↔ community.
   The directory, the sheet and « À traiter » count the same files (`files_pending`, `pending`): « À jour » means that nothing waits. The accounts and the files of the sheet open from there.
+- **Who may hold which title (29 Dec 2026)** — migration `057_holder_rules.sql` (`organizations.is_national`, NULL = not given). Rules in `services/title_rules.py` (`check_holder`, `holder_refusal`, `holder_findings`), read at the request, the registration by the Ministry,
+  the grant and the verification of a convention: a type of title outside `org_profiles.allowed_title_types` is **refused** (409), and a profile that does not permit the titles in progress too. PFA and PGG are refused to an organisation the Ministry recorded as not national (art. 95, 96, 99);
+  not given = warning, never guessed. No text read defines a « national » company. A PGG goes to **natural persons** of Gabonese nationality only (arrêté 136/MEF of 10 Oct 2011 art. 3): always a warning, the app does not know whether a holder is a person. Screens offer `permittedTypes` (`utils/titleTypes.ts`).
+  The professional approval covers the **trade** as well (décret 0278/PR/MEF of 4 Feb 2011 art. 2 and 3): the profile « Négoce / Export » rests on it.
+  The bulk attachment of old accounts (`/orphans`, `/backfill`, `OrgBackfill`) is gone: it gave every account the profile « Exploitant forestier ». An account is linked one by one (`AccountSheet`).
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 622** · **`tests_e2e` 305** · **`jest` 379 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 619** · **`tests_e2e` 313** · **`jest` 382 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

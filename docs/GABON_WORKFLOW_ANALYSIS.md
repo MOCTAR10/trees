@@ -640,6 +640,10 @@ Extensions **additives** sur l'existant :
 60. **Carbone vérifié (29/12/2026)** — une seule formule en service, Chave et al. 2014 avec hauteur ; la forme de la « Phase 2 », trop élevée de 65 à 80 %, est retirée. Le rapport distingue la hauteur mesurée de la hauteur estimée et le
     rappelle à côté du carbone. Les chiffres de Global Forest Watch restent un contexte (carte de l'an 2000), jamais additionnés aux scans.
 61. **Acteurs vérifiés (29/12/2026)** — migration `056_accounts.sql`. Un compte par adresse e-mail, majuscules ou non ; un agent ou un gestionnaire se crée dans son organisation ; un compte ne devient jamais Ministère. Mot de passe : 8 caractères au moins, chacun change le sien, un changement ferme les sessions ouvertes avant. Une organisation est enregistrée une seule fois (NIF, numéro d'immatriculation, nom) et sa fiche se corrige. L'annuaire, la fiche et « À traiter » comptent les mêmes dossiers en attente.
+62. **Titulaires des titres (29/12/2026)** — migration `057_holder_rules.sql`. Un type de titre que le profil de l'organisation ne permet pas est refusé : à la demande, à l'enregistrement par le Ministère, à l'octroi et à la vérification d'une convention.
+    Un profil qui ne permet pas les titres en cours est refusé aussi. PFA et PGG : refusés à une organisation notée non nationale (loi 016/01 art. 95, 96, 99), signalés tant que la nationalité n'est pas renseignée. PGG : le Ministère est averti qu'il va aux seules
+    personnes physiques gabonaises (arrêté 136/MEF du 10 octobre 2011 art. 3). L'agrément professionnel couvre aussi la commercialisation (décret 0278/PR/MEF du 4 février 2011 art. 2 et 3) : base légale du profil « Négoce / Export ».
+    Le rattachement en lot des anciens comptes est retiré : il leur donnait d'office le profil « Exploitant forestier ».
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
@@ -647,7 +651,7 @@ Extensions **additives** sur l'existant :
 3. **Modèle d'autorités** : `admin` unique vs scopes (provincial/central/DGFAP/DGE/ANPN/Douanes). **Pilote (Slice 23)** : le Ministère des Eaux et Forêts agit seul, l'autorité compétente est **affichée** sur chaque action (boussole) ; l'attribution action → autorité de `services/authorities.py` est **à valider par le métier** avant d'ouvrir les interfaces DGF, DGFAP, DGE…
 4. **Signature/QR** : authenticité (marteau, code arbre, code-barres DF10) hors-ligne.
 5. **APV/FLEGT** : négociations à l'arrêt ; impact sur le suivi de légalité.
-6. ✅ **Backfill** — **résolu (Slice 13)** : les comptes `company` sans entité légale sont **listés** (`GET /api/organizations/orphans`) et **rattachés en lot idempotent** (`POST /api/organizations/backfill` + `tools.backfill_organizations`), chaque organisation traçant son compte d'origine (`legacy_user_id`). Reste, à terme, à **déprécier l'auto-référence `users.company_id`** au profit de `organization_id`.
+6. ✅ **Backfill** — **retiré le 29/12/2026 (décision 62)**, comptes rattachés un par un. Auparavant (Slice 13) : les comptes `company` sans entité légale sont **listés** (`GET /api/organizations/orphans`) et **rattachés en lot idempotent** (`POST /api/organizations/backfill` + `tools.backfill_organizations`), chaque organisation traçant son compte d'origine (`legacy_user_id`). Reste, à terme, à **déprécier l'auto-référence `users.company_id`** au profit de `organization_id`.
 7. **Durée des conventions** : la durée de la convention provisoire (**3 ans**) et définitive (**15 ans**, renouvelable) est **à valider par le métier** ; l'application stocke `start_date`/`end_date` sans imposer de durée ni de contrôle d'échéance automatique.
 8 ter. ✅ **Limite de débit de la passerelle** — **résolu (Slice 26)** : par session + plafond par IP + limite des connexions (décision 23). Reste à **ajuster les valeurs** au trafic réel du pilote et à poser `TRUST_PROXY` derrière le proxy de production.
 8 quater. **Registre de transformation et suites (Slice 26)** : seuil d'alerte du **rendement matière** (**80 %** des volumes reçus), liste des **produits**, types, montants et délais des **suites** (mise en demeure, amende, transaction, saisie, suspension, poursuites) et procédure de contestation — **à valider par le métier**.
@@ -681,6 +685,9 @@ Extensions **additives** sur l'existant :
 34. **Arrêté 117/2004 et décret 689/2004 (Q4)** : toujours en vigueur, ou modifiés ?
 35. **Notification du démarrage (Q5)** : demandée en pratique, et par quel texte ?
 36. **Limite de 2 m de diamètre (Q6)** : pour toutes les essences ?
+37. **« Nationaux » (art. 95, 96, 99)** : quand une société est-elle nationale (siège, capital, dirigeants) ? Aucun texte lu ne le définit.
+38. **PGG** : l'arrêté 136/MEF de 2011 est-il toujours en vigueur ? L'attribution des PGG serait suspendue depuis 2012 (instruction 58/MEF/SG/DCESP, texte non lu), au profit des autorisations spéciales de coupe. S'il l'est : validité de 12 mois et un PGG par personne et par an (art. 4), non contrôlés par l'application.
+39. **Négoce / Export** : pièces de l'agrément professionnel (arrêté prévu par le décret 0278 art. 4, non trouvé) ; la quittance de la taxe d'abattage à l'exportation est-elle due par un négociant qui n'a pas abattu ?
 
 ---
 
