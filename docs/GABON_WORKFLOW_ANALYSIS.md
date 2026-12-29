@@ -634,6 +634,9 @@ Extensions **additives** sur l'existant :
     étude, quittance), avec le même résultat pour l'entreprise et pour le Ministère. « À faire » ne garde que ce qui dépend de l'entreprise ; un dossier envoyé passe en « En attente du Ministère », un dossier renvoyé
     revient avec son motif. Seuls les arbres des AAC de l'entreprise où la coupe est possible ce jour sont « à abattre ». Le registre « Arbres et grumes » montre aussi les grumes reçues d'une autre organisation,
     qui ne peuvent pas être portées abandonnées ; le PDF reste celui de ses propres arbres. L'état annuel montre ses chiffres avant d'être transmis. Un formulaire unique dépose un document avec son fichier.
+59. **Second audit de l'espace entreprise (29/12/2026)** — chaque action jouée dans un navigateur. Une autorisation se dépose avec sa référence, ses dates de validité et son fichier, jamais sur une AAC fermée.
+    Import de plusieurs AAC : l'AAC qui arrête le fichier est nommée, les avertissements de chaque AAC sont conservés, une référence portée par plusieurs AAC est une erreur, jamais devinée. La diligence EUDR
+    reprend le contour d'une AAC. L'usine demande confirmation quand elle sortirait plus de bois qu'elle n'en a reçu. Suites : 616 tests unitaires, 286 de bout en bout, 373 mobiles.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.

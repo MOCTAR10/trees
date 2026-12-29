@@ -246,9 +246,13 @@ doc update — as separate logical commits. The full history lives in
   Screens: `CompanyLogs` (one register « Arbres et grumes », opens `CustodyScreen` with `askNumber embedded`; logs received have `own: false`, never abandoned by the receiver, absent from the PDF), `CompanyTransport`,
   `CompanyFiscal` (`view`: taxes, ccc, eudr), `DocumentForm` / `DocumentChooser` (one form to file a document), `StatementSheet` (the figures before transmitting). `OrgTaxes`, `CompanyTraceability`, `OtherDocuments` are gone.
   Rules: `tests_e2e/test_regression_16_company.py`. « Économie circulaire » is filled only when someone opens the « Plan de valorisation circulaire » of a scan report.
+- **Second audit of the company space (29 Dec 2026)**: every action played in a browser. An authorization is filed with its reference, its validity dates and its file (`RequestForm` in `AacAuthorizations`; reference also required by the API), never on a closed AAC.
+  Import of several AACs: `blockers` names the AAC that stops the file (closed, no right, several UFAs), the warnings of each AAC are kept, a reference matching several AACs is an error (`ambiguous_aac`), never guessed; the error report takes `aac_id`.
+  The import screen accepts a dropped file and shows the rows to review in a table on desktop. An EUDR diligence takes the outline of an AAC (`aac_id`); an unreadable outline is a 422. The mill asks for a second press when more would leave than entered.
+  `utils/refusedFile.ts` refuses a wrong file before the record is created (browser). Searches accept the commercial name without accents (`utils/text.normalize`). `dec()` separates the thousands.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 615** · **`tests_e2e` 281** · **`jest` 373 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 616** · **`tests_e2e` 286** · **`jest` 373 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
