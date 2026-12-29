@@ -1,7 +1,7 @@
 {
   "country": "Gabon",
   "source": "Global Forest Watch — statistiques pays (téléchargements du tableau de bord)",
-  "generated_at": "2026-10-13",
+  "generated_at": "2026-12-28",
   "highlights": [
     {
       "key": "land_area",
@@ -65,7 +65,7 @@
     },
     {
       "key": "net_flux_co2e",
-      "label": "Flux net de carbone forestier (2001-2024)",
+      "label": "Flux net de carbone forestier (2001-2025)",
       "value": -1634639040.6,
       "unit": "Mg CO2e"
     }
@@ -204,7 +204,7 @@
     },
     {
       "driver": "Settlements & Infrastructure",
-      "label": "Settlements & Infrastructure",
+      "label": "Habitat et infrastructures",
       "latest_co2e_mg": 311260.82572548103,
       "latest_share": 0.0209,
       "total_co2e_mg": 7308071.7
@@ -225,7 +225,7 @@
     },
     {
       "driver": "Unknown",
-      "label": "Unknown",
+      "label": "Cause inconnue",
       "latest_co2e_mg": 116204.58978063198,
       "latest_share": 0.0078,
       "total_co2e_mg": 13327895.7
@@ -235,73 +235,64 @@
     {
       "code": "1",
       "name": "Estuaire",
-      "tree_cover_2000_ha": 1989053.535464467,
-      "area_ha": 1989053.535464467,
       "tree_cover_2010_ha": 1913473.104999554,
+      "area_ha": 1989053.5354644668,
       "gain_2000_2020_ha": 3236.8926154586643
     },
     {
       "code": "2",
       "name": "Haut-Ogooué",
-      "tree_cover_2000_ha": 3369437.043150912,
-      "area_ha": 3369437.043150912,
       "tree_cover_2010_ha": 2559381.1791508216,
+      "area_ha": 3369437.043150912,
       "gain_2000_2020_ha": 12119.106059693731
     },
     {
       "code": "3",
       "name": "Moyen-Ogooué",
-      "tree_cover_2000_ha": 1782987.536495329,
-      "area_ha": 1782987.536495329,
       "tree_cover_2010_ha": 1685791.1094547275,
+      "area_ha": 1782987.536495329,
       "gain_2000_2020_ha": 3845.4660099033517
     },
     {
       "code": "4",
       "name": "Ngounié",
-      "tree_cover_2000_ha": 3838594.2071558693,
-      "area_ha": 3838594.2071558693,
       "tree_cover_2010_ha": 3685409.289827225,
+      "area_ha": 3838594.2071558693,
       "gain_2000_2020_ha": 6935.558937534383
     },
     {
       "code": "5",
       "name": "Nyanga",
-      "tree_cover_2000_ha": 2181576.129673774,
-      "area_ha": 2181576.129673774,
       "tree_cover_2010_ha": 1929043.2680902032,
+      "area_ha": 2181576.129673774,
       "gain_2000_2020_ha": 7250.557302010576
     },
     {
       "code": "6",
       "name": "Ogooué-Ivindo",
-      "tree_cover_2000_ha": 4348340.166339756,
-      "area_ha": 4348340.166339756,
       "tree_cover_2010_ha": 4294250.629481652,
+      "area_ha": 4348340.166339756,
       "gain_2000_2020_ha": 4240.808399617016
     },
     {
       "code": "7",
       "name": "Ogooué-Lolo",
-      "tree_cover_2000_ha": 2903554.2339110607,
-      "area_ha": 2903554.2339110607,
       "tree_cover_2010_ha": 2888651.0341019575,
+      "area_ha": 2903554.2339110607,
       "gain_2000_2020_ha": 3500.207101869211
     },
     {
       "code": "8",
       "name": "Ogooué-Maritime",
-      "tree_cover_2000_ha": 2289993.940828068,
-      "area_ha": 2289993.940828068,
       "tree_cover_2010_ha": 2005590.128033916,
+      "area_ha": 2289993.940828068,
       "gain_2000_2020_ha": 3635.4053681083537
     },
     {
       "code": "9",
       "name": "Woleu-Ntem",
-      "tree_cover_2000_ha": 3751424.7018478806,
-      "area_ha": 3751424.7018478806,
       "tree_cover_2010_ha": 3738322.703838896,
+      "area_ha": 3751424.7018478806,
       "gain_2000_2020_ha": 5267.068907724386
     }
   ]

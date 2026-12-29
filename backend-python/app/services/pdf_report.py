@@ -346,6 +346,11 @@ def render_measurement_pdf(report: dict) -> bytes:
                 ),
                 ("Carbone (AGB + racines)", _fr_num(report.get("carbon_stock_kg"), 0, " kg C")),
                 ("Équivalent CO2", _fr_num(report.get("co2e_kg"), 0, " kg CO2e")),
+                *(
+                    [("Hauteur utilisée", "Estimée d'après le diamètre, non mesurée")]
+                    if report.get("height_method") == "hd_curve" and report.get("co2e_kg")
+                    else []
+                ),
             ]
         ),
         Spacer(1, 4 * mm),

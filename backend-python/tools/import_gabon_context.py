@@ -20,6 +20,9 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
+#: Canopy density (%) of every tree-cover figure: one definition, or they contradict each other.
+CANOPY_PCT = "30"
+
 OUT = Path(__file__).resolve().parents[1] / "data" / "gabon_context.json"
 
 #: GADM level-1 order for Gabon (alphabetical) — the ``adm1`` codes of the
@@ -42,18 +45,42 @@ DRIVERS_FR = {
     "Shifting cultivation": "Agriculture itinérante",
     "Wildfire": "Feux",
     "Settlements and infrastructure": "Habitat et infrastructures",
+    "Settlements & Infrastructure": "Habitat et infrastructures",
+    "Unknown": "Cause inconnue",
     "Hard commodities": "Mines et matières premières",
     "Other natural disturbances": "Autres perturbations naturelles",
 }
 
 
-def _rows(source: Path, member: str) -> list[dict]:
-    for archive in source.glob("*.zip"):
+def _metadata(zf: zipfile.ZipFile) -> dict[str, str]:
+    if "metadata.csv" not in zf.namelist():
+        return {}
+    lines = zf.read("metadata.csv").decode("utf-8").splitlines()
+    return dict(line.split(",", 1) for line in lines if "," in line)
+
+
+def _rows(source: Path, member: str, threshold: str | None = None) -> list[dict]:
+    """Rows of a file. GFW gives the same file name to exports with different canopy
+    thresholds: ``threshold`` keeps only the right one."""
+    for archive in sorted(source.glob("*.zip")):
         with zipfile.ZipFile(archive) as zf:
+            if threshold is not None and _metadata(zf).get("threshold") != threshold:
+                continue
             if member in zf.namelist():
                 rows = list(csv.DictReader(io.TextIOWrapper(zf.open(member), encoding="utf-8")))
                 return [r for r in rows if r.get("iso", "GAB") == "GAB"]
     return []
+
+
+def _period(source: Path, member: str) -> str:
+    """Years covered by a file, as " (2001-2025)"; empty when GFW does not say."""
+    for archive in sorted(source.glob("*.zip")):
+        with zipfile.ZipFile(archive) as zf:
+            if member in zf.namelist():
+                meta = _metadata(zf)
+                if meta.get("start_year") and meta.get("end_year"):
+                    return f" ({meta['start_year']}-{meta['end_year']})"
+    return ""
 
 
 def _num(value) -> float | None:
@@ -65,7 +92,7 @@ def _num(value) -> float | None:
 
 def build(source: Path) -> dict:
     def first(member: str, *columns: str) -> float | None:
-        for row in _rows(source, member):
+        for row in _rows(source, member, CANOPY_PCT):
             for column in columns:
                 if _num(row.get(column)) is not None:
                     return _num(row.get(column))
@@ -149,7 +176,7 @@ def build(source: Path) -> dict:
         ("net_change_ha", "Évolution nette du couvert (hauteur)", _num(change.get("net")), "ha"),
         (
             "net_flux_co2e",
-            "Flux net de carbone forestier (2001-2024)",
+            "Flux net de carbone forestier" + _period(source, "Forest_related_net_carbon_flux.csv"),
             _num(flux.get("gfw_net_flux_co2e__Mg")),
             "Mg CO2e",
         ),
@@ -197,24 +224,28 @@ def build(source: Path) -> dict:
     provinces: dict[str, dict] = {
         code: {"code": code, "name": name} for code, name in PROVINCES.items()
     }
-    for member, column, key in (
+    # Cover 2000 by province: only written once an export at CANOPY_PCT is in the folder
+    for member, column, key, threshold in (
         (
             "treecover_extent_2000_by_region__ha.csv",
             "umd_tree_cover_extent_2000__ha",
             "tree_cover_2000_ha",
+            CANOPY_PCT,
         ),
         (
             "treecover_extent_2010_by_region__ha.csv",
             "umd_tree_cover_extent_2010__ha",
             "tree_cover_2010_ha",
+            CANOPY_PCT,
         ),
         (
             "treecover_gain_2000-2020_by_region__ha.csv",
             "umd_tree_cover_gain__ha",
             "gain_2000_2020_ha",
+            None,
         ),
     ):
-        for r in _rows(source, member):
+        for r in _rows(source, member, threshold):
             if r.get("adm1") in provinces:
                 provinces[r["adm1"]][key] = _num(r.get(column))
                 if "area__ha" in r and "area_ha" not in provinces[r["adm1"]]:

@@ -35,7 +35,6 @@ def test_height_required_strategies():
     for s in (
         AllometryStrategy.CHAVE_2005_MOIST,
         AllometryStrategy.CHAVE_2014_H,
-        AllometryStrategy.PHASE2_GENERIC,
     ):
         with pytest.raises(ValueError):
             estimate_agb(30, 0.6, height_m=None, strategy=s)
@@ -50,6 +49,15 @@ def test_e_strategy_needs_no_height():
         strategy=AllometryStrategy.CHAVE_2014_E,
     )
     assert agb > 0
+
+
+def test_published_models_agree_on_the_same_tree():
+    # Three independent regressions: a wrong coefficient puts one of them far off
+    for dbh, height in ((30, 25), (60, 35), (100, 42)):
+        reference = estimate_agb(dbh, 0.6, height_m=height)
+        for strategy in AllometryStrategy:
+            agb = estimate_agb(dbh, 0.6, height_m=height, strategy=strategy)
+            assert 0.75 < agb / reference < 1.3, (strategy, dbh)
 
 
 def test_invalid_inputs():

@@ -1,17 +1,17 @@
 [
   {
     "id": "eq_chave_2014_pantropical",
-    "content": "Chave et al. (2014) pantropical AGB allometry: AGB = exp(-1.803 + 0.944 * ln(rho * D^2 * H)) where AGB is above-ground dry biomass in kg, rho is basic wood density in g/cm3, D is DBH in cm, H is tree height in m. Pan-tropical calibration (4046 trees, 10 sites), RMSE about 14% on log scale. Preferred when height is available. Without height, use AGB = exp(-1.803 + 0.944*ln(rho) + 2.144*ln(D) + 0.207*(ln(D))^2 - 0.0281*(ln(D))^3). Site-level correction uses the environmental index E = mean annual temperature * annual rainfall * dry-season length. Allometric uncertainty: apply the recommended 25% error margin at plot scale (requirement of ForestGenius and IPCC Tier 2 reporting).",
+    "content": "Chave et al. (2014) pantropical AGB allometry, with height (Eq. 4): AGB = 0.0673 * (rho * D^2 * H)^0.976 where AGB is above-ground dry biomass in kg, rho is basic wood density in g/cm3, D is DBH in cm, H is total tree height in m. Calibrated on 4004 harvested trees at 58 tropical sites. Preferred when height is measured, and the model used by the application. Without height (Eq. 7): AGB = exp(-1.803 - 0.976*E + 0.976*ln(rho) + 2.673*ln(D) - 0.0299*(ln(D))^2), with E the bioclimatic stress index of the place (temperature variability, precipitation variability, drought intensity).",
     "metadata": { "doc_type": "equation", "language": "en", "source": "Chave et al. 2014 Global Change Biology 20:3177-3190" }
   },
   {
     "id": "eq_chave_2005_moist",
-    "content": "Chave et al. (2005) moist forest AGB allometry: AGB = rho * exp(-1.349 + 1.980*ln(D) + 0.207*(ln(D))^2 - 0.0281*(ln(D))^3). Valid for moist tropical forests (no height term). Unit: AGB kg, D cm, rho g/cm3. Use when tree height measurement is unavailable. Chave 2014 recommends site-level wet/dry correction: AGB_cor = AGB * (0.689 - 0.018*E), with E the climatic dryness index.",
+    "content": "Chave et al. (2005) moist tropical forest AGB allometry, with height: AGB = 0.0509 * rho * D^2 * H. Unit: AGB kg, D cm, H m, rho g/cm3. When tree height is unavailable, use Chave et al. 2014 Eq. 7 instead.",
     "metadata": { "doc_type": "equation", "language": "en", "source": "Chave et al. 2005 Oecologia 145:87-99" }
   },
   {
     "id": "eq_phase2_generic_formula",
-    "content": "Phase-2 generic AGB formula (as specified in the circular-economy engine): AGB_est = exp(-1.803 + 0.944 * ln(rho * D^2 * H)) — identical in form to Chave et al. 2014 with height. Below-ground biomass via tropical root:shoot ratio: BGB = AGB * f_rs with f_rs between 0.15 and 0.22 (Central African moist forests default 0.20). Bark biomass: 10-14% of commercial trunk volume times bark density (default bark fraction of AGB 12%). Branch biomass: allocate 25% of AGB to branches, apply Biomass Expansion Factor (BEF) between 1.3 and 1.6 when converting stem-only increment to whole-plant biomass. Fine branches: D < 10 cm; thick branches: D > 15 cm.",
+    "content": "Biomass breakdown of the circular-economy engine: AGB comes from Chave et al. 2014 with height, AGB = 0.0673 * (rho * D^2 * H)^0.976. Below-ground biomass via tropical root:shoot ratio: BGB = AGB * f_rs with f_rs between 0.15 and 0.22 (engine default 0.18). Bark biomass: 10-14% of commercial trunk volume times bark density (engine default 12%). Branch biomass: allocate 25% of AGB to branches, apply Biomass Expansion Factor (BEF) between 1.3 and 1.6 when converting stem-only increment to whole-plant biomass. Fine branches: D < 10 cm; thick branches: D > 15 cm.",
     "metadata": { "doc_type": "equation", "language": "en", "source": "Phase 2 spec / Chave 2014" }
   },
   {

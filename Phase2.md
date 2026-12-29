@@ -28,6 +28,7 @@ Implement a Python module (`biomass_engine.py`) using professional tropical fore
 
 1. **Total Aboveground Biomass (AGB):** Implement Chave's tropical allometric equation: 
    AGB_est = exp(-1.803 + 0.944 * ln(ρ * D^2 * H))
+   > **Correction (29 Dec 2026):** this form mixes two published equations and gives 65 to 80 % too much. The app uses Chave et al. 2014, Eq. 4: AGB_est = 0.0673 * (ρ * D^2 * H)^0.976.
    - Load wood density (ρ) matrix: Okoumé (*Aucoumea klaineana*) = 0.44 g/cm³, Azobé (*Lophira alata*) = 1.06 g/cm³, Padouk (*Pterocarpus soyauxii*) = 0.75 g/cm³, Ozigo = 0.47 g/cm³, Moabi = 0.83 g/cm³.
    - Estimate Height (H) via standard hyperbolic diameter-height curves for Central African moist forests.
 

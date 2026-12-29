@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.core import security
 from app.main import app
 from app.services import db, forest_watch
+from app.services.biomass_engine import CARBON_FRACTION, CO2_PER_C
 from tools import import_gfw_layers
 
 USER = {
@@ -118,6 +119,29 @@ def test_national_context_is_served(client):
     assert {"primary_forest_2001", "natural_forest_2020", "agb_stock_2000"} <= keys
     assert len(body["provinces"]) == 9
     assert body["emissions_by_driver"][0]["label"]
+    labels = {d["driver"]: d["label"] for d in body["emissions_by_driver"]}
+    assert labels["Settlements & Infrastructure"] == "Habitat et infrastructures"
+    assert labels["Unknown"] == "Cause inconnue"
+
+
+def test_national_figures_do_not_contradict_each_other(client):
+    body = client.get("/api/map/context", headers=_auth()).json()
+    figures = {h["key"]: h for h in body["highlights"]}
+    years = [e["year"] for e in body["emissions_by_year"]]
+    assert f"({years[0]}-{years[-1]})" in figures["net_flux_co2e"]["label"]
+    co2_per_biomass = figures["co2_stock_2000"]["value"] / figures["agb_stock_2000"]["value"]
+    assert co2_per_biomass == pytest.approx(CARBON_FRACTION * CO2_PER_C, rel=0.001)
+    # Same canopy threshold everywhere: a cover equal to the land area is an export without threshold
+    provinces = body["provinces"]
+    assert sum(p["area_ha"] for p in provinces) == pytest.approx(
+        figures["land_area"]["value"], rel=0.001
+    )
+    for key in ("tree_cover_2000_ha", "tree_cover_2010_ha"):
+        covers = [p[key] for p in provinces if key in p]
+        assert all(p[key] < p["area_ha"] for p in provinces if key in p)
+        assert not covers or sum(covers) == pytest.approx(
+            figures["tree_cover_2000"]["value"], rel=0.02
+        )
 
 
 def test_public_gfw_tiles(client):
