@@ -1,12 +1,13 @@
 import { UserPlus } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
 import { CompanyAgent, createMyAgent, listMyAgents, setMyAgentActive } from "../api/client";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { frDate } from "../design/format";
 import { Button, Card, Divider, EmptyState, Pill, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
+import { FormField, FormSheet } from "../screens/ministry/FormSheet";
 
 const t = fr.agents;
 const EMPTY = { first_name: "", last_name: "", email: "", password: "", matricule: "" };
@@ -20,6 +21,7 @@ export default function CompanyAgents() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<typeof EMPTY | null>(null);
   const [busy, setBusy] = useState<number | "new" | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "risk"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -41,15 +43,15 @@ export default function CompanyAgents() {
   const create = async () => {
     if (!form) return;
     if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim()) {
-      setNotice({ tone: "risk", text: t.required });
+      setFormError(t.required);
       return;
     }
     if (form.password.length < 8) {
-      setNotice({ tone: "risk", text: t.passwordShort });
+      setFormError(t.passwordShort);
       return;
     }
     setBusy("new");
-    setNotice(null);
+    setFormError(null);
     try {
       const agent = await createMyAgent({
         first_name: form.first_name.trim(),
@@ -62,7 +64,7 @@ export default function CompanyAgents() {
       setNotice({ tone: "ok", text: t.created(agent.display_name, agent.email) });
       await load();
     } catch (err) {
-      setNotice({ tone: "risk", text: err instanceof Error && err.message ? err.message : t.error });
+      setFormError(err instanceof Error && err.message ? err.message : t.error);
     } finally {
       setBusy(null);
     }
@@ -82,16 +84,7 @@ export default function CompanyAgents() {
   };
 
   const field = (key: keyof typeof EMPTY, label: string, extra: object = {}) => (
-    <TextInput
-      testID={`agent-${key}`}
-      style={s.input}
-      value={form?.[key] ?? ""}
-      onChangeText={(v) => setForm((f) => (f ? { ...f, [key]: v } : f))}
-      placeholder={label}
-      placeholderTextColor={theme.c.muted}
-      autoCapitalize="none"
-      {...extra}
-    />
+    <FormField testID={`agent-${key}`} label={label} value={form?.[key] ?? ""} onChangeText={(v) => setForm((f) => (f ? { ...f, [key]: v } : f))} autoCapitalize="none" {...extra} />
   );
 
   if (!agents) {
@@ -113,40 +106,35 @@ export default function CompanyAgents() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
       testID="company-agents"
     >
-      <Txt variant="title">{t.title}</Txt>
-      <Txt variant="small" tone="muted">
-        {t.hint}
-      </Txt>
+      <View style={s.head}>
+        <Txt variant="small" tone="muted" style={s.about}>
+          {t.hint}
+        </Txt>
+        <Button
+          testID="agent-add"
+          compact
+          label={t.newAgent}
+          icon={<UserPlus size={16} color={theme.c.onOlive} />}
+          onPress={() => {
+            setForm({ ...EMPTY });
+            setFormError(null);
+            setNotice(null);
+          }}
+        />
+      </View>
       {notice ? (
         <Txt variant="small" tone={notice.tone} testID="agents-notice">
           {notice.text}
         </Txt>
       ) : null}
 
-      {form ? (
-        <Card raised testID="agent-form">
-          <Txt variant="heading">{t.newAgent}</Txt>
-          {field("first_name", t.firstName, { autoCapitalize: "words" })}
-          {field("last_name", t.lastName, { autoCapitalize: "words" })}
-          {field("email", t.email, { keyboardType: "email-address" })}
-          {field("password", t.password, { secureTextEntry: true })}
-          {field("matricule", t.matricule, { autoCapitalize: "characters" })}
-          <View style={s.row}>
-            <Button label={fr.common.cancel} variant="ghost" compact onPress={() => setForm(null)} />
-            <Button testID="agent-create" label={t.create} compact loading={busy === "new"} onPress={() => void create()} />
-          </View>
-        </Card>
-      ) : (
-        <Button
-          testID="agent-add"
-          label={t.newAgent}
-          icon={<UserPlus size={16} color={theme.c.onOlive} />}
-          onPress={() => {
-            setForm({ ...EMPTY });
-            setNotice(null);
-          }}
-        />
-      )}
+      <FormSheet visible={!!form} title={t.newAgent} submitLabel={t.create} onClose={() => setForm(null)} onSubmit={() => void create()} busy={busy === "new"} error={formError} testID="agent-form">
+        {field("first_name", t.firstName, { autoCapitalize: "words" })}
+        {field("last_name", t.lastName, { autoCapitalize: "words" })}
+        {field("email", t.email, { keyboardType: "email-address" })}
+        {field("password", t.password, { secureTextEntry: true })}
+        {field("matricule", t.matricule, { autoCapitalize: "characters" })}
+      </FormSheet>
 
       <Card testID="agents-list">
         {agents.length === 0 ? (
@@ -193,18 +181,8 @@ const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
-  row: { flexDirection: "row", justifyContent: "flex-end", gap: th.space.sm },
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
+  about: { flexGrow: 1, flexBasis: 320 },
   agent: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingVertical: th.space.sm },
   side: { alignItems: "flex-end", gap: th.space.xs },
-  input: {
-    minHeight: 48,
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface2,
-    color: th.c.ink,
-    fontFamily: th.fonts.body,
-    fontSize: 15,
-    paddingHorizontal: th.space.md,
-  },
 }));

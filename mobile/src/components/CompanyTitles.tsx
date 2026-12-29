@@ -47,10 +47,14 @@ export default function CompanyTitles() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
 
+  const single = React.useRef(false);
   const load = useCallback(async () => {
     setError(false);
     try {
-      setTitles(await listTitles());
+      const rows = await listTitles();
+      if (rows?.length === 1 && !single.current) setOpenId(rows[0].id);
+      single.current = true;
+      setTitles(rows);
     } catch (err) {
       console.error("titles load failed", err);
       setError(true);
@@ -276,7 +280,7 @@ function TitleDetail({ title, onBack }: { title: ForestTitle; onBack: () => void
                         <Button testID={`inventory-${aac.id}`} compact variant="secondary" label={fr.inventory.open} onPress={() => setInventoryFor(aac.id)} />
                       ) : null}
                     </View>
-                    <AacAuthorizations aacId={aac.id} mode="company" />
+                    <AacAuthorizations aacId={aac.id} mode="company" closed={aac.status === "ferme"} community={title.title_type === "FC"} />
                   </Card>
                 ))}
               </CardGrid>

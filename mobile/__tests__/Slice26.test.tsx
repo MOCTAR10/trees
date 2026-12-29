@@ -48,10 +48,10 @@ describe("Slice 26 — team, transformation register, control follow-ups", () =>
     fireEvent.changeText(view.getByTestId("agent-last_name"), "Mba");
     fireEvent.changeText(view.getByTestId("agent-email"), "awa@x");
     fireEvent.changeText(view.getByTestId("agent-password"), "court");
-    fireEvent.press(view.getByTestId("agent-create"));
-    expect(view.getByTestId("agents-notice")).toHaveTextContent(/au moins 8 caractères/);
+    fireEvent.press(view.getByTestId("agent-form-submit"));
+    expect(view.getByTestId("agent-form")).toHaveTextContent(/au moins 8 caractères/);
     fireEvent.changeText(view.getByTestId("agent-password"), "Secret123");
-    fireEvent.press(view.getByTestId("agent-create"));
+    fireEvent.press(view.getByTestId("agent-form-submit"));
     await flush();
     expect(client.createMyAgent).toHaveBeenCalledWith({
       first_name: "Awa", last_name: "Mba", email: "awa@x", password: "Secret123", matricule: null,
@@ -74,6 +74,10 @@ describe("Slice 26 — team, transformation register, control follow-ups", () =>
     fireEvent.press(view.getByTestId("mill-log-L-1"));
     fireEvent.press(view.getByTestId("mill-product-placage"));
     fireEvent.changeText(view.getByTestId("mill-volume"), "3,5");
+    fireEvent.press(view.getByTestId("mill-submit"));
+    await flush();
+    expect(client.recordMillOutput).not.toHaveBeenCalled();
+    expect(view.getByTestId("mill-notice")).toHaveTextContent(/Vérifiez le volume/);
     fireEvent.press(view.getByTestId("mill-submit"));
     await flush();
     expect(client.recordMillOutput).toHaveBeenCalledWith(

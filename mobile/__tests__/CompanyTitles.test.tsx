@@ -53,7 +53,6 @@ describe("CompanyTitles", () => {
     const { getByText, getByTestId } = render(<CompanyTitles />);
     await waitFor(() => expect(getByText("CFAD · T-1")).toBeTruthy());
 
-    fireEvent.press(getByTestId("title-30"));
     await waitFor(() => expect(getByText(/UFA-1/)).toBeTruthy());
 
     await waitFor(() => expect(getByText("AAC-2026")).toBeTruthy());
@@ -131,7 +130,6 @@ describe("CompanyTitles", () => {
     mocked.actOnAac.mockRejectedValue(new Error('AAC 409: {"detail":"Trois AAC sont déjà ouvertes"}'));
     const view = render(<CompanyTitles />);
     expect(await view.findByText("Motif : Inventaire manquant")).toBeTruthy();
-    fireEvent.press(view.getByTestId("title-30"));
     fireEvent.press(await view.findByTestId("pao-40"));
     fireEvent.changeText(view.getByTestId("pao-reference"), "PAO-1");
     fireEvent.press(view.getByTestId("pao-file"));

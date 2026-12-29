@@ -96,6 +96,7 @@ describe("CompanyFiscal", () => {
     mocked.listMyDocuments.mockResolvedValue({ documents: [], targets: [] });
     mocked.listCommunityAgreements.mockResolvedValue(AGREEMENTS);
     mocked.listEudrDiligence.mockResolvedValue(DILIGENCE);
+    mocked.listFellingAacOptions.mockResolvedValue([{ id: 40, label: "AAC 2026-1", title_id: 30 }] as never);
     mockedPdf.exportDiligencePdf.mockResolvedValue("file://diligence.pdf");
     mockedPdf.sharePdf.mockResolvedValue(undefined);
   });
@@ -149,12 +150,15 @@ describe("CompanyFiscal", () => {
     await waitFor(() => expect(getByTestId("new-diligence")).toBeTruthy());
 
     fireEvent.press(getByTestId("new-diligence"));
+    await waitFor(() => expect(getByTestId("diligence-aac-40")).toBeTruthy());
+    fireEvent.press(getByTestId("diligence-aac-40"));
+    expect(getByTestId("diligence-parcel").props.value).toBe("AAC 2026-1");
     fireEvent.changeText(getByTestId("diligence-parcel"), "Parcelle Nord");
     fireEvent.press(getByTestId("diligence-submit"));
 
     await waitFor(() =>
       expect(mocked.createEudrDiligence).toHaveBeenCalledWith(
-        expect.objectContaining({ parcel_label: "Parcelle Nord" }),
+        expect.objectContaining({ parcel_label: "Parcelle Nord", aac_id: 40, title_id: 30, parcel_wkt: null }),
       ),
     );
   });

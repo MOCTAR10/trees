@@ -1,11 +1,12 @@
 import { Paperclip } from "lucide-react-native";
-import React from "react";
+import React, { useState } from "react";
 
 import { InventoryFile } from "../api/client";
 import { useTheme } from "../design/ThemeProvider";
 import { Button, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import { pickProof } from "../utils/pickProof";
+import { refusedFile } from "../utils/refusedFile";
 
 interface Props {
   label: string;
@@ -18,6 +19,14 @@ interface Props {
 /** The document of a form, chosen before it is sent. */
 export default function FileField({ label, file, onChange, disabled, testID }: Props) {
   const theme = useTheme();
+  const [refused, setRefused] = useState<string | null>(null);
+  const pick = async () => {
+    const picked = await pickProof();
+    if (!picked) return;
+    const why = await refusedFile(picked);
+    setRefused(why);
+    if (!why) onChange(picked);
+  };
   return (
     <>
       <Txt variant="caption" tone="muted">
@@ -34,8 +43,13 @@ export default function FileField({ label, file, onChange, disabled, testID }: P
         label={file ? fr.proofs.change : fr.proofs.choose}
         icon={<Paperclip size={17} color={theme.c.olive} strokeWidth={1.8} />}
         disabled={disabled}
-        onPress={() => void pickProof().then((picked) => picked && onChange(picked))}
+        onPress={() => void pick()}
       />
+      {refused ? (
+        <Txt variant="small" tone="risk" testID={`${testID}-refused`}>
+          {refused}
+        </Txt>
+      ) : null}
     </>
   );
 }

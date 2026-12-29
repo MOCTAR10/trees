@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import { DocScopeType, DocumentType, FilingTarget } from "../api/client";
 import { useDialog } from "../design/layout";
-import { makeStyles } from "../design/ThemeProvider";
+import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
+import { normalize as plain } from "../utils/text";
 
 const t = fr.proofs;
 const SCOPES: DocScopeType[] = ["title", "ufa", "aac", "product", "social", "company"];
@@ -27,6 +28,10 @@ export default function DocumentChooser({ types, targets, orgId, initial, onPick
   const s = useStyles();
   const dialog = useDialog();
   const [picked, setPicked] = useState<DocumentType | null>(initial ?? null);
+  const theme = useTheme();
+  const [query, setQuery] = useState("");
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const found = types.filter((x) => words.every((w) => plain([x.label, x.authority, fr.docs.scope[x.scope_type]].join(" ")).includes(w)));
   const places = targets.filter((x) => x.scope_type === picked?.scope_type);
 
   return (
@@ -34,7 +39,19 @@ export default function DocumentChooser({ types, targets, orgId, initial, onPick
       <View style={[s.backdrop, dialog.backdrop]}>
         <View style={[s.sheet, dialog.sheet]} testID="document-chooser">
           <Txt variant="title">{picked ? picked.label : t.chooseType}</Txt>
-          <ScrollView>
+          {picked ? null : (
+            <TextInput
+              testID="document-search"
+              style={s.search}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t.searchType}
+              accessibilityLabel={t.searchType}
+              placeholderTextColor={theme.c.muted}
+            />
+          )}
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {!picked && !found.length ? <Txt tone="muted">{t.noType}</Txt> : null}
             {picked ? (
               <>
                 <Txt variant="label" tone="muted">
@@ -51,7 +68,7 @@ export default function DocumentChooser({ types, targets, orgId, initial, onPick
               </>
             ) : (
               SCOPES.map((scope) => {
-                const list = types.filter((x) => x.scope_type === scope);
+                const list = found.filter((x) => x.scope_type === scope);
                 return list.length ? (
                   <View key={scope}>
                     <Txt variant="label" tone="gold" style={s.group}>
@@ -91,6 +108,17 @@ export default function DocumentChooser({ types, targets, orgId, initial, onPick
 }
 
 const useStyles = makeStyles((th) => ({
+  search: {
+    minHeight: 44,
+    borderRadius: th.radius.md,
+    borderWidth: 1,
+    borderColor: th.c.line,
+    backgroundColor: th.c.bg,
+    color: th.c.ink,
+    fontFamily: th.fonts.body,
+    fontSize: 15,
+    paddingHorizontal: th.space.md,
+  },
   group: { marginTop: th.space.md },
   option: { paddingVertical: th.space.sm, borderBottomWidth: 1, borderBottomColor: th.c.line, gap: 2 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },

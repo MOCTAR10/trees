@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
-  ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -13,7 +11,9 @@ import {
 import {
   AacAuthorization,
   AuthorizationType,
+  attachProofFile,
   decideAuthorization,
+  InventoryFile,
   listAuthorizations,
   requestAuthorization,
 } from "../api/client";
@@ -21,7 +21,10 @@ import { fr } from "../i18n/fr";
 import { exportAuthorizationPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { Chip, FormField, FormSheet } from "../screens/ministry/FormSheet";
+import { serverDetail } from "../utils/serverDetail";
 import DateField from "./DateField";
+import FileField from "./FileField";
 import ProofFiles from "./ProofFiles";
 import Badge, { authTone } from "./Badge";
 import { frDate } from "../design/format";
@@ -42,9 +45,15 @@ const TYPES: AuthorizationType[] = [
 export default function AacAuthorizations({
   aacId,
   mode,
+  closed = false,
+  community = false,
 }: {
   aacId: number;
   mode: "company" | "admin";
+  /** A closed AAC receives no new authorization. */
+  closed?: boolean;
+  /** Community forest: its yearly document is the CAE. */
+  community?: boolean;
 }) {
   const th = useTheme();
   const styles = useStyles();
@@ -121,7 +130,7 @@ export default function AacAuthorizations({
     <View style={styles.section}>
       <View style={styles.sectionRow}>
         <Text style={styles.sectionTitle}>{fr.titles.auth.section}</Text>
-        {mode === "company" ? (
+        {mode === "company" && !closed ? (
           <TouchableOpacity
             onPress={() => {
               setMessage(null);
@@ -203,16 +212,18 @@ export default function AacAuthorizations({
         ))
       )}
 
-      <RequestModal
-        aacId={aacId}
-        visible={requesting}
-        onClose={() => setRequesting(false)}
-        onCreated={() => {
-          setRequesting(false);
-          setMessage(fr.titles.auth.requested);
-          void load();
-        }}
-      />
+      {requesting ? (
+        <RequestForm
+          aacId={aacId}
+          initialType={community ? "cae" : "permis_annuel_operations"}
+          onClose={() => setRequesting(false)}
+          onCreated={(attached) => {
+            setRequesting(false);
+            setMessage(attached ? fr.titles.auth.sent : fr.titles.auth.requested);
+            void load();
+          }}
+        />
+      ) : null}
 
       <MotifModal
         target={motifFor}
@@ -226,125 +237,60 @@ export default function AacAuthorizations({
   );
 }
 
-function RequestModal({
-  aacId,
-  visible,
-  onClose,
-  onCreated,
-}: {
-  aacId: number;
-  visible: boolean;
-  onClose: () => void;
-  onCreated: () => void;
-}) {
-  const dialog = useDialog();
-  const th = useTheme();
+/** The company files the authorization it received: its reference, its dates and its document. */
+function RequestForm({ aacId, initialType, onClose, onCreated }: { aacId: number; initialType: AuthorizationType; onClose: () => void; onCreated: (attached: boolean) => void }) {
   const styles = useStyles();
-  const [authType, setAuthType] = useState<AuthorizationType>("permis_annuel_operations");
+  const t = fr.titles.auth;
+  const [authType, setAuthType] = useState<AuthorizationType>(initialType);
   const [reference, setReference] = useState("");
   const [issuedAt, setIssuedAt] = useState("");
   const [validFrom, setValidFrom] = useState("");
   const [validTo, setValidTo] = useState("");
+  const [file, setFile] = useState<InventoryFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    setAuthType("permis_annuel_operations");
-    setReference("");
-    setIssuedAt("");
-    setValidFrom("");
-    setValidTo("");
-    setError(null);
-  }, [visible]);
 
   const submit = async () => {
     if (busy) return;
     const typed = [issuedAt, validFrom, validTo];
     const days = typed.map((d) => (d.trim() ? isoFromFr(d) : null));
-    if (typed.some((d, i) => d.trim() && !days[i])) {
-      setError(fr.titles.auth.dateInvalid);
-      return;
-    }
+    if (!reference.trim()) return setError(t.referenceRequired);
+    if (typed.some((d, i) => d.trim() && !days[i])) return setError(t.dateInvalid);
+    if (!days[1] || !days[2]) return setError(t.validityRequired);
+    if (days[2] < days[1]) return setError(t.datesReversed);
+    if (!file) return setError(fr.proofs.required);
     setBusy(true);
     setError(null);
     try {
-      await requestAuthorization(aacId, {
+      const created = await requestAuthorization(aacId, {
         authorization_type: authType,
-        reference: reference.trim() || null,
+        reference: reference.trim(),
         issued_at: days[0],
         valid_from: days[1],
         valid_to: days[2],
       });
-      onCreated();
+      onCreated(await attachProofFile("authorization", created.id, file).then(() => true, () => false));
     } catch (err) {
       console.error("authorization request failed", err);
-      setError(fr.titles.auth.error);
-    } finally {
+      setError(serverDetail(err, t.error));
       setBusy(false);
     }
   };
 
   return (
-    <Modal visible={visible} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>{fr.titles.auth.request}</Text>
-          <ScrollView contentContainerStyle={styles.form}>
-            <Text style={styles.fieldLabel}>{fr.titles.auth.typeLabel}</Text>
-            <View style={styles.chips}>
-              {TYPES.map((t) => (
-                <TouchableOpacity
-                  key={t}
-                  style={[styles.chip, authType === t && styles.chipOn]}
-                  onPress={() => setAuthType(t)}
-                  testID={`auth-type-${t}`}
-                >
-                  <Text style={[styles.chipText, authType === t && styles.chipTextOn]}>
-                    {fr.titles.auth.type[t] ?? t}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TextInput
-              style={styles.input}
-              placeholder={fr.titles.auth.reference}
-              placeholderTextColor={th.c.muted}
-              value={reference}
-              onChangeText={setReference}
-              autoCapitalize="characters"
-            />
-            {visible ? (
-              <View style={styles.dates}>
-                <DateField testID="auth-issued" label={fr.titles.auth.issuedAt} value={issuedAt} onChange={setIssuedAt} />
-                <DateField testID="auth-from" label={fr.titles.auth.validFrom} value={validFrom} onChange={setValidFrom} />
-                <DateField testID="auth-to" label={fr.titles.auth.validTo} value={validTo} onChange={setValidTo} />
-              </View>
-            ) : null}
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.actions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
-                <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.submitBtn, busy && styles.submitDisabled]}
-                onPress={submit}
-                disabled={busy}
-                testID="auth-request-submit"
-              >
-                {busy ? (
-                  <ActivityIndicator color={th.c.onOlive} />
-                ) : (
-                  <Text style={styles.submitText}>{fr.titles.auth.request}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
+    <FormSheet visible title={t.request} submitLabel={fr.taxes.send} onClose={onClose} onSubmit={() => void submit()} busy={busy} error={error} testID="auth-request">
+      <Text style={styles.fieldLabel}>{t.typeLabel}</Text>
+      <View style={styles.chips}>
+        {TYPES.map((key) => (
+          <Chip key={key} testID={`auth-type-${key}`} label={t.type[key] ?? key} on={authType === key} onPress={() => setAuthType(key)} />
+        ))}
       </View>
-    </Modal>
+      <FormField testID="auth-reference" label={t.reference} value={reference} onChangeText={setReference} autoCapitalize="characters" />
+      <DateField testID="auth-issued" label={t.issuedAt} value={issuedAt} onChange={setIssuedAt} />
+      <DateField testID="auth-from" label={t.validFrom} value={validFrom} onChange={setValidFrom} />
+      <DateField testID="auth-to" label={t.validTo} value={validTo} onChange={setValidTo} />
+      <FileField testID="auth-file" label={fr.docs.file} file={file} onChange={setFile} disabled={busy} />
+    </FormSheet>
   );
 }
 
@@ -466,21 +412,8 @@ const useStyles = makeStyles((th) => ({
     fontFamily: th.fonts.bodyBold,
     marginBottom: th.space.sm,
   },
-  form: { paddingBottom: th.space.sm },
   fieldLabel: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body, marginBottom: th.space.xs },
-  dates: { gap: th.space.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs, marginBottom: th.space.sm },
-  chip: {
-    paddingHorizontal: th.space.lg,
-    paddingVertical: th.space.xs,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.bg,
-  },
-  chipOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
-  chipText: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.bodyBold },
-  chipTextOn: { color: th.c.onOlive },
   input: {
     backgroundColor: th.c.bg,
     borderRadius: 10,
@@ -511,5 +444,4 @@ const useStyles = makeStyles((th) => ({
     backgroundColor: th.c.olive,
   },
   submitText: { color: th.c.onOlive, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  submitDisabled: { opacity: 0.6 },
 }));

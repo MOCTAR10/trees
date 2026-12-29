@@ -34,6 +34,7 @@ export default function MillRegister({ mode, orgId }: Props) {
   const [destination, setDestination] = useState<"local" | "export">("local");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "risk"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -68,6 +69,13 @@ export default function MillRegister({ mode, orgId }: Props) {
     }
     if (!Number.isFinite(m3) || m3 <= 0) {
       setNotice({ tone: "risk", text: t.volumeRequired });
+      return;
+    }
+    const total = (data?.totals.output_m3 ?? 0) + m3;
+    const received = data?.totals.input_m3 ?? 0;
+    if (total > received && checked !== volume) {
+      setChecked(volume);
+      setNotice({ tone: "risk", text: t.tooMuch(dec(total), dec(received)) });
       return;
     }
     setBusy(true);
@@ -195,7 +203,7 @@ export default function MillRegister({ mode, orgId }: Props) {
               </Pressable>
             ))}
           </View>
-          <Button testID="mill-submit" label={t.record} loading={busy} onPress={() => void submit()} />
+          <Button testID="mill-submit" label={checked && checked === volume ? t.recordAnyway : t.record} loading={busy} onPress={() => void submit()} />
             </>
           ) : null}
         </Card>

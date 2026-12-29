@@ -5,6 +5,7 @@ import * as client from "../src/api/client";
 
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
+jest.mock("../src/utils/pickProof", () => ({ pickProof: jest.fn(async () => ({ name: "ame.pdf", blob: {} })) }));
 
 import AacAuthorizations from "../src/components/AacAuthorizations";
 
@@ -33,23 +34,18 @@ const delivered = {
 describe("AacAuthorizations", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("lets a company request an authorization", async () => {
+  it("never sends an empty authorization, and none on a closed AAC", async () => {
     mocked.listAuthorizations.mockResolvedValue([]);
-    mocked.requestAuthorization.mockResolvedValue(submitted);
-
-    const { getByText, getByTestId } = render(<AacAuthorizations aacId={40} mode="company" />);
-    await waitFor(() => expect(getByText("Aucune autorisation.")).toBeTruthy());
-
-    fireEvent.press(getByTestId("auth-request-40"));
-    fireEvent.press(getByTestId("auth-type-cae"));
-    fireEvent.press(getByTestId("auth-request-submit"));
-
-    await waitFor(() =>
-      expect(mocked.requestAuthorization).toHaveBeenCalledWith(
-        40,
-        expect.objectContaining({ authorization_type: "cae" }),
-      ),
-    );
+    const view = render(<AacAuthorizations aacId={40} mode="company" />);
+    fireEvent.press(await view.findByTestId("auth-request-40"));
+    fireEvent.press(view.getByTestId("auth-request-submit"));
+    expect(view.getByText("Indiquez la référence écrite sur l'autorisation.")).toBeTruthy();
+    fireEvent.changeText(view.getByTestId("auth-reference"), "AME-1");
+    fireEvent.press(view.getByTestId("auth-request-submit"));
+    expect(view.getByText("Indiquez les dates de validité écrites sur l'autorisation.")).toBeTruthy();
+    expect(mocked.requestAuthorization).not.toHaveBeenCalled();
+    view.rerender(<AacAuthorizations aacId={40} mode="company" closed />);
+    expect(view.queryByTestId("auth-request-40")).toBeNull();
   });
 
   it("lets the Ministry deliver a submitted authorization", async () => {
@@ -95,19 +91,24 @@ describe("AacAuthorizations", () => {
     mocked.requestAuthorization.mockResolvedValue(submitted);
     const view = render(<AacAuthorizations aacId={40} mode="company" />);
     fireEvent.press(await view.findByTestId("auth-request-40"));
+    fireEvent.press(view.getByTestId("auth-type-cae"));
+    fireEvent.changeText(view.getByTestId("auth-reference"), "CAE-1");
     fireEvent.changeText(view.getByTestId("auth-issued"), "31022026");
     fireEvent.press(view.getByTestId("auth-request-submit"));
     expect(mocked.requestAuthorization).not.toHaveBeenCalled();
     fireEvent.changeText(view.getByTestId("auth-issued"), "05012026");
     fireEvent.changeText(view.getByTestId("auth-from"), "10012026");
     fireEvent.changeText(view.getByTestId("auth-to"), "31122026");
+    fireEvent.press(view.getByTestId("auth-file"));
+    await view.findByText("ame.pdf");
     fireEvent.press(view.getByTestId("auth-request-submit"));
     await waitFor(() =>
       expect(mocked.requestAuthorization).toHaveBeenCalledWith(
         40,
-        expect.objectContaining({ issued_at: "2026-01-05", valid_from: "2026-01-10", valid_to: "2026-12-31" }),
+        expect.objectContaining({ authorization_type: "cae", reference: "CAE-1", issued_at: "2026-01-05", valid_from: "2026-01-10", valid_to: "2026-12-31" }),
       ),
     );
+    await waitFor(() => expect(mocked.attachProofFile).toHaveBeenCalledWith("authorization", 701, expect.anything()));
   });
 
   it("shows the date of the document apart from the date of its verification", async () => {

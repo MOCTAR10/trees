@@ -10,6 +10,7 @@ import { fr } from "../i18n/fr";
 import { Chip, FormField, FormSheet } from "../screens/ministry/FormSheet";
 import { isoFromFr } from "../utils/dates";
 import { pickProof } from "../utils/pickProof";
+import { refusedFile } from "../utils/refusedFile";
 import { serverDetail } from "../utils/serverDetail";
 import DateField from "./DateField";
 
@@ -75,7 +76,10 @@ export default function CertificateForm({ visible, titles, previous, onClose, on
   };
   const choose = async () => {
     const picked = await pickProof();
-    if (picked) setFile(picked);
+    if (!picked) return;
+    const why = await refusedFile(picked);
+    setError(why);
+    if (!why) setFile(picked);
   };
 
   const submit = async () => {

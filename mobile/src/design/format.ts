@@ -1,6 +1,8 @@
-/** French decimal comma with fixed digits: 62.39 → "62,4". */
+/** French decimal comma with fixed digits, thousands apart: 62.39 → "62,4", 10005.2 → "10 005,2". */
 export function dec(value: number, digits = 1): string {
-  return value.toFixed(digits).replace(".", ",");
+  const [whole, decimals] = value.toFixed(digits).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, "\u202f");
+  return decimals ? `${grouped},${decimals}` : grouped;
 }
 
 /** Signed variant for discrepancies: -3.7 → "−3,7". */

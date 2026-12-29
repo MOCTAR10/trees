@@ -501,6 +501,7 @@ export interface RegistryTree {
   id: number;
   tree_code: string;
   marking_type: MarkingType;
+  species_common?: string | null;
   species_scientific_name: string | null;
   measured_dbh_cm: number | null;
   status: RegistryStatus;
@@ -733,6 +734,8 @@ export interface InventoryPreview {
   model_version: string;
   summary: { rows: number; ok: number; warnings: number; errors: number; to_fell: number; kept: number; aacs?: number };
   file_issues: { code: string; label: string; detail: string | null }[];
+  /** Several AACs: what stops the whole file, besides its rows. */
+  blockers?: string[];
   can_confirm: boolean;
   rows: InventoryPreviewRow[];
   groups?: InventoryPreview[];
@@ -820,11 +823,11 @@ export function confirmInventory(aacId: number | null, file: InventoryFile): Pro
 }
 
 /** Downloadable workbook of the erroneous rows of the picked file (web). */
-export async function downloadInventoryErrorReport(file: InventoryFile): Promise<void> {
+export async function downloadInventoryErrorReport(file: InventoryFile, aacId?: number | null): Promise<void> {
   const form = new FormData();
   form.append("file", file.blob, file.name);
   const resp = await timedFetch(
-    `${API_BASE}/api/inventory/error-report`,
+    `${API_BASE}/api/inventory/error-report${aacId != null ? `?aac_id=${aacId}` : ""}`,
     { method: "POST", body: form, headers: headers() },
     UPLOAD_TIMEOUT_MS,
   );
@@ -2179,6 +2182,7 @@ export type AbandonCode =
 export interface Df10Entry {
   tree_code: string;
   painted_number?: string | null;
+  species_common?: string | null;
   species_scientific_name: string | null;
   measured_dbh_cm: number | null;
   marking_type: string | null;
@@ -2601,6 +2605,7 @@ export async function createEudrDiligence(input: {
   title_id?: number | null;
   parcel_label: string;
   parcel_wkt?: string | null;
+  aac_id?: number | null;
   consultation_document_id?: number | null;
   declared_volume_m3?: number | null;
   notes?: string | null;

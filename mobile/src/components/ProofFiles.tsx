@@ -9,6 +9,7 @@ import { Button, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import { openProofFile } from "../pdf";
 import { pickProof } from "../utils/pickProof";
+import { refusedFile } from "../utils/refusedFile";
 
 const t = fr.proofs;
 
@@ -51,6 +52,8 @@ export default function ProofFiles({ type, id, canAttach, canAttachMissing, file
     setError(null);
     const file = await pickProof();
     if (!file) return;
+    const why = await refusedFile(file);
+    if (why) return setError(why);
     setBusy(true);
     try {
       await attachProofFile(type, id, file);

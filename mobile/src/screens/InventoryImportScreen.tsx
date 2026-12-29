@@ -19,6 +19,7 @@ import {
 } from "../api/client";
 import { dec, frDate } from "../design/format";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { CardGrid, DataTable, useDesktop } from "../design/layout";
 import { Button, Card, EmptyState, Pill, PillTone, ScreenHeader, Stat, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import {
@@ -30,11 +31,17 @@ import {
 const t = fr.inventory;
 const PAGE = 50;
 /** The inventory comes before the authorization: only these stop an import (art. 62). */
-const IMPORT_BLOCKERS = new Set(["aac_not_held", "aac_closed", "title_not_exploitable"]);
+const IMPORT_BLOCKERS = new Set(["aac_not_held", "aac_closed", "aac_expired", "title_not_exploitable"]);
+/** These labels say nothing of the cell at fault: its column is named. */
+const NAMES_COLUMN = new Set(["required", "invalid_number", "too_long"]);
+const issueLabel = (i: InventoryPreviewRow["issues"][number]) =>
+  NAMES_COLUMN.has(i.code) && i.column ? `${i.label} : ${t.column[i.column] ?? i.column}` : i.label;
 const LEVEL_TONE: Record<InventoryPreviewRow["level"], PillTone> = { ok: "ok", warning: "warn", error: "risk" };
 
 interface Props {
   onBack: () => void;
+  /** Shows the trees just entered. */
+  onSeeTrees?: () => void;
   initialAacId?: number | null;
   /** Test hook: replaces the browser file picker. */
   pickFile?: () => Promise<InventoryFile | null>;
@@ -53,8 +60,46 @@ function browserPick(): Promise<InventoryFile | null> {
   });
 }
 
-export default function InventoryImportScreen({ onBack, initialAacId, pickFile }: Props) {
+/** Browser: a file dropped on the zone is read like a chosen one. */
+function DropZone({ enabled, onFile, children }: { enabled: boolean; onFile: (file: InventoryFile) => void; children: React.ReactNode }) {
   const s = useStyles();
+  const ref = React.useRef<View>(null);
+  const [over, setOver] = React.useState(false);
+  const latest = React.useRef({ enabled, onFile });
+  latest.current = { enabled, onFile };
+  React.useEffect(() => {
+    const zone = ref.current as unknown as HTMLElement | null;
+    if (Platform.OS !== "web" || !zone?.addEventListener) return;
+    const hover = (e: DragEvent) => {
+      e.preventDefault();
+      setOver(latest.current.enabled);
+    };
+    const leave = () => setOver(false);
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      setOver(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (file && latest.current.enabled) latest.current.onFile({ name: file.name, blob: file });
+    };
+    zone.addEventListener("dragover", hover);
+    zone.addEventListener("dragleave", leave);
+    zone.addEventListener("drop", drop);
+    return () => {
+      zone.removeEventListener("dragover", hover);
+      zone.removeEventListener("dragleave", leave);
+      zone.removeEventListener("drop", drop);
+    };
+  }, []);
+  return (
+    <View ref={ref} testID="inventory-drop" style={[s.drop, over && s.dropOver]}>
+      {children}
+    </View>
+  );
+}
+
+export default function InventoryImportScreen({ onBack, onSeeTrees, initialAacId, pickFile }: Props) {
+  const s = useStyles();
+  const desktop = useDesktop();
   const theme = useTheme();
   const canUpload = Platform.OS === "web" || pickFile != null;
   const [aacOptions, setAacOptions] = React.useState<FellingAacOption[] | null>(null);
@@ -116,7 +161,10 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
 
   const choose = async () => {
     const picked = await (pickFile ?? browserPick)();
-    if (!picked) return;
+    if (picked) await take(picked);
+  };
+
+  const take = async (picked: InventoryFile) => {
     setFile(picked);
     await check(picked);
   };
@@ -153,7 +201,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
     if (!file) return;
     setBusy("report");
     try {
-      await downloadInventoryErrorReport(file);
+      await downloadInventoryErrorReport(file, multi ? null : selected?.id);
     } catch (err) {
       console.error("inventory error report failed", err);
       setError(t.error);
@@ -183,7 +231,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
         ) : aacOptions.length === 0 ? (
           <EmptyState message={t.aacNone} />
         ) : (
-          <View style={s.grid}>
+          <CardGrid minColumnWidth={300}>
             <Pressable
               testID="inventory-aac-multi"
               onPress={() => {
@@ -195,10 +243,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               accessibilityState={{ selected: multi }}
               style={[s.option, multi && s.optionOn]}
             >
-              <View style={s.rowBetween}>
-                <Txt variant="body" bold style={s.flex1}>{t.multiAac}</Txt>
-                <Pill label={t.aacReady} tone="ok" />
-              </View>
+              <Txt variant="body" bold>{t.multiAac}</Txt>
               <Txt variant="small" tone="muted">{t.multiHint}</Txt>
             </Pressable>
             {aacOptions.map((a) => {
@@ -221,7 +266,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                     <Txt variant="body" bold style={s.flex1}>
                       {a.label}
                     </Txt>
-                    <Pill label={blocked ? t.aacBlocked : t.aacReady} tone={blocked ? "risk" : "ok"} />
+                    {blocked ? <Pill label={t.aacBlocked} tone="risk" /> : null}
                   </View>
                   <Txt variant="small" tone="muted">
                     {[a.ufa_label, a.title_reference, a.campaign_year].filter(Boolean).join(" · ")}
@@ -234,7 +279,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                 </Pressable>
               );
             })}
-          </View>
+          </CardGrid>
         )}
 
         <Txt variant="label" tone="olive" style={s.step}>
@@ -245,7 +290,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
             <>
               <Txt variant="small">{model.help}</Txt>
               <Txt variant="caption" tone="muted">
-                {`${t.limits(model.max_rows, model.max_file_mb)} ${t.version(model.version)}`}
+                {`${t.limits(model.max_rows, model.max_file_mb)} ${t.version}`}
               </Txt>
             </>
           ) : null}
@@ -316,15 +361,30 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
             <Txt variant="small">{t.webOnly}</Txt>
           </Card>
         ) : (
-          <Button
-            label={file ? t.changeFile : t.pickFile}
-            variant={file ? "secondary" : "primary"}
-            icon={<Upload size={18} color={file ? theme.c.olive : theme.c.onOlive} />}
-            disabled={(!selected && !multi) || !!blocker || busy != null}
-            loading={busy === "preview"}
-            onPress={() => void choose()}
-            testID="inventory-pick"
-          />
+          <DropZone enabled={(!!selected || multi) && !blocker && busy == null} onFile={(dropped) => void take(dropped)}>
+            {file ? (
+              <Txt variant="body" bold testID="inventory-file">
+                {file.name}
+              </Txt>
+            ) : (
+              <Txt variant="small" tone="muted">
+                {selected || multi ? t.drop : t.chooseAacFirst}
+              </Txt>
+            )}
+            <Button
+              label={file ? t.changeFile : t.pickFile}
+              compact={desktop}
+              variant={file ? "secondary" : "primary"}
+              icon={<Upload size={18} color={file ? theme.c.olive : theme.c.onOlive} />}
+              disabled={(!selected && !multi) || !!blocker || busy != null}
+              loading={busy === "preview"}
+              onPress={() => void choose()}
+              testID="inventory-pick"
+            />
+            <Txt variant="caption" tone="muted">
+              {t.dropFormats}
+            </Txt>
+          </DropZone>
         )}
         {busy === "preview" ? (
           <Txt variant="small" tone="muted">
@@ -345,8 +405,8 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
             <View style={s.stats}>
               <Stat compact value={String(preview.summary.rows)} label={t.summaryRows} />
               <Stat compact value={String(preview.summary.ok)} label={t.summaryOk} tone="ok" />
-              <Stat compact value={String(preview.summary.warnings)} label={t.summaryWarnings} tone="warn" />
-              <Stat compact value={String(preview.summary.errors)} label={t.summaryErrors} tone="risk" testID="inventory-errors" />
+              <Stat compact value={String(preview.summary.warnings)} label={t.summaryWarnings} tone={preview.summary.warnings ? "warn" : undefined} />
+              <Stat compact value={String(preview.summary.errors)} label={t.summaryErrors} tone={preview.summary.errors ? "risk" : undefined} testID="inventory-errors" />
               <Stat compact value={String(preview.summary.to_fell)} label={t.summaryToFell} />
               <Stat compact value={String(preview.summary.kept)} label={t.summaryKept} />
             </View>
@@ -354,7 +414,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               <View>
                 {preview.groups.map((g) => (
                   <Txt key={g.aac?.id} variant="small" tone="muted" testID={`inventory-group-${g.aac?.id}`}>
-                    {`${g.aac?.label} · ${g.summary.rows} · ${t.summaryErrors} ${g.summary.errors}`}
+                    {`${g.aac?.label} · ${t.groupLine(g.summary.rows, g.summary.errors)}`}
                   </Txt>
                 ))}
               </View>
@@ -365,14 +425,26 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                   {t.fileIssues}
                 </Txt>
                 {preview.file_issues.map((i) => (
-                  <Txt key={i.code} variant="small" tone="warn">
+                  <Txt key={`${i.code}-${i.detail}`} variant="small" tone="warn">
                     {i.detail ? `${i.label} : ${i.detail}` : i.label}
                   </Txt>
                 ))}
               </Card>
             ) : null}
+            {preview.blockers?.length ? (
+              <Card testID="inventory-blockers">
+                <Txt variant="label" tone="risk">
+                  {t.blocked}
+                </Txt>
+                {preview.blockers.map((b) => (
+                  <Txt key={b} variant="small" tone="risk">
+                    {b}
+                  </Txt>
+                ))}
+              </Card>
+            ) : null}
             {toReview.length === 0 ? (
-              <Card>
+              preview.blockers?.length ? null : <Card>
                 <Txt variant="body" tone="ok" bold testID="inventory-all-clear">
                   {t.allClear}
                 </Txt>
@@ -382,13 +454,54 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                 <Txt variant="label" tone="olive">
                   {`${t.rowsTitle} (${toReview.length})`}
                 </Txt>
-                {toReview.slice(0, shown).map((r) => (
+                {desktop ? (
+                  <DataTable
+                    testID="inventory-rows"
+                    rows={toReview.slice(0, shown)}
+                    rowKey={(r) => String(r.line)}
+                    rowTestID={(r) => `inventory-row-${r.line}`}
+                    columns={[
+                      { key: "line", title: t.cols.line, width: 80, sortValue: (r) => r.line, render: (r) => <Txt variant="small" numeric>{String(r.line)}</Txt> },
+                      { key: "tree", title: t.cols.tree, width: 130, render: (r) => <Txt variant="small" bold>{r.numero_arbre ? `n° ${r.numero_arbre}` : t.generated}</Txt> },
+                      {
+                        key: "species",
+                        title: t.cols.species,
+                        render: (r) => (
+                          <>
+                            <Txt variant="small">{r.essence ?? "—"}</Txt>
+                            {r.scientific_name && r.scientific_name !== r.essence ? (
+                              <Txt variant="caption" tone="muted">
+                                {r.scientific_name}
+                              </Txt>
+                            ) : null}
+                          </>
+                        ),
+                      },
+                      { key: "diameter", title: t.cols.diameter, width: 110, sortValue: (r) => r.diametre_cm, render: (r) => <Txt variant="small" numeric>{r.diametre_cm != null ? `${dec(r.diametre_cm)} cm` : "—"}</Txt> },
+                      {
+                        key: "problem",
+                        title: t.cols.problem,
+                        flex: 2.4,
+                        render: (r) => (
+                          <>
+                            {r.issues.map((i) => (
+                              <Txt key={`${i.code}-${i.column}`} variant="small" tone={i.level === "error" ? "risk" : "warn"}>
+                                {i.code === "below_dme" && r.dme_cm != null ? `${issueLabel(i)} : ${dec(r.dme_cm, 0)} cm` : issueLabel(i)}
+                              </Txt>
+                            ))}
+                          </>
+                        ),
+                      },
+                    ]}
+                  />
+                ) : (
+                  toReview.slice(0, shown).map((r) => (
                   <Card key={r.line} testID={`inventory-row-${r.line}`}>
                     <View style={s.rowBetween}>
                       <Txt variant="body" bold style={s.flex1}>
                         {`${t.line(r.line)} · ${r.numero_arbre ? t.number(r.numero_arbre) : t.generated}`}
                       </Txt>
-                      <Pill label={r.level === "error" ? t.summaryErrors : t.summaryWarnings} tone={LEVEL_TONE[r.level]} />
+                      <Pill label={r.level === "error" ? t.levelError : t.levelWarning} tone={LEVEL_TONE[r.level]} />
                     </View>
                     <Txt variant="small" tone="muted">
                       {[
@@ -402,11 +515,12 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                     </Txt>
                     <View style={s.pills}>
                       {r.issues.map((i) => (
-                        <Pill key={`${i.code}-${i.column}`} label={i.label} tone={i.level === "error" ? "risk" : "warn"} />
+                        <Pill key={`${i.code}-${i.column}`} label={issueLabel(i)} tone={i.level === "error" ? "risk" : "warn"} />
                       ))}
                     </View>
                   </Card>
-                ))}
+                ))
+                )}
                 {toReview.length > shown ? (
                   <Button
                     variant="ghost"
@@ -417,9 +531,11 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               </>
             )}
 
-            <Txt variant="label" tone="olive" style={s.step}>
-              {t.stepConfirm}
-            </Txt>
+            {preview.can_confirm || preview.summary.errors ? (
+              <Txt variant="label" tone="olive" style={s.step}>
+                {t.stepConfirm}
+              </Txt>
+            ) : null}
             {preview.can_confirm ? (
               <>
                 {preview.summary.warnings ? (
@@ -428,6 +544,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                   </Txt>
                 ) : null}
                 <Button
+                  style={desktop ? s.start : undefined}
                   label={t.confirm(preview.summary.rows)}
                   loading={busy === "import"}
                   disabled={busy != null}
@@ -437,11 +554,15 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               </>
             ) : (
               <>
+                {preview.summary.errors ? (
                 <Txt variant="body" tone="risk" testID="inventory-blocked">
                   {t.errorsBlock(preview.summary.errors)}
                 </Txt>
+                ) : null}
+                {preview.summary.errors ? (
                 <Button
                   compact
+                  style={s.start}
                   variant="secondary"
                   label={busy === "report" ? t.templateBusy : t.downloadErrors}
                   loading={busy === "report"}
@@ -449,6 +570,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                   onPress={() => void errorReport()}
                   testID="inventory-error-report"
                 />
+                ) : null}
               </>
             )}
           </View>
@@ -463,6 +585,7 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
               {t.confirmedHint}
             </Txt>
             <View style={s.actions}>
+              {onSeeTrees ? <Button compact label={t.seeTrees} onPress={onSeeTrees} testID="inventory-see-trees" /> : null}
               <Button compact variant="secondary" label={t.another} onPress={reset} testID="inventory-another" />
             </View>
           </Card>
@@ -474,14 +597,12 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
         {history.length === 0 ? (
           <EmptyState message={t.historyEmpty} />
         ) : (
-          history.map((h) => (
+          <CardGrid minColumnWidth={300}>
+          {history.map((h) => (
             <Card key={h.id} testID={`inventory-import-${h.id}`}>
               <View style={s.rowBetween}>
                 <Txt variant="body" bold style={s.flex1}>
                   {h.file_name}
-                </Txt>
-                <Txt variant="small" tone="muted">
-                  {frDate(h.created_at)}
                 </Txt>
               </View>
               <Txt variant="small">{`${h.aac_label ?? "—"} · ${t.importLine(h.stems_created, h.kept_count)}`}</Txt>
@@ -489,7 +610,8 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
                 {t.by(h.imported_by_name ?? h.imported_by_email ?? "—", frDate(h.created_at))}
               </Txt>
             </Card>
-          ))
+          ))}
+          </CardGrid>
         )}
       </ScrollView>
     </View>
@@ -498,16 +620,24 @@ export default function InventoryImportScreen({ onBack, initialAacId, pickFile }
 
 const useStyles = makeStyles((th) => ({
   container: { flex: 1, backgroundColor: th.c.bg },
-  body: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl, width: "100%", maxWidth: 960, alignSelf: "center" },
+  body: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl, width: "100%", maxWidth: 1180, alignSelf: "center" },
   step: { marginTop: th.space.md },
   section: { gap: th.space.md },
   flex1: { flex: 1 },
   start: { alignSelf: "flex-start" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: th.space.sm },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
+  drop: {
+    alignItems: "center",
+    gap: th.space.sm,
+    padding: th.space.xl,
+    borderRadius: th.radius.lg,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: th.c.line,
+    backgroundColor: th.c.surface,
+  },
+  dropOver: { borderColor: th.c.olive, backgroundColor: th.c.surface2 },
   option: {
-    flexGrow: 1,
-    flexBasis: 260,
     backgroundColor: th.c.surface,
     borderRadius: th.radius.lg,
     borderWidth: 1,

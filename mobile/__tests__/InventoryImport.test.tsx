@@ -63,11 +63,10 @@ describe("InventoryImportScreen", () => {
       ...okPreview,
       import: { id: 9, created_at: "2026-10-19T10:00:00Z", stems_created: 3, tree_codes: ["GA-1", "GA-I9-00002", "GA-3"] },
     });
-    const { getByTestId, getByText, getAllByText, queryByTestId } = render(
+    const { getByTestId, getByText, queryByTestId } = render(
       <InventoryImportScreen onBack={jest.fn()} initialAacId={400} pickFile={async () => file} />,
     );
     await waitFor(() => expect(getByTestId("inventory-aac-400")).toBeTruthy());
-    expect(getAllByText("Import possible").length).toBeGreaterThanOrEqual(1);
     expect(getByText("Import impossible")).toBeTruthy();
 
     fireEvent.press(getByTestId("inventory-pick"));

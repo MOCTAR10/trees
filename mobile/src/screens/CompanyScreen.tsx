@@ -134,7 +134,13 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
         <DocumentCompassScreen />
       ) : tab === "abattage" ? (
         importing ? (
-          <InventoryImportScreen onBack={() => setImporting(false)} />
+          <InventoryImportScreen
+            onBack={() => setImporting(false)}
+            onSeeTrees={() => {
+              setImporting(false);
+              setTab("grumes");
+            }}
+          />
         ) : aacId != null ? (
           <AacFieldScreen id={aacId} onBack={() => setAacId(null)} />
         ) : (

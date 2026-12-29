@@ -11,6 +11,7 @@ import { fr } from "../i18n/fr";
 import { exportDf10Pdf, sharePdf } from "../pdf";
 import CustodyScreen from "../screens/CustodyScreen";
 import { Chip, FormField, FormSheet } from "../screens/ministry/FormSheet";
+import { normalize as plain } from "../utils/text";
 import { serverDetail } from "../utils/serverDetail";
 import { treeLabel } from "../utils/trees";
 import Badge, { Tone } from "./Badge";
@@ -18,12 +19,6 @@ import Badge, { Tone } from "./Badge";
 const t = fr.traceability;
 const STAGES = ["inventorie", "abattu", "transporte", "receptionne", "transforme"];
 const ABANDON_CHOICES: AbandonCode[] = ["creux", "penche", "malade", "non_trouve", "protege", "hors_limite", "dommage", "autre"];
-
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 
 function stageTone(status: string): Tone {
   if (status === "transforme" || status === "receptionne") return "success";
@@ -76,7 +71,7 @@ export default function CompanyLogs() {
   const inAac = rows.filter(
     (x) =>
       (aac == null || x.aac_id === aac) &&
-      (!words || (/^\d+$/.test(words) && x.painted_number ? x.painted_number.startsWith(words) : [treeLabel(x), x.species_scientific_name].some((v) => v && plain(v).includes(words)))),
+      (!words || (/^\d+$/.test(words) && x.painted_number ? x.painted_number.startsWith(words) : [treeLabel(x), x.species_common, x.species_scientific_name].some((v) => v && plain(v).includes(words)))),
   );
   const shown = inAac.filter((x) => stage == null || x.status === stage);
   const aacs = [...new Map(rows.filter((x) => x.aac_id != null).map((x) => [x.aac_id as number, x.aac_label ?? `AAC ${x.aac_id}`]))];
@@ -198,7 +193,12 @@ export default function CompanyLogs() {
                   sortValue: (x) => x.species_scientific_name,
                   render: (x) => (
                     <>
-                      <Txt variant="small">{x.species_scientific_name ?? "—"}</Txt>
+                      <Txt variant="small">{x.species_common ?? x.species_scientific_name ?? "—"}</Txt>
+                      {x.species_common ? (
+                        <Txt variant="caption" tone="muted">
+                          {x.species_scientific_name}
+                        </Txt>
+                      ) : null}
                       {abandonReason(x) ? (
                         <Txt variant="caption" tone="warn">
                           {abandonReason(x)}
@@ -246,7 +246,7 @@ export default function CompanyLogs() {
                     <Stage entry={x} />
                   </View>
                   <Txt variant="caption" tone="muted">
-                    {[x.species_scientific_name, x.measured_dbh_cm != null ? `Ø ${dec(x.measured_dbh_cm)} cm` : null, x.felled_at ? t.felledOn(frDate(x.felled_at)) : null]
+                    {[x.species_common ?? x.species_scientific_name, x.measured_dbh_cm != null ? `Ø ${dec(x.measured_dbh_cm)} cm` : null, x.felled_at ? t.felledOn(frDate(x.felled_at)) : null]
                       .filter(Boolean)
                       .join(" · ")}
                   </Txt>

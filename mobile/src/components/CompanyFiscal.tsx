@@ -6,10 +6,12 @@ import {
   CommunityAgreement,
   createEudrDiligence,
   EudrDiligence,
+  FellingAacOption,
   FiledDocument,
   ForestTitle,
   listCommunityAgreements,
   listEudrDiligence,
+  listFellingAacOptions,
   listMyDocuments,
   listTaxDues,
   listTaxes,
@@ -326,6 +328,8 @@ function DiligenceForm({ titles, onClose, onSaved }: { titles: ForestTitle[]; on
   const [titleId, setTitleId] = useState<number | null>(null);
   const [parcel, setParcel] = useState("");
   const [wkt, setWkt] = useState("");
+  const [aacs, setAacs] = useState<FellingAacOption[]>([]);
+  const [aac, setAac] = useState<number | null>(null);
   const [volume, setVolume] = useState("");
   const [consultations, setConsultations] = useState<FiledDocument[]>([]);
   const [consultation, setConsultation] = useState<number | null>(null);
@@ -337,6 +341,9 @@ function DiligenceForm({ titles, onClose, onSaved }: { titles: ForestTitle[]; on
     listMyDocuments()
       .then((mine) => alive && setConsultations((mine?.documents ?? []).filter((d) => d.doc_type.includes("consultation"))))
       .catch(() => undefined);
+    listFellingAacOptions()
+      .then((rows) => alive && setAacs(rows ?? []))
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -344,7 +351,7 @@ function DiligenceForm({ titles, onClose, onSaved }: { titles: ForestTitle[]; on
 
   const submit = async () => {
     if (busy) return;
-    if (!parcel.trim()) return setError(t.required);
+    if (!parcel.trim()) return setError(t.parcelRequired);
     const m3 = parseFloat(volume.replace(",", "."));
     setBusy(true);
     setError(null);
@@ -352,7 +359,8 @@ function DiligenceForm({ titles, onClose, onSaved }: { titles: ForestTitle[]; on
       await createEudrDiligence({
         title_id: titleId,
         parcel_label: parcel.trim(),
-        parcel_wkt: wkt.trim() || null,
+        aac_id: aac,
+        parcel_wkt: aac == null ? wkt.trim() || null : null,
         declared_volume_m3: Number.isFinite(m3) ? m3 : null,
         consultation_document_id: consultation,
       });
@@ -378,8 +386,32 @@ function DiligenceForm({ titles, onClose, onSaved }: { titles: ForestTitle[]; on
           </View>
         </>
       ) : null}
+      {aacs.length ? (
+        <>
+          <Txt variant="caption" tone="muted">
+            {t.parcelAac}
+          </Txt>
+          <View style={s.chips}>
+            {aacs.map((x) => (
+              <Chip
+                key={x.id}
+                testID={`diligence-aac-${x.id}`}
+                label={x.label}
+                on={aac === x.id}
+                onPress={() => {
+                  const on = aac !== x.id;
+                  setError(null);
+                  setAac(on ? x.id : null);
+                  if (on) setTitleId(x.title_id);
+                  if (on && (!parcel.trim() || aacs.some((a) => a.label === parcel))) setParcel(x.label);
+                }}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
       <FormField testID="diligence-parcel" label={t.parcel} value={parcel} onChangeText={setParcel} />
-      <FormField label={t.parcelWkt} value={wkt} onChangeText={setWkt} autoCapitalize="none" multiline />
+      {aac == null ? <FormField testID="diligence-wkt" label={t.parcelWkt} value={wkt} onChangeText={setWkt} autoCapitalize="none" multiline /> : null}
       <FormField label={t.declaredVolume} value={volume} onChangeText={setVolume} keyboardType="numeric" />
       {consultations.length ? (
         <>

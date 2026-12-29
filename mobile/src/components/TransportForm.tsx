@@ -16,6 +16,7 @@ import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { Button, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import QrScanner from "./QrScanner";
+import { normalize as plain } from "../utils/text";
 import { treeLabel } from "../utils/trees";
 
 const t = fr.traceability;
@@ -83,11 +84,11 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
   const ready = useMemo(() => (logs ?? []).filter((l) => !busyCodes.has(l.tree_code)), [logs, busyCodes]);
   const aacs = useMemo(() => [...new Set(ready.map((l) => l.aac_label).filter((a): a is string => !!a))], [ready]);
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = plain(query.replace(/^\s*n[°o]?\s*(?=\d)/i, "").trim());
     return ready.filter(
       (l) =>
         (!aac || l.aac_label === aac) &&
-        (!q || [l.tree_code, l.painted_number, l.species_scientific_name].some((v) => v?.toLowerCase().includes(q))),
+        (!q || [l.painted_number, l.species_common, l.species_scientific_name].some((v) => v && plain(v).includes(q))),
     );
   }, [ready, aac, query]);
   const all = shown.length > 0 && shown.every((l) => picked.has(l.tree_code));
@@ -226,7 +227,7 @@ export default function TransportForm({ onClose, onSaved, busyCodes }: Props) {
                             {treeLabel(l)}
                           </Txt>
                           <Txt variant="caption" tone="muted">
-                            {[l.species_scientific_name, l.measured_dbh_cm != null ? `Ø ${l.measured_dbh_cm} cm` : null, l.aac_label].filter(Boolean).join(" · ")}
+                            {[l.species_common ?? l.species_scientific_name, l.measured_dbh_cm != null ? `Ø ${l.measured_dbh_cm} cm` : null, l.aac_label].filter(Boolean).join(" · ")}
                           </Txt>
                         </View>
                       </Pressable>
