@@ -1,12 +1,12 @@
 """Authentication endpoints: login and current-user introspection."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.core import security
 from app.core.deps import get_current_user
-from app.services import db
+from app.services import accounts, db
 
 router = APIRouter()
 
@@ -20,15 +20,25 @@ class CheckEmailRequest(BaseModel):
     email: str
 
 
+class PasswordChange(BaseModel):
+    current: str
+    password: str = Field(..., max_length=200)
+
+
+SUSPENDED = "Ce compte est suspendu. Adressez-vous à votre organisation ou au Ministère."
+
+
 @router.post("/check-email")
 async def check_email(body: CheckEmailRequest):
     row = await db.fetch_one(
-        "SELECT id, role, display_name, company_id, organization_id "
-        "FROM users WHERE email=$1 AND is_active",
-        body.email,
+        "SELECT id, role, display_name, company_id, organization_id, is_active "
+        "FROM users WHERE lower(email)=$1",
+        body.email.strip().lower(),
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Aucun compte associé à cette adresse")
+    if not row["is_active"]:
+        raise HTTPException(status_code=403, detail=SUSPENDED)
 
     organization, organization_type = await _resolve_organization(row)
     return {
@@ -68,8 +78,9 @@ async def _resolve_organization(row: dict) -> tuple[str | None, str | None]:
 @router.post("/login")
 async def login(body: LoginRequest):
     row = await db.fetch_one(
-        "SELECT id, email, display_name, role, password_hash, is_active FROM users WHERE email=$1",
-        body.email,
+        "SELECT id, email, display_name, role, password_hash, is_active FROM users"
+        " WHERE lower(email)=$1",
+        body.email.strip().lower(),
     )
     if (
         row is None
@@ -78,6 +89,11 @@ async def login(body: LoginRequest):
     ):
         raise HTTPException(status_code=401, detail="Identifiants invalides")
 
+    await db.execute("UPDATE users SET last_login_at = now() WHERE id = $1", row["id"])
+    return _session(row)
+
+
+def _session(row: dict) -> dict:
     settings = get_settings()
     token = security.create_access_token(
         subject=row["email"],
@@ -98,3 +114,19 @@ async def login(body: LoginRequest):
 @router.get("/me")
 async def me(user: dict = Depends(get_current_user)):
     return user
+
+
+@router.post("/password")
+async def change_password(body: PasswordChange, user: dict = Depends(get_current_user)):
+    """The person replaces their own password; the sessions opened before are closed."""
+    row = await db.fetch_one(
+        "SELECT id, email, display_name, role, password_hash FROM users WHERE id=$1", user["id"]
+    )
+    if not security.verify_password(body.current, row["password_hash"] or ""):
+        raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect")
+    await db.execute(
+        "UPDATE users SET password_hash = $1, password_changed_at = now() WHERE id = $2",
+        security.hash_password(accounts.check_password(body.password)),
+        user["id"],
+    )
+    return _session(row)

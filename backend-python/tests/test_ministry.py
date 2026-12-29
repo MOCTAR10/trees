@@ -76,7 +76,7 @@ ORGS = [
 class Fake:
     def __init__(self):
         self.inserted: list[tuple[str, tuple]] = []
-        self.emails = {"taken@x"}
+        self.emails = {"taken@x.ga"}
         self.manager_id: int | None = 14
         self.executed: list[tuple[str, tuple]] = []
 
@@ -316,7 +316,7 @@ def test_create_linked_agent_account(client, fake):
     resp = client.post(
         "/api/organizations/10/accounts",
         json={
-            "email": "agent@x",
+            "email": "agent@x.ga",
             "password": "Secret123",
             "role": "operator",
             "first_name": "Nzé",
@@ -329,7 +329,7 @@ def test_create_linked_agent_account(client, fake):
     assert resp.json()["organization_id"] == 10 and resp.json()["display_name"] == "Nzé Obiang"
     taken = client.post(
         "/api/organizations/10/accounts",
-        json={"email": "taken@x", "password": "Secret123", "first_name": "A", "last_name": "B"},
+        json={"email": "taken@x.ga", "password": "Secret123", "first_name": "A", "last_name": "B"},
         headers=_auth(ADMIN),
     )
     assert taken.status_code == 409
@@ -338,18 +338,18 @@ def test_create_linked_agent_account(client, fake):
 def test_agent_account_is_linked_to_the_company_account(client, fake):
     body = {"password": "Secret123", "role": "operator", "first_name": "Jean", "last_name": "Ndong"}
     agent = client.post(
-        "/api/organizations/10/accounts", json={**body, "email": "a1@x"}, headers=_auth(ADMIN)
+        "/api/organizations/10/accounts", json={**body, "email": "a1@x.ga"}, headers=_auth(ADMIN)
     )
     assert agent.status_code == 201, agent.text
     assert agent.json()["company_id"] == 14
     fake.manager_id = None
     early = client.post(
-        "/api/organizations/10/accounts", json={**body, "email": "a2@x"}, headers=_auth(ADMIN)
+        "/api/organizations/10/accounts", json={**body, "email": "a2@x.ga"}, headers=_auth(ADMIN)
     )
     assert early.json()["company_id"] is None
     manager = client.post(
         "/api/organizations/10/accounts",
-        json={**body, "email": "dg@x", "role": "company"},
+        json={**body, "email": "dg@x.ga", "role": "company"},
         headers=_auth(ADMIN),
     )
     assert manager.status_code == 201
@@ -472,7 +472,7 @@ def test_bundled_provinces_file_has_the_nine_provinces():
 
 def test_company_opens_and_suspends_its_own_agents(client, fake):
     body = {
-        "email": "nze@x",
+        "email": "nze@x.ga",
         "password": "Secret123",
         "first_name": "Nzé",
         "last_name": "Obiang",
@@ -485,7 +485,7 @@ def test_company_opens_and_suspends_its_own_agents(client, fake):
     assert agent["organization_id"] == 10 and agent["company_id"] == 14
     assert agent["display_name"] == "Nzé Obiang"
     again = client.post(
-        "/api/organizations/me/agents", json={**body, "email": "taken@x"}, headers=_auth(COMPANY)
+        "/api/organizations/me/agents", json={**body, "email": "taken@x.ga"}, headers=_auth(COMPANY)
     )
     assert again.status_code == 409
     suspended = client.patch(

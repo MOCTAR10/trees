@@ -19,7 +19,7 @@ _ORG_COLUMNS = (
 
 
 class OrganizationIn(BaseModel):
-    name: str = Field(..., min_length=1)
+    name: str = Field(..., max_length=200)
     profile_code: str | None = None
     legal_form: str | None = None
     registration_no: str | None = None
@@ -28,6 +28,27 @@ class OrganizationIn(BaseModel):
     phone: str | None = None
     address: str | None = None
     user_id: int | None = None
+
+
+class OrganizationPatch(BaseModel):
+    name: str | None = Field(None, max_length=200)
+    profile_code: str | None = None
+    legal_form: str | None = None
+    registration_no: str | None = None
+    tax_id: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    address: str | None = None
+
+
+def _org_fields(values: dict) -> dict:
+    """Text without stray spaces, empty kept as « not given », contact address checked."""
+    out = {k: (v or "").strip() or None for k, v in values.items()}
+    if "name" in out and not out["name"]:
+        raise HTTPException(status_code=422, detail="Nom de l'organisation requis")
+    if out.get("email"):
+        out["email"] = accounts.clean_email(out["email"])
+    return out
 
 
 def require_org(user: dict) -> int | None:
@@ -76,7 +97,9 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
         raise HTTPException(status_code=422, detail="Profil requis")
     profile = await db.fetch_one("SELECT * FROM org_profiles WHERE code = $1", body.profile_code)
     if profile is None:
-        raise HTTPException(status_code=404, detail="Preset introuvable")
+        raise HTTPException(status_code=404, detail="Profil introuvable")
+    fields = _org_fields(body.model_dump(exclude={"user_id", "profile_code"}))
+    await accounts.check_organisation(fields["name"], fields["tax_id"], fields["registration_no"])
 
     row = await db.fetch_one(
         """
@@ -87,13 +110,13 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
         RETURNING id, org_type, profile_code
         """,
         profile["org_type"],
-        body.name,
-        body.legal_form,
-        body.registration_no,
-        body.tax_id,
-        body.email,
-        body.phone,
-        body.address,
+        fields["name"],
+        fields["legal_form"],
+        fields["registration_no"],
+        fields["tax_id"],
+        fields["email"],
+        fields["phone"],
+        fields["address"],
         body.profile_code,
         admin["id"],
     )
@@ -223,8 +246,9 @@ async def organisation_sheet(org_id: int, _admin: dict = Depends(require_roles("
         """,
         org_id,
     )
-    accounts = await db.fetch_all(
-        "SELECT id, email, display_name, first_name, last_name, matricule, role, is_active"
+    logins = await db.fetch_all(
+        "SELECT id, email, display_name, first_name, last_name, matricule, role, is_active,"
+        " created_at, last_login_at, organization_id"
         " FROM users WHERE organization_id = $1 ORDER BY role, display_name",
         org_id,
     )
@@ -236,7 +260,8 @@ async def organisation_sheet(org_id: int, _admin: dict = Depends(require_roles("
     return {
         **entries[0],
         "titles": [dict(t) for t in titles],
-        "accounts": [dict(a) for a in accounts],
+        "accounts": [dict(a) for a in logins],
+        "pending": await ministry.pending_of(org_id),
         "certifications": [dict(c) for c in certifications],
         "inventory_imports": await inventory_import.list_imports(org_id),
         "warnings": await _labelled_warnings(org_id),
@@ -255,10 +280,8 @@ async def create_linked_account(
 
 
 async def _create_account(org: dict, body: AccountIn, employer: int | None = None) -> dict:
-    if await db.fetch_one(
-        "SELECT id FROM users WHERE lower(email) = lower($1)", body.email.strip()
-    ):
-        raise HTTPException(status_code=409, detail="Cet email est déjà utilisé")
+    email = await accounts.free_email(body.email)
+    accounts.check_password(body.password)
     first = (body.first_name or "").strip() or None
     last = (body.last_name or "").strip() or None
     display = (body.display_name or "").strip() or " ".join(p for p in (first, last) if p)
@@ -277,7 +300,7 @@ async def _create_account(org: dict, body: AccountIn, employer: int | None = Non
         RETURNING id, email, display_name, role, organization_id, first_name, last_name, matricule,
                   company_id
         """,
-        body.email.strip(),
+        email,
         display,
         body.role,
         security.hash_password(body.password),
@@ -386,6 +409,61 @@ async def my_documents(user: dict = Depends(require_roles("company", "operator")
         org_id,
     )
     return [dict(r) for r in rows]
+
+
+@router.patch("/{org_id}")
+async def update_organization(
+    org_id: int, body: OrganizationPatch, _admin: dict = Depends(require_roles("admin"))
+):
+    """The Ministry corrects the identity of an organisation; only what is sent changes."""
+    current = await db.fetch_one(
+        f"SELECT {_ORG_COLUMNS} FROM organizations o WHERE o.id = $1", org_id
+    )
+    if current is None:
+        raise HTTPException(status_code=404, detail="Organisation introuvable")
+    fields = _org_fields(body.model_dump(exclude_unset=True))
+    if not fields:
+        raise HTTPException(status_code=400, detail="Aucune modification fournie")
+    if {"name", "tax_id", "registration_no"} & fields.keys():
+        after = {**dict(current), **fields}
+        await accounts.check_organisation(
+            after["name"], after["tax_id"], after["registration_no"], org_id
+        )
+    profile = None
+    if "profile_code" in fields and fields["profile_code"] != current["profile_code"]:
+        profile = await db.fetch_one(
+            "SELECT * FROM org_profiles WHERE code = $1", fields["profile_code"]
+        )
+        if profile is None:
+            raise HTTPException(status_code=404, detail="Profil introuvable")
+        if profile["org_type"] != current["org_type"]:
+            raise HTTPException(
+                status_code=409,
+                detail="Une entreprise ne devient pas une communauté (ni l'inverse) :"
+                " enregistrez une autre organisation",
+            )
+    sets = ", ".join(f"{column} = ${n}" for n, column in enumerate(fields, start=2))
+    await db.execute(f"UPDATE organizations SET {sets} WHERE id = $1", org_id, *fields.values())
+    if profile is not None:
+        await _renew_checklist(org_id, profile["doc_required"] or [])
+    return await _org_detail(org_id, _admin)
+
+
+async def _renew_checklist(org_id: int, required: list[str]) -> None:
+    """After a change of profile: the documents never filed are asked for again, those filed stay."""
+    await db.execute(
+        "DELETE FROM legal_documents WHERE scope_type = 'company' AND scope_id = $1"
+        " AND status = 'manquant' AND NOT (doc_type = ANY($2::text[]))",
+        org_id,
+        required,
+    )
+    held = await db.fetch_all(
+        "SELECT DISTINCT doc_type FROM legal_documents"
+        " WHERE scope_type = 'company' AND scope_id = $1",
+        org_id,
+    )
+    known = {r["doc_type"] for r in held}
+    await _insert_checklist(org_id, [code for code in required if code not in known])
 
 
 @router.get("/{org_id}")

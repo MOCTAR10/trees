@@ -1,6 +1,6 @@
 """Admin interface: user management + platform stats."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -24,7 +24,7 @@ router = APIRouter()
 VALID_ROLES = {"operator", "company", "admin"}
 _USER_COLUMNS = (
     "id, email, display_name, role, is_active, company_id, organization_id, "
-    "first_name, last_name, matricule, created_at"
+    "first_name, last_name, matricule, created_at, last_login_at"
 )
 
 
@@ -36,11 +36,10 @@ class CreateUserRequest(BaseModel):
     last_name: str | None = None
     matricule: str | None = None
     role: str
-    company_id: int | None = None
-    organization_id: int | None = None
 
 
 class UpdateUserRequest(BaseModel):
+    email: str | None = None
     is_active: bool | None = None
     display_name: str | None = None
     first_name: str | None = None
@@ -55,36 +54,32 @@ class UpdateUserRequest(BaseModel):
 async def create_user(body: CreateUserRequest, _admin: dict = Depends(require_roles("admin"))):
     if body.role not in VALID_ROLES:
         raise HTTPException(status_code=400, detail=f"Rôle invalide: {body.role}")
-    if body.organization_id is not None:
-        org = await db.fetch_one("SELECT id FROM organizations WHERE id=$1", body.organization_id)
-        if org is None:
-            raise HTTPException(status_code=404, detail="Organisation introuvable")
+    if body.role != "admin":
+        raise HTTPException(
+            status_code=422,
+            detail="Un agent ou un gestionnaire se crée dans son organisation",
+        )
 
     first = (body.first_name or "").strip() or None
     last = (body.last_name or "").strip() or None
     display = (body.display_name or "").strip() or " ".join(p for p in (first, last) if p)
     if not display:
-        raise HTTPException(status_code=422, detail="Nom affiché ou prénom/nom requis")
-
-    existing = await db.fetch_one("SELECT id FROM users WHERE email=$1", body.email)
-    if existing is not None:
-        raise HTTPException(status_code=409, detail="Cet email est déjà utilisé")
+        raise HTTPException(status_code=422, detail="Prénom et nom requis")
+    email = await accounts.free_email(body.email)
+    accounts.check_password(body.password)
 
     row = await db.fetch_one(
         """
         INSERT INTO users
-            (email, display_name, role, password_hash, company_id, organization_id,
-             first_name, last_name, matricule)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            (email, display_name, role, password_hash, first_name, last_name, matricule)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
         RETURNING id, email, display_name, role, company_id, organization_id,
                   first_name, last_name, matricule, created_at
         """,
-        body.email,
+        email,
         display,
         body.role,
         security.hash_password(body.password),
-        body.company_id,
-        body.organization_id,
         first,
         last,
         (body.matricule or "").strip() or None,
@@ -115,6 +110,14 @@ async def update_user(
     current = await db.fetch_one(f"SELECT {_USER_COLUMNS} FROM users WHERE id=$1", user_id)
     if current is None:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    if body.role is not None and (body.role == "admin") != (current["role"] == "admin"):
+        raise HTTPException(
+            status_code=422, detail="Un compte Ministère ne change pas de rôle : créez un compte"
+        )
+    if current["role"] == "admin" and body.organization_id is not None:
+        raise HTTPException(
+            status_code=422, detail="Un compte Ministère n'appartient à aucune organisation"
+        )
 
     sets: list[str] = []
     values: list = []
@@ -122,8 +125,13 @@ async def update_user(
         sets.append(f"is_active=${len(values) + 1}")
         values.append(body.is_active)
     if body.display_name is not None:
+        if not body.display_name.strip():
+            raise HTTPException(status_code=422, detail="Prénom et nom requis")
         sets.append(f"display_name=${len(values) + 1}")
-        values.append(body.display_name)
+        values.append(body.display_name.strip())
+    if body.email is not None:
+        sets.append(f"email=${len(values) + 1}")
+        values.append(await accounts.free_email(body.email, user_id))
     for column in ("first_name", "last_name", "matricule"):
         value = getattr(body, column)
         if value is not None:
@@ -134,16 +142,21 @@ async def update_user(
         values.append(body.role)
     if body.password is not None:
         sets.append(f"password_hash=${len(values) + 1}")
-        values.append(security.hash_password(body.password))
+        values.append(security.hash_password(accounts.check_password(body.password)))
+        sets.append(f"password_changed_at=${len(values) + 1}")
+        values.append(datetime.now(UTC))
     if body.organization_id is not None:
         org = await db.fetch_one("SELECT id FROM organizations WHERE id=$1", body.organization_id)
         if org is None:
             raise HTTPException(status_code=404, detail="Organisation introuvable")
         sets.append(f"organization_id=${len(values) + 1}")
         values.append(body.organization_id)
-        if (body.role or current["role"]) == "operator":
-            sets.append(f"company_id=${len(values) + 1}")
-            values.append(await accounts.employer_of(body.organization_id))
+
+    role = body.role or current["role"]
+    org_id = body.organization_id or current.get("organization_id")
+    if role != "admin" and (body.role is not None or body.organization_id is not None):
+        sets.append(f"company_id=${len(values) + 1}")
+        values.append(await accounts.employer_of(org_id) if role == "operator" and org_id else None)
 
     if not sets:
         raise HTTPException(status_code=400, detail="Aucune modification fournie")
@@ -153,8 +166,8 @@ async def update_user(
         f"UPDATE users SET {', '.join(sets)} WHERE id=${len(values)} RETURNING {_USER_COLUMNS}",
         *values,
     )
-    if body.organization_id is not None and row["role"] == "company":
-        await accounts.adopt_agents(body.organization_id, row["id"])
+    if row["role"] == "company" and org_id and (body.role or body.organization_id):
+        await accounts.adopt_agents(org_id, row["id"])
     return dict(row)
 
 

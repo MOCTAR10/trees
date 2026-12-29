@@ -313,27 +313,27 @@ def test_scan_for_project_rules(fake):
     assert run(project_rules.resolve_scan_project(9, OPERATOR, 0.4, 9.4))[2] == "project_unknown"
 
 
-def test_admin_creates_a_named_operator(client, monkeypatch):
+def test_admin_opens_a_named_ministry_account(client, monkeypatch):
     captured = {}
 
     async def fetch_one(sql, *args):
         s = " ".join(sql.split()).lower()
         if "from users where id" in s:
             return ADMIN
-        if "from users where email" in s:
+        if "from users where lower(email)" in s:
             return None
         if "insert into users" in s:
             captured["args"] = args
-            return {"id": 9, "display_name": args[1], "first_name": args[6], "matricule": args[8]}
+            return {"id": 9, "display_name": args[1], "first_name": args[4], "matricule": args[6]}
         return None
 
     monkeypatch.setattr(db, "fetch_one", fetch_one)
     resp = client.post(
         "/api/admin/users",
         json={
-            "email": "agent@x",
+            "email": "agent@x.ga",
             "password": "Secret123",
-            "role": "operator",
+            "role": "admin",
             "first_name": "Nzé",
             "last_name": "Obiang",
             "matricule": "AGT-0009",

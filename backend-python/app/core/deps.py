@@ -8,7 +8,7 @@ from app.services import db
 
 _USER_COLUMNS = (
     "id, email, display_name, role, is_active, company_id, organization_id, "
-    "first_name, last_name, matricule"
+    "first_name, last_name, matricule, password_changed_at"
 )
 
 
@@ -24,7 +24,11 @@ async def get_current_user(authorization: str | None = Header(None)) -> dict:
     row = await db.fetch_one(f"SELECT {_USER_COLUMNS} FROM users WHERE id=$1", payload.get("uid"))
     if row is None or not row["is_active"]:
         raise HTTPException(status_code=401, detail="Utilisateur introuvable ou inactif")
-    return dict(row)
+    person = dict(row)
+    changed = person.pop("password_changed_at", None)
+    if changed is not None and int(payload.get("iat", 0)) < int(changed.timestamp()):
+        raise HTTPException(status_code=401, detail="Mot de passe modifié : reconnectez-vous")
+    return person
 
 
 async def get_optional_user(authorization: str | None = Header(None)) -> dict | None:

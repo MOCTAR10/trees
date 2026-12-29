@@ -46,11 +46,11 @@ def _install_fake_db(monkeypatch, users, residues):
                 "display_name": args[1],
                 "role": args[2],
                 "is_active": True,
-                "company_id": args[4],
+                "company_id": None,
             }
             users[uid] = row
             return row
-        if "from users where email" in s:
+        if "from users where lower(email)" in s:
             return next((u for u in users.values() if u["email"] == args[0]), None)
         if "from users where id" in s:
             user = users.get(args[0])
@@ -198,7 +198,7 @@ def test_check_email_names_the_organisation_not_the_manager(client, monkeypatch)
 
     async def fetch_one(sql, *args):
         s = " ".join(sql.split()).lower()
-        if "from users where email" in s:
+        if "from users where lower(email)" in s:
             row = await real(sql, *args)
             return {**row, "organization_id": 40} if row else row
         if "from organizations where id" in s:
@@ -262,15 +262,15 @@ def test_admin_creates_user_and_stats(client, monkeypatch):
     resp = client.post(
         "/api/admin/users",
         json={
-            "email": "new@x",
+            "email": "New@X.ga",
             "display_name": "Nouveau",
             "password": "secret123",
-            "role": "operator",
+            "role": "admin",
         },
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 201
-    assert resp.json()["role"] == "operator"
+    assert resp.json()["role"] == "admin" and resp.json()["email"] == "new@x.ga"
 
     stats = client.get("/api/admin/stats", headers={"Authorization": f"Bearer {token}"})
     assert stats.status_code == 200

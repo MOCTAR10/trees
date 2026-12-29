@@ -17,7 +17,7 @@ QUEUES: dict[str, dict] = {
         "label": "Pièces légales",
         "authority": "Selon la pièce",
         "sql": """
-            SELECT ld.id, COALESCE(dt.label, ld.doc_type) AS label, o.name AS org_name,
+            SELECT ld.id, COALESCE(dt.label, ld.doc_type) AS label, o.id AS org_id, o.name AS org_name,
                    ld.created_at, x.title_id, ld.reference, COALESCE(ld.authority, dt.authority) AS authority,
                    ld.doc_type AS answer_kind
             FROM legal_documents ld
@@ -31,7 +31,7 @@ QUEUES: dict[str, dict] = {
         "label": "Autorisations d'exploiter (art. 14)",
         "authority": "Direction Provinciale / DGF",
         "sql": """
-            SELECT a.id, a.authorization_type || ' · ' || b.label AS label, o.name AS org_name,
+            SELECT a.id, a.authorization_type || ' · ' || b.label AS label, o.id AS org_id, o.name AS org_name,
                    a.created_at, u.title_id, a.reference
             FROM aac_authorizations a
             JOIN annual_cut_blocks b ON b.id = a.aac_id
@@ -45,7 +45,7 @@ QUEUES: dict[str, dict] = {
         "label": "PAO d'AAC",
         "authority": "Direction Provinciale",
         "sql": """
-            SELECT b.id, 'PAO · ' || b.label AS label, o.name AS org_name,
+            SELECT b.id, 'PAO · ' || b.label AS label, o.id AS org_id, o.name AS org_name,
                    COALESCE(b.pao_submitted_at, b.created_at) AS created_at, u.title_id,
                    b.pao_reference AS reference
             FROM annual_cut_blocks b
@@ -60,7 +60,7 @@ QUEUES: dict[str, dict] = {
         "authority": "DGFAP / DGE",
         "sql": """
             SELECT s.id, upper(s.study_type) || ' · ' || COALESCE(t.reference, 'titre ' || t.id) AS label,
-                   o.name AS org_name, s.created_at, s.title_id, s.reference
+                   o.id AS org_id, o.name AS org_name, s.created_at, s.title_id, s.reference
             FROM environmental_studies s
             JOIN forest_titles t ON t.id = s.title_id
             LEFT JOIN organizations o ON o.id = t.holder_org_id
@@ -72,7 +72,7 @@ QUEUES: dict[str, dict] = {
         "authority": "DGF",
         "sql": """
             SELECT c.id, c.scheme || COALESCE(' · ' || NULLIF(c.certificate_ref, ''), '') AS label,
-                   o.name AS org_name, c.created_at, c.title_id, c.certificate_ref AS reference
+                   o.id AS org_id, o.name AS org_name, c.created_at, c.title_id, c.certificate_ref AS reference
             FROM certifications c
             LEFT JOIN organizations o ON o.id = c.org_id
             WHERE c.status = 'soumis'
@@ -90,7 +90,7 @@ QUEUES: dict[str, dict] = {
                        WHEN 'transfert' THEN 'Transfert' ELSE 'Fermage' END
                    || COALESCE(' ' || r.period_year, '')
                    || COALESCE(' · ' || NULLIF(r.receipt_ref, ''), '') AS label,
-                   o.name AS org_name, r.created_at, r.title_id, r.receipt_ref AS reference
+                   o.id AS org_id, o.name AS org_name, r.created_at, r.title_id, r.receipt_ref AS reference
             FROM tax_receipts r
             LEFT JOIN organizations o ON o.id = r.org_id
             WHERE r.status = 'a_verifier'
@@ -102,7 +102,7 @@ QUEUES: dict[str, dict] = {
         "sql": """
             SELECT a.id, 'Convention · ' || COALESCE(c.name, 'communauté')
                    || COALESCE(' · ' || NULLIF(a.ccc_ref, ''), '') AS label,
-                   o.name AS org_name, a.created_at, a.title_id, a.ccc_ref AS reference
+                   o.id AS org_id, o.name AS org_name, a.created_at, a.title_id, a.ccc_ref AS reference
             FROM community_agreements a
             JOIN forest_titles t ON t.id = a.title_id
             LEFT JOIN organizations o ON o.id = t.holder_org_id
@@ -115,7 +115,7 @@ QUEUES: dict[str, dict] = {
         "authority": "DGF",
         "sql": """
             SELECT t.id, t.title_type || ' · ' || COALESCE(t.reference, 'sans référence') AS label,
-                   o.name AS org_name, t.created_at, t.id AS title_id, t.reference
+                   o.id AS org_id, o.name AS org_name, t.created_at, t.id AS title_id, t.reference
             FROM forest_titles t
             LEFT JOIN organizations o ON o.id = t.holder_org_id
             WHERE t.status = 'demande'
@@ -258,12 +258,25 @@ async def inbox_items(kind: str | None = None, province: str | None = None) -> l
     return items
 
 
+async def pending_of(org_id: int) -> list[dict]:
+    """The files of one organisation that wait for the Ministry, oldest first."""
+    return [i for i in await inbox_items() if i.get("org_id") == org_id]
+
+
+async def _pending_by_org() -> dict[int, int]:
+    union = " UNION ALL ".join(f"SELECT q.org_id FROM ({q['sql']}) q" for q in QUEUES.values())
+    rows = await db.fetch_all(
+        f"SELECT org_id, count(*) AS n FROM ({union}) w WHERE org_id IS NOT NULL GROUP BY org_id"
+    )
+    return {r["org_id"]: r["n"] for r in rows if r.get("n")}
+
+
 async def organisations(province: str | None = None, org_type: str | None = None) -> list[dict]:
     """Legal entities with type, profile, provinces of their titles and health."""
     rows = await db.fetch_all(
         """
         SELECT o.id, o.org_type, o.name, o.profile_code, p.label AS profile_label, o.is_active,
-               o.tax_id, o.email, o.phone,
+               o.tax_id, o.registration_no, o.legal_form, o.email, o.phone, o.address, p.activities,
                (SELECT count(*) FROM forest_titles t WHERE t.holder_org_id = o.id) AS titles,
                (SELECT coalesce(sum(t.surface_ha), 0) FROM forest_titles t
                  WHERE t.holder_org_id = o.id
@@ -283,9 +296,11 @@ async def organisations(province: str | None = None, org_type: str | None = None
         ORDER BY o.name
         """
     )
+    waiting = await _pending_by_org()
     out = []
     for r in rows:
         item = dict(r)
+        item["files_pending"] = waiting.get(item["id"], 0)
         item["provinces"] = list(item.get("provinces") or [])
         item["surface_ha"] = float(item.get("surface_ha") or 0)
         if province and province not in item["provinces"]:
