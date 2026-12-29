@@ -1,0 +1,8 @@
+[Unit]
+Description=EarthRanger — daily backup
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash __DIR__/deploy/backup.sh

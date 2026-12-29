@@ -1,0 +1,179 @@
+# EarthRanger beside Trees: own project name, network and volumes. Only the web entrance has a port, on 127.0.0.1.
+name: earthranger
+
+x-server: &server
+  image: earthranger-server
+  restart: unless-stopped
+  environment: &environment
+    FQDN: ${FQDN}
+    SITE_NAME: ${SITE_NAME}
+    TIME_ZONE: Africa/Libreville
+    LOCAL_PORT: ${LOCAL_PORT}
+    SECRET_KEY: ${SECRET_KEY}
+    TENANT_ID: ${TENANT_ID}
+    # Range for the permissions created on the site, as in EarthRanger's own test data
+    PERMISSIONS_CUSTOMSEQUENCE_START: 20001
+    PERMISSIONS_CUSTOMSEQUENCE_END: 30000
+    DB_HOST: db
+    DB_PASSWORD: ${DB_PASSWORD}
+    REDIS_HOST: redis
+    REDIS_HOST_VT: redis
+  volumes:
+    - media:/var/lib/earthranger/media
+  logging: &logging
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: das
+      POSTGRES_DB: das
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "das", "-d", "das"]
+      interval: 5s
+      retries: 24
+    logging: *logging
+
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 24
+    logging: *logging
+
+  api:
+    <<: *server
+    build:
+      context: ./src/er-server
+      dockerfile: ../../server/Dockerfile
+      additional_contexts:
+        ours: ./server
+    command: >-
+      gunicorn das_server.wsgi -c das_server/gunicorn.conf.py --bind 0.0.0.0:8000 --worker-tmp-dir /dev/shm
+      --workers 2 --threads 4 --worker-class gthread --limit-request-line 0 --timeout 120
+    depends_on: &stores
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/api/v1.0/status', timeout=4)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 40s
+
+  # Live updates of the map; one process only, it holds the connections
+  realtime:
+    <<: *server
+    command: >-
+      gunicorn das_server.rt_wsgi --worker-class eventlet --workers 1 --bind 0.0.0.0:8000
+      --worker-tmp-dir /dev/shm --timeout 90
+    environment:
+      <<: *environment
+      EVENTLET_SHOULDPATCH: "True"
+    depends_on: *stores
+
+  # Turns incoming positions into tasks and live messages
+  listener:
+    <<: *server
+    command: python manage.py message_queue_listeners
+    depends_on: *stores
+
+  worker:
+    <<: *server
+    command: >-
+      celery --app das_server worker -Q realtime_p1,realtime_p2,realtime_p3,analyzers,default,maintenance
+      -l info -c 3 --without-gossip
+    depends_on: *stores
+
+  scheduler:
+    <<: *server
+    command: celery --app das_server beat -l info -s /tmp/celerybeat-schedule
+    depends_on: *stores
+
+  # NASA fires, every hour, and forest loss, every day. Started by COMPOSE_PROFILES=nasa in .env; the token stays outside the project.
+  nasa: &nasa
+    <<: *server
+    profiles: [nasa]
+    user: ${NASA_UID:-10001}
+    command: python /nasa/fires.py
+    environment:
+      <<: *environment
+      HOME: /tmp
+      PYTHONPATH: /app/das
+    volumes:
+      - ./nasa:/nasa:ro
+      - ${NASA_TOKEN_FILE:-/dev/null}:/run/nasa-token:ro
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/nasa-last-success -mmin -180)\""]
+      interval: 5m
+      start_period: 5m
+
+  nasa-loss:
+    <<: *nasa
+    command: python /nasa/loss.py
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/nasa-last-success -mmin -1800)\""]
+      interval: 5m
+      start_period: 15m
+
+  # Rain for the roads of the map, every three hours. No event: one small file, read by the web client
+  nasa-rain:
+    <<: *nasa
+    command: python /nasa/rain.py
+    volumes:
+      - ./nasa:/nasa:ro
+      - ./nasa/live:/live
+      - ${NASA_TOKEN_FILE:-/dev/null}:/run/nasa-token:ro
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/nasa-last-success -mmin -540)\""]
+      interval: 5m
+      start_period: 5m
+
+  # Invented animals for the demonstration. Started by COMPOSE_PROFILES=demo in .env.
+  demo:
+    <<: *server
+    profiles: [demo]
+    command: python /demo/wildlife.py
+    environment:
+      <<: *environment
+      PYTHONPATH: /app/das:/nasa
+    volumes:
+      - ./nasa:/nasa:ro
+      - ./demo:/demo:ro
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    image: earthranger-web
+    restart: unless-stopped
+    build:
+      context: ./src/das-web-react
+      dockerfile: ../../web/Dockerfile
+      additional_contexts:
+        ours: ./web
+    ports:
+      - "127.0.0.1:${LOCAL_PORT}:80"
+    volumes:
+      - ./nasa/terrain/tiles:/usr/share/nginx/html/terrain:ro
+      - ./nasa/live:/usr/share/nginx/html/live:ro
+    depends_on:
+      api: { condition: service_healthy }
+      realtime: { condition: service_started }
+    logging: *logging
+
+volumes:
+  db:
+  redis:
+  media:

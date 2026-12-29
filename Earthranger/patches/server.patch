@@ -1,0 +1,366 @@
+diff --git a/das/accounts/admin.py b/das/accounts/admin.py
+index daeea9c..7a34074 100644
+--- a/das/accounts/admin.py
++++ b/das/accounts/admin.py
+@@ -350,8 +350,6 @@ class UserAdmin(ModelAdminDisplayingManyToManyFieldMixin, DefaultFilterMixin, Fi
+             "subject_template_name": "registration/password_reset_subject.txt",
+             "use_https": request.is_secure(),
+         }
+-        if features.tms.is_on():
+-            opts["from_email"] = get_tenant_settings().env_settings.default_from_email
+ 
+         form.save(**opts)
+ 
+diff --git a/das/activity/models.py b/das/activity/models.py
+index a679c89..fd42978 100755
+--- a/das/activity/models.py
++++ b/das/activity/models.py
+@@ -50,6 +50,7 @@ from django.utils.translation import gettext_lazy as _
+ 
+ from accounts.models.permissionset import PermissionSet
+ from accounts.models.user import User
++from activity.search_words import event_query
+ from core.mixins import SerialNumberModelMixin
+ from core.models import DASTenant, TenantSingletonModel, TimestampedModel, UUIDModel
+ from core.utils import static_image_finder
+@@ -633,15 +634,10 @@ class EventFilteringQuerySet(models.QuerySet, FilterFieldMixin):
+         search_text = search_text.strip()
+         if not search_text:
+             return self
+-        # Escape special characters that have meaning in PostgreSQL tsquery syntax
+-        # Special chars: & | ! ( ) < >
+-        # Remove or replace these characters to avoid syntax errors
+-        escaped_text = re.sub(r"[&|!()<>]", " ", search_text)
+-        # Split by whitespace and filter out empty strings
+-        words = [word for word in escaped_text.split() if word]
+-        if not words:
++        # In French and in English, without the signs that mean something to PostgreSQL
++        ts_query = event_query(search_text)
++        if not ts_query:
+             return self
+-        ts_query = ":* & ".join(words) + ":*"
+         search_query = SearchQuery(ts_query, search_type="raw")
+         filter_query = (
+             Q(tsvectormodel__tsvector_event=search_query)
+diff --git a/das/activity/search_words.py b/das/activity/search_words.py
+new file mode 100644
+index 0000000..db58a6d
+--- /dev/null
++++ b/das/activity/search_words.py
+@@ -0,0 +1,85 @@
++"""
++The search of events, in French and in English.
++
++The events made from NASA data are written in French, the answers of EarthRanger's own forms are saved in English: a word is
++searched as it is typed, or as it is written in the other language. Accents may be left out.
++"""
++import re
++import unicodedata
++
++MIN_PREFIX = 3  # "fir" already finds what "fire" finds, "fi" does not
++
++# English word: what nasa/*.py write
++ENGLISH = {
++    "fire": "feu", "burning": "brûlage", "vegetation": "végétation", "heat": "chaleur", "hot": "chaleur", "repeated": "répétée",
++    "forest": "forêt", "loss": "perte", "tree": "couvert forêt", "cover": "couvert", "cutting": "coupe",
++    "deforestation": "perte",
++    "sawmill": "scierie", "oil": "pétrolière", "gas": "torchère", "flare": "torchère", "factory": "usine", "camp": "camp",
++    "quarry": "carrière", "mine": "mine", "mining": "minière", "landfill": "décharge", "power": "électrique puissance",
++    "plant": "centrale", "industrial": "industrielle", "installation": "installation", "source": "source", "fixed": "fixe",
++    "listed": "répertoriée", "likelihood": "probabilité", "likely": "probable", "low": "faible", "medium": "moyenne",
++    "high": "forte élevée", "unknown": "indéterminée", "estimate": "estimation", "confidence": "confiance",
++    "normal": "normale", "stays": "reste", "same": "même", "place": "endroit", "spreads": "étend", "moves": "déplace",
++    "seen": "vu", "day": "jour", "only": "seul seulement", "within": "moins", "beside": "côté",
++    "protected": "protégée", "area": "aire surface", "logging": "forestière", "park": "parc", "national": "national",
++    "reserve": "réserve", "hunting": "chasse", "company": "compagnie société", "slope": "pente", "stream": "eau", "river": "eau",
++}
++
++# French word: the answer saved in English
++FRENCH = {
++    "éléphant": "elephant", "panthère": "leopard", "léopard": "leopard", "gorille": "gorilla", "chimpanzé": "chimpanzee",
++    "buffle": "buffalo", "babouin": "baboon", "singe": "monkey", "hippopotame": "hippo", "hyène": "hyena", "gnou": "wildebeest",
++    "phacochère": "warthog", "potamochère": "hog", "zèbre": "zebra", "girafe": "giraffe", "guépard": "cheetah",
++    "koudou": "kudu", "éland": "eland", "rhinocéros": "rhino", "chien": "dog", "vache": "cow", "chèvre": "goat", "mouton": "sheep",
++    "porc": "pig", "poule": "chicken", "canard": "duck",
++    "mâle": "male", "femelle": "female", "adulte": "adult", "jeune": "juvenile",
++    "braconnage": "poaching", "braconnier": "poacher", "piège": "snare", "ivoire": "ivory", "arme": "firearm weapon",
++    "viande": "meat", "charbon": "charcoal", "pêche": "fishing", "poison": "poisoned", "maladie": "disease",
++    "prédation": "predation", "vieillesse": "age", "foudre": "lightning", "fumée": "smoke", "inondation": "flooding",
++    "érosion": "erosion", "clôture": "fence", "maison": "house",
++    "véhicule": "vehicle", "voiture": "car", "camion": "truck", "moto": "motorbike", "vélo": "bicycle", "bateau": "boat",
++    "aéronef": "aircraft",
++    "banane": "banana", "manioc": "cassava", "maïs": "maize", "mangue": "mango", "riz": "rice", "coton": "cotton",
++    "tabac": "tobacco", "haricot": "beans",
++    "cameroun": "camaroon", "tchad": "chad", "chine": "china", "centrafricaine": "african",
++}  # "camaroon" is how EarthRanger's list writes it
++
++
++def plain(word):
++    """In small letters, without accents."""
++    return "".join(c for c in unicodedata.normalize("NFD", word.lower()) if not unicodedata.combining(c))
++
++
++def _index():
++    index = {}
++    for words in (ENGLISH, FRENCH):
++        for word, others in words.items():
++            index.setdefault(plain(word), set()).update(others.split())
++    # typed without its accents, a French word finds itself
++    for word in {w for others in ENGLISH.values() for w in others.split()} | set(FRENCH):
++        if plain(word) != word:
++            index.setdefault(plain(word), set()).add(word)
++    return index
++
++
++INDEX = _index()
++
++
++def other_words(word):
++    """What to search too, for a word that may not be typed to its end."""
++    key = plain(word)
++    for whole in (key, key[:-1] if key.endswith("s") else key):
++        if whole in INDEX:
++            return sorted(INDEX[whole] - {word.lower()})
++    if len(key) < MIN_PREFIX:
++        return []
++    return sorted({other for known, others in INDEX.items() if known.startswith(key) for other in others} - {word.lower()})
++
++
++def event_query(text):
++    """The PostgreSQL query (to_tsquery) of a typed text: every word, in one language or the other. None without a word."""
++    text = re.sub(r"\b(?:qu|[cdjlmnst])['’](?=\w)|(?<=\w)['’]s\b", " ", text, flags=re.IGNORECASE)  # l'Ivindo, NASA's
++    # only letters, digits and what may be inside a name: the other signs mean something to PostgreSQL
++    words = [word.strip("-./_") for word in re.sub(r"[^\w\s./-]", " ", text).split()]
++    groups = [" | ".join(f"{w}:*" for w in [word, *other_words(word)]) for word in words if word]
++    return " & ".join(f"({group})" for group in groups) or None
+diff --git a/das/activity/tests/test_search_words.py b/das/activity/tests/test_search_words.py
+new file mode 100644
+index 0000000..84e2920
+--- /dev/null
++++ b/das/activity/tests/test_search_words.py
+@@ -0,0 +1,39 @@
++import unittest
++
++from activity.search_words import ENGLISH, FRENCH, event_query, other_words
++
++
++class SearchWordsTests(unittest.TestCase):
++    def test_both_languages(self):
++        self.assertEqual(event_query("Fire"), "(Fire:* | feu:*)")
++        self.assertEqual(event_query("forest loss"), "(forest:* | forêt:*) & (loss:* | perte:*)")
++        self.assertEqual(other_words("éléphant"), ["elephant"])
++        self.assertEqual(other_words("fires"), ["feu"])
++
++    def test_without_accents(self):
++        self.assertIn("forêt", other_words("foret"))
++        self.assertIn("éléphant", other_words("elephant"))
++        self.assertIn("leopard", other_words("panthere"))
++
++    def test_while_typing(self):
++        self.assertEqual(other_words("fir"), ["feu"])
++        self.assertEqual(other_words("fi"), [])
++
++    def test_a_name_stays_as_it_is(self):
++        for name in ("Nyanga", "Ogooué", "Moyen", "Woleu", "Estuaire", "Ivindo", "Comilog"):
++            self.assertEqual(other_words(name), [], name)
++
++    def test_signs_never_reach_postgresql(self):
++        self.assertEqual(event_query("l'Ivindo"), "(Ivindo:*)")
++        self.assertEqual(event_query("NASA's d’eau"), "(NASA:*) & (eau:*)")
++        self.assertEqual(event_query("Nyanga: (a|b) !"), "(Nyanga:*) & (a:*) & (b:*)")
++        for text in ("", "'", ":*", " & ", "\\", "-", "·"):
++            self.assertIsNone(event_query(text), text)
++
++    def test_words_are_single(self):
++        for word in [*ENGLISH, *FRENCH]:
++            self.assertNotIn(" ", word)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/das/activity/views/types_v2.py b/das/activity/views/types_v2.py
+index 5b41d08..8d47cbe 100644
+--- a/das/activity/views/types_v2.py
++++ b/das/activity/views/types_v2.py
+@@ -22,9 +22,6 @@ from activity.models import Event, EventType
+ from activity.permissions import EventCategoryPermissions
+ from activity.schemas.schema_rendering import SchemaRenderer
+ from activity.schemas.schema_retrieving import build_dynamic_schemas_registry
+-from activity.serializers.events_v2 import EventTypeV2Serializer
+-from activity.schemas.eventtype_service import EventTypeSchemaService
+-from activity.serializers.events_v2 import EventTypeSerializer
+ from activity.schemas.eventtype_service import EventTypeSchemaService
+ from activity.serializers.event_types_v2 import (
+     EventTypeRevisionSerializer,
+diff --git a/das/choices/views.py b/das/choices/views.py
+index 170c476..bd43cf4 100644
+--- a/das/choices/views.py
++++ b/das/choices/views.py
+@@ -11,6 +11,7 @@ from choices.filters import ChoicesFilterSet
+ from choices.models import Choice
+ from choices.permissions import ChoiceModelPermissions
+ from choices.serializers import ChoiceIconZipSerializer, ChoiceSerializer
++from das_server.views import CustomSchema
+ from utils.drf import StandardResultsSetPagination, return_409_response
+ from utils.helpers import FileCompression
+ 
+diff --git a/das/das_server/celery.py b/das/das_server/celery.py
+index c417253..4f7cafd 100644
+--- a/das/das_server/celery.py
++++ b/das/das_server/celery.py
+@@ -234,6 +234,9 @@ app.conf.beat_schedule = {
+         "schedule": timedelta(minutes=30),
+     },
+ }
++if not settings.GS_BUCKET_NAME:
++    # EarthRanger's news come from Google Cloud: without an account there, only an error every 15 minutes
++    del app.conf.beat_schedule["poll_news_gcs_bucket"]
+ 
+ # Patch Celery's configuration with some attributes that Celery_once will
+ # use to control task creation.
+diff --git a/das/das_server/urls.py b/das/das_server/urls.py
+index 4948f56..9da7218 100644
+--- a/das/das_server/urls.py
++++ b/das/das_server/urls.py
+@@ -75,7 +75,7 @@ urlpatterns = [
+     path("api/v1.0/reports/", include(("reports.urls", "reports"))),
+     path("api/v1.0/usercontent/", include(("usercontent.urls", "usercontent"))),
+     path("api/v1.0/", include("choices.urls")),
+-    path("api/v1.0/", include("buoy.urls")),
++    # buoy.urls (fishing gear) is left out: published without its imports, it cannot be loaded
+     path("api/v1.0/core/", include("core.urls")),
+     path("api/v2.0/schemas/", include("schemas.urls", namespace="schemas")),
+     path("api/v2.0/activity/", include("activity.urls_v2")),
+diff --git a/das/mapping/cache.py b/das/mapping/cache.py
+index 11e311c..8e6b958 100644
+--- a/das/mapping/cache.py
++++ b/das/mapping/cache.py
+@@ -50,7 +50,8 @@ def get_vector_tile_data_version() -> int:
+ def bump_vector_tile_data_version() -> None:
+     cache = get_vector_tile_cache()
+     try:
+-        cache.add(VECTOR_TILE_DATA_VERSION_KEY, 0)
++        # Never expires: a version that goes back to 0 brings back tiles older than the last change
++        cache.add(VECTOR_TILE_DATA_VERSION_KEY, 0, timeout=None)
+         cache.incr(VECTOR_TILE_DATA_VERSION_KEY)
+     except Exception:  # pragma: no cover - defensive path
+         cache.set(VECTOR_TILE_DATA_VERSION_KEY, int(time.time()), timeout=None)
+diff --git a/das/mapping/migrations/0075_add_geospatial_indexes.py b/das/mapping/migrations/0075_add_geospatial_indexes.py
+index 154ae09..d6287fe 100644
+--- a/das/mapping/migrations/0075_add_geospatial_indexes.py
++++ b/das/mapping/migrations/0075_add_geospatial_indexes.py
+@@ -1,38 +1,11 @@
+-# Generated by Django 3.2.25 on 2025-11-17 20:07
+-
+-import django.contrib.postgres.indexes
+-from django.db import migrations, models
++from django.db import migrations
+ 
+ 
+ class Migration(migrations.Migration):
++    """Published with a parent that does not exist, and the same four indexes as 0074: nothing left to do."""
+ 
+     dependencies = [
+-        ("mapping", "0074_add_webmercator_gist_index"),
++        ("mapping", "0074_add_spatialfeature_indexes"),
+     ]
+ 
+-    operations = [
+-        migrations.RemoveIndex(
+-            model_name="spatialfeature",
+-            name="mapping_spatialfeature_tenant_webmercator_gist",
+-        ),
+-        migrations.AddIndex(
+-            model_name="spatialfeature",
+-            index=django.contrib.postgres.indexes.GistIndex(
+-                fields=["das_tenant_id", "feature_geometry_webmercator"], name="map_spatialfeat_webmerc_gist"
+-            ),
+-        ),
+-        migrations.AddIndex(
+-            model_name="spatialfeature",
+-            index=django.contrib.postgres.indexes.GistIndex(
+-                fields=["das_tenant_id", "feature_geometry"], name="map_spatialfeat_geom_gist"
+-            ),
+-        ),
+-        migrations.AddIndex(
+-            model_name="spatialfeature",
+-            index=models.Index(fields=["das_tenant_id", "feature_type"], name="map_spatialfeat_type_idx"),
+-        ),
+-        migrations.AddIndex(
+-            model_name="spatialfeature",
+-            index=models.Index(fields=["das_tenant_id", "spatialfile"], name="map_spatialfeat_file_idx"),
+-        ),
+-    ]
++    operations = []
+diff --git a/das/mapping/views.py b/das/mapping/views.py
+index d3f6645..bebe372 100644
+--- a/das/mapping/views.py
++++ b/das/mapping/views.py
+@@ -134,6 +134,7 @@ class FeatureSetListJsonView(APIView):
+                     "name": t.name,
+                     "id": str(t.id),
+                     "feature_count": t.spatialfeature_count,
++                    "color": (t.presentation or {}).get("stroke"),
+                 }
+ 
+                 if summarize_features:
+@@ -304,8 +305,8 @@ class SpatialFeatureTileView(DRFMVTView):
+     # usually revalidate from server cache rather than hitting the DB immediately.
+     cache_timeout_seconds = 86400  # 1 day server cache
+     # Client cache controls (freshness window + stale-while-revalidate window)
+-    client_max_age_seconds = 86400  # 24 hours fresh
+-    client_stale_while_revalidate_seconds = 86400  # serve stale up to another 24 hours while revalidating
++    client_max_age_seconds = 300  # then a cheap check with the ETag
++    client_stale_while_revalidate_seconds = 300
+     client_stale_if_error_seconds = 86400  # serve stale if origin errors for same window
+ 
+     def get(self, request, z, x, y):
+diff --git a/das/observations/views/__init__.py b/das/observations/views/__init__.py
+index 625c77b..e397fd9 100644
+--- a/das/observations/views/__init__.py
++++ b/das/observations/views/__init__.py
+@@ -1036,8 +1036,9 @@ class TrackingDataCsvView(APIView):
+             "voltage": self.get_voltage(item),
+             "activity": self.get_attribute(item, "activity"),
+             "activity_label": self.get_attribute(item, "activity_label"),
+-            "subject_name": item.get("name"),
++            "subject_name": item.get("subject_name") or item.get("name"),
+         }
++        return data
+         
+     @staticmethod
+     def get_temperature(item):
+diff --git a/das/tracking/models/awt.py b/das/tracking/models/awt.py
+index af6fdca..bd66209 100644
+--- a/das/tracking/models/awt.py
++++ b/das/tracking/models/awt.py
+@@ -477,7 +477,7 @@ class AwtPlugin(TrackingPlugin):
+         # create cursor_data
+         self.cursor_data = copy.copy(cursor_data) if cursor_data else {}
+         try:
+-            start_date = parse(self.cursor_data["latest_timestamp"]) - COLLAR_REACHBACK_OFFSET
++            start_date = parse(self.cursor_data["latest_timestamp"]) - self.COLLAR_REACHBACK_OFFSET
+             if not start_date.tzinfo:
+                 start_date = start_date.replace(tzinfo=timezone.utc)
+         except Exception:
+diff --git a/das/utils/middleware.py b/das/utils/middleware.py
+index 1a1b476..70b1e71 100644
+--- a/das/utils/middleware.py
++++ b/das/utils/middleware.py
+@@ -30,6 +30,7 @@ from observations.utils import (
+ )
+ from utils import add_base_url, stats
+ from utils.categories import should_apply_geographic_features
++from utils.features import features
+ from utils.gis import convert_to_point
+ from utils.tenant import get_tenant_settings
+ from utils.tenant.exceptions import TenantNotFoundException
+@@ -295,7 +296,7 @@ class TimezoneMiddleware:
+ 
+     def __call__(self, request):
+         if features.tms.is_on():
+-            timezone_name = get_tenant_settings().time_zone
++            timezone_name = getattr(get_tenant_settings(), "time_zone", None)
+             if timezone_name:
+                 timezone.activate(pytz.timezone(timezone_name))
+         return self.get_response(request)

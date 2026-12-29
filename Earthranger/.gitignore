@@ -1,0 +1,7 @@
+# Downloaded code, secrets and data never go to the Trees repository
+/src/
+/.env
+/backups/
+/nasa/terrain/
+/nasa/live/
+/.admin.env
