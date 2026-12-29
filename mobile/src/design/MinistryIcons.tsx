@@ -1,5 +1,8 @@
 import React from "react";
-import { Circle, Ellipse, Path, Rect } from "react-native-svg";
+import { View } from "react-native";
+import Svg, { Circle, Ellipse, Path, Polygon, Rect } from "react-native-svg";
+
+import { EARTHRANGER_TEAL } from "../data/earthRanger";
 
 import { Drawing, IconProps } from "./WoodIcons";
 
@@ -151,5 +154,18 @@ export function VeinedLeafIcon(props: IconProps) {
       <Path d="M12 2.5c4.3 3 6.5 6.3 6.5 9.6 0 3.4-2.6 5.6-6.5 5.6s-6.5-2.2-6.5-5.6c0-3.3 2.2-6.6 6.5-9.6Z" />
       <Path d="M12 7.5v14M12 11.5l2.8-2.2M12 14.8l-3-2.4" />
     </Drawing>
+  );
+}
+
+/** Faune - EarthRanger: the emblem of EarthRanger, white on its own teal. */
+export function EarthRangerMark({ size = 30 }: { size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.27, backgroundColor: EARTHRANGER_TEAL, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size * 0.62} height={size * 0.62} viewBox="-8 3 100 102" fill="#FFFFFF">
+        <Polygon points="42.2 3.9 6.1 9.8 7.7 30.5 76.6 30.5 78.3 9.8" />
+        <Polygon points="68.4 36 7.7 36.1 7.7 61.8 68.4 61.8" />
+        <Path d="M76.6,68.1V70c0,6.2-1.2,13.3-9.8,18.4L42.2,103.9,16.6,88.4C7.7,82.9,7.7,73.5,7.7,70V68.2Z" />
+      </Svg>
+    </View>
   );
 }

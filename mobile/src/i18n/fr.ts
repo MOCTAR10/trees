@@ -1910,6 +1910,11 @@ export const fr = {
     decideError: "Décision impossible pour le moment.",
     menuTitle: "Menu",
     menuPilot: "Pilotage",
+    earthRanger: {
+      label: "Faune - EarthRanger",
+      hint: "Site d'essai : les animaux affichés sont inventés. Compte EarthRanger à part.",
+      open: "Faune - EarthRanger, site d'essai, s'ouvre dans un nouvel onglet",
+    },
     menuGroups: {
       acteurs: "Acteurs",
       titres: "Titres et documents",

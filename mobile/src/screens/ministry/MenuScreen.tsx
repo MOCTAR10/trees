@@ -1,10 +1,12 @@
-import { BookOpen, LogOut } from "lucide-react-native";
+import { ArrowUpRight, BookOpen, LogOut } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { EARTHRANGER_TEAL, openEarthRanger } from "../../data/earthRanger";
 import {
   CheckedPapersIcon,
   WatchTowerIcon,
+  EarthRangerMark,
   ForestAlertIcon,
   ForestCoinsIcon,
   ForestTitleIcon,
@@ -67,6 +69,23 @@ export default function MenuScreen({ onOpen, onLogout }: Props) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} testID="menu-screen">
       <Txt variant="title">{t.menuTitle}</Txt>
+      <View style={s.group}>
+        <Txt variant="label" tone="gold">
+          {t.menuPilot}
+        </Txt>
+        <Pressable testID="menu-earthranger" onPress={openEarthRanger} accessibilityRole="link" accessibilityLabel={t.earthRanger.open} style={({ pressed }) => [s.wildlife, pressed && s.pressed]}>
+          <EarthRangerMark size={38} />
+          <View style={s.flex}>
+            <Txt variant="small" bold>
+              {t.earthRanger.label}
+            </Txt>
+            <Txt variant="caption" tone="muted">
+              {t.earthRanger.hint}
+            </Txt>
+          </View>
+          <ArrowUpRight size={18} color={EARTHRANGER_TEAL} />
+        </Pressable>
+      </View>
       {MENU_GROUPS.map((g) => (
         <View key={g.key} style={s.group}>
           <Txt variant="label" tone="gold">
@@ -126,6 +145,16 @@ const useStyles = makeStyles((th) => ({
     borderColor: th.c.line,
     padding: th.space.md,
     gap: 3,
+  },
+  wildlife: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: th.space.md,
+    backgroundColor: th.c.surface,
+    borderRadius: th.radius.md,
+    borderWidth: 1.5,
+    borderColor: EARTHRANGER_TEAL,
+    padding: th.space.md,
   },
   foot: { flexDirection: "row", alignItems: "center", gap: th.space.xs, justifyContent: "center" },
 }));

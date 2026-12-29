@@ -118,6 +118,23 @@ describe("Web desktop layout", () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it("opens EarthRanger beside the application, for the Ministry only", () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const onChange = jest.fn();
+    const frame = (earthRanger: boolean) => (
+      <DesktopFrame enabled user={admin} active="home" roleLabel="Ministère" onChange={onChange} onLogout={jest.fn()} earthRanger={earthRanger}>
+        <Text>contenu</Text>
+      </DesktopFrame>
+    );
+    const view = render(frame(true));
+    expect(view.getByTestId("side-earthranger")).toHaveTextContent("Faune - EarthRanger");
+    fireEvent.press(view.getByTestId("side-earthranger"));
+    expect(open).toHaveBeenLastCalledWith("https://earthranger.greenleaves.ga");
+    expect(onChange).not.toHaveBeenCalled();
+    view.rerender(frame(false));
+    expect(view.queryByTestId("side-earthranger")).toBeNull();
+  });
+
   it("sends field accounts to the Android app", () => {
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     const onLogout = jest.fn();

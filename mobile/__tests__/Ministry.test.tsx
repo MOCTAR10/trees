@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
 import React from "react";
+import { Linking } from "react-native";
 
 jest.mock("../src/pdf", () => ({
   exportDashboardPdf: jest.fn(async () => "file://report.pdf"),
@@ -285,6 +286,10 @@ describe("Ministry space", () => {
       fireEvent.press(view.getByTestId(`menu-${key}`));
       expect(onOpen).toHaveBeenLastCalledWith(key);
     }
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    fireEvent.press(view.getByTestId("menu-earthranger"));
+    expect(open).toHaveBeenLastCalledWith("https://earthranger.greenleaves.ga");
+    expect(view.getByTestId("menu-earthranger")).toHaveTextContent(/animaux affichés sont inventés/);
     fireEvent.press(view.getByTestId("menu-logout"));
     expect(onLogout).toHaveBeenCalledTimes(1);
   });

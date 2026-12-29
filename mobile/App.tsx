@@ -835,6 +835,7 @@ export default function App() {
           sections={companySections}
           sectionsTitle={user.role === 'company' ? fr.web.companySpace : undefined}
           tabsTitle={ministryGroups ? fr.ministry.menuPilot : undefined}
+          earthRanger={user.role === 'admin'}
           groups={ministryGroups}
           hiddenTabs={ministryGroups ? ['menu', 'orgs'] : undefined}
           contours={user.role === 'admin'}

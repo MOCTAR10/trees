@@ -6,12 +6,13 @@
  * of the phone's header and bottom bar. On the phone and on narrow windows
  * nothing changes.
  */
-import { LogOut, Menu, Pin, ScanLine, TreeDeciduous, Trees } from "lucide-react-native";
+import { ArrowUpRight, LogOut, Menu, Pin, ScanLine, TreeDeciduous, Trees } from "lucide-react-native";
 import React from "react";
 import { Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import { AuthUser } from "../api/client";
-import { CompanyForestIcon, GabonIcon, HomeLeafIcon, StampIcon } from "../design/MinistryIcons";
+import { openEarthRanger } from "../data/earthRanger";
+import { CompanyForestIcon, EarthRangerMark, GabonIcon, HomeLeafIcon, StampIcon } from "../design/MinistryIcons";
 import { ClearPage, makeStyles, useTheme } from "../design/ThemeProvider";
 import { fr } from "../i18n/fr";
 import { TabKey, tabsForRole } from "../navigation/tabs";
@@ -209,6 +210,8 @@ interface Props {
   sectionsTitle?: string;
   /** Title of the entries every page shares (Accueil, Carte…). */
   tabsTitle?: string;
+  /** Shows the way to EarthRanger under the shared entries (Ministry). */
+  earthRanger?: boolean;
   groups?: SideGroup[];
   hiddenTabs?: TabKey[];
   /** Pending files shown beside an entry, by entry key. */
@@ -238,6 +241,7 @@ export default function DesktopFrame({
   sections,
   sectionsTitle,
   tabsTitle,
+  earthRanger = false,
   groups,
   hiddenTabs,
   badges,
@@ -280,7 +284,7 @@ export default function DesktopFrame({
   const eyebrow = sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? tabsTitle ?? roleLabel;
   const shownTabs = showTopTabs && topTabs && topTabs.length > 1 ? topTabs : null;
 
-  const entries = tabs.length + (sections?.length ?? 0) + (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0);
+  const entries = tabs.length + (earthRanger ? 1 : 0) + (sections?.length ?? 0) + (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0);
   const rhythm = menuRhythm(height, entries, 1 + (groups?.length ?? 0) + (sections?.length ? 1 : 0));
   const rowHeight = { height: rhythm.item };
 
@@ -324,6 +328,39 @@ export default function DesktopFrame({
       </Pressable>
     );
   };
+  /** Another site: its own colour, never selected, opened beside this one. */
+  const wildlife = (
+    <Pressable
+      testID="side-earthranger"
+      accessibilityRole="link"
+      accessibilityLabel={fr.ministry.earthRanger.open}
+      onPress={openEarthRanger}
+      style={[s.item, rowHeight]}
+    >
+      {(state) => (
+        <>
+          <View
+            style={[
+              s.plate,
+              s.wildlifePlate,
+              motion("width, background-color"),
+              { width: open ? SIDE_WIDTH - 20 : RAIL_WIDTH - 20 },
+              (state as { hovered?: boolean }).hovered && s.wildlifeHover,
+            ]}
+          />
+          <View style={s.iconBox}>
+            <EarthRangerMark size={Math.min(26, rhythm.item - 6)} />
+          </View>
+          <View style={[s.itemText, ...fade]}>
+            <Text style={[s.itemLabel, s.itemLabelOn]} numberOfLines={1}>
+              {fr.ministry.earthRanger.label}
+            </Text>
+            <ArrowUpRight size={15} color={t.c.onForest} strokeWidth={1.8} />
+          </View>
+        </>
+      )}
+    </Pressable>
+  );
   /** Bottom actions: a setting and the way out, drawn apart from the pages. */
   const footPlate = (hovered: boolean | undefined, extra?: object) => (
     <View style={[s.plate, motion("width"), { width: open ? SIDE_WIDTH - 20 : RAIL_WIDTH - 20 }, extra, hovered && s.itemHover]} />
@@ -428,6 +465,7 @@ export default function DesktopFrame({
                 {tabs.map((tab) =>
                   item(tab.key, `side-${tab.key}`, tabLabel(tab.key, tab.label), ICONS[tab.key], active === tab.key, () => onChange(tab.key)),
                 )}
+                {earthRanger ? wildlife : null}
               </View>
               {groups?.map((g) => (
                 <View key={g.key} style={s.nav}>
@@ -566,6 +604,8 @@ const useStyles = makeStyles((th) => ({
   badgeTextMain: { color: "#1B2114" },
   railDot: { position: "absolute", top: -2, right: 24, width: 6, height: 6, borderRadius: 3, backgroundColor: th.c.goldBright },
   railDotSoft: { backgroundColor: th.c.onForestMuted },
+  wildlifePlate: { backgroundColor: "rgba(0,133,134,0.38)", borderWidth: 1, borderColor: "rgba(77,190,190,0.55)" },
+  wildlifeHover: { backgroundColor: "rgba(0,133,134,0.68)" },
   footer: {
     gap: 1,
     borderTopWidth: 1,
