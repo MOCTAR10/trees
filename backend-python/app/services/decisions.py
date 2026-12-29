@@ -374,6 +374,12 @@ async def _title(item_id: int) -> tuple[list, list, list]:
     ]
     if not checks:
         checks.append(_check("ok", "Pièces et taxes de l'organisation à jour"))
+    who = await title_rules.holder(t.get("org_id"))
+    if who:
+        refusal = title_rules.holder_refusal(t["title_type"], who)
+        if refusal:
+            checks.append(_check("ko", refusal))
+        checks.extend(_check("warn", f) for f in title_rules.holder_findings(t["title_type"], who))
     findings = title_rules.area_findings(t)
     checks.extend(_check("warn", f) for f in findings)
     if not findings and t["title_type"] in ("CFAD", "PFA") and t.get("surface_ha"):

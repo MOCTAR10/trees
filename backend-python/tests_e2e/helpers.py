@@ -181,7 +181,7 @@ def imported(world, number: str, actor: str = "hob.dg") -> dict | None:
 
 
 def file_act(
-    world, title: int, code: str, reference: str, actor: str = "gte.dg", expect=200
+    world, title: int, code: str, reference: str, actor: str = "cfn.dg", expect=200
 ) -> dict:
     """The company uploads an act of its title and the Ministry verifies it."""
     doc = world.p.post(

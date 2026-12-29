@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.core import security
 from app.main import app
-from app.services import compliance, db, decisions
+from app.services import compliance, db, decisions, title_rules
 
 
 def _pw(password: str) -> str:
@@ -178,7 +178,11 @@ def _setup(monkeypatch):
             if org is None:
                 return None
             profile = profiles.get(org.get("profile_code"), {})
-            return {**org, "profile_label": profile.get("label")}
+            return {
+                **org,
+                "profile_label": profile.get("label"),
+                "allowed_title_types": profile.get("allowed_title_types"),
+            }
         if "from organizations o join org_profiles" in s and "left" not in s:
             org = state["organizations"].get(args[0])
             if org is None:
@@ -861,6 +865,7 @@ def test_units_require_organization_and_existing_title(client, monkeypatch):
 
 def test_title_zone_follows_its_type_when_not_given(client, monkeypatch):
     users, state, _ = _setup(monkeypatch)
+    monkeypatch.setattr(title_rules, "holder_refusal", lambda kind, holder: None)
     co = _token(users[2])
     zones = {}
     for title_type in ("CFAD", "PFA", "PGG", "FC"):

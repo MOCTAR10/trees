@@ -277,6 +277,7 @@ async def organisations(province: str | None = None, org_type: str | None = None
         """
         SELECT o.id, o.org_type, o.name, o.profile_code, p.label AS profile_label, o.is_active,
                o.tax_id, o.registration_no, o.legal_form, o.email, o.phone, o.address, p.activities,
+               o.is_national, p.allowed_title_types,
                (SELECT count(*) FROM forest_titles t WHERE t.holder_org_id = o.id) AS titles,
                (SELECT coalesce(sum(t.surface_ha), 0) FROM forest_titles t
                  WHERE t.holder_org_id = o.id

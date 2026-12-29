@@ -62,7 +62,7 @@ def test_resiliation_de_la_convention_definitive_ramene_le_titre_en_provisoire(w
         {
             "title_type": "CFAD",
             "reference": world.ref(f"REG-RES-{world.code()}"),
-            "holder_org_id": world.org["gte"],
+            "holder_org_id": world.org["cfn"],
             "status": "provisoire",
         },
         expect=201,
@@ -73,7 +73,7 @@ def test_resiliation_de_la_convention_definitive_ramene_le_titre_en_provisoire(w
     assert final["convention_type"] == "definitive" and final["document_id"]
     assert any(
         t["id"] == title and t["status"] == "actif"
-        for t in world.p.get("gte.dg", "/api/organizations/me/titles")
+        for t in world.p.get("cfn.dg", "/api/organizations/me/titles")
     )
     world.p.patch(
         "admin",
@@ -82,7 +82,7 @@ def test_resiliation_de_la_convention_definitive_ramene_le_titre_en_provisoire(w
     )
     assert any(
         t["id"] == title and t["status"] == "provisoire"
-        for t in world.p.get("gte.dg", "/api/organizations/me/titles")
+        for t in world.p.get("cfn.dg", "/api/organizations/me/titles")
     )
     convs = world.p.get("admin", f"/api/titles/{title}/conventions")
     assert {c["status"] for c in convs} >= {"resiliee"}

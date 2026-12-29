@@ -229,3 +229,69 @@ def test_la_fiche_montre_les_dossiers_en_attente(world):
         sheet = world.p.get("admin", f"/api/organizations/{org['id']}/sheet")
         assert {(i["type"], i["id"]) for i in sheet["pending"]} == expected
         assert org["files_pending"] == len(expected)
+
+
+def _title(world, org_id, kind, expect):
+    return world.p.call(
+        "admin",
+        "POST",
+        "/api/titles/register",
+        json={
+            "title_type": kind,
+            "reference": world.ref(f"ACT-{kind}-{world.code()}"),
+            "holder_org_id": org_id,
+            "status": "demande",
+        },
+        expect=expect,
+    )
+
+
+@pytest.mark.parametrize(
+    ("org", "kind"), [("gte", "CFAD"), ("sdl", "PFA"), ("cfn", "FC"), ("mas", "CFAD")]
+)
+def test_titre_hors_de_la_liste_du_profil_refuse(world, org, kind):
+    """Un titre que le profil de l'organisation ne permet pas est refusé (409)."""
+    assert "n'est pas permis" in str(_title(world, world.org[org], kind, 409))
+
+
+def test_demande_d_un_titre_non_permis_refusee_a_l_entreprise(world):
+    """Un négociant ne demande pas de concession : son profil ne permet aucun titre."""
+    body = {"title_type": "CFAD", "reference": world.ref("ACT-NON")}
+    world.p.call("gte.dg", "POST", "/api/titles", json=body, expect=409)
+
+
+def test_pfa_et_pgg_reserves_aux_nationaux(world):
+    """Un PFA ou un PGG est refusé à une organisation non nationale (art. 95, 96 et 99), une CFAD non."""
+    org = _organisation(world, "Société étrangère", is_national=False)
+    for kind in ("PFA", "PGG"):
+        assert "nationaux" in str(_title(world, org, kind, 409))
+    _title(world, org, "CFAD", 201)
+
+
+def test_nationalite_non_renseignee_signalee_au_ministere(world):
+    """Sans nationalité renseignée, la demande de PFA est reçue et le Ministère est averti."""
+    org = _organisation(world, "Société sans nationalité")
+    title = _title(world, org, "PFA", 201)["id"]
+    page = world.p.get("admin", f"/api/admin/inbox/titles/{title}")
+    assert "Nationalité du titulaire non renseignée" in str(page["checks"])
+    world.p.patch("admin", f"/api/organizations/{org}", {"is_national": True}, expect=200)
+    row = world.p.get("admin", f"/api/organizations/{org}/sheet")
+    assert row["is_national"] is True and row["titles"][0]["findings"] == []
+
+
+def test_titre_non_accorde_si_le_titulaire_n_y_a_plus_droit(world):
+    """L'octroi est refusé quand le titulaire est corrigé en « non national » après sa demande."""
+    org = _organisation(world, "Société corrigée")
+    title = _title(world, org, "PFA", 201)["id"]
+    world.p.patch("admin", f"/api/organizations/{org}", {"is_national": False}, expect=200)
+    act = {"decision": "actif", "reference": world.ref("ARR-NON"), "issued_at": "2026-01-05"}
+    world.p.call("admin", "PATCH", f"/api/titles/{title}", json=act, expect=409)
+    refusal = {"decision": "rejete", "motif": "Titulaire non national"}
+    world.p.patch("admin", f"/api/titles/{title}", refusal, expect=200)
+
+
+def test_profil_garde_les_titres_en_cours(world):
+    """Une organisation qui détient un titre ne prend pas un profil qui ne le permet pas (409)."""
+    path = f"/api/organizations/{world.org['cfn']}"
+    out = world.p.call("admin", "PATCH", path, json={"profile_code": "negoce_export"}, expect=409)
+    assert "CFAD" in str(out)

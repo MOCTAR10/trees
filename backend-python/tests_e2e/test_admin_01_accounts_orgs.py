@@ -122,15 +122,6 @@ def test_profils_reglementaires(world):
     } <= codes
 
 
-def test_comptes_a_rattacher_et_rattachement_idempotent(world):
-    """Les comptes sans organisation sont listés et le rattachement en lot est rejouable."""
-    orphans = world.p.get("admin", "/api/organizations/orphans")
-    assert isinstance(_items(orphans), list)
-    first = world.p.post("admin", "/api/organizations/backfill", expect=200)
-    again = world.p.post("admin", "/api/organizations/backfill", expect=200)
-    assert first is not None and again["created_count"] == 0 and again["linked_count"] == 0
-
-
 def test_creation_d_organisation_et_de_compte_rattache(world):
     """Le Ministère crée une organisation puis un compte qui lui est rattaché."""
     org = world.p.post(

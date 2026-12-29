@@ -186,6 +186,7 @@ async def _owner_of_ufa(ufa_id: int) -> tuple[int, dict] | None:
 @router.post("", status_code=201)
 async def request_title(body: TitleIn, user: dict = Depends(require_roles("company"))):
     org_id = require_org(user)
+    await title_rules.check_holder(org_id, body.title_type)
     row = await db.fetch_one(
         """
         INSERT INTO forest_titles (title_type, reference, holder_org_id, zone, surface_ha,
@@ -231,6 +232,7 @@ async def register_title(body: TitleRegisterIn, admin: dict = Depends(require_ro
             detail=f"Un titre {body.title_type} ne passe pas par l'étape « {body.status} »"
             f" ({title_rules.LEGAL_BASIS[body.title_type]})",
         )
+    await title_rules.check_holder(body.holder_org_id, body.title_type)
     row = await db.fetch_one(
         """
         INSERT INTO forest_titles (title_type, reference, holder_org_id, zone, surface_ha, status,
@@ -364,6 +366,8 @@ async def decide_title(
         )
     if body.decision in ("rejete", "retire") and not (body.motif or "").strip():
         raise HTTPException(status_code=400, detail="Motif obligatoire pour un rejet ou un retrait")
+    if body.decision not in ("rejete", "retire"):
+        await title_rules.check_holder(current["holder_org_id"], current["title_type"])
     sets = ["status = $1", "decided_by = $2", "decided_at = now()", "decision_motif = $3"]
     values: list = [body.decision, admin["id"], body.motif]
     if body.decision == "exploration":

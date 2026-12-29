@@ -6,6 +6,8 @@ décret 689/2004 art. 28. They warn: the Ministry concludes.
 
 from datetime import date
 
+from fastapi import HTTPException
+
 from app.core import fr_format
 from app.services import db
 
@@ -59,9 +61,16 @@ GRANTS = {"CFAD": "exploration", "PFA": "actif", "PGG": "actif", "FC": None}
 LEGAL_BASIS = {
     "CFAD": "Loi 016/01 art. 97 et 106 à 110",
     "PFA": "Loi 016/01 art. 96, 100 et 112",
-    "PGG": "Loi 016/01 art. 95 et 114",
+    "PGG": "Loi 016/01 art. 95 et 114 · Arrêté 136/MEF du 10 octobre 2011",
     "FC": "Loi 016/01 art. 156 à 162 · Arrêté 0004/2020",
 }
+
+#: Titles reserved to nationals, with the article.
+NATIONALS_ONLY = {"PFA": "loi 016/01 art. 96 et 99", "PGG": "loi 016/01 art. 95"}
+PGG_HOLDER = (
+    "Un PGG est délivré aux seules personnes physiques de nationalité gabonaise"
+    " (arrêté 136/MEF du 10 octobre 2011 art. 3) : vérifiez l'identité du titulaire"
+)
 
 
 def after_months(start: date, months: int) -> date:
@@ -96,6 +105,55 @@ def area_findings(title: dict) -> list[str]:
     if kind == "PGG" and trees > PGG_MAX_TREES:
         out.append(f"{trees} arbres à abattre : un PGG en compte 50 au plus (art. 95)")
     return out
+
+
+def holder_refusal(kind: str, holder: dict) -> str | None:
+    """Why this organisation may not hold this type of title."""
+    if kind not in (holder.get("allowed_title_types") or []):
+        profile = holder.get("profile_label")
+        return (
+            f"Un titre {kind} n'est pas permis pour "
+            + (f"le profil « {profile} »" if profile else "une organisation sans profil")
+            + f" ({LEGAL_BASIS[kind]}). Si l'activité est autre, le Ministère corrige d'abord"
+            " le profil de l'organisation"
+        )
+    if kind in NATIONALS_ONLY and holder.get("is_national") is False:
+        return (
+            f"Un {kind} est réservé aux nationaux ({NATIONALS_ONLY[kind]}) :"
+            f" {holder['name']} est enregistrée comme non nationale"
+        )
+    return None
+
+
+def holder_findings(kind: str, holder: dict) -> list[str]:
+    """What the Ministry still has to verify about the holder."""
+    out = []
+    if kind in NATIONALS_ONLY and holder.get("is_national") is None:
+        out.append(
+            f"Nationalité du titulaire non renseignée : un {kind} est réservé aux nationaux"
+            f" ({NATIONALS_ONLY[kind]})"
+        )
+    if kind == "PGG":
+        out.append(PGG_HOLDER)
+    return out
+
+
+async def holder(org_id: int | None) -> dict | None:
+    row = await db.fetch_one(
+        "SELECT o.id, o.name, o.is_national, p.label AS profile_label, p.allowed_title_types"
+        " FROM organizations o LEFT JOIN org_profiles p ON p.code = o.profile_code"
+        " WHERE o.id = $1",
+        org_id,
+    )
+    return dict(row) if row else None
+
+
+async def check_holder(org_id: int | None, kind: str) -> None:
+    """409 when the texts do not let this organisation hold this type of title."""
+    who = await holder(org_id)
+    refusal = holder_refusal(kind, who) if who else None
+    if refusal:
+        raise HTTPException(status_code=409, detail=refusal)
 
 
 def aac_finding(title_status: str, title_ha: float | None, aac_ha: float | None) -> str | None:

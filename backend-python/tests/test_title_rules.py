@@ -78,3 +78,28 @@ def test_volume_beside_the_possibility(monkeypatch):
     assert rows[1]["stems"] == 4 and rows[1]["total_stems"] == 10
     assert not rows[2]["to_check"] and rows[2]["gap_pct"] < 0
     assert rows[3]["gap_pct"] is None and not rows[3]["to_check"]
+
+
+FORESTER = {
+    "name": "Société",
+    "profile_label": "Exploitant forestier",
+    "allowed_title_types": ["CFAD", "PFA", "PGG"],
+    "is_national": None,
+}
+
+
+def test_type_of_title_must_be_in_the_list_of_the_profile():
+    refusal = title_rules.holder_refusal("FC", FORESTER)
+    assert "Exploitant forestier" in refusal and "art. 156" in refusal
+    assert title_rules.holder_refusal("CFAD", FORESTER) is None
+    trader = {**FORESTER, "profile_label": None, "allowed_title_types": None}
+    assert "sans profil" in title_rules.holder_refusal("CFAD", trader)
+
+
+def test_nationals_only():
+    foreign, national = {**FORESTER, "is_national": False}, {**FORESTER, "is_national": True}
+    assert "art. 96 et 99" in title_rules.holder_refusal("PFA", foreign)
+    assert title_rules.holder_refusal("CFAD", foreign) is None
+    assert len(title_rules.holder_findings("PFA", FORESTER)) == 1
+    assert title_rules.holder_findings("PFA", national) == []
+    assert title_rules.holder_findings("PGG", national) == [title_rules.PGG_HOLDER]

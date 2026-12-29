@@ -76,7 +76,7 @@ def test_convention_definitive_exige_une_provisoire(world):
         {
             "title_type": "CFAD",
             "reference": world.ref(f"REG-CD-{world.code()}"),
-            "holder_org_id": world.org["gte"],
+            "holder_org_id": world.org["cfn"],
             "status": "provisoire",
         },
         expect=201,

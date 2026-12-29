@@ -86,6 +86,7 @@ ORGS = [
         "key": "cfn",
         "name": "Compagnie Forestière de la Nyanga",
         "profile_code": "exploitant_forestier",
+        "is_national": True,
     },
     {"key": "sdl", "name": "Scierie de Lambaréné", "profile_code": "transformateur"},
     {"key": "gte", "name": "Gabon Timber Export", "profile_code": "negoce_export"},
@@ -253,6 +254,7 @@ def people(ctx: Ctx) -> None:
             "registration_no": ctx.ref(o["key"]),
             "email": ctx.email(o["key"]),
             "profile_code": o["profile_code"],
+            "is_national": o.get("is_national"),
         }
         out = p.post(
             "admin", "/api/organizations", body, expect=201, note=f"organisation {o['key']}"
@@ -409,23 +411,22 @@ def titles(ctx: Ctx) -> None:
     )
     ctx.title["mas"] = mas["id"]
 
-    gte = p.post(
-        "gte.dg",
-        "/api/titles",
-        {"title_type": "PFA", "reference": ctx.ref("PFA-ES-02"), "surface_ha": 15000},
-        expect=201,
+    pfa_request = {"title_type": "PFA", "reference": ctx.ref("PFA-ES-02"), "surface_ha": 15000}
+    p.refused(
+        "gte.dg", "POST", "/api/titles", pfa_request, 409, "titre non permis pour un négociant"
     )
+    pfa = p.post("cfn.dg", "/api/titles", pfa_request, expect=201)
     p.refused(
         "admin",
         "PATCH",
-        f"/api/titles/{gte['id']}",
+        f"/api/titles/{pfa['id']}",
         {"decision": "rejete"},
         400,
         "rejet de titre sans motif",
     )
     p.patch(
         "admin",
-        f"/api/titles/{gte['id']}",
+        f"/api/titles/{pfa['id']}",
         {"decision": "rejete", "motif": "Dossier incomplet : inventaire d'exploration manquant"},
         expect=200,
     )
@@ -1667,7 +1668,7 @@ DOSSIERS: list[tuple] = [
     ("sdl.dg", "company", "sdl", "agrement_vente", -30, None, "soumis", None, 35),
     # Gabon Timber Export: trade and export
     ("gte.dg", "company", "gte", "agrement_vente", -300, None, "valide", None, 0),
-    ("gte.dg", "company", "gte", "quittance_taxe_superficie", -60, 305, "soumis", None, 7),
+    ("gte.dg", "company", "gte", "quittance_taxe_abattage_export", -60, 305, "soumis", None, 7),
     (
         "gte.dg",
         "product",

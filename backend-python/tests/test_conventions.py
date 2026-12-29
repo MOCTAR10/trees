@@ -78,7 +78,13 @@ def _seed():
             11: {"id": 11, "name": "Autre SARL"},
         },
         "forest_titles": {
-            30: {"id": 30, "reference": "T-1", "holder_org_id": 10, "status": "exploration"}
+            30: {
+                "id": 30,
+                "title_type": "CFAD",
+                "reference": "T-1",
+                "holder_org_id": 10,
+                "status": "exploration",
+            }
         },
         "conventions": {},
         "documents": {},
@@ -92,7 +98,7 @@ def _enrich(state, conv: dict) -> dict:
     org = state["organizations"].get(title.get("holder_org_id"), {})
     return {
         **conv,
-        "title_type": "CFAD",
+        "title_type": title.get("title_type"),
         "title_ref": title.get("reference"),
         "holder_org_id": title.get("holder_org_id"),
         "org_name": org.get("name"),

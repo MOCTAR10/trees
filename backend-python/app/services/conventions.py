@@ -7,7 +7,7 @@ verification records the act on the title and moves the title's status.
 
 from fastapi import HTTPException
 
-from app.services import db
+from app.services import db, title_rules
 
 #: Document type -> convention it proves (CFAD: art. 108-110; FC: arrêté 0004/2020).
 CONVENTION_OF = {
@@ -53,7 +53,8 @@ async def check(doc_id: int) -> dict | None:
     if doc is None:
         return None
     title = await db.fetch_one(
-        "SELECT id, status FROM forest_titles WHERE id = $1", doc["scope_id"]
+        "SELECT id, status, title_type, holder_org_id FROM forest_titles WHERE id = $1",
+        doc["scope_id"],
     )
     if title is None:
         raise HTTPException(status_code=404, detail="Titre introuvable")
@@ -83,6 +84,7 @@ async def check(doc_id: int) -> dict | None:
             raise HTTPException(
                 status_code=409, detail="Une convention définitive est déjà en vigueur"
             )
+    await title_rules.check_holder(title["holder_org_id"], title["title_type"])
     twin = await db.fetch_one(
         "SELECT id FROM title_conventions WHERE title_id = $1 AND reference = $2"
         " AND document_id IS DISTINCT FROM $3",

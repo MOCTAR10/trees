@@ -25,7 +25,7 @@ def _found(world, kind: str, key: str) -> dict | None:
     return next((a for a in rows if a["subject_key"] == key), None)
 
 
-def _register(world, kind: str, status: str, surface: float, org: str = "gte") -> int:
+def _register(world, kind: str, status: str, surface: float, org: str = "cfn") -> int:
     return world.p.post(
         "admin",
         "/api/titles/register",
@@ -47,7 +47,7 @@ def _request(world, kind: str, surface: float) -> int:
         "reference": world.ref(f"DEM-{kind}-{world.code()}"),
         "surface_ha": surface,
     }
-    return world.p.post("gte.dg", "/api/titles", body, expect=201)["id"]
+    return world.p.post("cfn.dg", "/api/titles", body, expect=201)["id"]
 
 
 def _aac(world, ufa: int, **more) -> int:
@@ -115,7 +115,7 @@ def test_etape_absente_pour_ce_type_de_titre(world):
     body = {
         "title_type": "PGG",
         "reference": world.ref(f"LOI-PGG-{world.code()}"),
-        "holder_org_id": world.org["gte"],
+        "holder_org_id": world.org["cfn"],
         "status": "provisoire",
     }
     world.p.post("admin", "/api/titles/register", body, expect=400)
@@ -161,10 +161,10 @@ def test_trois_aac_ouvertes_au_plus(world):
         aac = _aac(world, ufa)
         path = f"/api/titles/aacs/{aac}"
         pao = {"action": "soumettre_pao", "pao_reference": world.ref(f"PAO3-{n}")}
-        world.p.patch("gte.dg", path, pao)
+        world.p.patch("cfn.dg", path, pao)
         world.p.patch("admin", path, {"action": "autoriser"})
         permit = world.p.post(
-            "gte.dg",
+            "cfn.dg",
             f"{path}/authorizations",
             {"authorization_type": "permis_annuel_operations", "reference": world.ref(f"P3-{n}")},
             expect=201,

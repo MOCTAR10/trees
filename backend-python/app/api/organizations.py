@@ -7,14 +7,14 @@ from pydantic import BaseModel, Field
 
 from app.core import fr_format, security
 from app.core.deps import require_roles
-from app.services import accounts, compliance, db, inventory_import, ministry, org_backfill
+from app.services import accounts, compliance, db, inventory_import, ministry, title_rules
 from app.services.compliance import DOC_STATUS_SQL
 
 router = APIRouter()
 
 _ORG_COLUMNS = (
     "o.id, o.org_type, o.name, o.legal_form, o.registration_no, o.tax_id, o.email, o.phone, "
-    "o.address, o.profile_code, o.is_active, o.created_by, o.created_at"
+    "o.address, o.is_national, o.profile_code, o.is_active, o.created_by, o.created_at"
 )
 
 
@@ -27,6 +27,7 @@ class OrganizationIn(BaseModel):
     email: str | None = None
     phone: str | None = None
     address: str | None = None
+    is_national: bool | None = None
     user_id: int | None = None
 
 
@@ -39,11 +40,12 @@ class OrganizationPatch(BaseModel):
     email: str | None = None
     phone: str | None = None
     address: str | None = None
+    is_national: bool | None = None
 
 
 def _org_fields(values: dict) -> dict:
     """Text without stray spaces, empty kept as « not given », contact address checked."""
-    out = {k: (v or "").strip() or None for k, v in values.items()}
+    out = {k: v if isinstance(v, bool) else (v or "").strip() or None for k, v in values.items()}
     if "name" in out and not out["name"]:
         raise HTTPException(status_code=422, detail="Nom de l'organisation requis")
     if out.get("email"):
@@ -105,8 +107,8 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
         """
         INSERT INTO organizations
             (org_type, name, legal_form, registration_no, tax_id, email, phone, address,
-             profile_code, created_by)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             profile_code, created_by, is_national)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING id, org_type, profile_code
         """,
         profile["org_type"],
@@ -119,6 +121,7 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
         fields["address"],
         body.profile_code,
         admin["id"],
+        fields["is_national"],
     )
 
     checklist = await _insert_checklist(row["id"], profile["doc_required"] or [])
@@ -145,26 +148,6 @@ async def create_organization(body: OrganizationIn, admin: dict = Depends(requir
         "checklist": checklist,
         "linked_user": dict(linked) if linked else None,
     }
-
-
-@router.get("/orphans")
-async def orphan_accounts(_admin: dict = Depends(require_roles("admin"))):
-    """Comptes ``company`` actifs encore sans entité légale.
-
-    Legs du temps où le compte *était* l'entité légale (``company_id``
-    auto-référencé) : ils n'ont pas d'``organization_id``.
-    """
-    return await org_backfill.list_orphans()
-
-
-@router.post("/backfill")
-async def backfill_accounts(_admin: dict = Depends(require_roles("admin"))):
-    """Crée une organisation par compte legacy non rattaché, puis le lie.
-
-    Idempotent : rejouable, chaque organisation porte le compte d'origine
-    (``legacy_user_id``). Renvoie les organisations créées et les comptes liés.
-    """
-    return await org_backfill.backfill()
 
 
 async def _insert_checklist(org_id: int, doc_required: list[str]) -> list[dict]:
@@ -228,6 +211,14 @@ async def directory(
     return await ministry.organisations(province, org_type)
 
 
+def _title_findings(title: dict, org: dict) -> list[str]:
+    """What the texts oppose to a title asked for or in force, or leave to verify."""
+    if title["status"] not in ("demande", "exploration", "provisoire", "actif"):
+        return []
+    refusal = title_rules.holder_refusal(title["title_type"], org)
+    return ([refusal] if refusal else []) + title_rules.holder_findings(title["title_type"], org)
+
+
 @router.get("/{org_id}/sheet")
 async def organisation_sheet(org_id: int, _admin: dict = Depends(require_roles("admin"))):
     """One place for the Ministry: titles (with province), compliance, accounts, certifications."""
@@ -259,7 +250,7 @@ async def organisation_sheet(org_id: int, _admin: dict = Depends(require_roles("
     )
     return {
         **entries[0],
-        "titles": [dict(t) for t in titles],
+        "titles": [{**dict(t), "findings": _title_findings(dict(t), entries[0])} for t in titles],
         "accounts": [dict(a) for a in logins],
         "pending": await ministry.pending_of(org_id),
         "certifications": [dict(c) for c in certifications],
@@ -442,11 +433,29 @@ async def update_organization(
                 detail="Une entreprise ne devient pas une communauté (ni l'inverse) :"
                 " enregistrez une autre organisation",
             )
+        await _check_titles_held(org_id, profile)
     sets = ", ".join(f"{column} = ${n}" for n, column in enumerate(fields, start=2))
     await db.execute(f"UPDATE organizations SET {sets} WHERE id = $1", org_id, *fields.values())
     if profile is not None:
         await _renew_checklist(org_id, profile["doc_required"] or [])
     return await _org_detail(org_id, _admin)
+
+
+async def _check_titles_held(org_id: int, profile: dict) -> None:
+    """A profile must permit the titles the organisation asks for or holds."""
+    held = await db.fetch_all(
+        "SELECT DISTINCT title_type FROM forest_titles WHERE holder_org_id = $1"
+        " AND status IN ('demande', 'exploration', 'provisoire', 'actif') ORDER BY title_type",
+        org_id,
+    )
+    allowed = profile["allowed_title_types"] or []
+    outside = [r["title_type"] for r in held if r["title_type"] not in allowed]
+    if outside:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Le profil « {profile['label']} » ne permet pas les titres"
+            f" {', '.join(outside)} de cette organisation : concluez-les d'abord",
+        )
 
 
 async def _renew_checklist(org_id: int, required: list[str]) -> None:
@@ -475,7 +484,7 @@ async def get_organization(org_id: int, user: dict = Depends(require_roles("comp
 
 async def _org_detail(org_id: int, _user: dict) -> dict:
     row = await db.fetch_one(
-        f"SELECT {_ORG_COLUMNS}, p.label AS profile_label"
+        f"SELECT {_ORG_COLUMNS}, p.label AS profile_label, p.allowed_title_types"
         " FROM organizations o"
         " LEFT JOIN org_profiles p ON p.code = o.profile_code"
         " WHERE o.id = $1",
