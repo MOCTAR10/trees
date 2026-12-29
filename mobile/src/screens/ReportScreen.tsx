@@ -67,7 +67,7 @@ export default function ReportScreen({ report, exporting, onValorize, onOpenPlan
             <Stat
               value={report.estimated_height_m == null ? "—" : dec(report.estimated_height_m, 0)}
               unit={report.estimated_height_m == null ? undefined : "m"}
-              label={t.height}
+              label={report.height_method === "clinometer" || report.height_method === "manual" ? t.heightMeasured : t.height}
               compact
             />
             <Stat
@@ -161,6 +161,7 @@ export default function ReportScreen({ report, exporting, onValorize, onOpenPlan
             <KeyValue label={t.agb} value={fmt(report.aboveground_biomass_kg, " kg", 0)} />
             <KeyValue label={t.carbonStock} value={fmt(report.carbon_stock_kg, " kg C", 0)} />
             <KeyValue label={t.co2e} value={fmt(report.co2e_kg, " kg", 0)} />
+            {report.height_method === "hd_curve" ? <KeyValue label={t.carbonHeight} value={t.carbonHeightEstimated} /> : null}
           </Card>
         ) : null}
 

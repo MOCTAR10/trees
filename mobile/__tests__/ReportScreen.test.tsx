@@ -39,6 +39,16 @@ describe("ReportScreen measurement & carbon", () => {
     expect(getByText("Focale lue dans la photo (EXIF)")).toBeTruthy();
     expect(getByTestId("carbon-card")).toBeTruthy();
     expect(getByTestId("carbon-card")).toHaveTextContent(/5,42 t CO₂e/);
+    expect(getByText("Hauteur mesurée")).toBeTruthy();
+    expect(getByTestId("carbon-card")).not.toHaveTextContent(/non mesurée/);
+  });
+
+  it("says beside the carbon that the height was estimated", () => {
+    const { getByText, getByTestId } = render(
+      <ReportScreen report={{ ...base, height_method: "hd_curve" }} onValorize={null} />,
+    );
+    expect(getByText("Hauteur estimée")).toBeTruthy();
+    expect(getByTestId("carbon-card")).toHaveTextContent(/Estimée d'après le diamètre, non mesurée/);
   });
 
   it("shows the typed distance, other species and the GFW check", () => {
