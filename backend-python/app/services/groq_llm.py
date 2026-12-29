@@ -5,10 +5,40 @@ is configuration, never hard-pinned — Groq has retired the Llama 3.x
 versatile ids.
 """
 
+import asyncio
 import json
+
+import httpx
 
 from app.config import get_settings
 from app.services import http
+
+#: Longest wait, retries included. The text of a scan is a bonus and is asked before the scan
+#: is recorded: it must stay short. A plan is the answer itself, but the
+#: app stops waiting after 25 s (API_TIMEOUT_MS).
+TEXT_TIMEOUT_S = 15.0
+PLAN_TIMEOUT_S = 20.0
+
+
+async def _complete(payload: dict, limit_s: float) -> str:
+    settings = get_settings()
+    headers = {
+        "Authorization": f"Bearer {settings.groq_api_key}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with asyncio.timeout(limit_s):
+            resp = await http.request(
+                "POST",
+                f"{settings.groq_base_url}/chat/completions",
+                json=payload,
+                headers=headers,
+                timeout=limit_s,
+            )
+    except (TimeoutError, httpx.TransportError) as exc:
+        raise RuntimeError(f"Groq unreachable ({type(exc).__name__})") from None
+    resp.raise_for_status()
+    return resp.json()["choices"][0]["message"]["content"]
 
 
 async def chat_json(
@@ -32,21 +62,7 @@ async def chat_json(
         "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
     }
-    headers = {
-        "Authorization": f"Bearer {settings.groq_api_key}",
-        "Content-Type": "application/json",
-    }
-    resp = await http.request(
-        "POST",
-        f"{settings.groq_base_url}/chat/completions",
-        json=payload,
-        headers=headers,
-        timeout=90.0,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    content = data["choices"][0]["message"]["content"]
-    return json.loads(content)
+    return json.loads(await _complete(payload, PLAN_TIMEOUT_S))
 
 
 async def chat_text(
@@ -69,16 +85,4 @@ async def chat_text(
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
-    headers = {
-        "Authorization": f"Bearer {settings.groq_api_key}",
-        "Content-Type": "application/json",
-    }
-    resp = await http.request(
-        "POST",
-        f"{settings.groq_base_url}/chat/completions",
-        json=payload,
-        headers=headers,
-        timeout=90.0,
-    )
-    resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"]
+    return await _complete(payload, TEXT_TIMEOUT_S)
