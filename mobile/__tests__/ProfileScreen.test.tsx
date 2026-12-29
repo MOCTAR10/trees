@@ -8,6 +8,7 @@ jest.mock("../src/api/client", () => ({
   ...jest.requireActual("../src/api/client"),
   updateMyNames: jest.fn(),
   changeMyPassword: jest.fn(),
+  getMySecurity: jest.fn(),
 }));
 
 const mocked = client as jest.Mocked<typeof client>;
@@ -30,7 +31,17 @@ const flush = () =>
   });
 
 describe("ProfileScreen names", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mocked.getMySecurity.mockResolvedValue({ last_login_at: "2026-12-29T09:00:00Z", password_changed_at: null });
+  });
+
+  it("shows the last sign-in and says when no change of password is known", async () => {
+    const view = render(<ProfileScreen user={user} onLogout={jest.fn()} onBack={jest.fn()} onNewToken={jest.fn()} />);
+    await flush();
+    expect(view.getByTestId("security-last-login")).toHaveTextContent(/29\/12\/2026/);
+    expect(view.getByTestId("security-password-date")).toHaveTextContent(/Aucun changement enregistré/);
+  });
 
   it("lets the agent set their first and last name", async () => {
     mocked.updateMyNames.mockResolvedValue({

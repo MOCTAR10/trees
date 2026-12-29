@@ -3,11 +3,14 @@ import React from "react";
 import { Dimensions } from "react-native";
 
 import RoleHeader from "../src/components/RoleHeader";
+import { FAQ_GROUPS } from "../src/data/about";
+import { GLOSSARY, MORE_FLOWS } from "../src/data/glossary";
 import GlossaryScreen from "../src/screens/GlossaryScreen";
 
 describe("GlossaryScreen", () => {
-  it("shows the log lifecycle, the file flow and AAC vs open project first", () => {
+  it("shows the log lifecycle, the file flow and AAC vs open project", () => {
     const { getByTestId, getByText } = render(<GlossaryScreen onBack={jest.fn()} />);
+    fireEvent.press(getByTestId("glossary-view-flows"));
     expect(getByTestId("glossary-lifecycle")).toBeTruthy();
     expect(getByText("Transformé")).toBeTruthy();
     expect(getByTestId("glossary-file-flow")).toBeTruthy();
@@ -16,13 +19,31 @@ describe("GlossaryScreen", () => {
 
   it("filters acronyms without accents or case", () => {
     const { getByText, getByTestId, queryByTestId } = render(<GlossaryScreen onBack={jest.fn()} />);
-    fireEvent.press(getByText("Sigles"));
     expect(getByTestId("glossary-term-DME")).toBeTruthy();
     fireEvent.changeText(getByTestId("glossary-search"), "diametre minimum");
     expect(getByTestId("glossary-term-DME")).toBeTruthy();
     expect(queryByTestId("glossary-term-CFAD")).toBeNull();
     fireEvent.changeText(getByTestId("glossary-search"), "zzz");
     expect(getByText("Aucun résultat.")).toBeTruthy();
+  });
+
+  it("shows one family of words, and searches in all of them", () => {
+    const { getByTestId, queryByTestId } = render(<GlossaryScreen onBack={jest.fn()} />);
+    fireEvent.press(getByTestId("glossary-view-titres"));
+    expect(getByTestId("glossary-term-CFAD")).toBeTruthy();
+    expect(queryByTestId("glossary-term-DME")).toBeNull();
+    fireEvent.changeText(getByTestId("glossary-search"), "encroue");
+    expect(getByTestId("glossary-count")).toHaveTextContent("1 mot trouvé");
+    expect(getByTestId("glossary-term-Encroué")).toBeTruthy();
+    fireEvent.press(getByTestId("glossary-clear"));
+    expect(getByTestId("glossary-term-CFAD")).toBeTruthy();
+  });
+
+  it("holds no word twice and nothing the app no longer does", () => {
+    const terms = GLOSSARY.flatMap((s) => s.entries.map((e) => e.term));
+    expect(new Set(terms).size).toBe(terms.length);
+    expect(terms).not.toContain("PV");
+    expect(JSON.stringify([GLOSSARY, MORE_FLOWS, FAQ_GROUPS])).not.toMatch(/coopérative|plaquette|procès-verbal|Clauses Contractuelles/i);
   });
 
   it("goes back", () => {

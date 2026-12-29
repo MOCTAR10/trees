@@ -1,13 +1,17 @@
-import { BookOpen, Info, LockKeyhole, LogOut, Pencil } from "lucide-react-native";
-import React, { useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { BookOpen, ChevronRight, Info, LockKeyhole, LogOut, LucideIcon, Pencil } from "lucide-react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 
-import { AuthUser, changeMyPassword, updateMyNames } from "../api/client";
+import { AccountSecurity, AuthUser, changeMyPassword, getMySecurity, updateMyNames } from "../api/client";
+import AccountPage, { AccountBand, AccountKey } from "../components/AccountPage";
 import { rankForRole } from "../components/RoleHeader";
+import { frDate } from "../design/format";
+import { SplitPane, useDesktop } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
-import { Button, Card, KeyValue, RankStripes, ScreenHeader, Txt } from "../design/ui";
+import { Bullet, Button, KeyValue, RankStripes, Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
 import { FormField } from "./ministry/FormSheet";
+import Panel from "./ministry/Panel";
 
 const t = fr.profile;
 
@@ -18,15 +22,20 @@ interface Props {
   onUserUpdate?: (user: AuthUser) => void;
   /** The session opened by a change of password replaces the current one. */
   onNewToken?: (token: string) => void | Promise<void>;
-  onOpenGlossary?: () => void;
-  onOpenAbout?: () => void;
+  onOpen?: (page: AccountKey) => void;
   /** Company or Ministry the account belongs to. */
   orgName?: string | null;
 }
 
-export default function ProfileScreen({ user, onLogout, onBack, onUserUpdate, onNewToken, onOpenGlossary, onOpenAbout, orgName }: Props) {
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+export default function ProfileScreen({ user, onLogout, onBack, onUserUpdate, onNewToken, onOpen, orgName }: Props) {
   const theme = useTheme();
   const s = useStyles();
+  const desktop = useDesktop();
   const rank = rankForRole(user.role);
   const [editing, setEditing] = useState(false);
   const [first, setFirst] = useState(user.first_name ?? "");
@@ -59,120 +68,129 @@ export default function ProfileScreen({ user, onLogout, onBack, onUserUpdate, on
     }
   };
 
-  return (
-    <View style={s.screen}>
-      <ScreenHeader eyebrow={fr.header.ministry} title={t.title} onBack={onBack} backLabel={fr.history.back} />
-      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Card raised>
-          <View style={s.identity}>
-            <View style={s.avatar}>
-              <Txt variant="title" tone="onOlive">
-                {(fullName.trim()[0] ?? "?").toUpperCase()}
-              </Txt>
-            </View>
-            <View style={s.identityText}>
-              <Txt variant="heading" numberOfLines={2} testID="profile-name">
-                {fullName}
-              </Txt>
-              <View style={s.roleRow}>
-                {rank > 0 ? <RankStripes count={rank} color={theme.c.forest} /> : null}
-                <Txt variant="small" tone="muted" numberOfLines={1} style={s.flex}>
-                  {orgName ? `${fr.roles[user.role]} · ${orgName}` : fr.roles[user.role]}
-                </Txt>
-              </View>
-            </View>
+  const identity = (
+    <Panel title={t.identity}>
+      {editing ? (
+        <View style={s.form}>
+          <FormField testID="profile-first-name" label={t.firstName} value={first} onChangeText={setFirst} autoCapitalize="words" autoComplete="given-name" />
+          <FormField testID="profile-last-name" label={t.lastName} value={last} onChangeText={setLast} autoCapitalize="words" autoComplete="family-name" />
+          <View style={s.actions}>
+            <Button label={t.cancel} variant="secondary" compact onPress={() => setEditing(false)} />
+            <Button testID="profile-save-names" label={t.saveNames} compact loading={saving} onPress={() => void save()} />
           </View>
-          {editing ? (
-            <View style={s.form}>
-              <Txt variant="caption" tone="muted">
-                {t.firstName}
-              </Txt>
-              <TextInput
-                testID="profile-first-name"
-                style={s.input}
-                value={first}
-                onChangeText={setFirst}
-                autoCapitalize="words"
-                placeholderTextColor={theme.c.muted}
-              />
-              <Txt variant="caption" tone="muted">
-                {t.lastName}
-              </Txt>
-              <TextInput
-                testID="profile-last-name"
-                style={s.input}
-                value={last}
-                onChangeText={setLast}
-                autoCapitalize="words"
-                placeholderTextColor={theme.c.muted}
-              />
-              <View style={s.actions}>
-                <Button label={t.cancel} variant="secondary" compact onPress={() => setEditing(false)} style={s.flex} />
-                <Button testID="profile-save-names" label={t.saveNames} compact loading={saving} onPress={() => void save()} style={s.flex} />
-              </View>
-            </View>
-          ) : (
-            <>
-              <KeyValue label={t.firstName} value={user.first_name || "—"} />
-              <KeyValue label={t.lastName} value={user.last_name || "—"} />
-              <KeyValue label={t.matricule} value={user.matricule || t.matriculeNone} />
-              <KeyValue label={t.email} value={user.email} />
-              <KeyValue label={t.role} value={fr.roles[user.role]} />
-              <KeyValue label={t.organisation} value={orgName || "—"} testID="profile-org" />
-              <Button
-                testID="profile-edit-names"
-                label={t.editNames}
-                variant="secondary"
-                compact
-                onPress={() => {
-                  setFirst(user.first_name ?? "");
-                  setLast(user.last_name ?? "");
-                  setEditing(true);
-                  setMessage(null);
-                }}
-                icon={<Pencil size={16} color={theme.c.olive} />}
-                style={s.editBtn}
-              />
-            </>
-          )}
-          {message ? (
-            <Txt variant="small" tone={message.error ? "risk" : "ok"} testID="profile-message">
-              {message.text}
+        </View>
+      ) : (
+        <>
+          <KeyValue label={t.firstName} value={user.first_name || "—"} />
+          <KeyValue label={t.lastName} value={user.last_name || "—"} />
+          <KeyValue label={t.email} value={user.email} />
+          {user.matricule || user.role !== "company" ? <KeyValue label={t.matricule} value={user.matricule || t.matriculeNone} /> : null}
+          <KeyValue label={t.organisation} value={orgName || "—"} testID="profile-org" />
+          <Txt variant="caption" tone="muted">
+            {t.correct[user.role]}
+          </Txt>
+          <Button
+            testID="profile-edit-names"
+            label={t.editNames}
+            variant="secondary"
+            compact
+            onPress={() => {
+              setFirst(user.first_name ?? "");
+              setLast(user.last_name ?? "");
+              setEditing(true);
+              setMessage(null);
+            }}
+            icon={<Pencil size={16} color={theme.c.olive} />}
+            style={s.start}
+          />
+        </>
+      )}
+      {message ? (
+        <Txt variant="small" tone={message.error ? "risk" : "ok"} testID="profile-message">
+          {message.text}
+        </Txt>
+      ) : null}
+    </Panel>
+  );
+
+  const links = onOpen && !desktop ? (
+    <Panel title={t.help} padded={false}>
+      <LinkRow testID="profile-glossary" Icon={BookOpen} label={fr.glossary.entry} hint={fr.glossary.entryHint} onPress={() => onOpen("glossary")} />
+      <LinkRow testID="profile-about" Icon={Info} label={fr.about.entry} hint={fr.about.entryHint} onPress={() => onOpen("about")} ruled />
+    </Panel>
+  ) : null;
+
+  return (
+    <AccountPage page="profile" onBack={onBack} onOpen={onOpen} testID="profile-screen">
+      <AccountBand
+        title={fullName}
+        titleTestID="profile-name"
+        mark={
+          <View style={s.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Txt variant="title" style={s.avatarText}>
+              {initials(fullName)}
             </Txt>
-          ) : null}
-        </Card>
-        {onNewToken ? <PasswordCard onNewToken={onNewToken} /> : null}
-        {onOpenGlossary ? (
-          <Button
-            testID="profile-glossary"
-            label={fr.glossary.entry}
-            variant="secondary"
-            onPress={onOpenGlossary}
-            icon={<BookOpen size={18} color={theme.c.olive} />}
-          />
-        ) : null}
-        {onOpenAbout ? (
-          <Button
-            testID="profile-about"
-            label={fr.about.entry}
-            variant="secondary"
-            onPress={onOpenAbout}
-            icon={<Info size={18} color={theme.c.olive} />}
-          />
-        ) : null}
-        <Button
-          label={fr.common.logout}
-          variant="danger"
-          onPress={onLogout}
-          icon={<LogOut size={18} color="#FFFFFF" />}
-        />
-      </ScrollView>
-    </View>
+          </View>
+        }
+      >
+        <View style={s.roleRow}>
+          {rank > 0 ? <RankStripes count={rank} color={theme.c.goldBright} /> : null}
+          <Txt variant="small" style={s.soft}>
+            {orgName && user.role !== "admin" ? `${fr.roles[user.role]} · ${orgName}` : orgName || fr.roles[user.role]}
+          </Txt>
+        </View>
+      </AccountBand>
+      <SplitPane
+        gap={theme.space.lg}
+        main={
+          <>
+            {identity}
+            {onNewToken ? <SecurityPanel onNewToken={onNewToken} /> : null}
+          </>
+        }
+        side={
+          <>
+            <Panel title={t.space} testID="profile-space">
+              {t.can[user.role].map((line) => (
+                <Bullet key={line}>{line}</Bullet>
+              ))}
+            </Panel>
+            {links}
+            <Button
+              testID="profile-logout"
+              label={fr.common.logout}
+              variant="secondary"
+              onPress={onLogout}
+              icon={<LogOut size={18} color={theme.c.olive} />}
+            />
+          </>
+        }
+      />
+    </AccountPage>
+  );
+}
+
+function LinkRow({ Icon, label, hint, onPress, testID, ruled }: { Icon: LucideIcon; label: string; hint: string; onPress: () => void; testID: string; ruled?: boolean }) {
+  const theme = useTheme();
+  const s = useStyles();
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.link, ruled && s.ruled, pressed && s.pressed]}>
+      <View style={s.disc}>
+        <Icon size={20} color={theme.c.olive} strokeWidth={1.7} />
+      </View>
+      <View style={s.flex}>
+        <Txt bold>{label}</Txt>
+        <Txt variant="caption" tone="muted">
+          {hint}
+        </Txt>
+      </View>
+      <ChevronRight size={18} color={theme.c.muted} />
+    </Pressable>
   );
 }
 
 /** Everyone replaces the password they were given; their other devices sign in again. */
-function PasswordCard({ onNewToken }: { onNewToken: (token: string) => void | Promise<void> }) {
+function SecurityPanel({ onNewToken }: { onNewToken: (token: string) => void | Promise<void> }) {
   const theme = useTheme();
   const s = useStyles();
   const p = t.password;
@@ -182,6 +200,20 @@ function PasswordCard({ onNewToken }: { onNewToken: (token: string) => void | Pr
   const [again, setAgain] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+
+  const [facts, setFacts] = useState<AccountSecurity | null | undefined>(undefined);
+  const load = useCallback(async () => {
+    try {
+      setFacts(await getMySecurity());
+    } catch {
+      setFacts(null);
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const fact = (value: string | null | undefined, none: string) =>
+    facts === undefined ? "…" : facts === null ? t.securityError : value ? frDate(value) : none;
 
   const toggle = (value: boolean) => {
     setOpen(value);
@@ -201,6 +233,7 @@ function PasswordCard({ onNewToken }: { onNewToken: (token: string) => void | Pr
       await onNewToken(token);
       toggle(false);
       setMessage({ text: p.done, error: false });
+      void load();
     } catch (err) {
       setMessage({ text: err instanceof Error && err.message ? err.message : p.error, error: true });
     } finally {
@@ -209,15 +242,20 @@ function PasswordCard({ onNewToken }: { onNewToken: (token: string) => void | Pr
   };
 
   return (
-    <Card>
+    <Panel title={t.security} testID="profile-security">
+      <KeyValue label={t.lastLogin} value={fact(facts?.last_login_at, t.lastLoginNone)} testID="security-last-login" />
+      <KeyValue label={t.passwordChanged} value={fact(facts?.password_changed_at, t.passwordNever)} testID="security-password-date" />
+      <Txt variant="caption" tone="muted">
+        {t.securityNote}
+      </Txt>
       {open ? (
         <View style={s.form}>
           <FormField testID="password-current" label={p.current} value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" />
           <FormField testID="password-next" label={p.next} value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" />
           <FormField testID="password-again" label={p.again} value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" />
           <View style={s.actions}>
-            <Button label={t.cancel} variant="secondary" compact onPress={() => toggle(false)} style={s.flex} />
-            <Button testID="password-save" label={p.save} compact disabled={!current || !next} loading={saving} onPress={() => void save()} style={s.flex} />
+            <Button label={t.cancel} variant="secondary" compact onPress={() => toggle(false)} />
+            <Button testID="password-save" label={p.save} compact disabled={!current || !next} loading={saving} onPress={() => void save()} />
           </View>
         </View>
       ) : (
@@ -239,40 +277,30 @@ function PasswordCard({ onNewToken }: { onNewToken: (token: string) => void | Pr
           {message.text}
         </Txt>
       ) : null}
-    </Card>
+    </Panel>
   );
 }
 
 const useStyles = makeStyles((th) => ({
-  screen: { flex: 1, backgroundColor: th.c.page },
-  content: { padding: th.space.lg, gap: th.space.lg },
-  flex: { flex: 1 },
-  identity: { flexDirection: "row", alignItems: "center", gap: th.space.md, marginBottom: th.space.sm },
+  flex: { flex: 1, minWidth: 0 },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: th.c.olive,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: th.c.forest,
     borderWidth: 2,
-    borderColor: th.c.gold,
+    borderColor: th.c.goldBright,
     alignItems: "center",
     justifyContent: "center",
   },
-  identityText: { flex: 1, minWidth: 0, gap: 2 },
+  avatarText: { color: th.c.goldBright },
   roleRow: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
-  form: { gap: th.space.xs },
-  input: {
-    minHeight: 48,
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface2,
-    color: th.c.ink,
-    fontFamily: th.fonts.body,
-    fontSize: 16,
-    paddingHorizontal: th.space.md,
-  },
-  actions: { flexDirection: "row", gap: th.space.sm, marginTop: th.space.sm },
-  start: { alignSelf: "flex-start" },
-  editBtn: { alignSelf: "flex-start", marginTop: th.space.sm },
+  soft: { color: th.c.onForestMuted, flexShrink: 1 },
+  form: { gap: th.space.md, width: "100%", maxWidth: 460 },
+  actions: { flexDirection: "row", gap: th.space.sm },
+  start: { alignSelf: "flex-start", marginTop: th.space.xs },
+  link: { flexDirection: "row", alignItems: "center", gap: th.space.md, minHeight: 64, paddingHorizontal: th.space.lg, paddingVertical: th.space.md },
+  ruled: { borderTopWidth: 1, borderTopColor: th.c.line },
+  pressed: { opacity: 0.7 },
+  disc: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: th.c.oliveSoft },
 }));

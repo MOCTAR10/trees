@@ -456,6 +456,17 @@ export async function getMe(): Promise<AuthUser> {
   return resp.json();
 }
 
+export interface AccountSecurity {
+  last_login_at: string | null;
+  password_changed_at: string | null;
+}
+
+export async function getMySecurity(): Promise<AccountSecurity> {
+  const resp = await timedFetch(`${API_BASE}/api/auth/security`, { headers: headers() });
+  if (!resp.ok) throw new Error(`Security ${resp.status}`);
+  return resp.json();
+}
+
 export interface CompanyResidue {
   id: number;
   species_scientific_name: string | null;

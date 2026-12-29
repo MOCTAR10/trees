@@ -9,7 +9,7 @@ describe("AboutScreen", () => {
   it("presents the app, then answers the FAQ one question at a time", () => {
     const { getByText, getByTestId, queryByText } = render(<AboutScreen onBack={jest.fn()} />);
     expect(getByText("Pour qui")).toBeTruthy();
-    fireEvent.press(getByText("Questions fréquentes"));
+    fireEvent.press(getByText("Questions"));
     expect(getByText(/les scans s'enregistrent/)).toBeTruthy();
     fireEvent.press(getByTestId("faq-2"));
     expect(getByText(/Par le numéro de l'arbre/)).toBeTruthy();
@@ -25,8 +25,17 @@ describe("AboutScreen — SNTBG", () => {
     expect(getByText("API du Ministère")).toBeTruthy();
     expect(getByText("Code QR")).toBeTruthy();
     expect(getAllByText(/tour de contrôle du Ministère/).length).toBeGreaterThan(0);
-    fireEvent.press(getByText("Questions fréquentes"));
+    fireEvent.press(getByText("Questions"));
     expect(getByText("Quel est le lien avec le SNTBG ?")).toBeTruthy();
+  });
+});
+
+describe("AboutScreen — texts", () => {
+  it("lists the texts the app applies", () => {
+    const { getByText } = render(<AboutScreen onBack={jest.fn()} />);
+    fireEvent.press(getByText("Textes appliqués"));
+    expect(getByText("Loi n° 016/01 du 31 décembre 2001")).toBeTruthy();
+    expect(getByText("Arrêté n° 001/MEFPECCHF/CAB-M du 3 octobre 2023")).toBeTruthy();
   });
 });
 
@@ -53,13 +62,13 @@ describe("AboutScreen — Green Leaves", () => {
 
 describe("ProfileScreen", () => {
   it("shows the organisation and opens À propos", () => {
-    const onOpenAbout = jest.fn();
+    const onOpen = jest.fn();
     const user = { id: 1, email: "a@b", role: "operator", first_name: "Jean", last_name: "Ndong" } as any;
     const { getByTestId } = render(
-      <ProfileScreen user={user} onLogout={jest.fn()} onBack={jest.fn()} orgName="Bois du Haut-Ogooué" onOpenAbout={onOpenAbout} />,
+      <ProfileScreen user={user} onLogout={jest.fn()} onBack={jest.fn()} orgName="Bois du Haut-Ogooué" onOpen={onOpen} />,
     );
     expect(getByTestId("profile-org")).toHaveTextContent(/Bois du Haut-Ogooué/);
     fireEvent.press(getByTestId("profile-about"));
-    expect(onOpenAbout).toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalledWith("about");
   });
 });

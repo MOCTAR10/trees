@@ -57,6 +57,7 @@ const AacFieldScreen = React.lazy(() => import('./src/screens/AacFieldScreen'));
 import CreateProjectScreen from './src/screens/CreateProjectScreen';
 import ProjetsScreen from './src/screens/ProjetsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import { accountTitle } from './src/components/AccountPage';
 import MinistryHomeScreen from './src/screens/ministry/MinistryHomeScreen';
 import InboxScreen, { InboxView } from './src/screens/ministry/InboxScreen';
 import OrganisationsScreen from './src/screens/ministry/OrganisationsScreen';
@@ -696,7 +697,8 @@ export default function App() {
   const isTab = TAB_PHASES.includes(phase);
   const designed = isTab || DESIGNED_PHASES.includes(phase);
   // Desktop web: the side menu stays on sub-pages, with their parent area highlighted.
-  const DESKTOP_PARENT: Partial<Record<Phase, Phase>> = { decision: decisionReturn === 'inbox' ? 'inbox' : decisionReturn === 'organisation' ? 'orgs' : 'domain', title: 'domain', organisation: 'orgs', domain: domainReturn, profile: 'menu' };
+  const DESKTOP_PARENT: Partial<Record<Phase, Phase>> = { decision: decisionReturn === 'inbox' ? 'inbox' : decisionReturn === 'organisation' ? 'orgs' : 'domain', title: 'domain', organisation: 'orgs', domain: domainReturn, profile: 'menu', glossary: 'menu', about: 'menu' };
+  const onAccount = phase === 'profile' || phase === 'glossary' || phase === 'about';
   const desktopFrame = desktop && (isTab || phase in DESKTOP_PARENT);
   const onTitle = phase === 'title' || (phase === 'decision' && decisionReturn === 'title');
   const onDocument = phase === 'decision' && decisionReturn === 'domain';
@@ -852,7 +854,8 @@ export default function App() {
           roleLabel={roleLabel}
           orgName={headerOrg}
           online={serverStatus !== "offline"}
-          showTopTabs={phase === 'home' || phase === 'domain'}
+          page={onAccount ? { eyebrow: fr.profile.account, title: accountTitle(phase) } : undefined}
+          showTopTabs={phase === 'home' || phase === 'domain' || onAccount}
           onChange={handleTabChange}
           onLogout={handleLogout}
           onOpenProfile={() => requestPhase("profile")}
@@ -1067,13 +1070,12 @@ export default function App() {
           onBack={goHome}
           onUserUpdate={handleUserUpdate}
           onNewToken={handleNewToken}
-          onOpenGlossary={() => requestPhase("glossary")}
-          onOpenAbout={() => requestPhase("about")}
+          onOpen={requestPhase}
           orgName={user.role === "admin" ? fr.header.ministry : headerOrg}
         />
       )}
-      {phase === "glossary" && <GlossaryScreen onBack={() => requestPhase("profile")} />}
-      {phase === "about" && <AboutScreen onBack={() => requestPhase("profile")} />}
+      {phase === "glossary" && <GlossaryScreen onBack={() => requestPhase("profile")} onOpen={requestPhase} />}
+      {phase === "about" && <AboutScreen onBack={() => requestPhase("profile")} onOpen={requestPhase} />}
       {phase === "capture" && (
         <Suspense fallback={<RouteLoader message={fr.common.openingCamera} />}>
           <ThemeProvider force="dark">

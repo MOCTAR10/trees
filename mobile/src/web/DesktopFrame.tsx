@@ -176,7 +176,7 @@ export interface TopTab {
   onPress: () => void;
 }
 
-const TopTabsContext = React.createContext<((tabs: TopTab[] | null) => void) | null>(null);
+const TopTabsContext = React.createContext<((owner: object, tabs: TopTab[] | null) => void) | null>(null);
 
 /**
  * Puts the screens of the current area in the desktop top bar. Returns true
@@ -184,13 +184,14 @@ const TopTabsContext = React.createContext<((tabs: TopTab[] | null) => void) | n
  */
 export function useDesktopTopTabs(tabs: TopTab[] | null): boolean {
   const set = React.useContext(TopTabsContext);
+  const owner = React.useRef({}).current;
   const latest = React.useRef(tabs);
   latest.current = tabs;
   const signature = tabs ? tabs.map((tab) => `${tab.key}:${tab.label}:${tab.active ? 1 : 0}`).join("|") : "";
   React.useEffect(() => {
-    set?.(latest.current);
-  }, [set, signature]);
-  React.useEffect(() => () => set?.(null), [set]);
+    set?.(owner, latest.current);
+  }, [set, owner, signature]);
+  React.useEffect(() => () => set?.(owner, null), [set, owner]);
   return set != null;
 }
 
@@ -225,6 +226,8 @@ interface Props {
   roleLabel: string;
   orgName?: string | null;
   online?: boolean;
+  /** Name of a page that has no entry of its own in the menu. */
+  page?: { eyebrow: string; title: string };
   /** Whether the screens registered by the current page belong in the top bar now. */
   showTopTabs?: boolean;
   onChange: (key: string) => void;
@@ -253,6 +256,7 @@ export default function DesktopFrame({
   roleLabel,
   orgName,
   online,
+  page,
   showTopTabs = true,
   onChange,
   onLogout,
@@ -261,8 +265,20 @@ export default function DesktopFrame({
 }: Props) {
   const t = useTheme();
   const s = useStyles();
-  const [topTabs, setTopTabs] = React.useState<TopTab[] | null>(null);
-  const [bleed, setBleed] = React.useState(false);
+  const [tabStack, setTabStack] = React.useState<{ owner: object; tabs: TopTab[] }[]>([]);
+  const setTopTabs = React.useCallback(
+    (owner: object, tabs: TopTab[] | null) =>
+      setTabStack((prev) => {
+        const known = prev.some((e) => e.owner === owner);
+        if (!tabs) return known ? prev.filter((e) => e.owner !== owner) : prev;
+        return known ? prev.map((e) => (e.owner === owner ? { owner, tabs } : e)) : [...prev, { owner, tabs }];
+      }),
+    [],
+  );
+  const topTabs = tabStack[tabStack.length - 1]?.tabs;
+  const [wide, setWide] = React.useState(0);
+  const setBleed = React.useCallback((on: boolean) => setWide((n) => n + (on ? 1 : -1)), []);
+  const bleed = wide > 0;
   const [pinned, setPinned] = React.useState(readPinned);
   const hover = useHoverOpen();
   const open = pinned || hover.open;
@@ -279,11 +295,12 @@ export default function DesktopFrame({
   const tabLabel = (key: TabKey, label: string) => fr.web.tabLabels[key] ?? label;
   const activeTab = tabs.find((tab) => tab.key === active);
   const pageTitle =
+    page?.title ??
     sections?.find((sec) => sec.active)?.label ??
     groups?.flatMap((g) => g.items).find((sec) => sec.active)?.label ??
     (activeTab ? tabLabel(activeTab.key, activeTab.label) : undefined) ??
     roleLabel;
-  const eyebrow = sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? tabsTitle ?? roleLabel;
+  const eyebrow = page?.eyebrow ?? sectionsTitle ?? groups?.find((g) => g.items.some((sec) => sec.active))?.title ?? tabsTitle ?? roleLabel;
   const shownTabs = showTopTabs && topTabs && topTabs.length > 1 ? topTabs : null;
 
   const entries = tabs.length + (earthRanger ? 1.3 : 0) + (sections?.length ?? 0) + (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0);
