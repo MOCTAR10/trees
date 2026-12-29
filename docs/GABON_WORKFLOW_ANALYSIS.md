@@ -639,6 +639,7 @@ Extensions **additives** sur l'existant :
     reprend le contour d'une AAC. L'usine demande confirmation quand elle sortirait plus de bois qu'elle n'en a reçu. Suites : 616 tests unitaires, 286 de bout en bout, 373 mobiles.
 60. **Carbone vérifié (29/12/2026)** — une seule formule en service, Chave et al. 2014 avec hauteur ; la forme de la « Phase 2 », trop élevée de 65 à 80 %, est retirée. Le rapport distingue la hauteur mesurée de la hauteur estimée et le
     rappelle à côté du carbone. Les chiffres de Global Forest Watch restent un contexte (carte de l'an 2000), jamais additionnés aux scans.
+61. **Acteurs vérifiés (29/12/2026)** — migration `056_accounts.sql`. Un compte par adresse e-mail, majuscules ou non ; un agent ou un gestionnaire se crée dans son organisation ; un compte ne devient jamais Ministère. Mot de passe : 8 caractères au moins, chacun change le sien, un changement ferme les sessions ouvertes avant. Une organisation est enregistrée une seule fois (NIF, numéro d'immatriculation, nom) et sa fiche se corrige. L'annuaire, la fiche et « À traiter » comptent les mêmes dossiers en attente.
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.

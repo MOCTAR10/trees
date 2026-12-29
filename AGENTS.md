@@ -254,9 +254,14 @@ doc update — as separate logical commits. The full history lives in
   (an estimated height tends to raise the carbon: no correction factor, one site only was compared). Figures of GFW are context (map of the year 2000), never added to the scans. `tools.import_gabon_context` keeps only the exports at 30 % canopy; tree cover 2000 by province is left out until such an export exists.
 - **« Faune - EarthRanger » (29 Dec 2026)**: entry of the Ministry menu, last of « Pilotage » (`DesktopFrame` `earthRanger`, tile in `MenuScreen` on the phone), « Gestion de la faune » under its name, in the teal of EarthRanger with its emblem (`data/earthRanger.ts`, `EarthRangerMark`). It only opens our EarthRanger site in a new tab: own accounts, no data exchanged.
   Not embedded in a page: that site refuses frames (`X-Frame-Options`) and needs the whole screen. Its animals are invented: the phone tile says so. Companies and agents do not see it.
+- **« Acteurs » audited (29 Dec 2026)** — migration `056_accounts.sql` (`users.last_login_at`, `password_changed_at`, one account per e-mail whatever its case). Rules in `services/accounts.py`, used wherever an account is opened or corrected; regression tests in `tests_e2e/test_regression_17_actors.py`.
+  An agent or a manager is created **in its organisation** only (`POST /api/admin/users` opens Ministry accounts only); an account never becomes Ministry, nor the reverse. 8 characters at least everywhere. A change of password closes the sessions opened before.
+  Everyone changes their own password in « Mon profil » (`POST /api/auth/password`, `PasswordCard`). A suspended account reads that it is suspended. The last sign-in is known since this date only: write « Aucune enregistrée », never « jamais connecté ».
+  Organisations: `OrganisationForm` registers and corrects (`PATCH /api/organizations/{id}`); same NIF or registration number refused, same name too unless a number tells them apart; a new profile renews the pieces asked for, never company ↔ community.
+  The directory, the sheet and « À traiter » count the same files (`files_pending`, `pending`): « À jour » means that nothing waits. The accounts and the files of the sheet open from there.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 622** · **`tests_e2e` 286** · **`jest` 375 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 622** · **`tests_e2e` 305** · **`jest` 379 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
