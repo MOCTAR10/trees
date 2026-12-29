@@ -76,8 +76,8 @@ export function FormSheet({
             </Txt>
           ) : null}
           <View style={s.actions}>
-            <Button label={fr.ministry.cancel} variant="secondary" onPress={onClose} style={s.flex} />
-            <Button testID={`${testID}-submit`} label={submitLabel} loading={busy} onPress={onSubmit} style={s.flex} />
+            <Button label={fr.ministry.cancel} variant="secondary" onPress={onClose} style={s.action} />
+            <Button testID={`${testID}-submit`} label={submitLabel} loading={busy} onPress={onSubmit} style={s.action} />
           </View>
         </View>
       </View>
@@ -86,7 +86,7 @@ export function FormSheet({
 }
 
 const useStyles = makeStyles((th) => ({
-  flex: { flex: 1, minWidth: 0 },
+  action: { flexGrow: 1, flexBasis: "auto" },
   chip: {
     minHeight: 32,
     paddingHorizontal: th.space.md,

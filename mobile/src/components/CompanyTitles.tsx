@@ -206,8 +206,8 @@ function TitleDetail({ title, onBack }: { title: ForestTitle; onBack: () => void
       ) : (
         units.map((unit) => (
           <View key={unit.id} style={s.unit} testID={`unit-${unit.id}`}>
-            <View style={s.row}>
-              <Txt variant="small" bold style={s.flex}>
+            <View style={s.unitHead}>
+              <Txt variant="small" bold style={s.unitName}>
                 {[unit.label, fmtSurface(unit.surface_ha)].filter(Boolean).join(" · ")}
               </Txt>
               <Button
@@ -399,6 +399,8 @@ const useStyles = makeStyles((th) => ({
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.sm },
   about: { flexGrow: 1, flexBasis: 320 },
+  unitHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.xs },
+  unitName: { flexGrow: 1, flexBasis: 220 },
   row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: th.space.sm },
   left: { alignSelf: "flex-start" },

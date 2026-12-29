@@ -316,7 +316,7 @@ const useStyles = makeStyles((th) => ({
     gap: th.space.sm,
   },
   sectionTitle: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  links: { flexDirection: "row", gap: th.space.lg },
+  links: { flexDirection: "row", flexWrap: "wrap", maxWidth: "100%", columnGap: th.space.lg, rowGap: th.space.xs },
   link: { color: th.c.olive, fontSize: 12, fontFamily: th.fonts.bodyBold },
   success: { color: th.c.ok, fontSize: 12, fontFamily: th.fonts.bodyBold },
   dim: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body },
