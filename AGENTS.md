@@ -266,9 +266,14 @@ doc update — as separate logical commits. The full history lives in
   The bulk attachment of old accounts (`/orphans`, `/backfill`, `OrgBackfill`) is gone: it gave every account the profile « Exploitant forestier ». An account is linked one by one (`AccountSheet`).
 - **Compass on the two orders (29 Dec 2026)** — migration `058_approval_issuer.sql` (the approval is delivered by the Minister). The PGG has its own circuit from arrêté 136/MEF of 2011: natural persons in a group of 5, 50 trees, 12 months, requests in January and February,
   no hammer but white paint (art. 17), area tax and surveillance fee « à confirmer » since it is granted by tree. Each « S'établir » step follows décret 0278 (Minister, fees, 3 months, appeal, personal). A profile only shows the titles it permits (`test_the_circuits_are_the_titles_the_profile_permits`).
+- **« Mon compte » redone (29 Dec 2026)**: « Mon profil », « Glossaire & sigles », « À propos & FAQ » share `components/AccountPage.tsx` (`AccountBand`): three tabs of the top bar on desktop, the side menu stays; on the phone the last two open from the profile.
+  `GET /api/auth/security` gives the person their own last sign-in and last change of password (since 29 Dec 2026 only: « Aucun changement enregistré », never « jamais »). `/api/auth/me` never sends them.
+  `data/glossary.ts`: one word, what the letters stand for (`name`), one sentence, its text (`ref`; an article alone is one of loi 016/01). No word without a use in the app or a text; no « PV », no plate, no cooperative (`GlossaryScreen.test.tsx`). `data/about.ts`: `TEXTS` lists the texts the app applies: update it with any new rule.
+  The Ministry is « Ministère des Eaux et Forêts » (since the government of 11 Oct 2026 the environment is another ministry); MEFME and MEFPECCHF are former names, still written on the texts. CCC = « Cahier des **Charges** Contractuelles ».
+  `useDesktopTopTabs` and `useDesktopBleed` stack: a page that closes gives back the tabs and the width of the one still mounted under it.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 619** · **`tests_e2e` 315** · **`jest` 382 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 619** · **`tests_e2e` 315** · **`jest` 386 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

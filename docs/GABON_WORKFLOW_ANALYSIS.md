@@ -646,6 +646,8 @@ Extensions **additives** sur l'existant :
     Le rattachement en lot des anciens comptes est retiré : il leur donnait d'office le profil « Exploitant forestier ».
 63. **Boussole mise à jour (29/12/2026)** — migration `058_approval_issuer.sql`. Le circuit du PGG suit l'arrêté 136/MEF de 2011 : personnes physiques en groupement, dossier, délais, peinture au lieu du marteau, 12 mois ; le PAO, l'autorisation d'exploiter, la taxe de superficie
     et la redevance de surveillance y sont « à confirmer ». L'agrément professionnel suit le décret 0278/PR/MEF de 2011. Le négociant voit ses obligations (art. 229 et 240), la communauté l'agrément « à confirmer ».
+64. **« Mon compte » (29/12/2026)** — Mon profil, Glossaire & sigles et À propos & FAQ forment un seul espace. Chacun voit sa dernière connexion et son dernier changement de mot de passe (`GET /api/auth/security`). Le glossaire donne pour chaque mot
+    son sens et le texte dont il vient ; « À propos » liste les textes appliqués. Retiré : « PV », les plaquettes, le sigle MEFME comme nom actuel du Ministère. Corrigé : CCC = « Cahier des Charges Contractuelles » (arrêté 105/MFEPRN du 6 mai 2014).
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
@@ -692,6 +694,7 @@ Extensions **additives** sur l'existant :
 39. **Négoce / Export** : pièces de l'agrément professionnel (arrêté prévu par le décret 0278 art. 4, non trouvé) ; la quittance de la taxe d'abattage à l'exportation est-elle due par un négociant qui n'a pas abattu ?
 40. **PGG, suite** : le « plan d'opérations » de l'arrêté 136/MEF est-il le PAO ? Le permis suffit-il pour couper ? Taxe de superficie et redevance de surveillance sont-elles dues ?
 41. **Agrément des communautés** : l'agrément professionnel (décret 0278, art. 3) vaut-il pour une communauté qui exploite elle-même sa forêt ?
+42. **Nom et sigles** : quel intitulé et quel sigle officiels du Ministère afficher depuis le gouvernement du 11 octobre 2026 ? La DGE relève-t-elle désormais d'un autre ministère pour les études d'impact ? L'arrêté 105/2014 (modèle du CCC) est-il toujours en vigueur ?
 
 ---
 
