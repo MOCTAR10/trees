@@ -17,6 +17,8 @@ UNCONFIRMED = "a_confirmer"
 LAW = "Loi 016/01"
 PLAN = "Décret 689/2004"
 SNTBG = "Arrêté 001/2023"
+APPROVAL = "Décret 0278/PR/MEF de 2011"
+PGG_RULES = "Arrêté 136/MEF de 2011"
 
 
 def _doc(code: str, kind: str = REQUIRED, note: str | None = None) -> dict:
@@ -62,6 +64,17 @@ _IMPACT = (
 )
 
 
+_APPROVAL_ACTS = [
+    _act(
+        "Demander l'agrément au Ministre chargé des Eaux et Forêts et régler les frais d'étude",
+        f"{APPROVAL} art. 4 et 9",
+    ),
+    _act("Réponse de l'administration dans les 3 mois", f"{LAW} art. 103"),
+    _act("En cas de refus, recours dans le mois", f"{APPROVAL} art. 6"),
+    _act("L'agrément est personnel : il ne peut pas être cédé", f"{APPROVAL} art. 7"),
+]
+
+
 def _setup(integrated: bool, title_type: str) -> dict:
     documents = [_doc("agrement_exploitation")]
     if integrated:
@@ -78,7 +91,7 @@ def _setup(integrated: bool, title_type: str) -> dict:
                 " il s'appuie sur cet agrément",
             )
         )
-    return _stage("etablir", "S'établir", documents)
+    return _stage("etablir", "S'établir", documents, _APPROVAL_ACTS)
 
 
 def _industry(integrated: bool, kind: str) -> list[dict]:
@@ -121,22 +134,35 @@ def _harvest(annual: list[dict]) -> list[dict]:
     ]
 
 
-def _felling() -> dict:
+_HAMMER = _doc(
+    "enregistrement_marteau",
+    REQUIRED,
+    "Un marteau au moins par titulaire, enregistré au greffe et déposé auprès de l'administration",
+)
+_HAMMER_ACT = _act(
+    "Marteau et code sur la souche, la culée et les grumes", f"{LAW} art. 127 et 128"
+)
+_PAINT_ACT = _act(
+    "Pas de marteau : initiales et numéro du groupement à la peinture blanche à huile"
+    " sur les billes, les souches et les culées",
+    f"{PGG_RULES} art. 10 et 17",
+)
+
+
+def _felling(pgg: bool = False) -> dict:
     return _stage(
         "exploiter",
         "Abattre et tracer",
         [
-            _doc(
-                "enregistrement_marteau",
-                REQUIRED,
-                "Un marteau au moins par titulaire, enregistré au greffe et déposé"
-                " auprès de l'administration",
-            ),
+            *([] if pgg else [_HAMMER]),
             _doc("carnet_abattage", REQUIRED, "Joignez l'extrait du carnet après chaque abattage"),
             _doc(
                 "carnet_chantier_df10",
                 REQUIRED,
-                "Un carnet par assiette, coté et paraphé par l'Inspection Provinciale (art. 132)",
+                "Tenu par le groupement ou l'entreprise qui exploite, coté et paraphé par le service"
+                " des Forêts, déposé en fin d'exploitation (arrêté 136/MEF art. 20 et 24)"
+                if pgg
+                else "Un carnet par assiette, coté et paraphé par l'Inspection Provinciale (art. 132)",
             ),
         ],
         [
@@ -151,7 +177,7 @@ def _felling() -> dict:
                 " laisser les souches sur place pour le contrôle",
                 f"{LAW} art. 126",
             ),
-            _act("Marteau et code sur la souche, la culée et les grumes", f"{LAW} art. 127 et 128"),
+            _PAINT_ACT if pgg else _HAMMER_ACT,
             _act(
                 "Enregistrer l'inventaire, l'abattage et le carnet de chantier dans le SNTBG,"
                 " le système national de traçabilité",
@@ -181,16 +207,17 @@ def _taxes(documents: list[dict]) -> dict:
 _TITLE_TAXES = [_doc("quittance_taxe_superficie"), _doc("quittance_redevance_surveillance")]
 
 
-def _sale() -> dict:
+def _sale(acts: list[dict] | None = None) -> dict:
     return _stage(
         "vendre",
         "Transporter, vendre, exporter",
         [_doc("bordereau_roulage"), _doc("specification"), *_EXPORT],
         [
+            *(acts or []),
             _act(
                 "Enregistrer le transport, le colisage et l'empotage dans le SNTBG",
                 f"{SNTBG} art. 6",
-            )
+            ),
         ],
     )
 
@@ -259,6 +286,11 @@ def _cfad(integrated: bool) -> list[dict]:
                 ),
             ],
             [
+                _act(
+                    "Ouverte à toute personne physique ou morale : 50 000 à 200 000 ha par concession,"
+                    " 600 000 ha au plus par titulaire",
+                    f"{LAW} art. 97",
+                ),
                 _act("Adresser la demande par l'Inspection Provinciale", f"{LAW} art. 106"),
                 _act("Joindre les résultats de l'inventaire d'exploration", f"{LAW} art. 108"),
             ],
@@ -320,7 +352,11 @@ def _pfa(integrated: bool) -> list[dict]:
             "Obtenir le permis",
             [],
             [
-                _act("Réservé aux nationaux", f"{LAW} art. 96"),
+                _act("Réservé aux nationaux", f"{LAW} art. 96 et 99"),
+                _act(
+                    "15 000 ha au plus dans une CFAD, 50 000 ha si vous aménagez vous-même",
+                    f"{LAW} art. 100",
+                ),
                 _act("Adresser la demande par l'Inspection Provinciale", f"{LAW} art. 112"),
                 _act("Attribution par arrêté du Ministre", f"{LAW} art. 112"),
             ],
@@ -345,9 +381,9 @@ def _pfa(integrated: bool) -> list[dict]:
 
 
 def _pgg(integrated: bool) -> list[dict]:
-    unsettled = (
-        "La loi renvoie les modalités du PGG à un règlement :"
-        " demandez à l'administration ce qui est exigé"
+    by_trees = (
+        "Le PGG porte sur des arbres, non sur une surface ; l'arrêté 136/MEF (art. 6 et 16) demande"
+        " les charges forestières de la loi de finances : demandez si elle en fait partie"
     )
     return [
         _setup(integrated, "PGG"),
@@ -355,29 +391,94 @@ def _pgg(integrated: bool) -> list[dict]:
         _stage(
             "titre",
             "Obtenir le permis",
-            [],
+            [
+                _doc(
+                    "plan_annuel_operation",
+                    UNCONFIRMED,
+                    "L'arrêté 136/MEF (art. 7 et 18) demande un « plan d'opérations » joint à la demande"
+                    " et validé par l'administration : demandez si le PAO en tient lieu",
+                )
+            ],
             [
                 _act(
-                    "Réservé aux nationaux, 50 pieds au plus, pour la transformation locale",
-                    f"{LAW} art. 95",
+                    "Vérifier auprès de la Direction Provinciale que l'attribution des PGG est"
+                    " ouverte : les demandes sont reçues en janvier et février",
+                    f"{PGG_RULES} art. 11",
                 ),
-                _act("Déposer la demande à l'Inspection Provinciale", f"{LAW} art. 114"),
+                _act(
+                    "Réservé aux personnes physiques de nationalité gabonaise qui résident sur place,"
+                    " pour la transformation locale",
+                    f"{LAW} art. 95 · {PGG_RULES} art. 3",
+                ),
+                _act("Se constituer en groupement d'au moins 5 membres", f"{PGG_RULES} art. 17"),
+                _act(
+                    "Un seul PGG par personne et par an, 50 arbres au plus, non cessible",
+                    f"{PGG_RULES} art. 2 et 4",
+                ),
+                _act(
+                    "Joindre la pièce d'identité, le certificat de résidence, la carte au 1/50 000,"
+                    " la liste des arbres et l'accord avec une unité de transformation locale",
+                    f"{PGG_RULES} art. 7",
+                ),
+                _act(
+                    "Ne pas demander d'Afo, d'Andok, de Douka, de Moabi ni d'Ozigo",
+                    f"{PGG_RULES} art. 8",
+                ),
+                _act(
+                    "Payer les charges forestières dans les 7 jours qui suivent la réunion"
+                    " de la Commission Provinciale",
+                    f"{PGG_RULES} art. 6 et 16",
+                ),
             ],
         ),
         _stage(
             "campagne",
-            "Être autorisé à exploiter",
+            "Exploiter dans le délai du permis",
             [
-                _doc("plan_annuel_operation", UNCONFIRMED, unsettled),
-                _doc("permis_annuel_operations", UNCONFIRMED, unsettled),
-                _SALE_OF_CUT,
+                _doc(
+                    "permis_annuel_operations",
+                    UNCONFIRMED,
+                    "L'arrêté 136/MEF n'en parle pas : demandez si le permis suffit pour couper",
+                )
             ],
-            [_act("Aucune coupe sans autorisation préalable", f"{LAW} art. 14")],
+            [
+                _act("Aucune coupe sans autorisation préalable", f"{LAW} art. 14"),
+                _act("Permis valable 12 mois, sans prolongation", f"{PGG_RULES} art. 4"),
+                _act(
+                    "Reconductible une fois si les deux tiers des arbres n'ont pas pu être exploités",
+                    f"{PGG_RULES} art. 23",
+                ),
+                _act(
+                    "Si une entreprise exploite pour le groupement : elle dispose d'une unité de"
+                    " transformation et signe avec lui un cahier de clauses contractuelles",
+                    f"{PGG_RULES} art. 19",
+                ),
+            ],
         ),
-        _felling(),
-        _taxes(_TITLE_TAXES),
-        _sale(),
-        _third_parties(False),
+        _felling(pgg=True),
+        _taxes(
+            [
+                _doc("quittance_taxe_superficie", UNCONFIRMED, by_trees),
+                _doc("quittance_redevance_surveillance", UNCONFIRMED, by_trees),
+            ]
+        ),
+        _sale(
+            [
+                _act(
+                    "Livrer les bois à une unité de transformation locale",
+                    f"{PGG_RULES} art. 3 et 7",
+                )
+            ]
+        ),
+        _third_parties(False)
+        | {
+            "acts": [
+                _act(
+                    "Affecter les revenus d'abord aux projets d'intérêt collectif",
+                    f"{PGG_RULES} art. 21",
+                )
+            ]
+        },
     ]
 
 
@@ -407,6 +508,12 @@ def _community_forest() -> list[dict]:
                 _doc("plan_simple_gestion"),
                 _doc("contrat_approvisionnement_fc"),
                 _doc("convention_gestion_fc"),
+                _doc(
+                    "agrement_exploitation",
+                    UNCONFIRMED,
+                    "Le décret 0278 (art. 3) l'exige pour exploiter, sauf autorisation spéciale de"
+                    " coupe : demandez s'il vaut pour une communauté qui exploite elle-même",
+                ),
                 *_WILDLIFE,
             ],
         ),
@@ -457,6 +564,7 @@ def _processor() -> list[dict]:
                 _doc("agrement_transformation"),
                 _doc("agrement_vente", DEPENDS, "Si vous vendez des produits transformés"),
             ],
+            _APPROVAL_ACTS,
         ),
         _stage("usine", "Implanter l'usine", _industry(True, REQUIRED)),
         _FROM_SUPPLIER,
@@ -482,9 +590,30 @@ def _processor() -> list[dict]:
 
 def _trader() -> list[dict]:
     return [
-        _stage("etablir", "S'établir", [_doc("agrement_vente")]),
-        _FROM_SUPPLIER,
-        _stage("vendre", "Exporter", _EXPORT),
+        _stage("etablir", "S'établir", [_doc("agrement_vente")], _APPROVAL_ACTS),
+        _FROM_SUPPLIER
+        | {
+            "acts": [
+                _act(
+                    "Acheter les produits transformés à des unités agréées et présenter le bordereau"
+                    " de transport à toute réquisition",
+                    f"{LAW} art. 229",
+                ),
+                *_FROM_SUPPLIER["acts"],
+            ]
+        },
+        _stage(
+            "vendre",
+            "Exporter",
+            _EXPORT,
+            [
+                _act(
+                    "Organismes chargés de la commercialisation : établir chaque mois"
+                    " les statistiques des produits exportés",
+                    f"{LAW} art. 240",
+                )
+            ],
+        ),
         _BUYER_EU,
     ]
 

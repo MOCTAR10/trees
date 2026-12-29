@@ -67,3 +67,27 @@ def test_the_compass_opens_on_the_reader_s_profile(world, actor, profile, titles
 def test_the_compass_is_closed_to_field_agents(world):
     """L'agent de terrain n'a pas accès à la boussole documentaire."""
     world.p.call("hob.agent1", "GET", "/api/documents/compass", expect=403)
+
+
+def test_the_circuits_are_the_titles_the_profile_permits(world):
+    """La boussole ne montre à un profil que les titres que les textes lui permettent."""
+    allowed = {
+        p["code"]: set(p["allowed_title_types"]) or {None}
+        for p in world.p.get("admin", "/api/organizations/profiles")
+    }
+    shown = {}
+    for actor, title, _ in _circuits(world.p.get("admin", "/api/documents/compass")):
+        shown.setdefault(actor, set()).add(title)
+    assert shown == allowed
+
+
+def test_the_pgg_follows_its_own_order(world):
+    """Un PGG suit l'arrêté 136/MEF : pas de marteau (art. 17), taxes de surface à confirmer."""
+    data = world.p.get("admin", "/api/documents/compass")
+    for actor, title, documents in _circuits(data):
+        kinds = {d["code"]: d["kind"] for d in documents}
+        if title == "PGG":
+            assert "enregistrement_marteau" not in kinds, actor
+            assert kinds["quittance_taxe_superficie"] == "a_confirmer"
+        elif title:
+            assert kinds["enregistrement_marteau"] == "requis", (actor, title)
