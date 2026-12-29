@@ -55,6 +55,24 @@ index c2596163f..bcdad19c1 100644
    <script type="module" src="/src/index.js"></script>
  </body>
  
+diff --git a/jest-config/mocks/scss.js b/jest-config/mocks/scss.js
+index d230bdc86..726da4ce9 100644
+--- a/jest-config/mocks/scss.js
++++ b/jest-config/mocks/scss.js
+@@ -1,6 +1,12 @@
++const classNames = new Proxy({}, { get: (_target, key) => key });
++
++// `import * as styles` and `import styles` both give the names of the classes
+ module.exports = new Proxy(
+   {},
+   {
+-    get: (_target, key) => key === '__esModule' ? true : key,
++    get: (_target, key) => {
++      if (key === '__esModule') return true;
++      return key === 'default' ? classNames : key;
++    },
+   }
+ );
 diff --git a/package.json b/package.json
 index cf0512935..d9b0e187f 100644
 --- a/package.json
@@ -1185,6 +1203,22 @@ index ad8cf6a3c..52f2dd3b6 100644
 +  "theme_color": "#0b3d27",
    "background_color": "#ffffff"
  }
+diff --git a/src/AddItemButton/AddItemModal/TypesList/styles.module.scss b/src/AddItemButton/AddItemModal/TypesList/styles.module.scss
+index 15f48dcaa..0856c8de5 100644
+--- a/src/AddItemButton/AddItemModal/TypesList/styles.module.scss
++++ b/src/AddItemButton/AddItemModal/TypesList/styles.module.scss
+@@ -62,6 +62,11 @@
+       border: 1px solid $light-gray-border;
+       font-size: 0.8rem;
+       height: 6rem;
++
++      @media (max-width: 26rem) {
++        font-size: 0.6875rem; // "braconniers" fits its box
++      }
++
+       margin-bottom: auto;
+       width: 25%;
+     }
 diff --git a/src/AnimalPopup/index.js b/src/AnimalPopup/index.js
 new file mode 100644
 index 000000000..800c834b0
@@ -2541,8 +2575,21 @@ index bfa98a395..cf3372ce7 100644
  
          <BaseLayerRenderer />
        </>}
+diff --git a/src/EditableItem/Header.js b/src/EditableItem/Header.js
+index b232f5fd3..234f8e4f6 100644
+--- a/src/EditableItem/Header.js
++++ b/src/EditableItem/Header.js
+@@ -13,7 +13,7 @@ import HamburgerMenuIcon from '../HamburgerMenuIcon';
+ import InlineEditable from '../InlineEditable';
+ import TimeAgo from '../TimeAgo';
+ 
+-import * as styles from './styles.module.scss';
++import styles from './styles.module.scss'; // not "* as": the build would lose the names with a dash
+ 
+ const EditableItemHeader = ({
+   afterMenuToggle,
 diff --git a/src/EventFilter/styles.module.scss b/src/EventFilter/styles.module.scss
-index 851cfd0cd..b8c622032 100644
+index 851cfd0cd..b49d604b6 100644
 --- a/src/EventFilter/styles.module.scss
 +++ b/src/EventFilter/styles.module.scss
 @@ -6,10 +6,14 @@
@@ -2570,6 +2617,79 @@ index 851cfd0cd..b8c622032 100644
  
      .button {
        align-items: center;
+@@ -122,6 +126,35 @@ div.filterPopover {
+   }
+ }
+ 
++// On a phone: a sheet at the bottom of the screen, which scrolls. Beside its button it would leave the screen.
++@media (max-width: $sm-layout-width-max) {
++  div.filterPopover,
++  div.filterPopover.filters {
++    border-radius: 1rem 1rem 0 0;
++    inset: auto 0 0 !important;
++    margin: 0;
++    max-height: 80vh;
++    max-height: 80dvh;
++    max-width: none;
++    overflow-y: auto !important;
++    padding-bottom: env(safe-area-inset-bottom);
++    position: fixed !important;
++    transform: none !important;
++    width: 100%;
++
++    > [class*=arrow] {
++      display: none;
++    }
++
++    [class*=popover-header] {
++      border-radius: 1rem 1rem 0 0;
++      position: sticky;
++      top: 0;
++      z-index: 2;
++    }
++  }
++}
++
+ .filterTitle,
+ .popoverTitle {
+   align-items: center;
+@@ -221,6 +254,16 @@ div.filterPopover {
+ 
+ .stateList {
+   margin-bottom: 0;
++
++  @media (max-width: $sm-layout-width-max) {
++    font-size: 0.875rem;
++
++    button {
++      font-size: inherit;
++      line-height: 1.2;
++      padding: 0.375rem;
++    }
++  }
+ }
+ 
+ .activeState {
+@@ -232,6 +275,19 @@ div.filterPopover {
+   justify-content: space-between;
+   padding: 0.5rem;
+ 
++  @media (max-width: $sm-layout-width-max) {
++    gap: 0.25rem;
++
++    > * {
++      min-width: 0;
++    }
++
++    > button {
++      flex: none;
++      padding: 0.25rem;
++    }
++  }
++
+   > svg {
+     --dimensions: 1.5rem;
+ 
 diff --git a/src/EventGeometryLayer/index.js b/src/EventGeometryLayer/index.js
 index 3b4d849b7..8e8e3bb2a 100644
 --- a/src/EventGeometryLayer/index.js
@@ -3938,7 +4058,7 @@ index 2e7cb953a..a26eda7ee 100644
      await userEvent.click(formSubmitButton);
    };
 diff --git a/src/Login/styles.module.scss b/src/Login/styles.module.scss
-index 9c0dae13c..f291b41e1 100644
+index 9c0dae13c..6f7f4e8c3 100644
 --- a/src/Login/styles.module.scss
 +++ b/src/Login/styles.module.scss
 @@ -1,12 +1,58 @@
@@ -4013,7 +4133,7 @@ index 9c0dae13c..f291b41e1 100644
  }
  
  .error {
-@@ -36,8 +83,8 @@
+@@ -36,11 +83,81 @@
  }
  
  .logo {
@@ -4024,6 +4144,81 @@ index 9c0dae13c..f291b41e1 100644
  }
  
  @keyframes fadein {
+   from { opacity: 0; }
+   to   { opacity: 1; }
+-}
+\ No newline at end of file
++}
++
++// Everything on one screen, without scrolling, with the bars of a phone's browser too
++@media (max-height: 46rem) {
++  .container {
++    padding: 3.5rem 0.75rem 0.75rem;
++  }
++
++  .language {
++    right: 0.75rem;
++    top: 0.75rem;
++  }
++
++  .card {
++    padding: 1.5rem 1rem 1rem;
++  }
++
++  .logo {
++    margin-bottom: 0.5rem;
++    max-height: 4rem;
++  }
++
++  .subtitle {
++    margin-bottom: 0.75rem;
++  }
++
++  .form input {
++    margin-bottom: 0.625rem;
++  }
++
++  .eulalink {
++    margin-top: 0.75rem;
++  }
++
++  .error {
++    font-size: 0.875rem;
++    margin: 0.625rem 0 0;
++    padding: 0.5rem 0.75rem;
++  }
++}
++
++// A phone held sideways: the name on the left, the form on the right
++@media (max-height: 30rem) and (min-width: 32rem) {
++  .container {
++    padding-top: 3.25rem;
++  }
++
++  .card {
++    align-content: center;
++    column-gap: 1.5rem;
++    display: grid;
++    grid-template-columns: 1fr 1fr;
++    justify-items: center;
++    max-width: 44rem;
++
++    > :not(.form) {
++      grid-column: 1;
++      text-align: center;
++    }
++  }
++
++  .form {
++    grid-column: 2;
++    grid-row: 1 / span 4;
++    margin: 0;
++  }
++
++  .eulalink {
++    margin-top: 0;
++  }
++}
 diff --git a/src/Map/Map.scss b/src/Map/Map.scss
 index dd7165a29..59ca09e85 100644
 --- a/src/Map/Map.scss
@@ -8184,6 +8379,19 @@ index 811b4eb9f..9e6035e21 100644
  
    useEffect(() => {
      const updatePopoverPlacement = async () => {
+diff --git a/src/ReportFormSummary/V2SchemaFormSummary/index.js b/src/ReportFormSummary/V2SchemaFormSummary/index.js
+index 1ace444dc..141d007d7 100644
+--- a/src/ReportFormSummary/V2SchemaFormSummary/index.js
++++ b/src/ReportFormSummary/V2SchemaFormSummary/index.js
+@@ -7,7 +7,7 @@ import getHumanizedFieldValue from '../../utils/v2-event-schemas/getHumanizedFie
+ import { selectCoordinatesRepresentation } from '../../selectors/location';
+ import transformSchemaToFormElements from '../../utils/v2-event-schemas/transformSchemaToFormElements';
+ 
+-import * as styles from './styles.module.scss';
++import styles from './styles.module.scss'; // not "* as": the build would lose the names with a dash
+ 
+ const FieldSummary = ({ field, formData, id }) => {
+   const { i18n, t } = useTranslation('details-view', { keyPrefix: 'reportFormSummary.v2SchemaFormSummary' });
 diff --git a/src/ReportFormSummary/index.js b/src/ReportFormSummary/index.js
 index fc13e8007..b3f76dcbc 100644
 --- a/src/ReportFormSummary/index.js
@@ -8357,7 +8565,7 @@ index d17ff01f0..b17327c33 100644
  
    test('changes the event form when changing the value of an input for legacy schemas', async () => {
 diff --git a/src/ReportManager/Header/index.js b/src/ReportManager/Header/index.js
-index 8af4d11aa..c650e690f 100644
+index 8af4d11aa..7f3d3db32 100644
 --- a/src/ReportManager/Header/index.js
 +++ b/src/ReportManager/Header/index.js
 @@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
@@ -8368,6 +8576,15 @@ index 8af4d11aa..c650e690f 100644
  import useReport from '../../hooks/useReport';
  
  import DateTime from '../../DateTime';
+@@ -10,7 +11,7 @@ import EventIcon from '../../EventIcon';
+ import LocationJumpButton from '../../LocationJumpButton';
+ import ReportMenu from './ReportMenu';
+ 
+-import * as styles from './styles.module.scss';
++import styles from './styles.module.scss'; // not "* as": the build would lose the names with a dash
+ 
+ const Header = ({
+   isReadOnly = false,
 @@ -33,7 +34,7 @@ const Header = ({
    const isNewReport = !report.id;
    const showEventType = report.title !== eventTypeTitle;
@@ -8423,6 +8640,54 @@ index 1ec6dc626..ce0f44cab 100644
    test('sets the event type title if user leaves the title input empty', async () => {
      report.title = 'Light';
      renderWithWrapper(
+diff --git a/src/ReportManager/Header/styles.module.scss b/src/ReportManager/Header/styles.module.scss
+index eb285dd5a..04687e2db 100644
+--- a/src/ReportManager/Header/styles.module.scss
++++ b/src/ReportManager/Header/styles.module.scss
+@@ -110,6 +110,11 @@
+   color: $secondary-medium-gray;
+   margin: 0 0.5rem;
+ 
++  // The title needs the place; the list and the map card show it too
++  @media (max-width: $sm-layout-width-max) {
++    display: none;
++  }
++
+   @media (min-width: $md-layout-width-min) {
+     font-size: 1rem;
+     margin: 0 0.75rem;
+@@ -122,6 +127,12 @@
+   flex-shrink: 100;
+   padding-right: 10px;
+ 
++  @media (max-width: $sm-layout-width-max) {
++    flex: 1;
++    min-width: 0;
++    padding: 0 0.5rem;
++  }
++
+   @media (min-width: $md-layout-width-min) {
+     width: 20.25rem;
+   }
+@@ -150,7 +161,17 @@
+   text-align: right;
+   margin-right: 0.5rem;
+   font-size: 0.75rem;
+-  
++
++  @media (max-width: $sm-layout-width-max) {
++    flex: none;
++    line-height: 1.2;
++    width: 4.25rem;
++
++    * {
++      white-space: normal !important;
++    }
++  }
++
+   @media (min-width: $md-layout-width-min) {
+     margin-right: 1rem;
+     font-size: 1rem;
 diff --git a/src/ReportManager/ReportDetailView/styles.module.scss b/src/ReportManager/ReportDetailView/styles.module.scss
 index 41c24c128..96d2af3e5 100644
 --- a/src/ReportManager/ReportDetailView/styles.module.scss
@@ -8511,7 +8776,7 @@ index 000000000..6db759a6d
 +  });
 +});
 diff --git a/src/SchemaFields/index.js b/src/SchemaFields/index.js
-index 2c1a9752f..901fe0cba 100644
+index 2c1a9752f..d585cd667 100644
 --- a/src/SchemaFields/index.js
 +++ b/src/SchemaFields/index.js
 @@ -6,6 +6,7 @@ import { format, isValid, parseISO } from 'date-fns';
@@ -8526,7 +8791,7 @@ index 2c1a9752f..901fe0cba 100644
    </div>;
  };
  
-+const LONG_TEXT_LENGTH = 45; // what one line shows on a phone
++const LONG_TEXT_LENGTH = 28; // what one line shows on a phone
 +
  export const BaseInputTemplate = ({
    autofocus,
@@ -10757,6 +11022,83 @@ index f077065e9..1812e8ab8 100644
      popup: popupReducer,
      userPreferences: persistReducer(userPrefPersistenceConfig, userPreferencesReducer),
      userLocation: userLocationReducer,
+diff --git a/src/registerServiceWorker.js b/src/registerServiceWorker.js
+index 8bd913b6e..df5425976 100644
+--- a/src/registerServiceWorker.js
++++ b/src/registerServiceWorker.js
+@@ -18,6 +18,13 @@ const isLocalhost = Boolean(
+     )
+ );
+ 
++const JUST_OPENED = 30 * 1000;
++
++// Nothing to lose yet: the page has just been opened, and nobody is writing
++export const canReload = () => performance.now() < JUST_OPENED
++  && !document.activeElement?.closest('input, textarea, [contenteditable="true"]')
++  && !window.location.pathname.endsWith('/new');
++
+ export default function register() {
+   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+     // The URL constructor is available in all browsers that support SW.
+@@ -58,9 +65,18 @@ function registerValidSW(swUrl) {
+     .then(registration => {
+       registration.onupdatefound = () => {
+         const installingWorker = registration.installing;
++        // Without a controller this is the first visit: the page is already the new version
++        const isUpdate = !!navigator.serviceWorker.controller;
++        let willReload = false;
++
+         installingWorker.onstatechange = () => {
++          // The browser opened its copy of the old version: show the new one, now ready
++          if (installingWorker.state === 'activated' && willReload) window.location.reload();
++
+           if (installingWorker.state === 'installed') {
+-            if (navigator.serviceWorker.controller) {
++            if (isUpdate && canReload()) {
++              willReload = true;
++            } else if (navigator.serviceWorker.controller) {
+               // At this point, the old content will have been purged and
+               // the fresh content will have been added to the cache.
+               // It's the perfect time to display a "New content is
+diff --git a/src/registerServiceWorker.test.js b/src/registerServiceWorker.test.js
+new file mode 100644
+index 000000000..9e40d6d7a
+--- /dev/null
++++ b/src/registerServiceWorker.test.js
+@@ -0,0 +1,33 @@
++import { canReload } from './registerServiceWorker';
++
++describe('canReload', () => {
++  const openedSince = (ms) => jest.spyOn(performance, 'now').mockReturnValue(ms);
++
++  afterEach(() => {
++    jest.restoreAllMocks();
++    document.body.innerHTML = '';
++    window.history.pushState({}, '', '/');
++  });
++
++  test('a page just opened takes the new version by itself', () => {
++    openedSince(3000);
++    expect(canReload()).toBe(true);
++  });
++
++  test('not a page in use', () => {
++    openedSince(60 * 60 * 1000);
++    expect(canReload()).toBe(false);
++  });
++
++  test('not under someone who is writing', () => {
++    openedSince(3000);
++    document.body.appendChild(document.createElement('input')).focus();
++    expect(canReload()).toBe(false);
++  });
++
++  test('not a new event being filled', () => {
++    openedSince(3000);
++    window.history.pushState({}, '', '/events/new');
++    expect(canReload()).toBe(false);
++  });
++});
 diff --git a/src/selectors/event-types/index.js b/src/selectors/event-types/index.js
 index 7a3e4afd0..63f106df1 100644
 --- a/src/selectors/event-types/index.js

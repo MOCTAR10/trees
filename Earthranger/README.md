@@ -59,6 +59,10 @@ hosted service, and repairs to the published server code.
   one panel at a time, and the buttons it would cover leave. A new panel uses `useMapPanel` and `data-map-panel`; a new card on
   the map is an `article`, or has `data-map-sheet`, to become a sheet at the bottom of a phone. A tool that takes the clicks of
   the map shows `MapModeBar`: there is no Escape key on a phone.
+  The filter and date boxes of the lists are sheets too (`EventFilter/styles.module.scss`). The login page fits one screen.
+- New version: the browser opens its own copy first (`sw.js`), then changes to the new one by itself if the page was just
+  opened and nobody is writing (`registerServiceWorker.js`); otherwise it says so under the bell.
+- Class names with a dash (`styles['priority-300']`) need `import styles from`, not `import * as styles`: the build loses them.
 - Colours: `$ministry-…` and `$gabon-flag` at the top of `src/das-web-react/src/common/styles/vars/_colors.scss`, taken from
   the Ministry documents in Trees, not from an official charter. `index.scss` repeats the green for Bootstrap as `14, 107, 67`.
   The login page says « Site d'essai » (`login.json`). No Ministry name or seal without its agreement.
