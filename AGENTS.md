@@ -264,9 +264,11 @@ doc update — as separate logical commits. The full history lives in
   not given = warning, never guessed. No text read defines a « national » company. A PGG goes to **natural persons** of Gabonese nationality only (arrêté 136/MEF of 10 Oct 2011 art. 3): always a warning, the app does not know whether a holder is a person. Screens offer `permittedTypes` (`utils/titleTypes.ts`).
   The professional approval covers the **trade** as well (décret 0278/PR/MEF of 4 Feb 2011 art. 2 and 3): the profile « Négoce / Export » rests on it.
   The bulk attachment of old accounts (`/orphans`, `/backfill`, `OrgBackfill`) is gone: it gave every account the profile « Exploitant forestier ». An account is linked one by one (`AccountSheet`).
+- **Compass on the two orders (29 Dec 2026)** — migration `058_approval_issuer.sql` (the approval is delivered by the Minister). The PGG has its own circuit from arrêté 136/MEF of 2011: natural persons in a group of 5, 50 trees, 12 months, requests in January and February,
+  no hammer but white paint (art. 17), area tax and surveillance fee « à confirmer » since it is granted by tree. Each « S'établir » step follows décret 0278 (Minister, fees, 3 months, appeal, personal). A profile only shows the titles it permits (`test_the_circuits_are_the_titles_the_profile_permits`).
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 619** · **`tests_e2e` 313** · **`jest` 382 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 619** · **`tests_e2e` 315** · **`jest` 382 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 

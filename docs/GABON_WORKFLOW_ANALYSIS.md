@@ -644,6 +644,8 @@ Extensions **additives** sur l'existant :
     Un profil qui ne permet pas les titres en cours est refusé aussi. PFA et PGG : refusés à une organisation notée non nationale (loi 016/01 art. 95, 96, 99), signalés tant que la nationalité n'est pas renseignée. PGG : le Ministère est averti qu'il va aux seules
     personnes physiques gabonaises (arrêté 136/MEF du 10 octobre 2011 art. 3). L'agrément professionnel couvre aussi la commercialisation (décret 0278/PR/MEF du 4 février 2011 art. 2 et 3) : base légale du profil « Négoce / Export ».
     Le rattachement en lot des anciens comptes est retiré : il leur donnait d'office le profil « Exploitant forestier ».
+63. **Boussole mise à jour (29/12/2026)** — migration `058_approval_issuer.sql`. Le circuit du PGG suit l'arrêté 136/MEF de 2011 : personnes physiques en groupement, dossier, délais, peinture au lieu du marteau, 12 mois ; le PAO, l'autorisation d'exploiter, la taxe de superficie
+    et la redevance de surveillance y sont « à confirmer ». L'agrément professionnel suit le décret 0278/PR/MEF de 2011. Le négociant voit ses obligations (art. 229 et 240), la communauté l'agrément « à confirmer ».
 
 **Points ouverts :**
 1. **`ASC` / `ACBSL`** : hors Loi 016/01 — source (arrêté / loi de finances) et périmètre à confirmer.
@@ -688,6 +690,8 @@ Extensions **additives** sur l'existant :
 37. **« Nationaux » (art. 95, 96, 99)** : quand une société est-elle nationale (siège, capital, dirigeants) ? Aucun texte lu ne le définit.
 38. **PGG** : l'arrêté 136/MEF de 2011 est-il toujours en vigueur ? L'attribution des PGG serait suspendue depuis 2012 (instruction 58/MEF/SG/DCESP, texte non lu), au profit des autorisations spéciales de coupe. S'il l'est : validité de 12 mois et un PGG par personne et par an (art. 4), non contrôlés par l'application.
 39. **Négoce / Export** : pièces de l'agrément professionnel (arrêté prévu par le décret 0278 art. 4, non trouvé) ; la quittance de la taxe d'abattage à l'exportation est-elle due par un négociant qui n'a pas abattu ?
+40. **PGG, suite** : le « plan d'opérations » de l'arrêté 136/MEF est-il le PAO ? Le permis suffit-il pour couper ? Taxe de superficie et redevance de surveillance sont-elles dues ?
+41. **Agrément des communautés** : l'agrément professionnel (décret 0278, art. 3) vaut-il pour une communauté qui exploite elle-même sa forêt ?
 
 ---
 
