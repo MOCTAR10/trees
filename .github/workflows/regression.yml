@@ -65,6 +65,7 @@ jobs:
             echo "AI_MODELS_ENABLED=false"
             echo "GFW_API_KEY="
             echo "PLANTNET_API_KEY="
+            echo "GROQ_API_KEY="
             echo "HF_HUB_OFFLINE=1"
           } >> .env
           export REQUIRE_API_KEY=true API_KEY="${REGRESSION_API_KEY}" RATE_LIMIT_MAX=5000 RATE_LIMIT_IP_MAX=20000 RATE_LIMIT_AUTH_MAX=2000
