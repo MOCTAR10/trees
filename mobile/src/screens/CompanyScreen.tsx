@@ -9,26 +9,28 @@ import {
 
 import {
   AuthUser,
+  CompanyAreas,
   CompanyResidue,
   companyResidues,
+  getCompanySpace,
 } from "../api/client";
 import RoleHeader from "../components/RoleHeader";
 import { fr } from "../i18n/fr";
 import CompanyTitles from "../components/CompanyTitles";
-import CompanyTraceability from "../components/CompanyTraceability";
+import CompanyLogs from "../components/CompanyLogs";
+import CompanyTransport from "../components/CompanyTransport";
 import CompanyFelling from "../components/CompanyFelling";
 import CompanyFiscal from "../components/CompanyFiscal";
 import CompanyCertifications from "../components/CompanyCertifications";
 import OrgDocuments from "../components/OrgDocuments";
-import OrgTaxes from "../components/OrgTaxes";
 import CompanyAgents from "../components/CompanyAgents";
-import CompanyNav, { CompanyTab } from "../components/CompanyNav";
+import CompanyNav, { COMPANY_GROUPS, CompanyTab, groupOf, hiddenTabs } from "../components/CompanyNav";
 import MillRegister from "../components/MillRegister";
 import CompanyHomeScreen from "./CompanyHomeScreen";
-import CustodyScreen from "./CustodyScreen";
 import DocumentCompassScreen from "./DocumentCompassScreen";
 import AacFieldScreen from "./AacFieldScreen";
 import InventoryImportScreen from "./InventoryImportScreen";
+import { treeLabel } from "../utils/trees";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 
 interface Props {
@@ -51,6 +53,7 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
   const [ownTab, setOwnTab] = useState<CompanyTab>("accueil");
   const tab = controlledTab ?? ownTab;
   const setTab = onTabChange ?? setOwnTab;
+  const [areas, setAreas] = useState<CompanyAreas | null>(null);
   const [importing, setImporting] = useState(false);
   const [aacId, setAacId] = useState<number | null>(null);
 
@@ -71,19 +74,35 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (tab === "accueil") return;
+    getCompanySpace()
+      .then((space) => space?.areas && setAreas(space.areas))
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const hidden = hiddenTabs(areas);
+    if (!hidden.includes(tab)) return;
+    const next = COMPANY_GROUPS.find((g) => g.key === groupOf(tab))?.tabs.find((k) => !hidden.includes(k));
+    if (next) setTab(next);
+  }, [areas, tab, setTab]);
+
   const LABELS: Record<CompanyTab, string> = {
     accueil: fr.companySpace.groups.accueil,
     equipe: fr.companySpace.tabTeam,
     usine: fr.companySpace.tabMill,
     abattage: fr.felling.tabFelling,
-    grumes: fr.custody.tab,
-    tracabilite: fr.traceability.tab,
+    grumes: fr.traceability.logsTab,
+    tracabilite: fr.traceability.transport,
     documents: fr.docs.tab,
     titres: fr.titles.tab,
     cert: fr.cert.tab,
     boussole: fr.companySpace.tabCompass,
     taxes: fr.taxes.tab,
-    fiscal: fr.fiscal.tab,
+    ccc: fr.fiscal.ccc,
+    eudr: fr.fiscal.eudr,
     residues: fr.felling.tabResidues,
   };
 
@@ -91,26 +110,24 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
     <View style={styles.container}>
       {showHeader && <RoleHeader title={fr.company.title} subtitle={fr.company.subtitle} />}
 
-      <CompanyNav tab={tab} labels={LABELS} onChange={setTab} hideGroups={desktop} />
+      <CompanyNav areas={areas} tab={tab} labels={LABELS} onChange={setTab} hideGroups={desktop} />
 
       {tab === "accueil" ? (
-        <CompanyHomeScreen onOpen={(target) => setTab(target as CompanyTab)} />
+        <CompanyHomeScreen onOpen={(target) => setTab(target as CompanyTab)} onAreas={setAreas} />
       ) : tab === "equipe" ? (
         <CompanyAgents />
       ) : tab === "usine" ? (
         <MillRegister mode="company" />
       ) : tab === "grumes" ? (
-        <CustodyScreen />
+        <CompanyLogs />
       ) : tab === "documents" ? (
         <OrgDocuments />
       ) : tab === "titres" ? (
         <CompanyTitles />
-      ) : tab === "taxes" ? (
-        <OrgTaxes />
       ) : tab === "tracabilite" ? (
-        <CompanyTraceability />
-      ) : tab === "fiscal" ? (
-        <CompanyFiscal />
+        <CompanyTransport />
+      ) : tab === "taxes" || tab === "ccc" || tab === "eudr" ? (
+        <CompanyFiscal key={tab} view={tab} />
       ) : tab === "cert" ? (
         <CompanyCertifications />
       ) : tab === "boussole" ? (
@@ -134,7 +151,8 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
         </View>
       ) : residues.length === 0 ? (
         <View style={styles.center}>
-          <Text style={styles.dim}>{fr.company.empty}</Text>
+          <Text style={styles.empty}>{fr.company.empty}</Text>
+          <Text style={styles.dim}>{fr.company.emptyHint}</Text>
         </View>
       ) : (
         <FlatList
@@ -146,7 +164,7 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
               <Text style={styles.species}>{item.species_scientific_name ?? "—"}</Text>
               <Text style={styles.meta}>
                 {fr.company.biomass(item.residue_biomass_kg ?? 0)} · {fr.company.status[item.status]}
-                {item.tree_code ? ` · 🌳 ${item.tree_code}` : ""}
+                {item.tree_code ? ` · ${treeLabel({ tree_code: item.tree_code, painted_number: item.painted_number })}` : ""}
               </Text>
             </View>
           )}
@@ -159,8 +177,9 @@ export default function CompanyScreen({ user, onLogout, showHeader = true, tab: 
 const useStyles = makeStyles((th) => ({
   container: { flex: 1, backgroundColor: th.c.bg },
   flex1: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: th.space.lg },
-  dim: { color: th.c.muted, fontSize: 15, fontFamily: th.fonts.body },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: th.space.sm, padding: th.space.xl },
+  dim: { color: th.c.muted, fontSize: 15, fontFamily: th.fonts.body, maxWidth: 520, textAlign: "center" },
+  empty: { color: th.c.ink, fontSize: 17, fontFamily: th.fonts.bodyBold, textAlign: "center" },
   error: { color: th.c.risk, fontSize: 15, fontFamily: th.fonts.body },
   link: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
   list: { padding: th.space.lg, gap: th.space.sm },

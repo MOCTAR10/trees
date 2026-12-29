@@ -1,11 +1,13 @@
 import { FileText, Factory } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 
 import { getMillRegister, MillProduct, MillRegister as Register, recordMillOutput } from "../api/client";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import { dec, frDate } from "../design/format";
+import { SplitPane } from "../design/layout";
 import { Button, Card, Divider, EmptyState, Pill, Stat, Txt } from "../design/ui";
+import { FormField } from "../screens/ministry/FormSheet";
 import { fr } from "../i18n/fr";
 import { exportMillRegisterPdf, sharePdf } from "../pdf";
 import { treeLabel } from "../utils/trees";
@@ -113,51 +115,14 @@ export default function MillRegister({ mode, orgId }: Props) {
   }
 
   const tot = data.totals;
-  return (
-    <ScrollView
-      style={s.screen}
-      contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
-      testID="mill-register"
-    >
-      <View style={s.row}>
-        <Factory size={20} color={theme.c.olive} />
-        <Txt variant="title" style={s.flex}>
-          {t.title(data.year)}
-        </Txt>
-      </View>
-      <Card raised>
-        <View style={s.row}>
-          <Stat compact value={dec(tot.input_m3)} unit="m³" label={t.received(tot.logs_received)} />
-          <Stat compact value={dec(tot.output_m3)} unit="m³" label={t.produced} />
-          <Stat
-            compact
-            value={tot.yield_pct == null ? "—" : dec(tot.yield_pct)}
-            unit={tot.yield_pct == null ? undefined : "%"}
-            label={t.yieldLabel}
-            tone={tot.alert ? "risk" : "ink"}
-            testID="mill-yield"
-          />
-        </View>
-        {tot.alert ? (
-          <Txt variant="small" tone="risk" testID="mill-alert">
-            {t.alert}
-          </Txt>
-        ) : null}
-        <Button testID="mill-pdf" label={t.pdf} variant="secondary" compact icon={<FileText size={16} color={theme.c.olive} />} onPress={() => void pdf()} />
-      </Card>
-      {notice ? (
-        <Txt variant="small" tone={notice.tone} testID="mill-notice">
-          {notice.text}
-        </Txt>
-      ) : null}
-
-      {mode === "company" ? (
-        <Card testID="mill-form">
+  const form = (
+    <Card testID="mill-form">
           <Txt variant="heading">{t.newLot}</Txt>
-          <Txt variant="caption" tone="muted">
-            {t.stock(data.stock.length)}
-          </Txt>
+          {data.stock.length ? (
+            <Txt variant="caption" tone="muted">
+              {t.stock(data.stock.length)}
+            </Txt>
+          ) : null}
           {data.stock.length === 0 ? (
             <Txt variant="small" tone="muted">
               {t.stockEmpty}
@@ -180,6 +145,11 @@ export default function MillRegister({ mode, orgId }: Props) {
               ))}
             </View>
           )}
+          {data.stock.length ? (
+            <>
+          <Txt variant="caption" tone="muted">
+            {t.productLabel}
+          </Txt>
           <View style={s.chips}>
             {PRODUCTS.map((p) => (
               <Pressable
@@ -194,31 +164,28 @@ export default function MillRegister({ mode, orgId }: Props) {
               </Pressable>
             ))}
           </View>
-          <TextInput
+          <FormField
             testID="mill-volume"
-            style={s.input}
             value={volume}
             onChangeText={setVolume}
-            placeholder={t.volume}
-            placeholderTextColor={theme.c.muted}
+            label={t.volume}
             keyboardType="decimal-pad"
           />
-          <TextInput
+          <FormField
             testID="mill-lot"
-            style={s.input}
             value={lot}
             onChangeText={setLot}
-            placeholder={t.lot}
-            placeholderTextColor={theme.c.muted}
+            label={t.lot}
             autoCapitalize="characters"
           />
-          <TextInput
-            style={s.input}
+          <FormField
             value={species}
             onChangeText={setSpecies}
-            placeholder={t.species}
-            placeholderTextColor={theme.c.muted}
+            label={t.species}
           />
+          <Txt variant="caption" tone="muted">
+            {t.destinationLabel}
+          </Txt>
           <View style={s.chips}>
             {(["local", "export"] as const).map((d) => (
               <Pressable key={d} onPress={() => setDestination(d)} style={[s.chip, destination === d && s.chipOn]}>
@@ -228,10 +195,13 @@ export default function MillRegister({ mode, orgId }: Props) {
               </Pressable>
             ))}
           </View>
-          <Button testID="mill-submit" label={t.record} loading={busy} disabled={data.stock.length === 0} onPress={() => void submit()} />
+          <Button testID="mill-submit" label={t.record} loading={busy} onPress={() => void submit()} />
+            </>
+          ) : null}
         </Card>
-      ) : null}
-
+  );
+  const lists = (
+    <>
       <Card testID="mill-outputs">
         <Txt variant="label" tone="gold">
           {t.outputs}
@@ -287,6 +257,52 @@ export default function MillRegister({ mode, orgId }: Props) {
           ))
         )}
       </Card>
+    </>
+  );
+  return (
+    <ScrollView
+      style={s.screen}
+      contentContainerStyle={s.content}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
+      testID="mill-register"
+    >
+      <View style={s.row}>
+        <Factory size={20} color={theme.c.olive} />
+        <Txt variant="title" style={s.flex}>
+          {t.title(data.year)}
+        </Txt>
+      </View>
+      <Card raised>
+        <View style={s.row}>
+          <Stat compact value={dec(tot.input_m3)} unit="m³" label={t.received(tot.logs_received)} />
+          <Stat compact value={dec(tot.output_m3)} unit="m³" label={t.produced} />
+          <Stat
+            compact
+            value={tot.yield_pct == null ? "—" : dec(tot.yield_pct)}
+            unit={tot.yield_pct == null ? undefined : "%"}
+            label={t.yieldLabel}
+            tone={tot.alert ? "risk" : "ink"}
+            testID="mill-yield"
+          />
+        </View>
+        {tot.alert ? (
+          <Txt variant="small" tone="risk" testID="mill-alert">
+            {t.alert}
+          </Txt>
+        ) : null}
+        <Button testID="mill-pdf" label={t.pdf} variant="secondary" compact style={s.left} icon={<FileText size={16} color={theme.c.olive} />} onPress={() => void pdf()} />
+      </Card>
+      {notice ? (
+        <Txt variant="small" tone={notice.tone} testID="mill-notice">
+          {notice.text}
+        </Txt>
+      ) : null}
+
+      {mode === "company" ? (
+        <SplitPane sideWidth={460} main={form} side={lists} />
+      ) : (
+        lists
+      )}
     </ScrollView>
   );
 }
@@ -295,6 +311,7 @@ const useStyles = makeStyles((th) => ({
   screen: { flex: 1, backgroundColor: th.c.bg },
   content: { padding: th.space.lg, gap: th.space.md, paddingBottom: th.space.xxl },
   flex: { flex: 1 },
+  left: { alignSelf: "flex-start" },
   row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
   line: { flexDirection: "row", alignItems: "center", gap: th.space.sm, paddingVertical: th.space.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: th.space.xs },
@@ -307,15 +324,4 @@ const useStyles = makeStyles((th) => ({
     backgroundColor: th.c.surface2,
   },
   chipOn: { backgroundColor: th.c.olive, borderColor: th.c.olive },
-  input: {
-    minHeight: 48,
-    borderRadius: th.radius.md,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    backgroundColor: th.c.surface2,
-    color: th.c.ink,
-    fontFamily: th.fonts.body,
-    fontSize: 15,
-    paddingHorizontal: th.space.md,
-  },
 }));

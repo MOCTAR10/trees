@@ -464,6 +464,7 @@ export interface CompanyResidue {
   residue_biomass_kg: number | null;
   status: "available" | "allocated" | "collected";
   tree_code?: string | null;
+  painted_number?: string | null;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
@@ -1488,6 +1489,10 @@ export interface ChecklistItem {
   status: DocStatus;
   proof_state?: string;
   document_id?: number | null;
+  /** What the piece concerns, and the record that holds it wherever it was filed. */
+  scope_type?: DocScopeType | null;
+  record_type?: string | null;
+  record_id?: number | null;
 }
 
 export interface OrganizationDetail {
@@ -1686,6 +1691,9 @@ export interface FiledDocument extends LegalDocument {
   links?: DocumentLinks | null;
   label: string | null;
   legal_ref: string | null;
+  /** Past its expiry date; `finished` when the step that follows it was filed. */
+  expired?: boolean | null;
+  finished?: boolean;
 }
 
 export const listMyDocuments = () =>
@@ -2184,6 +2192,9 @@ export interface Df10Entry {
   aac_label: string | null;
   title_id: number | null;
   aac_id: number | null;
+  /** Inventoried by the caller; otherwise a log received from another organisation. */
+  own?: boolean;
+  custodian_name?: string | null;
 }
 
 export async function listDf10(
@@ -3295,9 +3306,37 @@ export interface CompanyTodo {
   level: "risk" | "warn" | "info";
   label: string;
   target: string;
+  /** Why the Ministry sent the file back. */
+  motif?: string | null;
   count?: number;
   year?: number;
   quarter?: number;
+}
+
+/** Work areas shown to the organisation: a sawmill has no felling, a community no mill. */
+export interface CompanyAreas {
+  felling: boolean;
+  mill: boolean;
+}
+
+export interface CompanySummary {
+  blocks_open: number;
+  blocks: number;
+  to_fell: number;
+  to_ship: number;
+  to_process: number;
+  in_stock: number;
+  pieces_ok: number;
+  pieces: number;
+  dues: { count: number; amount_fcfa: number; next_due: string | null };
+}
+
+/** A file sent to the Ministry, not concluded yet. */
+export interface CompanyWaiting {
+  kind: string;
+  id: number;
+  label: string;
+  sent_at: string | null;
 }
 
 export interface CompanyDecision extends Competence {
@@ -3322,7 +3361,10 @@ export interface CompanyAnomaly {
 
 export interface CompanySpace {
   organization: { id: number; name: string; org_type: string; profile_code: string | null } | null;
+  summary?: CompanySummary;
+  areas?: CompanyAreas;
   todo: CompanyTodo[];
+  waiting?: CompanyWaiting[];
   decisions: CompanyDecision[];
   anomalies: CompanyAnomaly[];
   acting_authority?: string;

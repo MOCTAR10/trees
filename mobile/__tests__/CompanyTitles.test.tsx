@@ -5,6 +5,7 @@ import * as client from "../src/api/client";
 
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
+jest.mock("../src/utils/pickProof", () => ({ pickProof: jest.fn(async () => ({ name: "acte.pdf", blob: {} })) }));
 
 import CompanyTitles from "../src/components/CompanyTitles";
 
@@ -49,17 +50,20 @@ describe("CompanyTitles", () => {
     ]);
     mocked.actOnAac.mockResolvedValue({ id: 40, status: "soumis" });
 
-    const { getByText, getByTestId, getByPlaceholderText } = render(<CompanyTitles />);
+    const { getByText, getByTestId } = render(<CompanyTitles />);
     await waitFor(() => expect(getByText("CFAD · T-1")).toBeTruthy());
 
     fireEvent.press(getByTestId("title-30"));
-    await waitFor(() => expect(getByText("UFA-1")).toBeTruthy());
+    await waitFor(() => expect(getByText(/UFA-1/)).toBeTruthy());
 
-    fireEvent.press(getByTestId("unit-60"));
     await waitFor(() => expect(getByText("AAC-2026")).toBeTruthy());
 
     fireEvent.press(getByTestId("pao-40"));
-    fireEvent.changeText(getByPlaceholderText("Référence du PAO"), "PAO-1");
+    fireEvent.changeText(getByTestId("pao-reference"), "PAO-1");
+    fireEvent.press(getByTestId("pao-submit"));
+    expect(getByText("Joignez le document (PDF ou photo).")).toBeTruthy();
+    fireEvent.press(getByTestId("pao-file"));
+    await waitFor(() => expect(getByText("acte.pdf")).toBeTruthy());
     fireEvent.press(getByTestId("pao-submit"));
 
     await waitFor(() =>
@@ -68,6 +72,7 @@ describe("CompanyTitles", () => {
         pao_reference: "PAO-1",
       }),
     );
+    await waitFor(() => expect(mocked.attachProofFile).toHaveBeenCalledWith("pao", 40, expect.objectContaining({ name: "acte.pdf" })));
   });
 
   it("requests a new title", async () => {
@@ -81,11 +86,13 @@ describe("CompanyTitles", () => {
       created_at: "now",
     });
 
-    const { getByText, getByTestId, getByPlaceholderText } = render(<CompanyTitles />);
+    const { getByText, getByTestId } = render(<CompanyTitles />);
     await waitFor(() => expect(getByText("Aucun titre enregistré.")).toBeTruthy());
 
     fireEvent.press(getByTestId("new-title"));
-    fireEvent.changeText(getByPlaceholderText("Référence"), "NEW-1");
+    fireEvent.changeText(getByTestId("title-reference"), "NEW-1");
+    fireEvent.press(getByTestId("title-file"));
+    await waitFor(() => expect(getByText("acte.pdf")).toBeTruthy());
     fireEvent.press(getByTestId("title-submit"));
 
     await waitFor(() => expect(mocked.requestTitle).toHaveBeenCalledTimes(1));
@@ -97,7 +104,7 @@ describe("CompanyTitles", () => {
   it("derives the domain from the title type and shows its surface guideline", async () => {
     mocked.listTitles.mockResolvedValue([]);
     mocked.requestTitle.mockClear();
-    const { getByText, getByTestId, getByPlaceholderText } = render(<CompanyTitles />);
+    const { getByText, getByTestId } = render(<CompanyTitles />);
     await waitFor(() => expect(getByText("Aucun titre enregistré.")).toBeTruthy());
     fireEvent.press(getByTestId("new-title"));
     expect(getByTestId("title-zone").props.children).toMatch(/permanent/);
@@ -105,10 +112,31 @@ describe("CompanyTitles", () => {
     expect(getByTestId("title-type-name").props.children).toBe("Forêt communautaire");
     expect(getByTestId("title-zone").props.children).toMatch(/rural/);
     expect(getByTestId("title-surface-hint").props.children).toMatch(/5 000 ha/);
-    fireEvent.changeText(getByPlaceholderText("Référence"), "FC-1");
+    fireEvent.changeText(getByTestId("title-reference"), "FC-1");
+    fireEvent.press(getByTestId("title-file"));
+    await waitFor(() => expect(getByText("acte.pdf")).toBeTruthy());
     fireEvent.press(getByTestId("title-submit"));
     await waitFor(() =>
       expect(mocked.requestTitle).toHaveBeenCalledWith(expect.objectContaining({ title_type: "FC", zone: "rural" })),
     );
+  });
+
+  it("shows why a title was refused, and why the server refuses a PAO", async () => {
+    const title = { id: 30, title_type: "PFA" as const, reference: "P-1", surface_ha: null, created_at: "now" };
+    mocked.listTitles.mockResolvedValue([{ ...title, status: "rejete", decision_motif: "Inventaire manquant" }]);
+    mocked.listUnits.mockResolvedValue([{ id: 60, title_id: 30, label: "UFA-1", surface_ha: null, plan_amenagement_ref: null } as never]);
+    mocked.listAacs.mockResolvedValue([
+      { id: 40, ufa_id: 60, label: "AAC-1", campaign_year: null, surface_ha: null, possibility_m3: null, origin: "plan_amenagement", status: "prepare", pao_reference: null },
+    ]);
+    mocked.actOnAac.mockRejectedValue(new Error('AAC 409: {"detail":"Trois AAC sont déjà ouvertes"}'));
+    const view = render(<CompanyTitles />);
+    expect(await view.findByText("Motif : Inventaire manquant")).toBeTruthy();
+    fireEvent.press(view.getByTestId("title-30"));
+    fireEvent.press(await view.findByTestId("pao-40"));
+    fireEvent.changeText(view.getByTestId("pao-reference"), "PAO-1");
+    fireEvent.press(view.getByTestId("pao-file"));
+    await view.findByText("acte.pdf");
+    fireEvent.press(view.getByTestId("pao-submit"));
+    expect(await view.findByText("Trois AAC sont déjà ouvertes")).toBeTruthy();
   });
 });

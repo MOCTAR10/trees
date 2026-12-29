@@ -1,53 +1,96 @@
+import { Plus } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  ScrollView,
-    Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import {
-  attachProofFile,
   ChecklistItem,
   DocScopeType,
-  InventoryFile,
+  DocumentType,
+  FiledDocument,
+  FilingTarget,
+  listDocumentTypes,
+  listMyDocuments,
   myOrganization,
   OrganizationDetail,
-  uploadDocument,
 } from "../api/client";
-import { fr } from "../i18n/fr";
-import Badge, { docTone } from "./Badge";
-import OtherDocuments from "./OtherDocuments";
-import ProofFiles from "./ProofFiles";
-import { pickProof } from "../utils/pickProof";
-import { CardGrid, useDialog } from "../design/layout";
+import { frDate } from "../design/format";
+import { CardGrid } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
+import { Button, Card, EmptyState, SectionTitle, Txt } from "../design/ui";
+import { fr } from "../i18n/fr";
+import Badge, { Tone } from "./Badge";
+import DocumentChooser, { ownScope } from "./DocumentChooser";
+import DocumentForm from "./DocumentForm";
+import LinkedDocuments from "./LinkedDocuments";
+import ProofFiles from "./ProofFiles";
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const t = fr.docs;
 
-/** Company view: own organization identity + required-document checklist. */
+interface Piece {
+  key: string;
+  code: string;
+  label: string;
+  /** Words of the company: see `fr.docs.company`. */
+  state: string;
+  required: boolean;
+  doc?: FiledDocument;
+  item?: ChecklistItem;
+}
+
+interface Filing {
+  code: string;
+  label: string;
+  scope: DocScopeType;
+  id: number;
+}
+
+const FIX = ["manquant", "expire", "rejete", "complement"];
+const TONES: Record<string, Tone> = { valide: "success", soumis: "warning", complement: "warning", rejete: "danger", expire: "danger", manquant: "danger" };
+
+function stateOf(d: FiledDocument): string {
+  if (d.finished) return "termine";
+  return d.status === "valide" && d.expired ? "expire" : d.status;
+}
+
+function piecesOf(checklist: ChecklistItem[], docs: FiledDocument[]): Piece[] {
+  const byId = new Map(docs.map((d) => [d.id, d]));
+  const used = new Set<number>();
+  const required = checklist.map((item): Piece => {
+    const doc = item.document_id != null ? byId.get(item.document_id) : undefined;
+    if (doc) used.add(doc.id);
+    return { key: `required-${item.doc_type}`, code: item.doc_type, label: item.label, state: item.status, required: true, doc, item };
+  });
+  const others = docs
+    .filter((d) => !used.has(d.id))
+    .map((d): Piece => ({ key: `doc-${d.id}`, code: d.doc_type, label: d.label ?? d.doc_type, state: stateOf(d), required: false, doc: d }));
+  return [...required, ...others];
+}
+
+/** Company view: every legal document it holds or owes, what to correct first. */
 export default function OrgDocuments() {
-  const styles = useStyles();
+  const s = useStyles();
   const theme = useTheme();
   const [detail, setDetail] = useState<OrganizationDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [docs, setDocs] = useState<FiledDocument[]>([]);
+  const [targets, setTargets] = useState<FilingTarget[]>([]);
+  const [types, setTypes] = useState<DocumentType[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<ChecklistItem | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState<DocumentType | "any" | null>(null);
+  const [filing, setFiling] = useState<Filing | null>(null);
+  const [unfolded, setUnfolded] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
-      setDetail(await myOrganization());
+      const [org, mine, all] = await Promise.all([myOrganization(), listMyDocuments(), listDocumentTypes()]);
+      setDocs(mine?.documents ?? []);
+      setTargets(mine?.targets ?? []);
+      setTypes(all ?? []);
+      setDetail(org);
     } catch (err) {
-      console.error("organization load failed", err);
+      console.error("documents load failed", err);
       setError(String(err).includes("409") ? fr.org.noOrg : fr.org.error);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -55,88 +98,156 @@ export default function OrgDocuments() {
     void load();
   }, [load]);
 
-  if (loading) {
-    return <ActivityIndicator style={styles.center} color={theme.c.olive} />;
-  }
-  if (error || !detail) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error ?? fr.org.error}</Text>
-        <TouchableOpacity onPress={load}>
-          <Text style={styles.link}>{fr.common.retry}</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
+  if (error) return <EmptyState tone="risk" message={error} action={{ label: fr.common.retry, onPress: () => void load() }} />;
+  if (!detail) return <ActivityIndicator style={s.flex} color={theme.c.olive} />;
 
   const { organization, checklist } = detail;
-  const okCount = checklist.filter((c) => c.status === "valide").length;
+  const pieces = piecesOf(checklist, docs);
+  const placeOf = (scope: DocScopeType, id: number) => (ownScope(scope) ? null : targets.find((x) => x.scope_type === scope && x.id === id)?.label);
+
+  /** Same place as the document it replaces; otherwise the level its type is filed at. */
+  const file = (p: Piece) => {
+    setMessage(null);
+    const base = { code: p.code, label: p.label };
+    if (p.doc) return setFiling({ ...base, scope: p.doc.scope_type, id: p.doc.scope_id });
+    const scope = p.item?.scope_type ?? "company";
+    if (ownScope(scope)) return setFiling({ ...base, scope, id: organization.id });
+    const places = targets.filter((x) => x.scope_type === scope);
+    if (places.length === 0) return setFiling({ ...base, scope: "company", id: organization.id });
+    if (places.length === 1) return setFiling({ ...base, scope, id: places[0].id });
+    const type = types.find((x) => x.code === p.code);
+    if (type) setChoosing(type);
+  };
+
+  const card = (p: Piece) => {
+    const { doc, item } = p;
+    const links = (doc?.links?.requires.length ?? 0) + (doc?.links?.required_by.length ?? 0);
+    const place = doc ? placeOf(doc.scope_type, doc.scope_id) : null;
+    const expiry = doc?.expires_at ? (doc.expired || p.state === "expire" ? t.expiredOn : t.expiresOn)(frDate(doc.expires_at)) : null;
+    const facts = [place, doc?.reference, expiry, p.required ? t.required : null].filter(Boolean).join(" · ");
+    const toFix = FIX.includes(p.state);
+    const aac = !doc && item?.scope_type === "aac";
+    return (
+      <Card key={p.key} testID={`piece-${p.code}`}>
+        <View style={s.row}>
+          <Txt variant="small" bold style={s.flex}>
+            {p.label}
+          </Txt>
+          <Badge label={t.company[p.state] ?? p.state} tone={TONES[p.state] ?? "neutral"} />
+        </View>
+        {facts ? (
+          <Txt variant="caption" tone="muted">
+            {facts}
+          </Txt>
+        ) : null}
+        {doc?.notes && toFix ? (
+          <Txt variant="caption" tone="risk">
+            {`${fr.fiscal.motif} : ${doc.notes}`}
+          </Txt>
+        ) : null}
+        {item?.record_type === "tax_receipt" ? (
+          <Txt variant="caption" tone="muted">
+            {t.viaTaxes}
+          </Txt>
+        ) : null}
+        {aac && p.state === "manquant" ? (
+          <Txt variant="caption" tone="muted">
+            {t.viaAac}
+          </Txt>
+        ) : null}
+        {doc ? (
+          <ProofFiles type="document" id={doc.id} canAttach={p.state === "soumis" || p.state === "complement"} onAttached={() => void load()} />
+        ) : item?.record_id && item.record_type && item.record_type !== "document" ? (
+          <ProofFiles type={item.record_type as "authorization" | "tax_receipt"} id={item.record_id} />
+        ) : null}
+        {toFix && p.state !== "complement" && !aac ? (
+          <Button
+            testID={`doc-update-${p.code}`}
+            compact
+            style={s.left}
+            label={p.state === "manquant" ? t.provide : p.state === "expire" ? t.renew : t.refile}
+            onPress={() => file(p)}
+          />
+        ) : null}
+        {links ? (
+          <Button
+            testID={`links-toggle-${p.code}`}
+            compact
+            variant="ghost"
+            style={s.left}
+            label={unfolded === p.key ? t.hideLinks : t.showLinks(links)}
+            onPress={() => setUnfolded(unfolded === p.key ? null : p.key)}
+          />
+        ) : null}
+        {unfolded === p.key ? <LinkedDocuments links={doc?.links} /> : null}
+      </Card>
+    );
+  };
+
+  const groups = [
+    { key: "fix", title: t.groups.fix, list: pieces.filter((p) => FIX.includes(p.state)) },
+    { key: "wait", title: t.groups.wait, list: pieces.filter((p) => p.state === "soumis") },
+    { key: "ok", title: t.groups.ok, list: pieces.filter((p) => p.state === "valide" || p.state === "termine") },
+  ];
 
   return (
-    <ScrollView contentContainerStyle={styles.list}>
-      <View style={styles.card}>
-        <Text style={styles.name}>{organization.name}</Text>
-        <Text style={styles.meta}>
-          {fr.org.type[organization.org_type] ?? organization.org_type}
-          {organization.profile_label ? ` · ${organization.profile_label}` : ""}
-        </Text>
-        {organization.registration_no ? (
-          <Text style={styles.meta}>
-            {fr.org.registration} : {organization.registration_no}
-          </Text>
-        ) : null}
-        {organization.tax_id ? (
-          <Text style={styles.meta}>
-            {fr.org.taxId} : {organization.tax_id}
-          </Text>
-        ) : null}
-        {organization.address ? <Text style={styles.meta}>{organization.address}</Text> : null}
+    <ScrollView contentContainerStyle={s.content}>
+      <View style={s.head}>
+        <View style={s.identity}>
+          <Txt variant="heading">{organization.name}</Txt>
+          <Txt variant="caption" tone="muted">
+            {[
+              organization.profile_label ?? fr.org.type[organization.org_type],
+              organization.registration_no ? `${fr.org.registration} : ${organization.registration_no}` : null,
+              organization.tax_id ? `${fr.org.taxId} : ${organization.tax_id}` : null,
+              organization.address,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Txt>
+          <Txt variant="small" testID="pieces-count">
+            {`${fr.org.checklistTitle} : ${fr.org.complete(checklist.filter((c) => c.status === "valide").length, checklist.length)}`}
+          </Txt>
+        </View>
+        <Button testID="other-add" compact label={fr.proofs.add} icon={<Plus size={16} color={theme.c.onOlive} />} onPress={() => setChoosing("any")} />
       </View>
-
-      {message ? <Text style={styles.success}>{message}</Text> : null}
-
-      <View style={styles.sectionRow}>
-        <Text style={styles.section}>{fr.org.checklistTitle}</Text>
-        <Text style={styles.meta}>{fr.org.complete(okCount, checklist.length)}</Text>
-      </View>
-
-      {checklist.length === 0 ? (
-        <Text style={styles.dim}>{fr.org.allGood}</Text>
-      ) : (
-        <CardGrid>
-          {checklist.map((item) => (
-            <View key={item.doc_type} style={styles.card}>
-              <View style={styles.cardTop}>
-                <Text style={styles.docLabel}>{item.label}</Text>
-                <Badge label={fr.docs.status[item.proof_state ?? item.status] ?? item.status} tone={docTone(item.status)} />
-              </View>
-              {item.document_id ? (
-                <ProofFiles type="document" id={item.document_id} canAttach={item.status === "soumis" || item.status === "complement"} />
-              ) : null}
-              <TouchableOpacity
-                style={styles.action}
-                onPress={() => {
-                  setMessage(null);
-                  setEditing(item);
-                }}
-                testID={`doc-update-${item.doc_type}`}
-              >
-                <Text style={styles.actionText}>{fr.docs.submit}</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-        </CardGrid>
+      {message ? (
+        <Txt variant="small" tone="ok">
+          {message}
+        </Txt>
+      ) : null}
+      {groups.map((g) =>
+        g.list.length || g.key === "fix" ? (
+          <View key={g.key} style={s.group} testID={`pieces-${g.key}`}>
+            <SectionTitle title={g.list.length ? `${g.title} (${g.list.length})` : g.title} />
+            {g.list.length ? <CardGrid>{g.list.map(card)}</CardGrid> : <Txt variant="small" tone="muted">{t.noneToFix}</Txt>}
+          </View>
+        ) : null,
       )}
 
-      <OtherDocuments orgId={organization.id} required={checklist.map((c) => c.doc_type)} />
-
-      <DocumentModal
-        item={editing}
-        orgId={organization.id}
-        onClose={() => setEditing(null)}
+      {choosing ? (
+        <DocumentChooser
+          types={types}
+          targets={targets}
+          orgId={organization.id}
+          initial={choosing === "any" ? null : choosing}
+          onClose={() => setChoosing(null)}
+          onPick={(type, id) => {
+            setChoosing(null);
+            setMessage(null);
+            setFiling({ code: type.code, label: type.label, scope: type.scope_type, id });
+          }}
+        />
+      ) : null}
+      <DocumentForm
+        item={filing ? { doc_type: filing.code, label: filing.label, status: "manquant" } : null}
+        orgId={filing?.id ?? organization.id}
+        scopeType={filing?.scope}
+        place={filing ? placeOf(filing.scope, filing.id) : null}
+        onClose={() => setFiling(null)}
         onSaved={() => {
-          setEditing(null);
-          setMessage(fr.docs.saved);
+          setFiling(null);
+          setMessage(t.saved);
           void load();
         }}
       />
@@ -144,241 +255,12 @@ export default function OrgDocuments() {
   );
 }
 
-export function DocumentModal({
-  item,
-  orgId,
-  scopeType = "company",
-  onClose,
-  onSaved,
-}: {
-  item: ChecklistItem | null;
-  /** Id of what the document concerns: the organisation, or a title, UFA or AAC (`scopeType`). */
-  orgId: number;
-  scopeType?: DocScopeType;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const dialog = useDialog();
-  const styles = useStyles();
-  const theme = useTheme();
-  const [reference, setReference] = useState("");
-  const [authority, setAuthority] = useState("");
-  const [issuedAt, setIssuedAt] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
-  const [file, setFile] = useState<InventoryFile | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setReference("");
-    setAuthority("");
-    setIssuedAt("");
-    setExpiresAt("");
-    setFile(null);
-    setError(null);
-  }, [item]);
-
-  const submit = async () => {
-    if (!item || busy) return;
-    if (!reference.trim()) {
-      setError(fr.docs.referenceRequired);
-      return;
-    }
-    if (issuedAt.trim() && !DATE_RE.test(issuedAt.trim())) {
-      setError(fr.docs.invalidDate);
-      return;
-    }
-    if (expiresAt.trim() && !DATE_RE.test(expiresAt.trim())) {
-      setError(fr.docs.invalidDate);
-      return;
-    }
-    if (!file) {
-      setError(fr.proofs.required);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const saved = await uploadDocument({
-        scope_type: scopeType,
-        scope_id: orgId,
-        doc_type: item.doc_type,
-        reference: reference.trim(),
-        authority: authority.trim() || null,
-        issued_at: issuedAt.trim() || null,
-        expires_at: expiresAt.trim() || null,
-      });
-      await attachProofFile("document", saved.id, file);
-      onSaved();
-    } catch (err) {
-      console.error("document upload failed", err);
-      setError(err instanceof Error && !/^Upload \d/.test(err.message) ? err.message : fr.docs.saveError);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal visible={!!item} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>{item?.label ?? ""}</Text>
-          <ScrollView contentContainerStyle={styles.form}>
-            <TextInput
-              style={styles.input}
-              placeholder={fr.docs.reference}
-              placeholderTextColor={theme.c.muted}
-              value={reference}
-              onChangeText={setReference}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.docs.authority}
-              placeholderTextColor={theme.c.muted}
-              value={authority}
-              onChangeText={setAuthority}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.docs.issuedAt}
-              placeholderTextColor={theme.c.muted}
-              value={issuedAt}
-              onChangeText={setIssuedAt}
-              autoCapitalize="none"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.docs.expiresAt}
-              placeholderTextColor={theme.c.muted}
-              value={expiresAt}
-              onChangeText={setExpiresAt}
-              autoCapitalize="none"
-            />
-            <TouchableOpacity
-              style={[styles.input, styles.pick]}
-              onPress={() => void pickProof().then((picked) => picked && setFile(picked))}
-              testID="doc-pick"
-            >
-              <Text style={file ? styles.picked : styles.pickText} numberOfLines={1}>
-                {file ? file.name : fr.proofs.pick}
-              </Text>
-            </TouchableOpacity>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.actions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
-                <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.submitBtn, busy && styles.submitDisabled]}
-                onPress={submit}
-                disabled={busy}
-                testID="doc-submit"
-              >
-                {busy ? (
-                  <ActivityIndicator color={theme.c.forest} />
-                ) : (
-                  <Text style={styles.submitText}>{fr.docs.submit}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 const useStyles = makeStyles((th) => ({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: th.space.lg, padding: th.space.xl },
-  error: { color: th.c.risk, fontSize: 15, textAlign: "center", fontFamily: th.fonts.body },
-  link: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  list: { padding: th.space.lg, gap: th.space.sm, paddingBottom: th.space.xxl },
-  sectionRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: th.space.sm,
-  },
-  section: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  card: {
-    backgroundColor: th.c.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    padding: th.space.lg,
-    gap: th.space.xs,
-  },
-  cardTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: th.space.sm,
-  },
-  name: { color: th.c.ink, fontSize: 20, fontFamily: th.fonts.display },
-  docLabel: { color: th.c.ink, fontSize: 15, flex: 1, fontFamily: th.fonts.bodyBold },
-  meta: { color: th.c.muted, fontSize: 12, fontFamily: th.fonts.body },
-  dim: { color: th.c.muted, fontSize: 15, marginTop: th.space.sm, fontFamily: th.fonts.body },
-  success: { color: th.c.ok, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  action: {
-    marginTop: th.space.sm,
-    borderWidth: 1,
-    borderColor: th.c.olive,
-    borderRadius: 8,
-    paddingVertical: th.space.sm,
-    paddingHorizontal: th.space.lg,
-    alignItems: "center",
-    alignSelf: "flex-start",
-  },
-  actionText: { color: th.c.olive, fontSize: 12, fontFamily: th.fonts.bodyBold },
-  backdrop: { flex: 1, backgroundColor: "rgba(14,21,18,0.8)", justifyContent: "flex-end" },
-  modal: {
-    backgroundColor: th.c.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: th.space.xl,
-    maxHeight: "85%",
-  },
-  modalTitle: {
-    color: th.c.ink,
-    fontSize: 20,
-    marginBottom: th.space.sm,
-    fontFamily: th.fonts.display,
-
-  },
-  form: { paddingBottom: th.space.sm },
-  input: {
-    backgroundColor: th.c.bg,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: th.c.line,
-    color: th.c.ink,
-    paddingHorizontal: th.space.lg,
-    paddingVertical: th.space.sm,
-    fontSize: 15,
-    marginBottom: th.space.sm,
-    fontFamily: th.fonts.body,
-
-  },
-  pick: { borderColor: th.c.olive, borderStyle: "dashed" },
-  pickText: { color: th.c.olive, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  picked: { color: th.c.ink, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  actions: { flexDirection: "row", gap: th.space.sm, marginTop: th.space.sm },
-  cancelBtn: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: th.space.lg,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: th.c.line,
-  },
-  cancelText: { color: th.c.ink, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  submitBtn: {
-    flex: 2,
-    alignItems: "center",
-    paddingVertical: th.space.lg,
-    borderRadius: 10,
-    backgroundColor: th.c.olive,
-  },
-  submitText: { color: th.c.onOlive, fontSize: 15, fontFamily: th.fonts.bodyBold },
-  submitDisabled: { opacity: 0.6 },
+  flex: { flex: 1, minWidth: 0 },
+  content: { padding: th.space.lg, gap: th.space.lg, paddingBottom: th.space.xxl },
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: th.space.md },
+  identity: { flexGrow: 1, flexBasis: 280, gap: 2 },
+  group: { gap: th.space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: th.space.sm },
+  left: { alignSelf: "flex-start" },
 }));

@@ -92,6 +92,8 @@ describe("CompanyFiscal", () => {
     mocked.myTitles.mockResolvedValue(TITLES);
     mocked.listCommunities.mockResolvedValue([{ id: 40, name: "Village Mbe", address: null }]);
     mocked.listTaxDues.mockResolvedValue(DUES);
+    mocked.listTaxes.mockResolvedValue([]);
+    mocked.listMyDocuments.mockResolvedValue({ documents: [], targets: [] });
     mocked.listCommunityAgreements.mockResolvedValue(AGREEMENTS);
     mocked.listEudrDiligence.mockResolvedValue(DILIGENCE);
     mockedPdf.exportDiligencePdf.mockResolvedValue("file://diligence.pdf");
@@ -115,10 +117,19 @@ describe("CompanyFiscal", () => {
     expect(mocked.settleTaxDue).toHaveBeenCalledWith(1, { amount_fcfa: 1_500_000, receipt_ref: "Q-1", paid_at: "2026-05-01" });
   });
 
+  it("shows each receipt once, whether it answers a due or was filed alone", async () => {
+    const receipt = (id: number, more = {}) => ({ id, tax_type: "superficie", period_year: 2025, amount_fcfa: 900, receipt_ref: `Q-${id}`, paid_at: "2026-01-05", status: "paye", decision_motif: null, ...more });
+    mocked.listTaxDues.mockResolvedValue([{ ...DUES[0], status: "paye", receipt_id: 9, receipt_ref: "Q-9" }]);
+    mocked.listTaxes.mockResolvedValue([receipt(9), receipt(10, { status: "non_conforme", decision_motif: "Illisible" })] as never);
+    const view = render(<CompanyFiscal />);
+    expect(await view.findByTestId("receipt-10")).toHaveTextContent(/Motif : Illisible/);
+    expect(view.getAllByTestId("receipt-9")).toHaveLength(1);
+    expect(view.getByText("Aucune taxe à payer n'est notée.")).toBeTruthy();
+  });
+
   it("files a signed agreement, with no preset contribution", async () => {
     mocked.createCommunityAgreement.mockResolvedValue(AGREEMENTS[0]);
-    const view = render(<CompanyFiscal />);
-    fireEvent.press(view.getByTestId("seg-ccc"));
+    const view = render(<CompanyFiscal view="ccc" />);
     fireEvent.press(await view.findByTestId("new-agreement"));
     fireEvent.press(await view.findByTestId("community-40"));
     fireEvent.press(view.getByTestId("title-30"));
@@ -134,12 +145,11 @@ describe("CompanyFiscal", () => {
     mocked.listEudrDiligence.mockResolvedValue([]);
     mocked.createEudrDiligence.mockResolvedValue(DILIGENCE[0]);
 
-    const { getByTestId, getByPlaceholderText } = render(<CompanyFiscal />);
-    fireEvent.press(getByTestId("seg-eudr"));
+    const { getByTestId } = render(<CompanyFiscal view="eudr" />);
     await waitFor(() => expect(getByTestId("new-diligence")).toBeTruthy());
 
     fireEvent.press(getByTestId("new-diligence"));
-    fireEvent.changeText(getByPlaceholderText("Parcelle d'origine"), "Parcelle Nord");
+    fireEvent.changeText(getByTestId("diligence-parcel"), "Parcelle Nord");
     fireEvent.press(getByTestId("diligence-submit"));
 
     await waitFor(() =>
@@ -150,8 +160,7 @@ describe("CompanyFiscal", () => {
   });
 
   it("exports an EUDR diligence PDF", async () => {
-    const { getByTestId } = render(<CompanyFiscal />);
-    fireEvent.press(getByTestId("seg-eudr"));
+    const { getByTestId } = render(<CompanyFiscal view="eudr" />);
     await waitFor(() => expect(getByTestId("diligence-pdf-7")).toBeTruthy());
 
     fireEvent.press(getByTestId("diligence-pdf-7"));

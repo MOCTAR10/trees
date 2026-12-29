@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import type { CompanyAreas } from "../api/client";
 import { makeStyles } from "../design/ThemeProvider";
 import { Txt } from "../design/ui";
 import { fr } from "../i18n/fr";
@@ -18,14 +19,15 @@ export type CompanyTab =
   | "cert"
   | "boussole"
   | "taxes"
-  | "fiscal"
+  | "ccc"
+  | "eudr"
   | "residues";
 
 export const COMPANY_GROUPS: { key: string; tabs: CompanyTab[] }[] = [
   { key: "accueil", tabs: ["accueil", "equipe"] },
   { key: "exploitation", tabs: ["abattage", "grumes", "tracabilite", "usine"] },
   { key: "conformite", tabs: ["documents", "titres", "boussole"] },
-  { key: "finances", tabs: ["taxes", "cert", "fiscal"] },
+  { key: "finances", tabs: ["taxes", "ccc", "eudr", "cert"] },
   { key: "circulaire", tabs: ["residues"] },
 ];
 
@@ -33,7 +35,13 @@ export function groupOf(tab: CompanyTab): string {
   return COMPANY_GROUPS.find((g) => g.tabs.includes(tab))?.key ?? "accueil";
 }
 
+/** Screens without object for the organisation (a sawmill fells nothing, a community has no mill). */
+export function hiddenTabs(areas?: CompanyAreas | null): CompanyTab[] {
+  return areas ? [...(areas.felling ? [] : (["abattage"] as const)), ...(areas.mill ? [] : (["usine"] as const))] : [];
+}
+
 interface Props {
+  areas?: CompanyAreas | null;
   tab: CompanyTab;
   labels: Record<CompanyTab, string>;
   onChange: (tab: CompanyTab) => void;
@@ -42,10 +50,11 @@ interface Props {
 }
 
 /** Two-level company navigation: work areas, then the screens of the area. */
-export default function CompanyNav({ tab, labels, onChange, hideGroups }: Props) {
+export default function CompanyNav({ areas, tab, labels, onChange, hideGroups }: Props) {
   const s = useStyles();
   const group = groupOf(tab);
-  const tabs = COMPANY_GROUPS.find((g) => g.key === group)?.tabs ?? [];
+  const hidden = hiddenTabs(areas);
+  const tabs = (COMPANY_GROUPS.find((g) => g.key === group)?.tabs ?? []).filter((k) => !hidden.includes(k));
   const inTopBar = useDesktopTopTabs(
     hideGroups ? tabs.map((k) => ({ key: k, label: labels[k], active: k === tab, onPress: () => onChange(k) })) : null,
   );
@@ -60,7 +69,7 @@ export default function CompanyNav({ tab, labels, onChange, hideGroups }: Props)
             <Pressable
               key={g.key}
               testID={`company-group-${g.key}`}
-              onPress={() => onChange(g.tabs[0])}
+              onPress={() => onChange(g.tabs.find((k) => !hidden.includes(k)) ?? g.tabs[0])}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               style={[s.group, on && s.groupOn]}
@@ -74,7 +83,7 @@ export default function CompanyNav({ tab, labels, onChange, hideGroups }: Props)
       </ScrollView>
       )}
       {tabs.length > 1 ? (
-        <View style={s.subRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.subRow}>
           {tabs.map((k) => {
             const on = k === tab;
             return (
@@ -92,7 +101,7 @@ export default function CompanyNav({ tab, labels, onChange, hideGroups }: Props)
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );

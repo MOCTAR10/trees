@@ -16,12 +16,19 @@ import {
   EnvironmentalStudy,
   listStudies,
   StudyType,
+  attachProofFile,
+  InventoryFile,
 } from "../api/client";
+import { FormField, FormSheet } from "../screens/ministry/FormSheet";
+import { isoFromFr } from "../utils/dates";
+import { serverDetail } from "../utils/serverDetail";
+import DateField from "./DateField";
+import FileField from "./FileField";
 import { fr } from "../i18n/fr";
 import { exportStudyPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
-import { DocumentModal } from "./OrgDocuments";
+import DocumentForm from "./DocumentForm";
 import ProofFiles from "./ProofFiles";
 import Badge, { studyTone } from "./Badge";
 import { frDate, shown } from "../design/format";
@@ -140,7 +147,7 @@ export default function TitleStudies({
             <View style={styles.cardTop}>
               <Text style={styles.cardTitle}>{fr.titles.study.type[study.study_type]}</Text>
               <Badge
-                label={fr.titles.study.status[study.status] ?? study.status}
+                label={(mode === "company" ? fr.docs.company[study.status] : fr.titles.study.status[study.status]) ?? study.status}
                 tone={studyTone(study.status)}
               />
             </View>
@@ -229,9 +236,9 @@ export default function TitleStudies({
         titleId={titleId}
         type={declaring}
         onClose={() => setDeclaring(null)}
-        onDeclared={() => {
+        onDeclared={(attached) => {
           setDeclaring(null);
-          setMessage(fr.titles.study.declared);
+          setMessage(attached ? fr.titles.study.declared : fr.taxes.savedNoFile);
           void load();
         }}
       />
@@ -245,7 +252,7 @@ export default function TitleStudies({
         }}
       />
 
-      <DocumentModal
+      <DocumentForm
         item={
           certifying
             ? {
@@ -277,16 +284,14 @@ function DeclareModal({
   titleId: number;
   type: StudyType | null;
   onClose: () => void;
-  onDeclared: () => void;
+  onDeclared: (attached: boolean) => void;
 }) {
-  const dialog = useDialog();
-  const th = useTheme();
-  const styles = useStyles();
   const [reference, setReference] = useState("");
   const [authority, setAuthority] = useState("");
   const [conductedAt, setConductedAt] = useState("");
   const [validFrom, setValidFrom] = useState("");
   const [validTo, setValidTo] = useState("");
+  const [file, setFile] = useState<InventoryFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -297,6 +302,7 @@ function DeclareModal({
     setConductedAt("");
     setValidFrom("");
     setValidTo("");
+    setFile(null);
     setError(null);
   }, [type]);
 
@@ -306,99 +312,56 @@ function DeclareModal({
       setError(fr.titles.study.referenceRequired);
       return;
     }
+    if ([conductedAt, validFrom, validTo].some((d) => d.trim() && !isoFromFr(d))) {
+      setError(fr.docs.invalidDate);
+      return;
+    }
+    if (!file) {
+      setError(fr.proofs.required);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await createStudy(titleId, {
+      const study = await createStudy(titleId, {
         study_type: type,
         reference: reference.trim(),
         authority: authority.trim() || null,
-        conducted_at: conductedAt.trim() || null,
-        valid_from: validFrom.trim() || null,
-        valid_to: validTo.trim() || null,
+        conducted_at: isoFromFr(conductedAt),
+        valid_from: isoFromFr(validFrom),
+        valid_to: isoFromFr(validTo),
       });
-      onDeclared();
+      onDeclared(await attachProofFile("study", study.id, file).then(() => true, () => false));
     } catch (err) {
       console.error("create study failed", err);
-      setError(fr.titles.study.error);
+      setError(serverDetail(err, fr.titles.study.error));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal visible={type != null} transparent animationType={dialog.animation} onRequestClose={onClose}>
-      <View style={[styles.backdrop, dialog.backdrop]}>
-        <View style={[styles.modal, dialog.sheet]}>
-          <Text style={styles.modalTitle}>
-            {type ? fr.titles.study.type[type] : fr.titles.study.section}
-          </Text>
-          <ScrollView contentContainerStyle={styles.form}>
-            <TextInput
-              style={styles.input}
-              placeholder={fr.titles.study.reference}
-              placeholderTextColor={th.c.muted}
-              value={reference}
-              onChangeText={setReference}
-              autoCapitalize="characters"
-              testID="study-reference"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={fr.titles.study.authority}
-              placeholderTextColor={th.c.muted}
-              value={authority}
-              onChangeText={setAuthority}
-              autoCapitalize="characters"
-              testID="study-authority"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder={`${fr.titles.study.conductedAt} (AAAA-MM-JJ)`}
-              placeholderTextColor={th.c.muted}
-              value={conductedAt}
-              onChangeText={setConductedAt}
-              testID="study-conducted"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Début de validité (AAAA-MM-JJ)"
-              placeholderTextColor={th.c.muted}
-              value={validFrom}
-              onChangeText={setValidFrom}
-              testID="study-valid-from"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Fin de validité (AAAA-MM-JJ)"
-              placeholderTextColor={th.c.muted}
-              value={validTo}
-              onChangeText={setValidTo}
-              testID="study-valid-to"
-            />
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.actions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy}>
-                <Text style={styles.cancelText}>{fr.admin.cancel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.submitBtn, busy && styles.submitDisabled]}
-                onPress={submit}
-                disabled={busy}
-                testID="study-submit"
-              >
-                {busy ? (
-                  <ActivityIndicator color={th.c.onOlive} />
-                ) : (
-                  <Text style={styles.submitText}>{fr.titles.study.declare}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    <FormSheet
+      visible={type != null}
+      title={type ? fr.titles.study.type[type] : fr.titles.study.section}
+      submitLabel={fr.docs.submit}
+      onClose={onClose}
+      onSubmit={() => void submit()}
+      busy={busy}
+      error={error}
+      testID="study"
+    >
+      <FormField testID="study-reference" label={fr.titles.study.reference} value={reference} onChangeText={setReference} autoCapitalize="characters" />
+      <FormField testID="study-authority" label={fr.titles.study.authority} value={authority} onChangeText={setAuthority} autoCapitalize="characters" />
+      {type ? (
+        <>
+          <DateField testID="study-conducted" label={fr.titles.study.conductedAt} value={conductedAt} onChange={setConductedAt} />
+          <DateField testID="study-valid-from" label={fr.titles.auth.validFrom} value={validFrom} onChange={setValidFrom} />
+          <DateField testID="study-valid-to" label={fr.titles.auth.validTo} value={validTo} onChange={setValidTo} />
+        </>
+      ) : null}
+      <FileField testID="study-file" label={fr.docs.file} file={file} onChange={setFile} disabled={busy} />
+    </FormSheet>
   );
 }
 

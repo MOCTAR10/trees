@@ -46,6 +46,10 @@ interface Props {
   onScan?: (tree: { code: string; label: string }) => void;
   /** Tree to open at once: the one just scanned, its number already confirmed. */
   initialCode?: string | null;
+  /** The tree was picked in a list: its number on the trunk is still to be confirmed. */
+  askNumber?: boolean;
+  /** Opened on one tree from a register, which has its own way back. */
+  embedded?: boolean;
 }
 
 function Steps({ status }: { status: string }) {
@@ -113,7 +117,7 @@ function offlineTree(r: SavedTree, waiting: QueuedFelling[]): TreeCustody {
 const at = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 /** Follow a log through its chain of custody and record the step that is due. */
-export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
+export default function CustodyScreen({ onBack, onScan, initialCode, askNumber, embedded }: Props) {
   const theme = useTheme();
   const s = useStyles();
   const [tree, setTree] = useState<TreeCustody | null>(null);
@@ -204,8 +208,8 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
   };
 
   useEffect(() => {
-    if (initialCode) void open(initialCode).then(() => setNumberSeen(true));
-  }, [initialCode]);
+    if (initialCode) void open(initialCode).then(() => setNumberSeen(!askNumber));
+  }, [initialCode, askNumber]);
 
   const close = () => {
     setTree(null);
@@ -340,10 +344,12 @@ export default function CustodyScreen({ onBack, onScan, initialCode }: Props) {
     <View style={s.screen} testID="custody-screen">
       {onBack ? <ScreenHeader eyebrow={t.eyebrow} title={t.title} onBack={onBack} backLabel={fr.history.back} /> : null}
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Txt variant="small" tone="muted">
-          {t.intro}
-        </Txt>
-        {tree || slip ? (
+        {embedded && tree ? null : (
+          <Txt variant="small" tone="muted">
+            {t.intro}
+          </Txt>
+        )}
+        {(tree || slip) && !embedded ? (
           <Button testID="custody-other" variant="secondary" label={t.otherTree} onPress={close} />
         ) : null}
 

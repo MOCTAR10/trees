@@ -7,6 +7,8 @@ import * as pdf from "../src/pdf";
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
 
+jest.mock("../src/utils/pickProof", () => ({ pickProof: jest.fn(async () => ({ name: "ppf.pdf", blob: {} })) }));
+
 import TitleStudies from "../src/components/TitleStudies";
 
 const mocked = client as jest.Mocked<typeof client>;
@@ -68,11 +70,15 @@ describe("TitleStudies", () => {
     mocked.listStudies.mockResolvedValue([]);
     mocked.createStudy.mockResolvedValue(soumis);
 
-    const { getByTestId } = render(<TitleStudies titleId={30} mode="company" />);
+    const { getByTestId, getByText } = render(<TitleStudies titleId={30} mode="company" />);
     await waitFor(() => expect(getByTestId("study-add-ppf")).toBeTruthy());
 
     fireEvent.press(getByTestId("study-add-ppf"));
     fireEvent.changeText(getByTestId("study-reference"), "PPF-2026-01");
+    fireEvent.press(getByTestId("study-submit"));
+    expect(getByText("Joignez le document (PDF ou photo).")).toBeTruthy();
+    fireEvent.press(getByTestId("study-file"));
+    await waitFor(() => expect(getByText("ppf.pdf")).toBeTruthy());
     fireEvent.press(getByTestId("study-submit"));
 
     await waitFor(() =>

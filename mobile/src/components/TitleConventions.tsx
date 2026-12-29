@@ -20,7 +20,7 @@ import { exportConventionPdf, sharePdf } from "../pdf";
 import { useDialog } from "../design/layout";
 import { makeStyles, useTheme } from "../design/ThemeProvider";
 import Badge, { conventionTone } from "./Badge";
-import { DocumentModal } from "./OrgDocuments";
+import DocumentForm from "./DocumentForm";
 import ProofFiles from "./ProofFiles";
 import { frDate, shown } from "../design/format";
 
@@ -201,7 +201,7 @@ export default function TitleConventions({
         ))
       )}
 
-      <DocumentModal
+      <DocumentForm
         item={
           uploading && codes[uploading]
             ? { doc_type: codes[uploading], label: fr.titles.convention.upload[uploading], status: "manquant" }

@@ -332,11 +332,11 @@ describe("Audit des écrans avec données réelles", () => {
       await signIn(who);
       const me = await client.getMe();
       const label = who === "company" ? "Entreprise" : "Scierie";
-      const tabs = ["accueil", "equipe", "abattage", "grumes", "tracabilite", "usine", "documents", "titres", "cert", "boussole", "taxes", "fiscal", "residues"];
+      const tabs = ["accueil", "equipe", "abattage", "grumes", "tracabilite", "usine", "documents", "titres", "cert", "boussole", "taxes", "ccc", "eudr", "residues"];
       for (const tab of tabs) {
         await audit(`${label} · onglet ${tab}`, wrap(<Company user={me} onLogout={noop} showHeader={false} />, true), async (view) => {
           const groups: Record<string, string> = { equipe: "accueil", usine: "exploitation", abattage: "exploitation", grumes: "exploitation", tracabilite: "exploitation",
-            documents: "conformite", titres: "conformite", cert: "finances", boussole: "conformite", taxes: "finances", fiscal: "finances", residues: "circulaire" };
+            documents: "conformite", titres: "conformite", cert: "finances", boussole: "conformite", taxes: "finances", ccc: "finances", eudr: "finances", residues: "circulaire" };
           if (groups[tab]) fireEvent.press(view.getByTestId(`company-group-${groups[tab]}`));
           await flush();
           const sub = view.queryByTestId(`company-tab-${tab}`);

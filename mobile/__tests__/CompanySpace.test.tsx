@@ -11,10 +11,18 @@ jest.mock("../src/api/client", () => ({
     id: 1, period_year: year, quarter, stems_felled: 12, volume_m3: 96.5, reference: null,
     filed_at: "2026-10-14T10:00:00Z", due: `${year + 1}-03-31`, late: true,
   })),
+  getStatement: jest.fn(async () => ({
+    totals: { stems_felled: 12, estimated_volume_m3: 96.5 },
+    by_species: [{ species: "Aucoumea klaineana", stems: 12, volume_m3: 96.5 }],
+    transport: { documents: 2, volume_m3: 40 },
+  })),
   getCompanySpace: jest.fn(async () => ({
+    summary: { blocks_open: 1, blocks: 3, to_fell: 4, to_ship: 0, to_process: 0, in_stock: 2, pieces_ok: 5, pieces: 6, dues: { count: 1, amount_fcfa: 4200000, next_due: "2020-02-11" } },
+    areas: { felling: true, mill: false },
+    waiting: [{ kind: "pao", id: 5, label: "AAC 5", sent_at: "2026-12-24T10:00:00Z" }],
     organization: { id: 10, name: "Société Forestière Démo", org_type: "entreprise", profile_code: "integre" },
     todo: [
-      { kind: "document", level: "risk", label: "Agrément professionnel : manquant", target: "documents" },
+      { kind: "document", level: "risk", label: "Agrément professionnel : à fournir", target: "documents", motif: "Page 2 absente" },
       { kind: "to_fell", level: "info", label: "1 arbre(s) vérifié(s) à abattre", target: "grumes", count: 1 },
       { kind: "statement", level: "risk", label: "État annuel 2025 à transmettre", target: "tracabilite", year: 2025 },
       { kind: "quarter", level: "warn", label: "État du 3e trimestre 2026 à transmettre", target: "tracabilite", year: 2026, quarter: 3 },
@@ -89,6 +97,10 @@ describe("Company space and authority compass", () => {
     const view = render(<CompanyHomeScreen onOpen={onOpen} />);
     await flush();
     expect(view.getByText("Société Forestière Démo")).toBeTruthy();
+    expect(view.getByTestId("figure-blocks")).toHaveTextContent(/1 \/ 3/);
+    expect(view.getByTestId("figure-dues")).toHaveTextContent(/en retard depuis le 11\/02\/2020/);
+    expect(view.getByTestId("waiting-pao-5")).toHaveTextContent(/PAO · AAC 5/);
+    expect(view.getByTestId("company-todo")).toHaveTextContent(/Motif : Page 2 absente/);
     fireEvent.press(view.getByTestId("todo-to_fell-1"));
     expect(onOpen).toHaveBeenCalledWith("grumes");
     expect(view.getByTestId("decision-pao-41")).toHaveTextContent(/Motif : Tiges sous le DME/);
@@ -105,6 +117,10 @@ describe("Company space and authority compass", () => {
     await flush();
     fireEvent.press(view.getByTestId("file-statement-2025"));
     await flush();
+    expect(client.fileStatement).not.toHaveBeenCalled();
+    expect(view.getByTestId("statement-felled")).toHaveTextContent(/12/);
+    fireEvent.press(view.getByTestId("statement-submit"));
+    await flush();
     expect(client.fileStatement).toHaveBeenCalledWith(2025, undefined);
     expect(view.getByTestId("company-notice")).toHaveTextContent("État transmis au Ministère, hors délai.");
   });
@@ -113,6 +129,8 @@ describe("Company space and authority compass", () => {
     const view = render(<CompanyHomeScreen onOpen={jest.fn()} />);
     await flush();
     fireEvent.press(view.getByTestId("file-statement-2026-3"));
+    await flush();
+    fireEvent.press(view.getByTestId("statement-submit"));
     await flush();
     expect(client.fileStatement).toHaveBeenCalledWith(2026, 3);
   });
@@ -123,14 +141,17 @@ describe("Company space and authority compass", () => {
     const onChange = jest.fn();
     const labels = {
       accueil: "Accueil", abattage: "Abattage", grumes: "Grumes", tracabilite: "Traçabilité", documents: "Pièces",
-      titres: "Titres", cert: "Certifications", boussole: "Boussole", taxes: "Taxes", fiscal: "Fiscalité", residues: "Résidus",
+      titres: "Titres", cert: "Certifications", boussole: "Boussole", taxes: "Taxes", ccc: "Communautés", eudr: "EUDR", residues: "Résidus",
       equipe: "Équipe", usine: "Usine",
     };
     const view = render(<CompanyNav tab="grumes" labels={labels} onChange={onChange} />);
     expect(view.getByTestId("company-tab-tracabilite")).toBeTruthy();
     expect(view.queryByTestId("company-tab-documents")).toBeNull();
+    expect(view.getByTestId("company-tab-usine")).toBeTruthy();
     fireEvent.press(view.getByTestId("company-group-conformite"));
     expect(onChange).toHaveBeenCalledWith("documents");
+    view.rerender(<CompanyNav tab="grumes" labels={labels} onChange={onChange} areas={{ felling: true, mill: false }} />);
+    expect(view.queryByTestId("company-tab-usine")).toBeNull();
   });
 
   it("shows the documents each administration delivers and their legal basis", async () => {

@@ -148,7 +148,7 @@ export default function AacAuthorizations({
                 {fr.titles.auth.type[auth.authorization_type] ?? auth.authorization_type}
               </Text>
               <Badge
-                label={fr.titles.auth.status[auth.status] ?? auth.status}
+                label={(mode === "company" ? fr.docs.company[auth.status] : fr.titles.auth.status[auth.status]) ?? auth.status}
                 tone={authTone(auth.status)}
               />
             </View>

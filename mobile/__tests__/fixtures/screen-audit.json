@@ -823,7 +823,7 @@
  "admin GET /api/admin/inbox": {
   "status": 200,
   "body": {
-   "total": 17,
+   "total": 18,
    "queues": [
     {
      "key": "documents",
@@ -949,7 +949,7 @@
      "key": "anomalies",
      "label": "Anomalies ouvertes",
      "authority": "DGF / Direction Provinciale",
-     "count": 5,
+     "count": 6,
      "oldest_at": null
     },
     {
@@ -2493,7 +2493,7 @@
      "org_name": "Bois du Haut-Ogooué",
      "aac_id": 484,
      "aac_label": "PILOTE-AAC 2026-1",
-     "today": true,
+     "today": false,
      "trees": 2,
      "sans_scan": 1,
      "sans_reference": 2,
@@ -2659,7 +2659,7 @@
      "last_at": "2026-12-28T15:22:06.103375+00:00",
      "last_received_at": "2026-12-28T15:22:06.104173+00:00",
      "last_actor": "Jean-Baptiste Ndong",
-     "today": true,
+     "today": false,
      "unscanned": true,
      "species_common": "Okoumé"
     },
@@ -2695,7 +2695,7 @@
      "last_at": "2026-12-28T15:22:06.094653+00:00",
      "last_received_at": "2026-12-28T15:22:06.095849+00:00",
      "last_actor": "Prisca Mba",
-     "today": true,
+     "today": false,
      "unscanned": false,
      "species_common": "Fraké"
     },
@@ -2705,7 +2705,7 @@
      "species_scientific_name": "Pterocarpus soyauxii",
      "measured_dbh_cm": 84,
      "status": "transporte",
-     "felled_at": "2026-12-28T15:22:06.085523+00:00",
+     "felled_at": "2026-11-24T15:22:07.582974+00:00",
      "updated_at": "2026-12-28T15:22:06.208400+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -2741,7 +2741,7 @@
      "species_scientific_name": "Milicia excelsa",
      "measured_dbh_cm": 95,
      "status": "transporte",
-     "felled_at": "2026-12-28T15:22:06.057183+00:00",
+     "felled_at": "2026-11-20T15:22:07.580982+00:00",
      "updated_at": "2026-12-28T15:22:06.208400+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -2813,7 +2813,7 @@
      "species_scientific_name": "Aucoumea klaineana",
      "measured_dbh_cm": 101,
      "status": "transforme",
-     "felled_at": "2026-12-28T15:22:06.800148+00:00",
+     "felled_at": "2026-09-07T15:22:07.578558+00:00",
      "updated_at": "2026-12-28T15:22:06.868832+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -2849,7 +2849,7 @@
      "species_scientific_name": "Aucoumea klaineana",
      "measured_dbh_cm": 96,
      "status": "transforme",
-     "felled_at": "2026-12-28T15:22:06.789911+00:00",
+     "felled_at": "2026-09-01T15:22:07.576393+00:00",
      "updated_at": "2026-12-28T15:22:06.867033+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -2885,7 +2885,7 @@
      "species_scientific_name": "Aucoumea klaineana",
      "measured_dbh_cm": 104,
      "status": "transforme",
-     "felled_at": "2026-12-28T15:22:06.012167+00:00",
+     "felled_at": "2026-07-09T15:22:07.571435+00:00",
      "updated_at": "2026-12-28T15:22:06.196792+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -2921,7 +2921,7 @@
      "species_scientific_name": "Aucoumea klaineana",
      "measured_dbh_cm": 92,
      "status": "transforme",
-     "felled_at": "2026-12-28T15:22:06.003783+00:00",
+     "felled_at": "2026-07-03T15:22:07.568481+00:00",
      "updated_at": "2026-12-28T15:22:06.191777+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -2957,7 +2957,7 @@
      "species_scientific_name": "Lophira alata",
      "measured_dbh_cm": 98,
      "status": "receptionne",
-     "felled_at": "2026-12-28T15:22:06.045872+00:00",
+     "felled_at": "2026-07-13T15:22:07.574430+00:00",
      "updated_at": "2026-12-28T15:22:06.179930+00:00",
      "aac_id": 484,
      "abandon_code": null,
@@ -4154,6 +4154,24 @@
     "reviewed_at": null
    },
    {
+    "type": "etat_trimestriel_non_transmis",
+    "severity": "warning",
+    "label": "État trimestriel non transmis (art. 136 et 230)",
+    "subject_key": "trimestre:344:2026-3",
+    "subject": "État du 3e trimestre 2026",
+    "detail": "Échéance dépassée : 31/10/2026",
+    "org_id": 344,
+    "org_name": "Bois du Haut-Ogooué",
+    "title_id": null,
+    "title_ref": null,
+    "aac_id": null,
+    "aac_label": null,
+    "detected_at": "2026-10-31",
+    "review_status": "ouverte",
+    "review_motif": null,
+    "reviewed_at": null
+   },
+   {
     "type": "etat_annuel_non_transmis",
     "severity": "warning",
     "label": "État annuel non transmis au 31 mars (art. 50 et 137)",
@@ -4191,7 +4209,7 @@
  "admin GET /api/dashboard": {
   "status": 200,
   "body": {
-   "generated_at": "2026-12-28T15:59:21.567628+00:00",
+   "generated_at": "2026-12-29T12:17:36.698055+00:00",
    "harvest": {
     "registry_stems": 30,
     "stems_standing": 20,
@@ -4465,7 +4483,7 @@
     "possibility_m3": 54000
    },
    "documents": {
-    "total": 37,
+    "total": 34,
     "by_status": {
      "complement": {
       "status": "complement",
@@ -4473,7 +4491,7 @@
      },
      "manquant": {
       "status": "manquant",
-      "count": 6
+      "count": 3
      },
      "rejete": {
       "status": "rejete",
@@ -35791,7 +35809,7 @@
     }
    ],
    "documents_missing": 0,
-   "documents_pending": 0,
+   "documents_pending": 1,
    "taxes_overdue": 0,
    "certifications": [
     {
@@ -35922,7 +35940,7 @@
      "is_active": true
     }
    ],
-   "documents_missing": 4,
+   "documents_missing": 1,
    "documents_pending": 0,
    "taxes_overdue": 0,
    "certifications": [],
@@ -35930,26 +35948,9 @@
    "warnings": [
     {
      "kind": "document",
-     "doc_type": "plan_simple_gestion",
-     "status": "manquant",
-     "label": "Plan Simple de Gestion (forêt communautaire)"
-    },
-    {
-     "kind": "document",
-     "doc_type": "convention_gestion_fc",
-     "status": "manquant",
-     "label": "Convention de gestion de la forêt communautaire"
-    },
-    {
-     "kind": "document",
-     "doc_type": "certificat_annuel_exploitation_cae",
-     "status": "manquant",
-     "label": "Certificat Annuel d'Exploitation (CAE)"
-    },
-    {
-     "kind": "document",
      "doc_type": "quittance_taxe_superficie",
      "status": "manquant",
+     "record_type": null,
      "label": "Quittance de la taxe de superficie"
     }
    ]
@@ -35975,7 +35976,7 @@
     ],
     "accounts": 3,
     "documents_missing": 0,
-    "documents_pending": 0,
+    "documents_pending": 1,
     "taxes_overdue": 0
    },
    {
@@ -35994,7 +35995,7 @@
      "GA-6"
     ],
     "accounts": 2,
-    "documents_missing": 4,
+    "documents_missing": 1,
     "documents_pending": 0,
     "taxes_overdue": 0
    },
@@ -36015,7 +36016,7 @@
     ],
     "accounts": 2,
     "documents_missing": 2,
-    "documents_pending": 1,
+    "documents_pending": 2,
     "taxes_overdue": 1
    },
    {
@@ -88588,7 +88589,7 @@
    },
    "scans": {
     "total": 3,
-    "today": 3,
+    "today": 0,
     "week": 3,
     "species": 3,
     "co2e_kg": 64593.799999999996,
@@ -88596,9 +88597,9 @@
     "last_at": "2026-12-28T15:22:06.689528+00:00",
     "periods": {
      "today": {
-      "count": 3,
-      "species": 3,
-      "co2e_kg": 64593.799999999996,
+      "count": 0,
+      "species": 0,
+      "co2e_kg": 0,
       "for_projects": 0
      },
      "week": {
@@ -88628,7 +88629,7 @@
     "trees": 7,
     "trees_week": 7,
     "trees_by_period": {
-     "today": 7,
+     "today": 0,
      "week": 7,
      "month": 7,
      "all": 7
@@ -88948,25 +88949,59 @@
     "org_type": "entreprise",
     "profile_code": "integre"
    },
+   "summary": {
+    "blocks_open": 1,
+    "blocks": 3,
+    "to_fell": 8,
+    "to_ship": 1,
+    "to_process": 0,
+    "in_stock": 2,
+    "pieces_ok": 6,
+    "pieces": 6,
+    "dues": {
+     "count": 1,
+     "amount_fcfa": 4200000,
+     "next_due": "2027-02-11"
+    }
+   },
+   "areas": {
+    "felling": true,
+    "mill": true
+   },
    "todo": [
+    {
+     "kind": "quarter",
+     "level": "risk",
+     "label": "État du 3e trimestre 2026 à transmettre : en retard depuis le 31/10/2026 (art. 136 et 230)",
+     "target": "tracabilite",
+     "year": 2026,
+     "quarter": 3
+    },
     {
      "kind": "slip_draft",
      "level": "warn",
-     "label": "1 bordereau(x) en brouillon à émettre",
+     "label": "1 document de transport : départ à confirmer",
      "target": "tracabilite",
      "count": 1
     },
     {
+     "kind": "tax",
+     "level": "info",
+     "label": "Taxe d'abattage 2026 : à payer avant le 11/02/2027",
+     "target": "taxes",
+     "amount_fcfa": 4200000
+    },
+    {
      "kind": "to_fell",
      "level": "info",
-     "label": "8 arbre(s) à abattre dans une AAC autorisée",
-     "target": "grumes",
+     "label": "8 arbres à abattre dans vos AAC autorisées",
+     "target": "abattage",
      "count": 8
     },
     {
      "kind": "to_ship",
      "level": "info",
-     "label": "1 grume(s) abattue(s) sans bordereau",
+     "label": "1 grume abattue sans document de transport",
      "target": "tracabilite",
      "count": 1
     },
@@ -88976,6 +89011,26 @@
      "label": "Certificat FSC (facultatif) : valable jusqu'au 06/02/2027",
      "target": "cert",
      "certification_id": 250
+    }
+   ],
+   "waiting": [
+    {
+     "kind": "documents",
+     "id": 3045,
+     "label": "PV de consultation des parties prenantes",
+     "sent_at": "2026-12-24T15:22:07.527983+00:00"
+    },
+    {
+     "kind": "pao",
+     "id": 485,
+     "label": "PILOTE-AAC 2026-2",
+     "sent_at": "2026-12-28T15:22:05.213569+00:00"
+    },
+    {
+     "kind": "studies",
+     "id": 256,
+     "label": "EIE · PILOTE-CFAD-HO-01",
+     "sent_at": "2026-12-28T15:22:06.419694+00:00"
     }
    ],
    "decisions": [
@@ -89060,7 +89115,7 @@
     {
      "kind": "agreements",
      "id": 113,
-     "label": "Convention · Communauté de Massaha",
+     "label": "Communauté de Massaha",
      "status": "actif",
      "motif": null,
      "decided_at": "2026-12-28T15:22:06.498524+00:00",
@@ -89126,7 +89181,7 @@
     {
      "kind": "taxes",
      "id": 236,
-     "label": "Quittance · PILOTE-Q-SUP-2026",
+     "label": "PILOTE-Q-SUP-2026",
      "status": "paye",
      "motif": null,
      "decided_at": "2026-12-28T15:22:06.277778+00:00",
@@ -89219,23 +89274,6 @@
      "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     },
     {
-     "kind": "pao",
-     "id": 485,
-     "label": "PAO · PILOTE-AAC 2026-2",
-     "status": "rejete",
-     "motif": "Carte des arbres à préserver manquante",
-     "decided_at": "2026-12-28T15:22:05.207160+00:00",
-     "outcome": "rejet",
-     "acting_authority": "Ministère des Eaux et Forêts",
-     "competent_codes": [
-      "DP"
-     ],
-     "competent_names": [
-      "Directions Provinciales des Eaux et Forêts"
-     ],
-     "competence_note": "Autorité compétente : DP. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
-    },
-    {
      "kind": "authorizations",
      "id": 430,
      "label": "Autorisation de mise en exploitation (AME) · PILOTE-AAC 2025-1",
@@ -89257,7 +89295,7 @@
     {
      "kind": "pao",
      "id": 486,
-     "label": "PAO · PILOTE-AAC 2025-1",
+     "label": "PILOTE-AAC 2025-1",
      "status": "autorise",
      "motif": null,
      "decided_at": "2026-12-28T15:22:05.139199+00:00",
@@ -89293,7 +89331,7 @@
     {
      "kind": "pao",
      "id": 484,
-     "label": "PAO · PILOTE-AAC 2026-1",
+     "label": "PILOTE-AAC 2026-1",
      "status": "autorise",
      "motif": null,
      "decided_at": "2026-12-28T15:22:05.072659+00:00",
@@ -89379,6 +89417,24 @@
      "aac_id": 484,
      "aac_label": "PILOTE-AAC 2026-1",
      "detected_at": "2026-12-28T15:22:06.690799+00:00",
+     "review_status": "ouverte",
+     "review_motif": null,
+     "reviewed_at": null
+    },
+    {
+     "type": "etat_trimestriel_non_transmis",
+     "severity": "warning",
+     "label": "État trimestriel non transmis (art. 136 et 230)",
+     "subject_key": "trimestre:344:2026-3",
+     "subject": "État du 3e trimestre 2026",
+     "detail": "Échéance dépassée : 31/10/2026",
+     "org_id": 344,
+     "org_name": "Bois du Haut-Ogooué",
+     "title_id": null,
+     "title_ref": null,
+     "aac_id": null,
+     "aac_label": null,
+     "detected_at": "2026-10-31",
      "review_status": "ouverte",
      "review_motif": null,
      "reviewed_at": null
@@ -92840,6 +92896,8 @@
      "label": "Carnet de chantier (DF10)",
      "authority": "Direction Provinciale / Cantonnement",
      "legal_ref": "Loi 016/01 art. 130",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [
        {
@@ -92870,6 +92928,8 @@
      "label": "Certificat annuel d'assiette de coupe",
      "authority": "Direction des Forêts",
      "legal_ref": "Loi 016/01 art. 121",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [
        {
@@ -92909,6 +92969,8 @@
      "label": "Plan de Gestion",
      "authority": "DGF",
      "legal_ref": "Loi 016/01 art. 28",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [
        {
@@ -92947,6 +93009,8 @@
      "label": "Cahier des Charges Contractuelles (CCC)",
      "authority": "Concessionnaire / communautés",
      "legal_ref": "Loi 016/01 art. 251",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [],
       "required_by": []
@@ -92967,6 +93031,8 @@
      "label": "Plan d'Aménagement",
      "authority": "Ministre / DGF",
      "legal_ref": "Loi 016/01 art. 20 à 23",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [
        {
@@ -93028,6 +93094,8 @@
      "label": "Autorisation d'exploration",
      "authority": "MEFME / DGF",
      "legal_ref": "Loi 016/01 art. 106 et 107",
+     "finished": true,
+     "expired": true,
      "links": {
       "requires": [],
       "required_by": [
@@ -93056,6 +93124,8 @@
      "label": "Certificat de conformité du Plan de Protection de la Faune (PPF)",
      "authority": "DGFAP",
      "legal_ref": "Loi 016/01",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [],
       "required_by": []
@@ -93076,6 +93146,8 @@
      "label": "Certificat de conformité du Plan de Développement Industriel",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 226",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [],
       "required_by": []
@@ -93096,6 +93168,8 @@
      "label": "Agrément professionnel — exploitation / vente de grumes",
      "authority": "DGF",
      "legal_ref": "Loi 016/01 art. 102",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [],
       "required_by": []
@@ -93116,6 +93190,8 @@
      "label": "Agrément professionnel — transformation",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 102",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [],
       "required_by": [
@@ -93144,6 +93220,8 @@
      "label": "Quittance de la taxe de superficie",
      "authority": "DGI",
      "legal_ref": "Loi 016/01 art. 244",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [],
       "required_by": []
@@ -93164,6 +93242,8 @@
      "label": "Quittance de la redevance de surveillance",
      "authority": "AGEOS / Trésor",
      "legal_ref": "Loi de finances 2018",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [],
       "required_by": []
@@ -93184,6 +93264,8 @@
      "label": "Certificat de conformité du Plan d'Industrialisation",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 23 et 226",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [
        {
@@ -93238,6 +93320,8 @@
      "label": "Attestation de conformité aux clauses de la convention",
      "authority": "MEFME",
      "legal_ref": "Texte à confirmer par le Ministère",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [],
       "required_by": []
@@ -93258,6 +93342,8 @@
      "label": "Convention définitive d'exploitation",
      "authority": "Ministère (décret PM)",
      "legal_ref": "Loi 016/01 art. 110",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [
        {
@@ -93297,6 +93383,8 @@
      "label": "Convention Provisoire d'Aménagement - Exploitation - Transformation",
      "authority": "MEFME / DGF",
      "legal_ref": "Loi 016/01 art. 108 et 109",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [
        {
@@ -93342,6 +93430,8 @@
      "label": "PV de consultation des parties prenantes",
      "authority": null,
      "legal_ref": "Loi 016/01 art. 252-261",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [],
       "required_by": []
@@ -93950,877 +94040,6 @@
    }
   ]
  },
- "company GET /api/felling/trees/nearby?": {
-  "status": 200,
-  "body": [
-   {
-    "tree_code": "GA-I321-00006",
-    "painted_number": "31",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 79,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.633333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-I321-00005",
-    "painted_number": "30",
-    "species_scientific_name": "Baillonella toxisperma",
-    "measured_dbh_cm": 118,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.646667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-I321-00004",
-    "painted_number": "29",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 52,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.643333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-I321-00003",
-    "painted_number": "28",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 88,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.64,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-I321-00002",
-    "painted_number": "27",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 104,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.636667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-I321-00001",
-    "painted_number": "26",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 96,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.633333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0018",
-    "painted_number": "18",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.633333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0017",
-    "painted_number": "17",
-    "species_scientific_name": "Dacryodes buettneri",
-    "measured_dbh_cm": 85,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.613333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0016",
-    "painted_number": "16",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 97,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.61,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0015",
-    "painted_number": "15",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 99,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.606667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0014",
-    "painted_number": "14",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 90,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.603333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0013",
-    "painted_number": "13",
-    "species_scientific_name": "Afzelia bipindensis",
-    "measured_dbh_cm": 96,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.616667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0011",
-    "painted_number": "11",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2025-1",
-    "aac_id": 486,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.573333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0010",
-    "painted_number": "10",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.5,
-    "longitude": 13.9,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0009",
-    "painted_number": "9",
-    "species_scientific_name": "Baillonella toxisperma",
-    "measured_dbh_cm": 130,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.606667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0008",
-    "painted_number": "8",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 62,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.603333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0007",
-    "painted_number": "7",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 110,
-    "status": "abattu",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.773333,
-    "longitude": 13.606667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0006",
-    "painted_number": "6",
-    "species_scientific_name": "Terminalia superba",
-    "measured_dbh_cm": 88,
-    "status": "abattu",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.773333,
-    "longitude": 13.603333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0005",
-    "painted_number": "5",
-    "species_scientific_name": "Pterocarpus soyauxii",
-    "measured_dbh_cm": 84,
-    "status": "transporte",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.616667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0004",
-    "painted_number": "4",
-    "species_scientific_name": "Milicia excelsa",
-    "measured_dbh_cm": 95,
-    "status": "transporte",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.613333,
-    "distance_m": null
-   }
-  ]
- },
- "company GET /api/felling/trees/nearby?latitude=-0.77&longitude=13.61": {
-  "status": 200,
-  "body": [
-   {
-    "tree_code": "GA-PILOTE-0016",
-    "painted_number": "16",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 97,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.61,
-    "distance_m": 369
-   },
-   {
-    "tree_code": "GA-PILOTE-0009",
-    "painted_number": "9",
-    "species_scientific_name": "Baillonella toxisperma",
-    "measured_dbh_cm": 130,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.606667,
-    "distance_m": 371
-   },
-   {
-    "tree_code": "GA-PILOTE-0015",
-    "painted_number": "15",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 99,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.606667,
-    "distance_m": 523
-   },
-   {
-    "tree_code": "GA-PILOTE-0007",
-    "painted_number": "7",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 110,
-    "status": "abattu",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.773333,
-    "longitude": 13.606667,
-    "distance_m": 523
-   },
-   {
-    "tree_code": "GA-PILOTE-0017",
-    "painted_number": "17",
-    "species_scientific_name": "Dacryodes buettneri",
-    "measured_dbh_cm": 85,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.613333,
-    "distance_m": 523
-   },
-   {
-    "tree_code": "GA-PILOTE-0013",
-    "painted_number": "13",
-    "species_scientific_name": "Afzelia bipindensis",
-    "measured_dbh_cm": 96,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.616667,
-    "distance_m": 742
-   },
-   {
-    "tree_code": "GA-PILOTE-0008",
-    "painted_number": "8",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 62,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.603333,
-    "distance_m": 742
-   },
-   {
-    "tree_code": "GA-PILOTE-0004",
-    "painted_number": "4",
-    "species_scientific_name": "Milicia excelsa",
-    "measured_dbh_cm": 95,
-    "status": "transporte",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.613333,
-    "distance_m": 825
-   },
-   {
-    "tree_code": "GA-PILOTE-0014",
-    "painted_number": "14",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 90,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.603333,
-    "distance_m": 829
-   },
-   {
-    "tree_code": "GA-PILOTE-0006",
-    "painted_number": "6",
-    "species_scientific_name": "Terminalia superba",
-    "measured_dbh_cm": 88,
-    "status": "abattu",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.773333,
-    "longitude": 13.603333,
-    "distance_m": 829
-   },
-   {
-    "tree_code": "GA-PILOTE-0005",
-    "painted_number": "5",
-    "species_scientific_name": "Pterocarpus soyauxii",
-    "measured_dbh_cm": 84,
-    "status": "transporte",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.616667,
-    "distance_m": 1046
-   },
-   {
-    "tree_code": "GA-I321-00001",
-    "painted_number": "26",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 96,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.633333,
-    "distance_m": 2597
-   },
-   {
-    "tree_code": "GA-I321-00006",
-    "painted_number": "31",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 79,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.766667,
-    "longitude": 13.633333,
-    "distance_m": 2623
-   },
-   {
-    "tree_code": "GA-PILOTE-0018",
-    "painted_number": "18",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.633333,
-    "distance_m": 2700
-   },
-   {
-    "tree_code": "GA-I321-00002",
-    "painted_number": "27",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 104,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.636667,
-    "distance_m": 2968
-   },
-   {
-    "tree_code": "GA-I321-00003",
-    "painted_number": "28",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 88,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.64,
-    "distance_m": 3339
-   },
-   {
-    "tree_code": "GA-I321-00004",
-    "painted_number": "29",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 52,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.643333,
-    "distance_m": 3710
-   },
-   {
-    "tree_code": "GA-I321-00005",
-    "painted_number": "30",
-    "species_scientific_name": "Baillonella toxisperma",
-    "measured_dbh_cm": 118,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.77,
-    "longitude": 13.646667,
-    "distance_m": 4081
-   },
-   {
-    "tree_code": "GA-PILOTE-0011",
-    "painted_number": "11",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2025-1",
-    "aac_id": 486,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.776667,
-    "longitude": 13.573333,
-    "distance_m": 4147
-   },
-   {
-    "tree_code": "GA-PILOTE-0010",
-    "painted_number": "10",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Bois du Haut-Ogooué",
-    "latitude": -0.5,
-    "longitude": 13.9,
-    "distance_m": 43970
-   }
-  ]
- },
- "company GET /api/felling/trees?status=inventorie": {
-  "status": 200,
-  "body": [
-   {
-    "id": 4582,
-    "tree_code": "GA-I321-00006",
-    "marking_type": "peinture",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 79,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": "preserver",
-    "painted_number": "31",
-    "latitude": -0.766667,
-    "longitude": 13.633333,
-    "created_at": "2026-12-28T15:22:07.158347+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4577,
-    "tree_code": "GA-I321-00001",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 96,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": "abattre",
-    "painted_number": "26",
-    "latitude": -0.77,
-    "longitude": 13.633333,
-    "created_at": "2026-12-28T15:22:07.158347+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Aucune autorisation valable à la date de la coupe (art. 14)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4578,
-    "tree_code": "GA-I321-00002",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 104,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": "abattre",
-    "painted_number": "27",
-    "latitude": -0.77,
-    "longitude": 13.636667,
-    "created_at": "2026-12-28T15:22:07.158347+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Aucune autorisation valable à la date de la coupe (art. 14)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4579,
-    "tree_code": "GA-I321-00003",
-    "marking_type": "peinture",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 88,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": "abattre",
-    "painted_number": "28",
-    "latitude": -0.77,
-    "longitude": 13.64,
-    "created_at": "2026-12-28T15:22:07.158347+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Aucune autorisation valable à la date de la coupe (art. 14)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4580,
-    "tree_code": "GA-I321-00004",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 52,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": "preserver",
-    "painted_number": "29",
-    "latitude": -0.77,
-    "longitude": 13.643333,
-    "created_at": "2026-12-28T15:22:07.158347+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4581,
-    "tree_code": "GA-I321-00005",
-    "marking_type": "peinture",
-    "species_scientific_name": "Baillonella toxisperma",
-    "measured_dbh_cm": 118,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": "preserver",
-    "painted_number": "30",
-    "latitude": -0.77,
-    "longitude": 13.646667,
-    "created_at": "2026-12-28T15:22:07.158347+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Arbre à préserver (tige d'avenir, en réserve ou semencier — art. 122)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4570,
-    "tree_code": "GA-PILOTE-0018",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-2",
-    "aac_id": 485,
-    "inventory_destination": null,
-    "painted_number": "18",
-    "latitude": -0.776667,
-    "longitude": 13.633333,
-    "created_at": "2026-12-28T15:22:05.863473+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Aucune autorisation valable à la date de la coupe (art. 14)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4569,
-    "tree_code": "GA-PILOTE-0017",
-    "marking_type": "peinture",
-    "species_scientific_name": "Dacryodes buettneri",
-    "measured_dbh_cm": 85,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "17",
-    "latitude": -0.766667,
-    "longitude": 13.613333,
-    "created_at": "2026-12-28T15:22:05.846303+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": null,
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4568,
-    "tree_code": "GA-PILOTE-0016",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 97,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "16",
-    "latitude": -0.766667,
-    "longitude": 13.61,
-    "created_at": "2026-12-28T15:22:05.823376+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": null,
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4567,
-    "tree_code": "GA-PILOTE-0015",
-    "marking_type": "peinture",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 99,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "15",
-    "latitude": -0.766667,
-    "longitude": 13.606667,
-    "created_at": "2026-12-28T15:22:05.810088+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": null,
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4566,
-    "tree_code": "GA-PILOTE-0014",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 90,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "14",
-    "latitude": -0.766667,
-    "longitude": 13.603333,
-    "created_at": "2026-12-28T15:22:05.808932+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": null,
-    "lodged_allowed": false,
-    "scan_dbh_cm": 71,
-    "felling_warning": "Le dernier scan donne 71 cm (± 2 cm), sous le minimum d'exploitabilité de 75 cm (art. 124). L'inventaire indique 90 cm."
-   },
-   {
-    "id": 4565,
-    "tree_code": "GA-PILOTE-0013",
-    "marking_type": "peinture",
-    "species_scientific_name": "Afzelia bipindensis",
-    "measured_dbh_cm": 96,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "13",
-    "latitude": -0.77,
-    "longitude": 13.616667,
-    "created_at": "2026-12-28T15:22:05.789645+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": null,
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4563,
-    "tree_code": "GA-PILOTE-0011",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2025-1",
-    "aac_id": 486,
-    "inventory_destination": null,
-    "painted_number": "11",
-    "latitude": -0.776667,
-    "longitude": 13.573333,
-    "created_at": "2026-12-28T15:22:05.707211+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "AAC fermée",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4562,
-    "tree_code": "GA-PILOTE-0010",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 95,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "10",
-    "latitude": -0.5,
-    "longitude": 13.9,
-    "created_at": "2026-12-28T15:22:05.665501+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Arbre hors de l'assiette annuelle de coupe",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4561,
-    "tree_code": "GA-PILOTE-0009",
-    "marking_type": "peinture",
-    "species_scientific_name": "Baillonella toxisperma",
-    "measured_dbh_cm": 130,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "9",
-    "latitude": -0.77,
-    "longitude": 13.606667,
-    "created_at": "2026-12-28T15:22:05.627881+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Essence mise en réserve (art. 124)",
-    "lodged_allowed": false,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   },
-   {
-    "id": 4560,
-    "tree_code": "GA-PILOTE-0008",
-    "marking_type": "peinture",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 62,
-    "status": "inventorie",
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "inventory_destination": null,
-    "painted_number": "8",
-    "latitude": -0.77,
-    "longitude": 13.603333,
-    "created_at": "2026-12-28T15:22:05.582519+00:00",
-    "custodian_org_id": 344,
-    "felling_refusal": "Diamètre de 62 cm, sous le minimum d'exploitabilité de 75 cm (art. 124)",
-    "lodged_allowed": true,
-    "scan_dbh_cm": null,
-    "felling_warning": null
-   }
-  ]
- },
  "company GET /api/inventory/imports": {
   "status": 200,
   "body": [
@@ -94975,37 +94194,55 @@
     {
      "doc_type": "agrement_exploitation",
      "label": "Agrément professionnel — exploitation / vente de grumes",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3016,
      "document_id": 3016
     },
     {
      "doc_type": "agrement_transformation",
      "label": "Agrément professionnel — transformation",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3017,
      "document_id": 3017
     },
     {
      "doc_type": "quittance_taxe_superficie",
      "label": "Quittance de la taxe de superficie",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3018,
      "document_id": 3018
     },
     {
      "doc_type": "quittance_redevance_surveillance",
      "label": "Quittance de la redevance de surveillance",
+     "scope_type": "ufa",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3019,
      "document_id": 3019
     },
     {
      "doc_type": "certificat_conformite_pi",
      "label": "Certificat de conformité du Plan d'Industrialisation",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3020,
      "document_id": 3020
     },
     {
      "doc_type": "certificat_conformite_pdi",
      "label": "Certificat de conformité du Plan de Développement Industriel",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3021,
      "document_id": 3021
     }
    ]
@@ -95107,6 +94344,23 @@
     "size_bytes": 2092,
     "sha256": "e73b1c59938031885489fd050775b4228ae331081858767db77c72c5e5a2d285",
     "created_at": "2026-12-28T15:22:06.117498+00:00",
+    "superseded_at": null
+   }
+  ]
+ },
+ "company GET /api/proofs/agreement/113": {
+  "status": 200,
+  "body": [
+   {
+    "id": 5114,
+    "record_type": "agreement",
+    "record_id": 113,
+    "org_id": 344,
+    "file_name": "agreement-113.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 2062,
+    "sha256": "5e838141fa3d29bd8257deeada239487455fc5e20985b0be88f0011bb09e3c9f",
+    "created_at": "2026-12-28T15:22:06.490986+00:00",
     "superseded_at": null
    }
   ]
@@ -95551,13 +94805,15 @@
     "marking_type": "peinture",
     "status": "transforme",
     "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.003783+00:00",
+    "felled_at": "2026-07-03T15:22:07.568481+00:00",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "PILOTE-CFAD-HO-01",
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95568,13 +94824,15 @@
     "marking_type": "peinture",
     "status": "transforme",
     "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.012167+00:00",
+    "felled_at": "2026-07-09T15:22:07.571435+00:00",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "PILOTE-CFAD-HO-01",
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95585,13 +94843,53 @@
     "marking_type": "peinture",
     "status": "receptionne",
     "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.045872+00:00",
+    "felled_at": "2026-07-13T15:22:07.574430+00:00",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "PILOTE-CFAD-HO-01",
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": true,
+    "abandon_label": null
+   },
+   {
+    "tree_code": "GA-PILOTE-0023",
+    "painted_number": "23",
+    "species_scientific_name": "Aucoumea klaineana",
+    "measured_dbh_cm": 96,
+    "marking_type": "peinture",
+    "status": "transforme",
+    "hammer_mark": null,
+    "felled_at": "2026-09-01T15:22:07.576393+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": true,
+    "abandon_label": null
+   },
+   {
+    "tree_code": "GA-PILOTE-0024",
+    "painted_number": "24",
+    "species_scientific_name": "Aucoumea klaineana",
+    "measured_dbh_cm": 101,
+    "marking_type": "peinture",
+    "status": "transforme",
+    "hammer_mark": null,
+    "felled_at": "2026-09-07T15:22:07.578558+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95602,13 +94900,15 @@
     "marking_type": "peinture",
     "status": "transporte",
     "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.057183+00:00",
+    "felled_at": "2026-11-20T15:22:07.580982+00:00",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "PILOTE-CFAD-HO-01",
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95619,13 +94919,15 @@
     "marking_type": "peinture",
     "status": "transporte",
     "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.085523+00:00",
+    "felled_at": "2026-11-24T15:22:07.582974+00:00",
     "abandon_code": null,
     "df10_notes": null,
     "permit_number": "PILOTE-CFAD-HO-01",
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95643,6 +94945,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95660,40 +94964,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
-    "abandon_label": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0023",
-    "painted_number": "23",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 96,
-    "marking_type": "peinture",
-    "status": "transforme",
-    "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.789911+00:00",
-    "abandon_code": null,
-    "df10_notes": null,
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "title_id": 600,
-    "aac_id": 484,
-    "abandon_label": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0024",
-    "painted_number": "24",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 101,
-    "marking_type": "peinture",
-    "status": "transforme",
-    "hammer_mark": null,
-    "felled_at": "2026-12-28T15:22:06.800148+00:00",
-    "abandon_code": null,
-    "df10_notes": null,
-    "permit_number": "PILOTE-CFAD-HO-01",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "title_id": 600,
-    "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95711,6 +94983,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95728,6 +95002,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95745,6 +95021,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95762,6 +95040,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95779,6 +95059,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95796,6 +95078,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95813,6 +95097,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95830,6 +95116,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95847,6 +95135,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95864,6 +95154,8 @@
     "aac_label": "PILOTE-AAC 2025-1",
     "title_id": 600,
     "aac_id": 486,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95881,6 +95173,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95898,6 +95192,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95915,6 +95211,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95932,6 +95230,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95949,6 +95249,8 @@
     "aac_label": "PILOTE-AAC 2026-1",
     "title_id": 600,
     "aac_id": 484,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    },
    {
@@ -95966,6 +95268,8 @@
     "aac_label": "PILOTE-AAC 2026-2",
     "title_id": 600,
     "aac_id": 485,
+    "custodian_name": "Bois du Haut-Ogooué",
+    "own": true,
     "abandon_label": null
    }
   ]
@@ -96087,10 +95391,6 @@
    }
   ]
  },
- "sawmill GET /api/aac": {
-  "status": 200,
-  "body": []
- },
  "sawmill GET /api/auth/me": {
   "status": 200,
   "body": {
@@ -96149,20 +95449,59 @@
     "org_type": "entreprise",
     "profile_code": "transformateur"
    },
+   "summary": {
+    "blocks_open": 0,
+    "blocks": 0,
+    "to_fell": 0,
+    "to_ship": 0,
+    "to_process": 1,
+    "in_stock": 1,
+    "pieces_ok": 3,
+    "pieces": 3,
+    "dues": {
+     "count": 0,
+     "amount_fcfa": 0,
+     "next_due": null
+    }
+   },
+   "areas": {
+    "felling": false,
+    "mill": true
+   },
    "todo": [
     {
      "kind": "slip_incoming",
      "level": "warn",
-     "label": "1 bordereau(x) entrant(s) à réceptionner",
+     "label": "1 chargement en route vers vous, à réceptionner",
      "target": "tracabilite",
      "count": 1
     },
     {
      "kind": "to_process",
      "level": "info",
-     "label": "1 grume(s) réceptionnée(s) à transformer",
-     "target": "grumes",
+     "label": "1 grume reçue à transformer",
+     "target": "usine",
      "count": 1
+    }
+   ],
+   "waiting": [
+    {
+     "kind": "documents",
+     "id": 3049,
+     "label": "Agrément professionnel — vente de produits transformés",
+     "sent_at": "2026-11-23T15:22:07.531203+00:00"
+    },
+    {
+     "kind": "taxes",
+     "id": 237,
+     "label": "PILOTE-Q-TRF-2026",
+     "sent_at": "2026-12-28T15:22:06.283105+00:00"
+    },
+    {
+     "kind": "certifications",
+     "id": 252,
+     "label": "LS · PILOTE-LS-12",
+     "sent_at": "2026-12-28T15:22:06.358801+00:00"
     }
    ],
    "decisions": [
@@ -96206,34 +95545,7 @@
      "competence_note": "Autorité compétente : l'administration compétente. Le Ministère des Eaux et Forêts vérifie la conformité du dossier au regard des textes."
     }
    ],
-   "anomalies": [
-    {
-     "type": "piece_non_verifiee",
-     "severity": "warning",
-     "label": "Pièce à vérifier depuis plus de 30 jours (rappel interne)",
-     "subject_key": "document:3049",
-     "subject": "Agrément professionnel — vente de produits transformés",
-     "detail": "Agrément professionnel — vente de produits transformés — téléversée le 23/11/2026 (non vérifiée)",
-     "org_id": 346,
-     "org_name": "Scierie de Lambaréné",
-     "title_id": null,
-     "title_ref": null,
-     "aac_id": null,
-     "aac_label": null,
-     "detected_at": "2026-11-23T15:22:07.531203+00:00",
-     "document": {
-      "id": 3049,
-      "doc_type": "agrement_vente",
-      "label": "Agrément professionnel — vente de produits transformés",
-      "status": "soumis",
-      "expires_at": null,
-      "proof_state": "non_verifiee"
-     },
-     "review_status": "ouverte",
-     "review_motif": null,
-     "reviewed_at": null
-    }
-   ],
+   "anomalies": [],
    "controls": [],
    "acting_authority": "Ministère des Eaux et Forêts"
   }
@@ -99688,6 +99000,8 @@
      "label": "Agrément professionnel — transformation",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 102",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [],
       "required_by": [
@@ -99716,6 +99030,8 @@
      "label": "Certificat de conformité du Plan d'Industrialisation",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 23 et 226",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [
        {
@@ -99755,6 +99071,8 @@
      "label": "Certificat de conformité du Plan de Développement Industriel",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 226",
+     "finished": false,
+     "expired": false,
      "links": {
       "requires": [],
       "required_by": []
@@ -99775,6 +99093,8 @@
      "label": "Agrément professionnel — vente de produits transformés",
      "authority": "DGICBVPF",
      "legal_ref": "Loi 016/01 art. 102",
+     "finished": false,
+     "expired": null,
      "links": {
       "requires": [],
       "required_by": []
@@ -100278,154 +99598,6 @@
   "status": 200,
   "body": []
  },
- "sawmill GET /api/felling/aac-options": {
-  "status": 200,
-  "body": []
- },
- "sawmill GET /api/felling/trees/nearby?": {
-  "status": 200,
-  "body": [
-   {
-    "tree_code": "GA-PILOTE-0024",
-    "painted_number": "24",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 101,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.766667,
-    "longitude": 13.606667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0023",
-    "painted_number": "23",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 96,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.766667,
-    "longitude": 13.603333,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0003",
-    "painted_number": "3",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 98,
-    "status": "receptionne",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.776667,
-    "longitude": 13.61,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0002",
-    "painted_number": "2",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 104,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.776667,
-    "longitude": 13.606667,
-    "distance_m": null
-   },
-   {
-    "tree_code": "GA-PILOTE-0001",
-    "painted_number": "1",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 92,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.776667,
-    "longitude": 13.603333,
-    "distance_m": null
-   }
-  ]
- },
- "sawmill GET /api/felling/trees/nearby?latitude=-0.77&longitude=13.61": {
-  "status": 200,
-  "body": [
-   {
-    "tree_code": "GA-PILOTE-0024",
-    "painted_number": "24",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 101,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.766667,
-    "longitude": 13.606667,
-    "distance_m": 523
-   },
-   {
-    "tree_code": "GA-PILOTE-0003",
-    "painted_number": "3",
-    "species_scientific_name": "Lophira alata",
-    "measured_dbh_cm": 98,
-    "status": "receptionne",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.776667,
-    "longitude": 13.61,
-    "distance_m": 737
-   },
-   {
-    "tree_code": "GA-PILOTE-0002",
-    "painted_number": "2",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 104,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.776667,
-    "longitude": 13.606667,
-    "distance_m": 825
-   },
-   {
-    "tree_code": "GA-PILOTE-0023",
-    "painted_number": "23",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 96,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.766667,
-    "longitude": 13.603333,
-    "distance_m": 829
-   },
-   {
-    "tree_code": "GA-PILOTE-0001",
-    "painted_number": "1",
-    "species_scientific_name": "Aucoumea klaineana",
-    "measured_dbh_cm": 92,
-    "status": "transforme",
-    "aac_label": "PILOTE-AAC 2026-1",
-    "aac_id": 484,
-    "org_name": "Scierie de Lambaréné",
-    "latitude": -0.776667,
-    "longitude": 13.603333,
-    "distance_m": 1046
-   }
-  ]
- },
- "sawmill GET /api/felling/trees?status=inventorie": {
-  "status": 200,
-  "body": []
- },
  "sawmill GET /api/mill/register": {
   "status": 200,
   "body": {
@@ -100517,19 +99689,28 @@
     {
      "doc_type": "agrement_transformation",
      "label": "Agrément professionnel — transformation",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3025,
      "document_id": 3025
     },
     {
      "doc_type": "certificat_conformite_pi",
      "label": "Certificat de conformité du Plan d'Industrialisation",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3026,
      "document_id": 3026
     },
     {
      "doc_type": "certificat_conformite_pdi",
      "label": "Certificat de conformité du Plan de Développement Industriel",
+     "scope_type": "company",
      "status": "valide",
+     "record_type": "document",
+     "record_id": 3027,
      "document_id": 3027
     }
    ]
@@ -100678,7 +99859,103 @@
  },
  "sawmill GET /api/traceability/df10": {
   "status": 200,
-  "body": []
+  "body": [
+   {
+    "tree_code": "GA-PILOTE-0001",
+    "painted_number": "1",
+    "species_scientific_name": "Aucoumea klaineana",
+    "measured_dbh_cm": 92,
+    "marking_type": "peinture",
+    "status": "transforme",
+    "hammer_mark": null,
+    "felled_at": "2026-07-03T15:22:07.568481+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": false,
+    "abandon_label": null
+   },
+   {
+    "tree_code": "GA-PILOTE-0002",
+    "painted_number": "2",
+    "species_scientific_name": "Aucoumea klaineana",
+    "measured_dbh_cm": 104,
+    "marking_type": "peinture",
+    "status": "transforme",
+    "hammer_mark": null,
+    "felled_at": "2026-07-09T15:22:07.571435+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": false,
+    "abandon_label": null
+   },
+   {
+    "tree_code": "GA-PILOTE-0003",
+    "painted_number": "3",
+    "species_scientific_name": "Lophira alata",
+    "measured_dbh_cm": 98,
+    "marking_type": "peinture",
+    "status": "receptionne",
+    "hammer_mark": null,
+    "felled_at": "2026-07-13T15:22:07.574430+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": false,
+    "abandon_label": null
+   },
+   {
+    "tree_code": "GA-PILOTE-0023",
+    "painted_number": "23",
+    "species_scientific_name": "Aucoumea klaineana",
+    "measured_dbh_cm": 96,
+    "marking_type": "peinture",
+    "status": "transforme",
+    "hammer_mark": null,
+    "felled_at": "2026-09-01T15:22:07.576393+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": false,
+    "abandon_label": null
+   },
+   {
+    "tree_code": "GA-PILOTE-0024",
+    "painted_number": "24",
+    "species_scientific_name": "Aucoumea klaineana",
+    "measured_dbh_cm": 101,
+    "marking_type": "peinture",
+    "status": "transforme",
+    "hammer_mark": null,
+    "felled_at": "2026-09-07T15:22:07.578558+00:00",
+    "abandon_code": null,
+    "df10_notes": null,
+    "permit_number": "PILOTE-CFAD-HO-01",
+    "aac_label": "PILOTE-AAC 2026-1",
+    "title_id": 600,
+    "aac_id": 484,
+    "custodian_name": "Scierie de Lambaréné",
+    "own": false,
+    "abandon_label": null
+   }
+  ]
  },
  "sawmill GET /api/transport/documents": {
   "status": 200,

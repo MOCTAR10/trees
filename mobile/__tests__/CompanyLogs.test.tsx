@@ -4,10 +4,17 @@ import React from "react";
 import * as client from "../src/api/client";
 import * as pdf from "../src/pdf";
 
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+jest.mock("expo-camera", () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true }, jest.fn()] }));
+jest.mock("expo-file-system/legacy", () => ({ documentDirectory: "file:///doc/" }));
+jest.mock("expo-location", () => ({ Accuracy: { High: 4 }, requestForegroundPermissionsAsync: jest.fn(async () => ({ status: "denied" })) }));
 jest.mock("../src/api/client");
 jest.mock("../src/pdf");
 
-import CompanyTraceability from "../src/components/CompanyTraceability";
+import CompanyLogs from "../src/components/CompanyLogs";
+import CompanyTransport from "../src/components/CompanyTransport";
 
 const mocked = client as jest.Mocked<typeof client>;
 const mockedPdf = pdf as jest.Mocked<typeof pdf>;
@@ -50,9 +57,10 @@ const DOCS = [
   },
 ];
 
-describe("CompanyTraceability", () => {
+describe("CompanyLogs and CompanyTransport", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mocked.parseScannedCode.mockImplementation((raw: string) => ({ kind: "tree", code: raw }) as never);
     mocked.listDf10.mockResolvedValue(DF10);
     mocked.listTransportDocuments.mockResolvedValue(DOCS);
     mocked.listTransportDestinations.mockResolvedValue([{ id: 20, name: "Scierie Demo", org_type: "entreprise" }]);
@@ -64,9 +72,15 @@ describe("CompanyTraceability", () => {
   it("lists the DF10 register and records an abandonment", async () => {
     mocked.setDf10Abandon.mockResolvedValue({ ...DF10[0], abandon_code: "creux" });
 
-    const { getByText, getByTestId } = render(<CompanyTraceability />);
+    mocked.getTreeCustody.mockResolvedValue({
+      tree_code: "GA-1", status: "inventorie", status_label: "Inventorié", is_holder: true, next_event: "abattu", history: [], can_receive: false, transport: null,
+    } as never);
+    const { getByText, getByTestId, queryByTestId } = render(<CompanyLogs />);
     await waitFor(() => expect(getByText("GA-1")).toBeTruthy());
 
+    fireEvent.press(getByTestId("log-GA-1"));
+    await waitFor(() => expect(getByTestId("custody-number")).toBeTruthy());
+    expect(queryByTestId("custody-record")).toBeNull();
     fireEvent.press(getByTestId("abandon-GA-1"));
     fireEvent.press(getByTestId("abandon-submit"));
 
@@ -86,8 +100,7 @@ describe("CompanyTraceability", () => {
       status === "abattu" ? [log("GA-1", "AAC-1", 40), log("GA-2", "AAC-1", 40), log("GA-3", "AAC-1", 40), log("GA-9", "AAC-2", 41)] : [],
     );
 
-    const { getByTestId, getByText, queryByTestId } = render(<CompanyTraceability />);
-    fireEvent.press(getByTestId("seg-transport"));
+    const { getByTestId, getByText, queryByTestId } = render(<CompanyTransport />);
     await waitFor(() => expect(getByTestId("transport-pdf-1")).toBeTruthy());
     fireEvent.press(getByTestId("new-transport"));
     await waitFor(() => expect(getByTestId("transport-log-GA-2")).toBeTruthy());
@@ -125,8 +138,7 @@ describe("CompanyTraceability", () => {
   it("advances a document and exports its PDF", async () => {
     mocked.actOnTransportDocument.mockResolvedValue({ ...DOCS[0], status: "emis" });
 
-    const { getByTestId } = render(<CompanyTraceability />);
-    fireEvent.press(getByTestId("seg-transport"));
+    const { getByTestId } = render(<CompanyTransport />);
     await waitFor(() => expect(getByTestId("transport-advance-1")).toBeTruthy());
 
     fireEvent.press(getByTestId("transport-advance-1"));
@@ -140,7 +152,7 @@ describe("CompanyTraceability", () => {
   });
 
   it("exports the DF10 carnet as PDF", async () => {
-    const { getByTestId } = render(<CompanyTraceability />);
+    const { getByTestId } = render(<CompanyLogs />);
     await waitFor(() => expect(getByTestId("export-df10")).toBeTruthy());
 
     fireEvent.press(getByTestId("export-df10"));
@@ -149,7 +161,7 @@ describe("CompanyTraceability", () => {
   });
 });
 
-describe("CompanyTraceability incoming slips", () => {
+describe("Company incoming slips", () => {
   it("lets the destination receive an incoming slip but not issue it", async () => {
     jest.clearAllMocks();
     mocked.listDf10.mockResolvedValue([]);
@@ -159,8 +171,7 @@ describe("CompanyTraceability incoming slips", () => {
       { ...DOCS[0], id: 8, status: "emis", direction: "sortant", destination_org_id: 20, destination_name: "Scierie Demo" },
     ]);
     mocked.actOnTransportDocument.mockResolvedValue({ ...DOCS[0], status: "receptionne" });
-    const view = render(<CompanyTraceability />);
-    fireEvent.press(view.getByTestId("seg-transport"));
+    const view = render(<CompanyTransport />);
     await waitFor(() => expect(view.getByTestId("transport-advance-7")).toBeTruthy());
     expect(view.getByText(/Expédié par Société Forestière Démo/)).toBeTruthy();
     expect(view.getByText(/Destinataire : Scierie Demo/)).toBeTruthy();
@@ -175,14 +186,14 @@ describe("CompanyTraceability incoming slips", () => {
       { ...DF10[0], tree_code: "GA-2", aac_id: 41, aac_label: "AAC-2", status: "abattu" },
       { ...DF10[0], tree_code: "GA-3", aac_id: 41, aac_label: "AAC-2", status: "inventorie" },
     ]);
-    const view = render(<CompanyTraceability />);
+    const view = render(<CompanyLogs />);
     await waitFor(() => view.getByText("GA-1"));
     expect(view.getByText("GA-3")).toBeTruthy();
 
     fireEvent.press(view.getByTestId("aac-41"));
     expect(view.queryByText("GA-1")).toBeNull();
     expect(view.getByText("GA-2")).toBeTruthy();
-    expect(view.getByTestId("df10-count")).toHaveTextContent("2 arbres sur 3");
+    expect(view.getByTestId("logs-count")).toHaveTextContent("2 arbres sur 3");
 
     fireEvent.press(view.getByTestId("status-inventorie"));
     expect(view.queryByText("GA-2")).toBeNull();
@@ -192,10 +203,18 @@ describe("CompanyTraceability incoming slips", () => {
     await waitFor(() => expect(mockedPdf.exportDf10Pdf).toHaveBeenCalledWith({ aac_id: 41, status: "inventorie" }));
   });
 
-  it("still offers the AAC filter for a single AAC", async () => {
-    mocked.listDf10.mockResolvedValue(DF10);
-    const view = render(<CompanyTraceability />);
-    await waitFor(() => view.getByText("GA-1"));
-    expect(view.getByTestId("df10-aac-filter")).toBeTruthy();
+  it("finds a tree by its number, and never offers to abandon a log received from another", async () => {
+    mocked.listDf10.mockResolvedValue([
+      { ...DF10[0], tree_code: "GA-1", painted_number: "12", own: true },
+      { ...DF10[0], tree_code: "GA-2", painted_number: "31", own: false, status: "abattu" },
+    ]);
+    const view = render(<CompanyLogs />);
+    await waitFor(() => view.getByText("n° 12"));
+    fireEvent.changeText(view.getByTestId("logs-search"), "n° 31");
+    expect(view.queryByText("n° 12")).toBeNull();
+    expect(view.getByTestId("log-GA-2")).toHaveTextContent(/Reçue d'une autre organisation/);
+    fireEvent.press(view.getByTestId("log-GA-2"));
+    await waitFor(() => expect(view.getByTestId("logs-back")).toBeTruthy());
+    expect(view.queryByTestId("abandon-GA-2")).toBeNull();
   });
 });
