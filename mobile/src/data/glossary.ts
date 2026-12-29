@@ -119,15 +119,15 @@ export const GLOSSARY: GlossarySection[] = [
     title: "Titres et aménagement",
     entries: [
       { term: "CFAD", definition: "Concession Forestière sous Aménagement Durable (art. 94 à 97)." },
-      { term: "PFA", definition: "Permis Forestier Associé, réservé aux nationaux." },
-      { term: "PGG", definition: "Permis de Gré à Gré : nationaux, 50 pieds au plus (art. 95)." },
+      { term: "PFA", definition: "Permis Forestier Associé, réservé aux nationaux (art. 96 et 99)." },
+      { term: "PGG", definition: "Permis de Gré à Gré : personnes physiques gabonaises, 50 arbres au plus, 12 mois (art. 95, arrêté 136/MEF de 2011)." },
       { term: "FC", definition: "Forêt Communautaire, gérée par une communauté villageoise." },
       { term: "UFA / UFG", definition: "Unité Forestière d'Aménagement / de Gestion." },
       { term: "PA / PG", definition: "Plan d'Aménagement / Plan de Gestion." },
       { term: "AME", definition: "Autorisation de mise en exploitation : l'autorisation d'exploiter une AAC, délivrée par l'Inspection Provinciale avec l'approbation du PAO (art. 14 et 121)." },
       { term: "Carnet d'abattage", definition: "Carnet journalier des arbres abattus, tenu par l'entreprise (art. 49) ; module « Abattage » du SNTBG." },
       { term: "PAO", definition: "Plan Annuel d'Opérations : la récolte de l'année (art. 45 et 121)." },
-      { term: "AAC", definition: "Assiette Annuelle de Coupe : la parcelle de l'année, ouverte 3 ans au plus (décret 689/2004, art. 41)." },
+      { term: "AAC", definition: "Assiette Annuelle de Coupe : la parcelle de l'année, ouverte 3 ans au plus (art. 48)." },
     ],
   },
   {

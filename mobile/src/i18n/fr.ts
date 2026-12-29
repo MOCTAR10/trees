@@ -1287,7 +1287,7 @@ export const fr = {
     titles: {
       CFAD: {
         name: "Concession forestière sous aménagement durable",
-        text: "Convention avec l'État, provisoire puis définitive, fondée sur un plan d'aménagement.",
+        text: "Ouverte à toute personne physique ou morale. Convention provisoire puis définitive, fondée sur un plan d'aménagement.",
       },
       PFA: {
         name: "Permis forestier associé",
@@ -1295,7 +1295,7 @@ export const fr = {
       },
       PGG: {
         name: "Permis de gré à gré",
-        text: "Réservé aux nationaux. 50 pieds au plus, pour la transformation locale.",
+        text: "Réservé aux personnes physiques gabonaises, en groupement. 50 arbres au plus, 12 mois, pour la transformation locale.",
       },
     } as Record<string, { name: string; text: string }>,
     steps: (n: number) => `Suivez le parcours en ${n} étapes`,
