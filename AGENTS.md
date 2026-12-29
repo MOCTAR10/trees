@@ -62,7 +62,7 @@ doc update — as separate logical commits. The full history lives in
 | --- | --- | --- | --- | --- | --- |
 | 1 | Données gouvernance (organizations, profils, document_types, titres, UFA, AAC, autorisations, taxes, CCC, transport, certifications) | `009_gouvernance.sql` | — | — | pt 1 |
 | 2 | API gouvernance + porte de conformité 2 niveaux | — | `/api/organizations`, `/documents`, `/titles`, `/taxes`, `/compliance` | — | pt 2 |
-| 3 | Mobile Entreprise/Ministère (documents, titres, taxes) | — | — | `OrgDocuments`, `CompanyTitles`, `OrgTaxes`, `AdminDocuments`, `AdminTitles` | pt 3 |
+| 3 | Mobile Entreprise/Ministère (documents, titres, taxes) | — | — | `OrgDocuments`, `CompanyTitles`, `AdminDocuments`, `AdminTitles` | pt 3 |
 | 4 | Traçabilité (DF10, transport) | `010_traceability.sql` | `/api/traceability`, `/api/transport` | `CompanyTraceability`, `ministry/TimberScreen` | pt 4 |
 | 5 | Fiscalité, social (CCC/FDL), EUDR parcelle | `011_slice5.sql` | `/api/taxes`, `/api/community`, `/api/eudr` | `CompanyFiscal`, `AdminFiscal` | pt 5 |
 | 6 | Autorisation d'exploiter (art. 14) | `012_slice6.sql` | `/api/titles/.../authorizations` | `AacAuthorizations` | pt 6 |
@@ -111,7 +111,7 @@ doc update — as separate logical commits. The full history lives in
   Files (PDF, JPEG, PNG, 10 MB, type read from the content) are stored in PostgreSQL, so the nightly dump covers them:
   `services/proofs.py`, `/api/proofs/{record_type}/{id}` (document, authorization, pao, study, certification, title).
   `proofs.require_file` refuses (409) any favourable outcome without a file; a replaced file stays readable.
-  Every type of `document_types` can be uploaded on the organisation, a title, a UFA or an AAC (`OtherDocuments`, `/api/documents/mine`).
+  Every type of `document_types` can be uploaded on the organisation, a title, a UFA or an AAC (`DocumentChooser`, `/api/documents/mine`).
   `ProofFiles` is the one component showing or attaching a file. Use `v_document_owner` to know whose document it is.
   Phone: a photo of the document; PDF from the web app (a PDF picker on the phone would need a new APK).
 - **Linked documents (25 Dec 2026)** — migration `038_document_links.sql`: `document_links` (document → document it rests on,
@@ -240,9 +240,15 @@ doc update — as separate logical commits. The full history lives in
   Accueil (`home/summary.aacs`) and the trees in `AacFieldScreen` (`GET /api/aac/{id}`). **The team gives no right and blocks nothing**: the right to cut is the authorization
   of the AAC. **One progress**: a tree is measured once any scan measured it (`services/aac_team.py`). A scan made in an AAC sends `aac_id`, used only when the AAC has no outline.
   Projects are only open field campaigns: never tie one to an AAC. The API still returns `kind: participatif` for the phones not yet updated.
+- **Company space redone (29 Dec 2026)** — migration `055_required_pieces.sql` (view `v_required_piece`: the best piece per required code, wherever it was filed). Both spaces read
+  `compliance.required_pieces`: never look for a required piece in `legal_documents` alone. `company_space.py` sends `summary`, `todo` (only what depends on the company), `waiting` (at the Ministry),
+  `decisions` (refusals first, a refused file filed again is hidden) and `areas` (which tabs the activity needs: no « Usine » for a community). Next dues show within 60 days: a display window, not a legal delay.
+  Screens: `CompanyLogs` (one register « Arbres et grumes », opens `CustodyScreen` with `askNumber embedded`; logs received have `own: false`, never abandoned by the receiver, absent from the PDF), `CompanyTransport`,
+  `CompanyFiscal` (`view`: taxes, ccc, eudr), `DocumentForm` / `DocumentChooser` (one form to file a document), `StatementSheet` (the figures before transmitting). `OrgTaxes`, `CompanyTraceability`, `OtherDocuments` are gone.
+  Rules: `tests_e2e/test_regression_16_company.py`. « Économie circulaire » is filled only when someone opens the « Plan de valorisation circulaire » of a scan report.
 - **« À propos »** presents the app as the control tower of the Ministry, which follows the SNTBG.
 
-Latest verified suite counts (28 Dec 2026, dev server): **`pytest tests` 615** · **`tests_e2e` 276** · **`jest` 370 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
+Latest verified suite counts (29 Dec 2026, dev server): **`pytest tests` 615** · **`tests_e2e` 281** · **`jest` 373 / 77 suites** · `ruff` and `tsc` clean · `tests_e2e`, role
 coverage and the pilot story are gated by CI (workflow and Régression jobs).
 Rule since 21 Oct 2026: only scans made « Scanner pour ce projet » count for a project (no attaching an old scan; `/attribute` removed).
 
