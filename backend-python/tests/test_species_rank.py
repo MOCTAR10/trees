@@ -1,5 +1,7 @@
 """Species precision (Slice 16): regional flora + Gabon-aware re-ranking."""
 
+import asyncio
+
 import httpx
 import pytest
 import respx
@@ -96,3 +98,40 @@ async def test_global_flora_is_the_fallback(monkeypatch):
         result = await plantnet.identify_regional([b"x"], ["leaf"])
     assert result.project == "all"
     assert result.scientific_name == "Terminalia superba"
+
+
+@pytest.mark.asyncio
+async def test_a_silent_service_is_asked_once(monkeypatch):
+    monkeypatch.setenv("PLANTNET_API_KEY", "secret-key-123")
+    with respx.mock:
+        regional = respx.post(f"{PLANTNET}/k-west-central-tropical-africa").mock(
+            side_effect=httpx.ReadTimeout("no answer")
+        )
+        with pytest.raises(RuntimeError) as error:
+            await plantnet.identify_regional([b"x"], ["bark"])
+    assert regional.call_count == 1
+    assert "secret-key-123" not in str(error.value)
+
+
+@pytest.mark.asyncio
+async def test_a_slow_service_is_cut_at_the_limit(monkeypatch):
+    async def slow(*_args, **_kwargs):
+        await asyncio.sleep(5)
+
+    monkeypatch.setenv("PLANTNET_API_KEY", "k")
+    monkeypatch.setattr(plantnet, "TIMEOUT_S", 0.05)
+    monkeypatch.setattr(plantnet.http, "request", slow)
+    with pytest.raises(RuntimeError, match="unreachable"):
+        await plantnet.identify([b"x"], ["bark"])
+
+
+@pytest.mark.asyncio
+async def test_the_regional_answer_survives_a_failure_of_the_global_flora(monkeypatch):
+    monkeypatch.setenv("PLANTNET_API_KEY", "k")
+    with respx.mock:
+        respx.post(f"{PLANTNET}/k-west-central-tropical-africa").mock(
+            return_value=httpx.Response(200, json=_payload(("Aucoumea klaineana", 0.1)))
+        )
+        respx.post(f"{PLANTNET}/all").mock(side_effect=httpx.ConnectTimeout("no answer"))
+        result = await plantnet.identify_regional([b"x"], ["bark"])
+    assert result.scientific_name == "Aucoumea klaineana"

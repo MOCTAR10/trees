@@ -4,8 +4,18 @@ POST /v2/identify/{project}?api-key=...
 Accepts up to 5 images with organ labels: bark, leaf, flower, fruit, auto.
 """
 
+import asyncio
+import logging
+
+import httpx
+
 from app.config import get_settings
 from app.services import http
+
+log = logging.getLogger(__name__)
+
+#: An agent waits for the report of the scan: one try, then the scan goes on without a suggestion.
+TIMEOUT_S = 10.0
 
 #: Candidates kept from one identification (re-ranked downstream).
 MAX_CANDIDATES = 5
@@ -70,7 +80,13 @@ async def identify(
     for i, (img, organ) in enumerate(zip(images, organs, strict=True)):
         parts.append(("images", (f"view_{i}.jpg", img, "image/jpeg")))
         parts.append(("organs", (None, organ)))
-    resp = await http.request("POST", url, params=params, files=parts, timeout=30.0)
+    try:
+        async with asyncio.timeout(TIMEOUT_S):
+            resp = await http.request(
+                "POST", url, params=params, files=parts, timeout=TIMEOUT_S, retries=0
+            )
+    except (TimeoutError, httpx.TransportError) as exc:
+        raise RuntimeError(f"Pl@ntNet unreachable ({type(exc).__name__})") from None
     if resp.status_code == 404:
         # Pl@ntNet answers 404 "Species not found" when nothing matches.
         result = PlantNetResult({})
@@ -88,11 +104,15 @@ async def identify_regional(images: list[bytes], organs: list[str], lang: str = 
 
     A regional flora removes look-alikes from other continents; the global
     flora is only asked when the regional answer is empty or below
-    ``fallback_below``.
+    ``fallback_below``; if it fails, the regional answer is kept.
     """
     settings = get_settings()
     regional = await identify(images, organs, lang=lang, project=settings.plantnet_project)
     if (regional.score or 0) >= settings.plantnet_fallback_below:
         return regional
-    world = await identify(images, organs, lang=lang, project="all")
+    try:
+        world = await identify(images, organs, lang=lang, project="all")
+    except RuntimeError as exc:
+        log.warning("Pl@ntNet global flora skipped: %s", exc)
+        return regional
     return world if (world.score or 0) > (regional.score or 0) else regional
